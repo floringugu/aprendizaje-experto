@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { Before, BeforeStep, setWorldConstructor } from '@cucumber/cucumber';
 import { abrirAplicacion, crearAplicacion } from '../../../src/aplicacion/aplicacion.ts';
 import type { Aplicacion } from '../../../src/aplicacion/aplicacion.ts';
@@ -7,6 +5,7 @@ import type { Dependencias } from '../../../src/aplicacion/dependencias.ts';
 import type { ParametrosJson } from '../../../src/aplicacion/puertos.ts';
 import type { Resultado } from '../../../src/aplicacion/resultado.ts';
 import type { Feedback, ItemPresentado, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import { leerParametros } from '../../../scripts/arnes/comun/parametros.ts';
 import { BorradorContenido } from './contenido.ts';
 import { EscenarioAyuda } from './escenario-ayuda.ts';
 import { EscenarioBucle } from './escenario-bucle.ts';
@@ -28,10 +27,9 @@ const DOMINIO_POR_DEFECTO = 'ficticio';
 const INICIO_POR_DEFECTO = instanteUtc('2026-01-01', '09:00:00');
 const CONFIANZA_POR_DEFECTO = 50;
 
-/** Lee `config/parametros.json` tal como está en el repositorio (los pasos lo cambian en memoria). */
+/** Reúne `config/parametros/` tal como está en el repositorio (los pasos cambian los valores en memoria). */
 function leerParametrosDelRepositorio(): ParametrosJson {
-  const ruta = join(process.cwd(), 'config', 'parametros.json');
-  return JSON.parse(readFileSync(ruta, 'utf8')) as ParametrosJson;
+  return leerParametros(process.cwd()) as ParametrosJson;
 }
 
 /** Una acción de la preparación: las asíncronas esperan a lo externo (añadir material, MATE). */

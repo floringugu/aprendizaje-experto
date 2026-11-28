@@ -1,0 +1,8 @@
+{
+  "descripcion": "Probabilidad de recordar un hecho que busca el algoritmo FSRS al programar su siguiente repaso.",
+  "valor": 0.9,
+  "seccion": ["2.5", "4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El informe no trata este parámetro: solo propone «un SRS (FSRS o SM-2) para hechos» (sección 4) y no verificó ensayos de FSRS (sección 2.5). Por eso se clasifica como extrapolación del autor. El valor es el que trae por defecto la librería ts-fsrs."
+}

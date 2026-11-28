@@ -1,0 +1,8 @@
+{
+  "descripcion": "Días entre el final del estudio del experimento de releer frente a recuperar y la prueba de las dos mitades.",
+  "valor": 7,
+  "seccion": ["2.2", "2.5"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Una semana es decisión del autor, sin evidencia propia: la sección 2.2 recoge el efecto de la recuperación sobre la relectura, pero ningún estudio del informe fija este plazo para un experimento personal. Coincide con la semana 1 de «retencion_diferida_semanas»."
+}

@@ -29,7 +29,7 @@ interface RespuestaNumerica {
   readonly unidades?: readonly string[];
   /**
    * Margen relativo (0,05 es el 5 %), entre 0 y 1. Sin él vale `tolerancia_numerica_relativa`, de
-   * config/parametros.json. Un valor 0 no la lleva: el margen es relativo y sobre 0 no deja nada.
+   * config/parametros/. Un valor 0 no la lleva: el margen es relativo y sobre 0 no deja nada.
    */
   readonly tolerancia?: number;
 }

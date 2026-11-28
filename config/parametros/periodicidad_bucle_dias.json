@@ -1,0 +1,8 @@
+{
+  "descripcion": "Cada cuántos días se ejecuta el bucle de retroalimentación (medir, calibrar, ajustar ayuda, reprogramar, revisar).",
+  "valor": 7,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El bucle «cada semana» es parte de la propuesta de framework (sección 4). El entrenamiento en aprendizaje autorregulado está bien establecido (sección 2.5), pero la periodicidad semanal no está probada."
+}

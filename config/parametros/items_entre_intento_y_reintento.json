@@ -1,0 +1,8 @@
+{
+  "descripcion": "Cuántos ítems de otros se presentan, como mínimo, entre un intento de un ítem que aún no está cerrado en la sesión (falló, o no ha llegado a los aciertos que lo cierran) y su siguiente reintento. Si la sesión no tiene tantos, el ítem vuelve cuando se acaban.",
+  "valor": 3,
+  "seccion": ["2.2", "3", "4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "La evidencia del reaprendizaje sucesivo es la de «aciertos_para_cerrar_item_en_sesion» (Rawson et al., 2013, sin comprobar contra el artículo), y el ticket no recoge ninguna separación dentro de la sesión. Que volver justo después mida la memoria de trabajo es razonamiento del autor: el informe no lo trata. Tres ítems es decisión del autor, sin evidencia propia: deja varias respuestas entre el fallo y su reintento sin alargar la sesión."
+}

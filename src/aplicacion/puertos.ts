@@ -7,9 +7,9 @@ export interface Reloj {
 }
 
 /**
- * Contenido de `config/parametros.json`: cada parámetro con su `valor` (además lleva sección,
- * nivel de evidencia y nota, que la aplicación no usa). Se lee en cada evaluación, sin guardarlo,
- * para que un cambio en la configuración se note enseguida.
+ * Contenido de `config/parametros/`, un fichero `<clave>.json` por parámetro: cada uno con su `valor`
+ * (además lleva sección, nivel de evidencia y nota, que la aplicación no usa). Se lee en cada evaluación,
+ * sin guardarlo, para que un cambio en la configuración se note enseguida.
  */
 export type ParametrosJson = Readonly<Record<string, { readonly valor: unknown }>>;
 

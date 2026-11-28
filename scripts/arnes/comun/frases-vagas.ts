@@ -39,11 +39,11 @@ const FRASES_VAGAS: readonly FraseVaga[] = [
   },
   {
     frases: ['adecuado', 'adecuada', 'adecuados', 'adecuadas', 'adecuadamente'],
-    porQue: '¿adecuado según qué? Fija el criterio: un valor, un umbral de config/parametros.json o una regla.',
+    porQue: '¿adecuado según qué? Fija el criterio: un valor, un umbral de config/parametros/ o una regla.',
   },
   {
     frases: ['apropiado', 'apropiada', 'apropiados', 'apropiadas', 'apropiadamente'],
-    porQue: '¿apropiado según qué? Fija el criterio: un valor, un umbral de config/parametros.json o una regla.',
+    porQue: '¿apropiado según qué? Fija el criterio: un valor, un umbral de config/parametros/ o una regla.',
   },
   {
     frases: ['sin errores', 'sin problemas', 'sin fallos'],

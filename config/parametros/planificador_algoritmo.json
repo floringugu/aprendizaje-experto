@@ -1,0 +1,11 @@
+{
+  "descripcion": "Algoritmo de repetición espaciada para hechos y vocabulario, y su alternativa.",
+  "valor": {
+    "principal": "fsrs",
+    "alternativa": "sm2"
+  },
+  "seccion": ["4", "2.5", "6"],
+  "nivel_evidencia": "prometedor",
+  "extrapolacion": true,
+  "nota": "La sección 4 propone «un SRS (FSRS o SM-2)». La sección 2.5 no verificó ensayos que comparen FSRS con SM-2 en resultados de aprendizaje. Que FSRS sea el principal es una decisión de producto, no de evidencia."
+}

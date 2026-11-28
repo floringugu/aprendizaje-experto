@@ -18,14 +18,14 @@ El dueño aprobó el 18-10-2026 todas las decisiones del §14 y todas las propue
 | Decisión | Qué se aprueba | Dónde se aplica |
 |---|---|---|
 | Prefijos de los IDs (§14.6) | `DIAG`, `PLAN`, `RECU`, `MAST`, `PANT`, `AYUD`, `INTE`, `CALI`, `TARE`, `BUCL`, `HORA` e `INST`. | `features/` (etapa 2) |
-| Umbral para retirar la ayuda (§14.11) | Igual al umbral de dominio (0,85), marcado como extrapolación. | Ya está en `config/parametros.json` |
+| Umbral para retirar la ayuda (§14.11) | Igual al umbral de dominio (0,85), marcado como extrapolación. | Ya está en `config/parametros/` |
 | Percentil de experto (§14.12) | <ul><li>La aplicación no calcula percentiles.</li><li>Registra con su fecha el resultado de un evaluador externo.</li><li>Exige 2 evaluaciones por encima del mínimo (80), separadas al menos 3 meses.</li></ul> | `TARE` (etapa 2) |
-| Retención objetivo de FSRS (§15.1) | La que trae la librería por defecto. Se guarda como parámetro nuevo, con `extrapolacion: true` y la nota «el informe no lo trata». | `config/parametros.json` (etapa 2) |
+| Retención objetivo de FSRS (§15.1) | La que trae la librería por defecto. Se guarda como parámetro nuevo, con `extrapolacion: true` y la nota «el informe no lo trata». | `config/parametros/` (etapa 2) |
 | Respaldo del criterio de dominio (§15.3) | <ul><li>**Mecanismo:** «no avanzar sin dominar» se etiqueta `@evidencia-2.3`. Lo respalda Kulik et al. (1990) a través de la fuente [49], que es el PDF del propio estudio; el (†) solo indica que su DOI no se verificó.</li><li>**Umbral:** el 85 % se etiqueta `@extrapolacion`.</li></ul> | `MAST` (etapa 2) |
 | Estimación del tiempo en el diagnóstico (§15.4) | <ul><li>El diagnóstico no muestra ningún plazo.</li><li>Un escenario negativo lo comprueba.</li></ul> | `DIAG` (etapa 2) |
-| Intervalo de repaso (§15.5) | <ul><li>Tabla por horizonte con los datos de Cepeda 2008 (§2.2): 20–40 % para 1 semana y 5–10 % para 1 año.</li><li>Sustituye al rango fijo del 10–20 %.</li><li>Dónde se usa se concreta al escribir `PLAN`.</li></ul> | `config/parametros.json` y `PLAN` (etapa 2) |
+| Intervalo de repaso (§15.5) | <ul><li>Tabla por horizonte con los datos de Cepeda 2008 (§2.2): 20–40 % para 1 semana y 5–10 % para 1 año.</li><li>Sustituye al rango fijo del 10–20 %.</li><li>Dónde se usa se concreta al escribir `PLAN`.</li></ul> | `config/parametros/` y `PLAN` (etapa 2) |
 | Reintroducir la ayuda (§15.2) | <ul><li>Se evalúa en el bucle semanal, con el mismo umbral (0,85).</li><li>Así la ayuda cambia como mucho una vez por semana y no oscila de un ítem a otro.</li><li>No hace falta otro número.</li></ul> | `AYUD` y `BUCL` (etapa 2) |
-| Nivel de evidencia nuevo (§14.10) | «Extrapolación del autor», junto a los tres del informe. | `config/parametros.json` |
+| Nivel de evidencia nuevo (§14.10) | «Extrapolación del autor», junto a los tres del informe. | `config/parametros/` |
 | FSRS (§14.13) | <ul><li>`ts-fsrs` en `src/infraestructura`, detrás de una interfaz del dominio.</li><li>Su instalación necesita otra aprobación: en la etapa 2 se presentan su licencia, su mantenimiento y su tamaño.</li></ul> | Etapa 2 (evaluación) y etapa 4 |
 | Etapa 3 (§14.14) | Casos de uso vacíos en `src/aplicacion/` que lanzan «Sin implementar», en un commit de código aparte del de los steps. | Etapa 3 |
 | Plan con dueño (§14.15) | `docs/plan.md` tiene dueño en `.github/CODEOWNERS`: cambia solo con el visto bueno del dueño. | Ya aplicado |
@@ -78,7 +78,7 @@ El dueño aprobó el 18-10-2026 todas las decisiones del §14 y todas las propue
 | Principio | Mecanismo que lo vigila |
 |---|---|
 | 1. Nada que no esté en el informe; si falta algo, se para y se pregunta. | <ul><li>Cada Feature, Rule y Scenario lleva una etiqueta de procedencia, `@evidencia-<sección>` o `@extrapolacion`, y `cobertura-ids` comprueba que la sección existe en el informe.</li><li>El subagente `revisor-evidencia` revisa el contenido.</li><li>Para preguntar, Claude termina su mensaje con la marca `[DECISIÓN PENDIENTE]` (§5).</li></ul> |
-| 2. Las extrapolaciones viven en `config/parametros.json`, cada una con su valor, su sección, su nivel de evidencia y la marca `extrapolacion`. | <ul><li>`cobertura-ids` valida el fichero.</li><li>ESLint prohíbe los números sueltos en `src/` (salvo 0 y 1) y obliga a leer los umbrales del fichero de parámetros.</li><li>El fichero tiene dueño: se edita en la fase `specs` y cambia con su visto bueno.</li></ul> |
+| 2. Las extrapolaciones viven en `config/parametros/`, un fichero `<clave>.json` por parámetro, cada una con su valor, su sección, su nivel de evidencia y la marca `extrapolacion`. | <ul><li>`cobertura-ids` valida cada fichero.</li><li>ESLint prohíbe los números sueltos en `src/` (salvo 0 y 1) y obliga a leer los umbrales de los parámetros.</li><li>La carpeta tiene dueño: se edita en la fase `specs` y cambia con su visto bueno.</li></ul> |
 | 3. No se implementa nada de la sección «Mitos» (§5 del informe). | `revisor-evidencia` tiene la lista de los 11 mitos, incluidas sus versiones disfrazadas, como las metas de horas o adaptar la enseñanza al «tipo de aprendiz». |
 | 4. El progreso se mide solo por el rendimiento observado; la confianza declarada sirve solo para calibrar. | <ul><li>`revisor-evidencia`.</li><li>Escenarios negativos en la etapa 2: declarar mucha confianza no hace avanzar.</li></ul> |
 | 5. La aplicación no inventa contenido del dominio. Lo aporta la persona: lo escribe ella o lo extrae una IA de su propio material, siempre citando de dónde sale, y nada entra en la práctica sin que la persona lo apruebe. | <ul><li>`revisor-evidencia` y `revisor-codigo`.</li><li>El dominio de prueba es ficticio y se carga como datos.</li><li>Los borradores viven en un fichero aparte y el motor solo lee el contenido aprobado.</li><li>La aplicación comprueba que cada cita aparece tal cual en su documento; si no, marca la pieza y no deja aprobarla en bloque.</li><li>Un escenario negativo de `MATE` comprueba que un borrador nunca aparece en una sesión.</li></ul> |
@@ -110,7 +110,7 @@ Todas son dependencias de desarrollo. La aplicación todavía no tiene dependenc
 
 ```
 config/
-  parametros.json        extrapolaciones y umbrales, con su sección del informe (con dueño, fase specs)
+  parametros/<clave>.json  un parámetro por fichero: extrapolaciones y umbrales, con su sección del informe (con dueño, fase specs)
   cerradas/<ÁREA>        un fichero vacío por área cerrada, que la regresión de make check vigila (con dueño)
   en-rojo/<ID>           un fichero vacío por escenario que aún no pasa (sin dueño)
 contenido/
@@ -194,7 +194,7 @@ Los pasos se ejecutan en este orden. La ejecución se para en el primero que fal
   - no valen `@ts-ignore`, `@ts-expect-error` ni `@ts-nocheck`.
 - **En `src/`:**
   - no se permiten números sueltos, salvo 0 y 1;
-  - los umbrales pedagógicos se leen de `config/parametros.json` y las constantes técnicas (los milisegundos de un día, por ejemplo) van en `src/dominio/unidades.ts`;
+  - los umbrales pedagógicos se leen de `config/parametros/` y las constantes técnicas (los milisegundos de un día, por ejemplo) van en `src/dominio/unidades.ts`;
   - no se permite `console`;
   - no se permiten los nombres vagos de una lista (`datos`, `info`, `aux`, `tmp`, `objeto`…); la regla compara el nombre exacto, y el resto los señala `revisor-codigo`.
 - **En los tests:** no se permite saltarse tests (`.skip`, `.only`, `.todo`, `.fails`, `.skipIf`, `.runIf`), y un step de Cucumber no puede devolver `"pending"` ni `"skipped"`.
@@ -487,8 +487,8 @@ En la CI, la fase sale del nombre de la rama, y el job `check` ejecuta su objeti
 
 | Fase | No puede tocar |
 |---|---|
-| impl | `features/`, `tests/aceptacion/`, `config/parametros.json` y `config/peticion-ia.md`. En el alcance, solo puede crear ficheros en `config/cerradas/`, al cerrar un área, y borrarlos en `config/en-rojo/`, al sacar un escenario del rojo |
-| aceptacion | `features/`, `config/parametros.json` y `config/peticion-ia.md` |
+| impl | `features/`, `tests/aceptacion/`, `config/parametros/` y `config/peticion-ia.md`. En el alcance, solo puede crear ficheros en `config/cerradas/`, al cerrar un área, y borrarlos en `config/en-rojo/`, al sacar un escenario del rojo |
+| aceptacion | `features/`, `config/parametros/` y `config/peticion-ia.md` |
 | specs | `src/`, `tests/unidad/` y `tests/aceptacion/` |
 | impl con el área `ARNES` | `features/`. `config/cerradas/` y `config/en-rojo/` los puede cambiar como quiera |
 
@@ -505,7 +505,7 @@ Además, specs escribe rutas con dueño, así que sus PR siempre te esperan. Los
 - **Pendientes de un área cerrada** (02-11-2026): un área cerrada se cambia sin reabrirla. Sigue en `config/cerradas/`, y specs crea un fichero en `config/en-rojo/` por cada escenario que le añade o le cambia (§8). Son una mini área: pasan por specs, aceptación e impl, y la regresión y la tabla de cobertura se los saltan, salvo donde el área es la en curso, hasta que impl borra sus ficheros y pasa `make cerrar-area A=<ÁREA>`. `make abrir` y `make fase` dejan entrar en un área cerrada a specs siempre, y a aceptacion e impl solo si tiene pendientes. Cada área tiene una sola mini área a la vez, porque `estado-aceptacion` exige que fallen todos sus escenarios en rojo. Un ticket specs que cambia varias áreas crea los ficheros de los IDs de cada una y crea un ticket de aceptación y otro de impl por área.
 - **En curso** (`ARNES_AREA`): la de la conversación. En la fase `impl`, `make check` no le exige la aceptación, porque mientras se implementa está a medias; `make cerrar-area A=<ÁREA>` sí, y es lo último que se ejecuta al cerrarla. En la fase `aceptacion`, `estado-aceptacion` le exige rojo, y verde a las cerradas.
 - El resto de las áreas no se comprueba. Cuando una área se cierra, Claude crea `config/cerradas/<ÁREA>` en el PR del cierre, que espera a tu visto bueno.
-- **El área del arnés, `ARNES`** (28-11-2026): la de los carriles que cambian el arnés (`scripts/`, `.claude/`, la CI y sus documentos). No tiene feature ni escenarios, así que solo vale en la fase impl, nunca se cierra y no sirve de dependencia en un ticket (`problemaDeAreaEnFase` en `scripts/arnes/comun/alcance.ts`, con `AREA_DEL_ARNES` de `scripts/arnes/rutas-fase.ts`). `make abrir`, `make fase`, el job `rama` de la CI y `make tickets` la aceptan en impl, y `make check` no le pide nada propio, porque no comprueba el área en curso. Sus rutas (respuesta a la duda de `arnes-area`, 28-11-2026): todo salvo `features/` (tabla de arriba). Así caben en impl los pasos del rediseño que reestructuran el alcance (`config/cerradas/` y `config/en-rojo/`) y `config/parametros.json` y lo que los lee, también `tests/aceptacion/`. A cambio, su push exige `make check` completo, que es el objetivo de impl, y lo que tiene dueño en CODEOWNERS espera tu visto bueno (Q18). La regla está en `rutas-fase.ts`, así que la aplican la guardia y el job `rutas`; como ese job ejecuta el script de la base, vale desde el PR siguiente al que la trajo. Hasta entonces, los tickets del arnés iban en impl/PLAN, el área del planificador; los de specs y aceptación del arnés siguen en un área con features.
+- **El área del arnés, `ARNES`** (28-11-2026): la de los carriles que cambian el arnés (`scripts/`, `.claude/`, la CI y sus documentos). No tiene feature ni escenarios, así que solo vale en la fase impl, nunca se cierra y no sirve de dependencia en un ticket (`problemaDeAreaEnFase` en `scripts/arnes/comun/alcance.ts`, con `AREA_DEL_ARNES` de `scripts/arnes/rutas-fase.ts`). `make abrir`, `make fase`, el job `rama` de la CI y `make tickets` la aceptan en impl, y `make check` no le pide nada propio, porque no comprueba el área en curso. Sus rutas (respuesta a la duda de `arnes-area`, 28-11-2026): todo salvo `features/` (tabla de arriba). Así caben en impl los pasos del rediseño que reestructuran el alcance (`config/cerradas/` y `config/en-rojo/`) y `config/parametros/` y lo que los lee, también `tests/aceptacion/`. A cambio, su push exige `make check` completo, que es el objetivo de impl, y lo que tiene dueño en CODEOWNERS espera tu visto bueno (Q18). La regla está en `rutas-fase.ts`, así que la aplican la guardia y el job `rutas`; como ese job ejecuta el script de la base, vale desde el PR siguiente al que la trajo. Hasta entonces, los tickets del arnés iban en impl/PLAN, el área del planificador; los de specs y aceptación del arnés siguen en un área con features.
 
 **Carriles: un carril = un worktree = una fase y un área.** Para trabajar en varias áreas a la vez, cada línea de trabajo tiene su carril: un directorio hermano de la carpeta principal, con su rama y sus propios ajustes locales. El flujo:
 
@@ -656,7 +656,7 @@ Hay tres. Los dos revisores son de solo lectura: solo tienen Read, Grep y Glob. 
 
 **`revisor-evidencia`**
 
-- **Qué revisa:** `features/`, `config/parametros.json`, `config/peticion-ia.md`, los textos y valores por defecto de `src/` y, en la dirección contraria, la tabla de cobertura del informe (`docs/cobertura-investigacion.md`, §0).
+- **Qué revisa:** `features/`, `config/parametros/`, `config/peticion-ia.md`, los textos y valores por defecto de `src/` y, en la dirección contraria, la tabla de cobertura del informe (`docs/cobertura-investigacion.md`, §0).
 - **Cómo:** lee el informe entero, en tramos de 200 líneas porque el hook de los Markdown largos también vigila a los subagentes, y cita la sección y la frase exacta. Nunca cita `docs/arnes*.md` como evidencia.
 - **Qué señala:**
   - afirmaciones sin respaldo;
@@ -719,7 +719,7 @@ Hasta el 31-10-2026 también fallaba si nadie citaba en `src/` ni en `tests/unid
 
 - un escenario en alcance no pasa en Cucumber; lo lee de `reports/cucumber.ndjson`, un Scenario Outline toma el peor estado de sus ejemplos y los reintentos se ignoran;
 - el código o los tests citan un ID que no existe;
-- `config/parametros.json` no es válido: falta la sección, el nivel de evidencia o la marca `extrapolacion`, o hay un campo desconocido;
+- un fichero de `config/parametros/` no es válido: no es JSON, falta la sección, el nivel de evidencia o la marca `extrapolacion`, o hay un campo desconocido;
 - un paso de resultado (`Entonces`, y los `Y` o `Pero` que lo siguen) usa una frase vaga: «correctamente», «funciona», «como se espera», «adecuado», «sin errores», «rápido», «etc.», «y/o», «los datos»… La lista, con el porqué de cada una, está en `scripts/arnes/comun/frases-vagas.ts`. Los `Dado` y los `Cuando` no se miran, porque ahí la misma palabra describe la situación, no lo que se comprueba. Esta norma también la aplica el paso `specs`.
 
 **Qué muestra:** una tabla con las columnas `ID | TIPO | PROCEDENCIA | ESTADO | CITAS`.
@@ -946,7 +946,7 @@ Conversación nueva en la fase `specs`.
   - en español (`# language: es`);
   - con IDs estables y procedencia en cada elemento;
   - con límites, casos negativos y `Esquema del escenario`.
-- **Umbrales.** Los escenarios no repiten los umbrales a mano: los fijan en el `Dado` («Dado que el umbral de dominio configurado es del 85 %»), y un escenario comprueba que la aplicación los lee de `config/parametros.json`.
+- **Umbrales.** Los escenarios no repiten los umbrales a mano: los fijan en el `Dado` («Dado que el umbral de dominio configurado es del 85 %»), y un escenario comprueba que la aplicación los lee de `config/parametros/`.
 - **Áreas:**
   - **DIAG:** diagnóstico con prueba de recuperación y tareas simples, ruta personalizada y ninguna estimación de tiempo.
   - **PLAN:** FSRS, con SM-2 como alternativa.

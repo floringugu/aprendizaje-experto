@@ -1,0 +1,12 @@
+{
+  "descripcion": "Escala en la que la persona declara su confianza en cada respuesta. Solo sirve para calibrar.",
+  "valor": {
+    "minimo": 0,
+    "maximo": 100,
+    "unidad": "%"
+  },
+  "seccion": ["4", "2.5"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Instrumento de la sección 4 («escalas de confianza de 0 a 100 % por ítem»). La sección 2.5 justifica medir con pruebas y no con autoevaluación: la confianza nunca mide el progreso."
+}

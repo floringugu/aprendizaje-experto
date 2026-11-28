@@ -1,0 +1,8 @@
+{
+  "descripcion": "Veces que se presenta cada ítem, en cualquiera de las dos mitades, durante el estudio del experimento de releer frente a recuperar.",
+  "valor": 2,
+  "seccion": ["2.2", "2.5"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El número de pasadas es igual en las dos mitades para que la comparación sea justa: es la condición que fija la aplicación, y las dos pasadas son decisión del autor, sin evidencia propia. Con una sola pasada la mitad recuperada solo vería la respuesta tras responder, sin ninguna recuperación posterior."
+}

@@ -1,0 +1,8 @@
+{
+  "descripcion": "Ítems de cada mitad del experimento de releer frente a recuperar: la persona estudia esa cantidad releyendo y esa cantidad recuperando, y la prueba incluye las dos mitades.",
+  "valor": 10,
+  "seccion": ["2.2", "2.5"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "La sección 2.5 dice que releer da sensación de dominio sin dominio y que hay que medir con pruebas; la 2.2 recoge que la recuperación supera a la relectura como control (g = 0,51 en un resumen secundario). Ningún estudio del informe fija cuántos ítems hacen falta en un experimento personal. Diez por mitad es decisión del autor, sin evidencia propia: con tan pocos ítems un acierto más mueve el resultado 10 puntos, y el resultado es un dato descriptivo, no una prueba."
+}

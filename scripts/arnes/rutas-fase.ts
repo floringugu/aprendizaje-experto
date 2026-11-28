@@ -57,7 +57,7 @@ const RUTAS_PROTEGIDAS: readonly RutaProtegida[] = [
     prohibidaEn: ['impl', 'aceptacion', 'arnes'],
   },
   {
-    ruta: 'config/parametros.json',
+    ruta: 'config/parametros/',
     que: 'son los parámetros de la especificación',
     laEscribe: 'specs',
     prohibidaEn: ['impl', 'aceptacion'],

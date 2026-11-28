@@ -3,7 +3,7 @@
 // Falla si:
 //   - un Feature, Rule o Scenario no tiene un ID válido o no dice su procedencia;
 //   - un paso Entonces usa una frase vaga («correctamente», «funciona»…; comun/frases-vagas.ts);
-//   - config/parametros.json tiene un parámetro sin sección, nivel de evidencia o marca de extrapolación;
+//   - un parámetro de config/parametros/ no tiene sección, nivel de evidencia o marca de extrapolación;
 //   - un escenario en alcance no pasa en Cucumber;
 //   - el código o los tests citan un ID que no existe en features/.
 // Las citas no son obligatorias: la tabla las muestra para encontrar el código de cada escenario.

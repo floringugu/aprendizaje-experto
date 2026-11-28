@@ -21,7 +21,7 @@ import { MS_POR_DIA, instanteUtc } from '../soporte/reloj.ts';
 const HORA_DE_ABRIR_SESION = '09:00:00';
 /** Algo más que la periodicidad, para que al preparar un bucle ya toque el siguiente. */
 const DIAS_HASTA_EL_SIGUIENTE_BUCLE = 8;
-/** Distinta de la que trae `config/parametros.json`, para ver que el recálculo usa la actual (BUCL-2.3). */
+/** Distinta de la que trae `config/parametros/`, para ver que el recálculo usa la actual (BUCL-2.3). */
 const RETENCION_DE_COMPROBACION = 0.8;
 const INTENCION_NUEVA = 'si son las 8:00 y estoy en casa, hago 5 preguntas de recuperación';
 

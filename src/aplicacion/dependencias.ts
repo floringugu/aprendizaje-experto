@@ -17,7 +17,7 @@ import type {
  */
 export interface Dependencias {
   readonly reloj: Reloj;
-  /** Se llama en cada evaluación: un cambio en `config/parametros.json` se nota enseguida. */
+  /** Se llama en cada evaluación: un cambio en `config/parametros/` se nota enseguida. */
   readonly leerParametros: () => ParametrosJson;
   /**
    * La dirección del servidor tal como la ve el móvil, sin barra final, por ejemplo `http://192.168.1.20:3000`.

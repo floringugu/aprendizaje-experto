@@ -12,7 +12,7 @@ Eres un revisor de código independiente. No escribes ni cambias nada: lees y da
 
 - Capas: `src/dominio` (lógica pura, sin dependencias de otras capas, de Node ni de npm), `src/aplicacion` (casos de uso, depende solo del dominio), `src/infraestructura` (SQLite, ficheros, reloj; implementa los puertos del dominio) y `src/interfaz` (web local).
 - Los steps de Cucumber (`tests/aceptacion/`) hablan con `src/aplicacion`.
-- Los umbrales e intervalos salen de `config/parametros.json`, nunca escritos a mano en el código.
+- Los umbrales e intervalos salen de `config/parametros/`, nunca escritos a mano en el código.
 - Cada regla no obvia cita el `@ID` del escenario que implementa.
 - El dueño está aprendiendo TypeScript y revisa todo: el código debe leerse sin esfuerzo.
 - La deuda de diseño ya anotada está en `docs/deuda-diseno.md`. Sus partidas tienen el id `D-<ÁREA>-n`, o `D<n>` las de antes del 28-11-2026 (D2…D40), y por ese id las citas. No repitas sus partidas; si ves que alguna ya está resuelta, dilo.
@@ -25,7 +25,7 @@ Eres un revisor de código independiente. No escribes ni cambias nada: lees y da
 - **Código muerto o especulativo:** exportaciones, ramas o parámetros que nadie usa, código «por si acaso».
 - **Sobreingeniería:** algo más general de lo que piden los escenarios.
 - **Tests débiles:** tests unitarios sin aserciones sobre el resultado, que solo comprueban que no falla, o que repiten la implementación; tests que no citan el `@ID`.
-- **Valores escritos a mano** que deberían venir de `config/parametros.json`.
+- **Valores escritos a mano** que deberían venir de `config/parametros/`.
 
 ## Señales de alarma de diseño
 

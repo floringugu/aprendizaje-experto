@@ -1,0 +1,8 @@
+{
+  "descripcion": "Número mínimo de problemas reservados en categorías con grupo de parecidas que tiene que haber para poder pasar de la fase intermedia a la avanzada-experta. Con menos, la fase no avanza y se avisa de que faltan casos nuevos.",
+  "valor": 5,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "La sección 4 pone la «transferencia a casos nuevos» entre las métricas de la Fase 2 sin decir con cuántos casos se mide. Con el 85 % de «umbral_transferencia», hasta 6 problemas obligan a acertarlos todos y desde 7 se tolera un fallo; Cinco es decisión del autor, sin evidencia propia."
+}

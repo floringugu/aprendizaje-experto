@@ -27,7 +27,7 @@ const PISTAS: Readonly<Record<string, string>> = {
   'max-nested-callbacks': 'Demasiadas funciones anidadas. Extrae los callbacks interiores a funciones con nombre.',
   'no-restricted-syntax':
     'Construcción prohibida por el arnés; el mensaje dice cuál. Números sueltos en src/: el umbral va en ' +
-    'config/parametros.json y la constante técnica en src/dominio/unidades.ts. Tests: nada de .skip/.only/.todo. ' +
+    'config/parametros/ y la constante técnica en src/dominio/unidades.ts. Tests: nada de .skip/.only/.todo. ' +
     'Steps de Cucumber: si falta la aplicación, el paso falla; no devuelve "pending" ni "skipped".',
   'no-warning-comments':
     'Comentario que desactiva una herramienta del arnés (jscpd, Stryker, cobertura, knip). Arregla la causa: ' +

@@ -1,0 +1,8 @@
+{
+  "descripcion": "Orden de las fases por las que avanza la persona en un dominio.",
+  "valor": ["diagnostico", "novato", "intermedio", "avanzado_experto"],
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Sección 4, «Qué es extrapolación del autor»: la secuencia completa de fases como sistema no está probada directamente."
+}

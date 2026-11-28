@@ -1,0 +1,8 @@
+{
+  "descripcion": "Única fase en la que se intercalan categorías parecidas.",
+  "valor": "intermedio",
+  "seccion": ["3", "4", "2.2"],
+  "nivel_evidencia": "bien establecido",
+  "extrapolacion": true,
+  "nota": "El intercalado está «bien establecido con límites» (sección 3): solo para discriminar categorías parecidas y después de un aprendizaje inicial por bloques. Asignarlo a la Fase 2 forma parte de la secuencia de fases, que es extrapolación."
+}

@@ -1,0 +1,8 @@
+{
+  "descripcion": "Número de evaluaciones externas en las que hay que mantener el rendimiento de nivel experto.",
+  "valor": 2,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Criterio (ii) de la definición operativa de nivel experto (sección 4): convención propuesta."
+}

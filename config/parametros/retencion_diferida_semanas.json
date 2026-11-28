@@ -1,0 +1,8 @@
+{
+  "descripcion": "Semanas tras el aprendizaje en las que se mide la retención diferida.",
+  "valor": [1, 4],
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Métrica de la Fase 1 en la propuesta de framework (sección 4). Los plazos de 1 y 4 semanas no salen de un estudio citado."
+}
