@@ -195,7 +195,7 @@ function fuenteQueSePuedeAbrir(
  */
 function esItemEnCurso(entorno: Entorno, peticion: PeticionPieza, pieza: PiezaDeLaMesa): boolean {
   const estado = entorno.persona.todosLosDominios.get(peticion.dominio);
-  return pieza.aprobada && pieza.tipo === 'item' && estado?.enCurso(peticion.pieza) === true;
+  return pieza.aprobada && pieza.tipo === 'item' && estado?.respuestas.enCurso(peticion.pieza) === true;
 }
 
 // --- Qué se guarda para deshacer ---

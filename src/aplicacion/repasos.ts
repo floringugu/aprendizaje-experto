@@ -22,7 +22,7 @@ export function consultarRepasos(entorno: Entorno, peticion: PeticionDominio): R
   return enDominio(entorno, peticion.dominio, ({ contenido, estado }) => {
     const semanas = parametroListaNumerica(entorno.dependencias.leerParametros(), 'retencion_diferida_semanas');
     const repasos = contenido.objetivos.flatMap((objetivo) => {
-      const dominadoEl = estado.dominadoDesde(objetivo.id);
+      const dominadoEl = estado.avance.dominadoDesde(objetivo.id);
       if (dominadoEl === undefined) {
         return [];
       }

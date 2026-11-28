@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EstadoPersona, type Entorno, type SesionEnCurso } from '../../src/aplicacion/estado.ts';
+import { EstadoPersona, type Entorno } from '../../src/aplicacion/estado.ts';
+import type { SesionEnCurso } from '../../src/aplicacion/estado-sesion.ts';
 import { exportarCsv } from '../../src/aplicacion/csv.ts';
 import { iniciarSesion } from '../../src/aplicacion/practica.ts';
 import type { ParametrosJson } from '../../src/aplicacion/puertos.ts';
@@ -37,7 +38,7 @@ function crearEntorno(leer: () => ParametrosJson = () => PARAMETROS): Entorno {
 /** Un entorno con el diagnóstico ya terminado: ahí se practica. */
 function entornoDePractica(leer?: () => ParametrosJson): Entorno {
   const entorno = crearEntorno(leer);
-  entorno.persona.estadoDe(DOMINIO).cambiarFase(AHORA, 'novato');
+  entorno.persona.estadoDe(DOMINIO).avance.cambiarFase(AHORA, 'novato');
   return entorno;
 }
 
@@ -49,7 +50,7 @@ function aceptado<T>(resultado: Resultado<T>): T {
 const peticion = { dominio: DOMINIO } as const;
 const consultar = (entorno: Entorno) => consultarSesion(entorno, peticion);
 const practicar = (entorno: Entorno) => iniciarSesion(entorno, { ...peticion, tipo: 'practica', objetivo: 'O1' });
-const registro = (entorno: Entorno) => entorno.persona.estadoDe(DOMINIO).registro;
+const respuestas = (entorno: Entorno) => entorno.persona.estadoDe(DOMINIO).respuestas;
 
 /** Lo que queda por presentar, en orden: el ítem que vuelve lleva ↺ detrás. */
 function pendientes(entorno: Entorno): string[] {
@@ -99,7 +100,7 @@ describe('sin sesión en curso', () => {
     const entorno = entornoDePractica();
     const recogida = responder(entorno, ['I1', 'reintento', false]);
     expect(recogida).toMatchObject({ esperandoConfianza: false, feedback: { correcta: false } });
-    expect(registro(entorno).intentos).toHaveLength(1);
+    expect(respuestas(entorno).intentos).toHaveLength(1);
     expect(consultar(entorno)).toMatchObject(SIN_SESION);
   });
 });
@@ -183,7 +184,7 @@ describe('la sesión en curso: lo que queda por presentar', () => {
     const entorno = entornoDePractica();
     practicar(entorno);
     responder(entorno, ['I1', 'reintento', false]);
-    expect(registro(entorno).intentos).toHaveLength(1);
+    expect(respuestas(entorno).intentos).toHaveLength(1);
     expect(pendientes(entorno)).toStrictEqual(['I1', 'I2', 'I3', 'I4', 'I5', 'I6']);
   });
 
@@ -208,7 +209,7 @@ describe('la sesión en curso: lo que queda por presentar', () => {
     const entorno = entornoDePractica();
     const sesion = aceptado(practicar(entorno));
     const cola = colaInicial(['I9', 'I1']);
-    entorno.persona.estadoDe(DOMINIO).cambiarSesion({ sesion, cola });
+    entorno.persona.estadoDe(DOMINIO).sesion.cambiar({ sesion, cola });
     expect(pendientes(entorno)).toStrictEqual(['I1']);
   });
 
@@ -239,7 +240,7 @@ describe('el reintento y la confianza', () => {
     const entorno = entornoDePractica();
     responder(entorno, ['I1', 'practica', true]);
     responder(entorno, ['I2', 'reintento', false]);
-    const [primero, segundo] = registro(entorno).intentos;
+    const [primero, segundo] = respuestas(entorno).intentos;
     expect(primero).toMatchObject({ contexto: 'practica', confianza: 3 });
     expect(segundo).toMatchObject({ contexto: 'reintento', item: 'I2', correcta: false });
     expect(segundo).not.toHaveProperty('confianza');
@@ -258,7 +259,7 @@ describe('el reintento y la confianza', () => {
       responderItem(entorno, { ...peticion, item: 'I1', contexto: 'practica', respuesta: 'b' }),
     );
     expect(recogida).toStrictEqual({ esperandoConfianza: true });
-    expect(registro(entorno).intentos).toHaveLength(0);
+    expect(respuestas(entorno).intentos).toHaveLength(0);
     expect(pendientes(entorno)).toStrictEqual(['I1', 'I2', 'I3', 'I4', 'I5', 'I6']);
     aceptado(declararConfianza(entorno, { ...peticion, item: 'I1', confianza: 2 }));
     expect(pendientes(entorno)).toStrictEqual(['I2', 'I3', 'I4', 'I1↺', 'I5', 'I6']);
@@ -268,7 +269,7 @@ describe('el reintento y la confianza', () => {
     const entorno = crearEntorno();
     const recogida = responderItem(entorno, { ...peticion, item: 'I1', contexto: 'reintento', respuesta: 'a' });
     expect(recogida).toMatchObject(MOTIVO_DIAGNOSTICO);
-    expect(registro(entorno).intentos).toHaveLength(0);
+    expect(respuestas(entorno).intentos).toHaveLength(0);
   });
 
   it('@RECU-6.9 si falta un parámetro del reintento, el intento no queda registrado', () => {
@@ -276,8 +277,8 @@ describe('el reintento y la confianza', () => {
     const entorno = entornoDePractica(() => faltaUno);
     practicar(entorno);
     expect(() => responder(entorno, ['I1', 'practica', false])).toThrow('aciertos_para_cerrar_item_en_sesion');
-    expect(registro(entorno).intentos).toHaveLength(0);
-    expect(entorno.persona.estadoDe(DOMINIO).respuestaPendiente('I1')).toBeDefined();
+    expect(respuestas(entorno).intentos).toHaveLength(0);
+    expect(entorno.persona.estadoDe(DOMINIO).respuestas.respuestaPendiente('I1')).toBeDefined();
   });
 });
 

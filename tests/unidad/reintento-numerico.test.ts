@@ -19,7 +19,7 @@ function entornoConItemNumerico(): Entorno {
     tolerancia_numerica_relativa: { valor: 0.01 },
   }));
   const entorno: Entorno = { dependencias, persona: new EstadoPersona() };
-  entorno.persona.estadoDe(DOMINIO).cambiarFase(AHORA, 'novato');
+  entorno.persona.estadoDe(DOMINIO).avance.cambiarFase(AHORA, 'novato');
   return entorno;
 }
 

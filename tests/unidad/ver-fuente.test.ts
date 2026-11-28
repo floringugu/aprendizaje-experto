@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { crearAplicacion } from '../../src/aplicacion/aplicacion.ts';
 import type { Dependencias } from '../../src/aplicacion/dependencias.ts';
-import { EstadoDominio, EstadoPersona, type Entorno, type IntentoNuevo } from '../../src/aplicacion/estado.ts';
+import { terminarDiagnostico } from '../../src/aplicacion/diagnostico.ts';
+import { EstadoPersona, type Entorno } from '../../src/aplicacion/estado.ts';
+import { RespuestasDelDominio, type Intento } from '../../src/aplicacion/estado-respuestas.ts';
 import { guardarDocumento } from '../../src/aplicacion/material-guardado.ts';
 import type { Mesa } from '../../src/aplicacion/mesa.ts';
 import type { Ficheros } from '../../src/aplicacion/puertos.ts';
@@ -148,50 +150,50 @@ describe('verFuente: los rechazos', () => {
 
   it('@MATE-7.1 un ítem aprobado en curso rechaza con antes_de_responder', () => {
     const { entorno } = preparar();
-    entorno.persona.estadoDe(DOMINIO).marcarEnCurso('I7');
+    entorno.persona.estadoDe(DOMINIO).respuestas.marcarEnCurso('I7');
     expect(ver(entorno, 'I7')).toMatchObject(ANTES_DE_RESPONDER);
   });
 
   it('@MATE-7.2 el ítem aprobado se abre en cuanto se registra su intento, y solo ese ítem', () => {
     const { entorno } = preparar();
-    const estado = entorno.persona.estadoDe(DOMINIO);
-    estado.marcarEnCurso('I7');
-    estado.marcarEnCurso('I3');
-    estado.registrarIntento(intento('I7'));
+    const { respuestas } = entorno.persona.estadoDe(DOMINIO);
+    respuestas.marcarEnCurso('I7');
+    respuestas.marcarEnCurso('I3');
+    respuestas.registrarIntento(intento('I7'));
     expect(ver(entorno, 'I7')).toStrictEqual({ ok: true, valor: HOJA });
     expect(ver(entorno, 'I3')).toMatchObject(rechazo('antes_de_responder', '«I3»'));
   });
 
   it('@MATE-7.1 un ítem del borrador en curso se abre: las sesiones solo presentan lo aprobado (regla que la feature no cubre)', () => {
     const { entorno } = preparar();
-    entorno.persona.estadoDe(DOMINIO).marcarEnCurso('I9');
+    entorno.persona.estadoDe(DOMINIO).respuestas.marcarEnCurso('I9');
     expect(ver(entorno, 'I9')).toStrictEqual({ ok: true, valor: HOJA });
   });
 
   it('@MATE-7.1 solo cuenta el ítem en curso del dominio pedido (regla que la feature no cubre)', () => {
     const { entorno } = preparar();
-    entorno.persona.estadoDe('otro').marcarEnCurso('I7');
+    entorno.persona.estadoDe('otro').respuestas.marcarEnCurso('I7');
     expect(ver(entorno, 'I7')).toStrictEqual({ ok: true, valor: HOJA });
   });
 
   it('@MATE-7.1 solo se cierra la fuente de un ítem, no la de otro tipo de pieza con ese id (regla que la feature no cubre)', () => {
     const { entorno } = preparar();
-    entorno.persona.estadoDe(DOMINIO).marcarEnCurso('O1');
+    entorno.persona.estadoDe(DOMINIO).respuestas.marcarEnCurso('O1');
     expect(ver(entorno, 'O1')).toStrictEqual({ ok: true, valor: HOJA });
   });
 
   it('@MATE-7.1 el orden de los rechazos: antes_de_responder va antes que sin_fuente y que cita_no_encontrada', () => {
     const { entorno } = preparar();
-    const estado = entorno.persona.estadoDe(DOMINIO);
-    estado.marcarEnCurso('I1');
-    estado.marcarEnCurso('I3');
+    const { respuestas } = entorno.persona.estadoDe(DOMINIO);
+    respuestas.marcarEnCurso('I1');
+    respuestas.marcarEnCurso('I3');
     expect(ver(entorno, 'I1')).toMatchObject({ ok: false, causa: 'antes_de_responder' });
     expect(ver(entorno, 'I3')).toMatchObject({ ok: false, causa: 'antes_de_responder' });
   });
 
   it('@MATE-7.1 un ítem en curso que no está en la mesa rechaza con pieza_no_encontrada (regla que la feature no cubre)', () => {
     const { entorno } = preparar();
-    entorno.persona.estadoDe(DOMINIO).marcarEnCurso('I99');
+    entorno.persona.estadoDe(DOMINIO).respuestas.marcarEnCurso('I99');
     expect(ver(entorno, 'I99')).toMatchObject({ ok: false, causa: 'pieza_no_encontrada' });
   });
 });
@@ -245,7 +247,10 @@ describe('enDominio: el dominio que sale de la carpeta de datos', () => {
   it('@MATE-6.1 abrirDominio rechaza con campo dominio sin leer ningún fichero', () => {
     const { entorno } = preparar();
     const leer = vi.fn((ruta: string) => entorno.dependencias.ficheros.leer(ruta));
-    const aplicacion = crearAplicacion({ ...entorno.dependencias, ficheros: { ...entorno.dependencias.ficheros, leer } });
+    const aplicacion = crearAplicacion({
+      ...entorno.dependencias,
+      ficheros: { ...entorno.dependencias.ficheros, leer },
+    });
     expect(aplicacion.abrirDominio({ dominio: '../fuera' })).toMatchObject({ ok: false, campo: 'dominio' });
     expect(leer).not.toHaveBeenCalled();
   });
@@ -257,13 +262,13 @@ describe('enDominio: el dominio que sale de la carpeta de datos', () => {
 });
 
 /** Un intento cualquiera del ítem, para registrarlo. */
-function intento(id: string): IntentoNuevo {
-  return { fecha: AHORA, contexto: 'practica', item: id, objetivo: 'O1', correcta: true, confianza: 3 };
+function intento(id: string): Intento {
+  return { fecha: AHORA, contexto: 'practica', item: id, objetivo: 'O1', correcta: true, pasosRetirados: 0 };
 }
 
-describe('EstadoDominio: los ítems en curso', () => {
+describe('RespuestasDelDominio: los ítems en curso', () => {
   it('@MATE-7.1 un ítem está en curso desde que se marca presentado, y solo él', () => {
-    const estado = new EstadoDominio();
+    const estado = new RespuestasDelDominio();
     expect(estado.enCurso('I7')).toBe(false);
     estado.marcarEnCurso('I7');
     expect(estado.enCurso('I7')).toBe(true);
@@ -271,14 +276,14 @@ describe('EstadoDominio: los ítems en curso', () => {
   });
 
   it('@MATE-7.1 sigue en curso después de responder y antes de declarar la confianza', () => {
-    const estado = new EstadoDominio();
+    const estado = new RespuestasDelDominio();
     estado.marcarEnCurso('I7');
     estado.guardarRespuesta('I7', { fecha: AHORA, contexto: 'practica', respuesta: 'a' });
     expect(estado.enCurso('I7')).toBe(true);
   });
 
   it('@MATE-7.2 registrar el intento de un ítem lo saca de en curso y deja los demás', () => {
-    const estado = new EstadoDominio();
+    const estado = new RespuestasDelDominio();
     estado.marcarEnCurso('I7');
     estado.marcarEnCurso('I8');
     estado.registrarIntento(intento('I7'));
@@ -287,19 +292,28 @@ describe('EstadoDominio: los ítems en curso', () => {
   });
 
   it('@MATE-7.2 un ítem vuelve a estar en curso si se presenta otra vez después de su intento', () => {
-    const estado = new EstadoDominio();
+    const estado = new RespuestasDelDominio();
     estado.marcarEnCurso('I7');
     estado.registrarIntento(intento('I7'));
     estado.marcarEnCurso('I7');
     expect(estado.enCurso('I7')).toBe(true);
   });
 
-  it('@MATE-7.1 cerrar el diagnóstico deja todos los ítems fuera de en curso (regla que la feature no cubre)', () => {
-    const estado = new EstadoDominio();
-    estado.marcarEnCurso('I7');
-    estado.marcarEnCurso('I8');
-    estado.cerrarDiagnostico({ fecha: AHORA, fase: 'novato', dominados: new Map(), pasosRetirados: new Map() });
-    expect([estado.enCurso('I7'), estado.enCurso('I8')]).toStrictEqual([false, false]);
+  it('@MATE-7.1 olvidar lo que está en curso deja todos los ítems fuera de en curso (regla que la feature no cubre)', () => {
+    const respuestas = new RespuestasDelDominio();
+    respuestas.marcarEnCurso('I7');
+    respuestas.marcarEnCurso('I8');
+    respuestas.olvidarLoQueEstaEnCurso();
+    expect([respuestas.enCurso('I7'), respuestas.enCurso('I8')]).toStrictEqual([false, false]);
+  });
+
+  it('@MATE-7.1 olvidar lo que está en curso conserva los intentos y olvida la respuesta pendiente (regla que la feature no cubre)', () => {
+    const respuestas = new RespuestasDelDominio();
+    respuestas.registrarIntento(intento('I9'));
+    respuestas.guardarRespuesta('I8', { fecha: AHORA, contexto: 'diagnostico', respuesta: 'a' });
+    respuestas.olvidarLoQueEstaEnCurso();
+    expect(respuestas.intentos).toStrictEqual([intento('I9')]);
+    expect(respuestas.respuestaPendiente('I8')).toBeUndefined();
   });
 });
 
@@ -309,7 +323,7 @@ describe('presentarItem y el ítem en curso', () => {
   it('@MATE-7.1 el ítem que se presenta queda en curso', () => {
     const { entorno } = preparar();
     expect(presentarItem(entorno, peticion).ok).toBe(true);
-    expect(entorno.persona.estadoDe(DOMINIO).enCurso('I7')).toBe(true);
+    expect(entorno.persona.estadoDe(DOMINIO).respuestas.enCurso('I7')).toBe(true);
   });
 
   it.each([
@@ -319,7 +333,7 @@ describe('presentarItem y el ítem en curso', () => {
   ] as const)('@MATE-7.1 un ítem que $nombre se rechaza y no queda en curso', ({ peticion: pedida }) => {
     const { entorno } = preparar();
     expect(presentarItem(entorno, pedida).ok).toBe(false);
-    expect(entorno.persona.estadoDe(DOMINIO).enCurso(pedida.item)).toBe(false);
+    expect(entorno.persona.estadoDe(DOMINIO).respuestas.enCurso(pedida.item)).toBe(false);
   });
 
   it('@MATE-7.2 la fuente se abre cuando la persona ve el feedback, no antes', () => {
@@ -330,6 +344,16 @@ describe('presentarItem y el ítem en curso', () => {
     responderItem(entorno, { ...peticion, respuesta: 'a' });
     expect(ver(entorno, 'I7')).toMatchObject(ANTES_DE_RESPONDER);
     expect(declararConfianza(entorno, declaracion).ok).toBe(true);
+    expect(ver(entorno, 'I7')).toStrictEqual({ ok: true, valor: HOJA });
+  });
+
+  // Sin olvidar lo que está en curso al cerrar el diagnóstico, el ítem presentado y sin responder
+  // tendría la fuente cerrada para siempre: nadie registra ya su intento.
+  it('@MATE-7.1 al terminar el diagnóstico, la fuente de un ítem presentado y sin responder se abre (regla que la feature no cubre)', () => {
+    const { entorno } = preparar();
+    presentarItem(entorno, peticion);
+    expect(ver(entorno, 'I7')).toMatchObject(ANTES_DE_RESPONDER);
+    expect(terminarDiagnostico(entorno, { dominio: DOMINIO }).ok).toBe(true);
     expect(ver(entorno, 'I7')).toStrictEqual({ ok: true, valor: HOJA });
   });
 });

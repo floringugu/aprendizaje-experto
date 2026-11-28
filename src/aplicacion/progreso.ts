@@ -20,7 +20,7 @@ export function consultarProgreso(entorno: Entorno, peticion: PeticionDominio): 
     const { contenido, estado } = situacion;
     const ids = contenido.objetivos.map((objetivo) => objetivo.id);
     const recorrido = recorridoDeRuta(situacion);
-    const ultimoIntento = estado.ultimoIntentoDeCadaItem();
+    const ultimoIntento = estado.respuestas.ultimoIntentoDeCadaItem();
     const objetivos = Array.from(recorrido.estados, ([objetivo, estadoEnRuta]): ProgresoObjetivo => ({
       objetivo,
       estado: estadoEnRuta,
@@ -28,11 +28,15 @@ export function consultarProgreso(entorno: Entorno, peticion: PeticionDominio): 
         itemsDelObjetivo(sinReservados(contenido.items), objetivo).map((item) => item.id),
         ultimoIntento,
       ),
-      pasosRetirados: estado.pasosRetiradosDe(objetivo),
+      pasosRetirados: estado.ayuda.pasosRetiradosDe(objetivo),
       // Un objetivo abierto es uno que toca practicar, también si perdió el dominio (@MAST-4.1).
       enColaDePractica: estadoEnRuta === 'abierto',
     }));
-    const progreso: Progreso = { fase: estado.fase, objetivos, ruta: objetivosPendientes(ids, estado.dominados) };
+    const progreso: Progreso = {
+      fase: estado.avance.fase,
+      objetivos,
+      ruta: objetivosPendientes(ids, estado.avance.dominados),
+    };
     return aceptar(recorrido.actual === undefined ? progreso : { ...progreso, objetivoActual: recorrido.actual });
   });
 }

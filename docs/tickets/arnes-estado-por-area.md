@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-estado-diseno]
 toca: [src/aplicacion/, tests/unidad/, docs/deuda-diseno.md, docs/areas/PANT.md]
-estado: abierto
+estado: hecho
 ---
 # Cada área guarda su estado en su módulo, y `estado.ts` solo los reúne
 
