@@ -48,10 +48,11 @@ check-aceptacion:
 
 # El área A en curso, completa: la aceptación y la cobertura incluyen sus escenarios. A tiene que ser
 # el área en curso del checkout, la que lee scripts/arnes/comun/alcance.ts (comprobar-area.ts).
-# Es lo último antes de proponer que A pase a areas_cerradas.
+# Es lo último antes de crear config/cerradas/<A> en el PR del cierre, que espera el visto bueno del dueño.
 cerrar-area:
 	@node scripts/arnes/comprobar-area.ts $(A)
 	$(call ejecutar_pasos,$(ESTATICOS) aceptacion-area cobertura-ids-area)
+	@printf 'El PR del cierre crea config/cerradas/%s y no deja ningún %s-* en config/en-rojo/ (docs/plan.md §16).\n' "$(A)" "$(A)"
 
 # Sin codigo-muerto: cuando el implementador devuelve su encargo, la aplicación aún no usa las
 # funciones nuevas del dominio. Ese paso y la aceptación se los exige después a la conversación

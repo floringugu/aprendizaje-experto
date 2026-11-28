@@ -2,7 +2,7 @@
 fase: impl
 area: BUCL
 depende: [PANT, bucl-pasos]
-toca: [src/aplicacion/bucle.ts, src/dominio/bucle.ts, src/aplicacion/aplicacion.ts, src/interfaz/, tests/unidad/bucle*.test.ts, config/alcance.json, docs/areas/BUCL.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/bucle.ts, src/dominio/bucle.ts, src/aplicacion/aplicacion.ts, src/interfaz/, tests/unidad/bucle*.test.ts, config/cerradas/BUCL, config/en-rojo/BUCL-*, docs/areas/BUCL.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # BUCL: bucle semanal

@@ -115,7 +115,8 @@ describe('motivoBloqueoFichero: rutas de cada fase', () => {
 
   it.each([
     ['impl', 'src/a.ts'],
-    ['impl', 'config/alcance.json'],
+    ['impl', 'config/cerradas/MATE'],
+    ['impl', 'config/en-rojo/MATE-1.1'],
     ['aceptacion', 'tests/aceptacion/pasos.ts'],
     ['specs', 'features/a.feature'],
   ] as const)('la fase %s sí puede tocar %s', (fase, ruta) => {

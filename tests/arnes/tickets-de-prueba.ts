@@ -47,7 +47,7 @@ export function situacion(campos: Partial<Situacion>): Situacion {
     cerradas: [],
     pendientes: [],
     carriles: [],
-    ficheros: ['src/a.ts', 'config/alcance.json'],
+    ficheros: ['src/a.ts', 'config/cerradas/DIAG'],
     ...campos,
   };
 }

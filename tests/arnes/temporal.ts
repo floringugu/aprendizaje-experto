@@ -17,6 +17,12 @@ export function escribirFicheros(raiz: string, ficheros: Readonly<Record<string,
   }
 }
 
+/** Los ficheros de config/ que cierran las áreas `cerradas` y dejan en rojo los escenarios `enRojo` (comun/alcance.ts). */
+export function ficherosDeAlcance(cerradas: readonly string[], enRojo: readonly string[] = []): Record<string, string> {
+  const rutas = [...cerradas.map((area) => `config/cerradas/${area}`), ...enRojo.map((id) => `config/en-rojo/${id}`)];
+  return Object.fromEntries(rutas.map((ruta) => [ruta, '']));
+}
+
 export function gitEn(raiz: string, argumentos: readonly string[]): void {
   // La identidad va en la llamada: la máquina que pasa los tests puede no tener una configurada.
   spawnSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...argumentos], { cwd: raiz });

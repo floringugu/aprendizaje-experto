@@ -10,7 +10,7 @@ import {
   type FaseYArea,
 } from '../../scripts/arnes/rutas-fase.ts';
 import { commit, gitBien } from './origen.ts';
-import { directorioTemporal, repositorioConCommit } from './temporal.ts';
+import { directorioTemporal, ficherosDeAlcance, repositorioConCommit } from './temporal.ts';
 
 const SCRIPT = path.join(import.meta.dirname, '../../scripts/arnes/rutas-fase.ts');
 
@@ -43,7 +43,8 @@ describe('motivoRutaDeOtraFase', () => {
   it.each([
     ['impl', 'src/dominio/a.ts'],
     ['impl', 'tests/unidad/a.test.ts'],
-    ['impl', 'config/alcance.json'],
+    ['impl', 'config/cerradas/MATE'],
+    ['impl', 'config/en-rojo/MATE-1.1'],
     ['impl', 'docs/areas/MATE.md'],
     ['impl', 'tests/arnes/guardia.test.ts'],
     ['aceptacion', 'tests/aceptacion/pasos.ts'],
@@ -51,7 +52,7 @@ describe('motivoRutaDeOtraFase', () => {
     ['specs', 'features/a.feature'],
     ['specs', 'config/parametros.json'],
     ['specs', 'config/peticion-ia.md'],
-    ['specs', 'config/alcance.json'],
+    ['specs', 'config/en-rojo/MATE-1.1'],
   ] as const)('la fase %s sí puede tocar %s', (fase, ruta) => {
     expect(motivoRutaDeOtraFase(en(fase), ruta)).toBeUndefined();
   });
@@ -101,70 +102,41 @@ describe('nombreDeLasReglas', () => {
 });
 
 describe('problemaDeAlcance', () => {
-  const alcance = (datos: unknown): string => `${JSON.stringify(datos, undefined, 2)}\n`;
-  const base = alcance({ areas_cerradas: ['RECU'], escenarios_en_rojo: { DIAG: ['DIAG-2.4', 'DIAG-2.5'] } });
-
   it.each([
-    [
-      'añade un área a areas_cerradas',
-      { areas_cerradas: ['RECU', 'DIAG'], escenarios_en_rojo: { DIAG: ['DIAG-2.4', 'DIAG-2.5'] } },
-    ],
-    ['quita la entrada de un área de escenarios_en_rojo', { areas_cerradas: ['RECU', 'DIAG'], escenarios_en_rojo: {} }],
-    ['quita un ID de escenarios_en_rojo', { areas_cerradas: ['RECU'], escenarios_en_rojo: { DIAG: ['DIAG-2.5'] } }],
-    ['quita escenarios_en_rojo entero', { areas_cerradas: ['RECU'] }],
-    [
-      'cambia el orden de las claves',
-      { escenarios_en_rojo: { DIAG: ['DIAG-2.4', 'DIAG-2.5'] }, areas_cerradas: ['RECU'] },
-    ],
-  ])('la fase impl puede hacerlo si %s', (_caso, cabeza) => {
-    expect(problemaDeAlcance(en('impl'), base, alcance(cabeza))).toBeUndefined();
-  });
-
-  it('la fase impl puede crearlo con un área cerrada, y cambiar solo el formato', () => {
-    expect(problemaDeAlcance(en('impl'), undefined, alcance({ areas_cerradas: ['RECU'] }))).toBeUndefined();
-    expect(problemaDeAlcance(en('impl'), base, JSON.stringify(JSON.parse(base)))).toBeUndefined();
+    ['crea un fichero en config/cerradas/, al cerrar un área', 'config/cerradas/MATE', 'A'],
+    ['borra un fichero en config/en-rojo/, al implementar el escenario', 'config/en-rojo/MATE-2.1', 'D'],
+    ['cambia otro fichero de config/', 'config/otro.json', 'M'],
+    ['cambia una ruta que empieza igual que una carpeta del alcance', 'config/cerradas-viejas/MATE', 'D'],
+  ])('la fase impl puede hacerlo si %s', (_caso, ruta, estado) => {
+    expect(problemaDeAlcance(en('impl'), ruta, estado)).toBeUndefined();
   });
 
   it.each([
     [
-      'quita un área de areas_cerradas',
-      alcance({ areas_cerradas: [], escenarios_en_rojo: { DIAG: ['DIAG-2.4'] } }),
-      /quita o cambia áreas/,
+      'config/cerradas/RECU',
+      'D',
+      /^la fase impl solo puede crear ficheros en config\/cerradas\/, al cerrar un área, y este cambio lo borra$/,
     ],
-    ['cambia un área de areas_cerradas', alcance({ areas_cerradas: ['MATE'] }), /quita o cambia áreas/],
-    ['deja areas_cerradas sin ser una lista', alcance({ areas_cerradas: 'RECU' }), /quita o cambia áreas/],
+    ['config/cerradas/RECU', 'M', /config\/cerradas\/.*, y este cambio lo modifica$/],
     [
-      'añade un ID a escenarios_en_rojo',
-      alcance({ areas_cerradas: ['RECU'], escenarios_en_rojo: { DIAG: ['DIAG-2.4', 'DIAG-2.6'] } }),
-      /añade o cambia entradas/,
+      'config/en-rojo/MATE-2.1',
+      'A',
+      /^la fase impl solo puede borrar ficheros en config\/en-rojo\/, al implementar el escenario, y este cambio lo crea$/,
     ],
-    [
-      'añade un área a escenarios_en_rojo',
-      alcance({ areas_cerradas: ['RECU'], escenarios_en_rojo: { MATE: ['MATE-2.1'] } }),
-      /añade o cambia entradas/,
-    ],
-    ['añade otra clave', alcance({ areas_cerradas: ['RECU'], otra: 1 }), /cambia otra$/],
-    ['lo deja sin ser un objeto JSON', '[]', /no es un objeto JSON/],
-    ['lo deja sin ser JSON', '{', /no es un objeto JSON/],
-    ['lo borra', undefined, /lo borra/],
-  ])('la fase impl no puede hacerlo si %s', (_caso, cabeza, detalle) => {
-    const problema = problemaDeAlcance(en('impl'), base, cabeza);
-    expect(problema).toMatch(
-      /^la fase impl solo puede añadir áreas a areas_cerradas y quitar entradas de escenarios_en_rojo/,
-    );
-    expect(problema).toMatch(detalle);
+    ['config/en-rojo/MATE-2.1', 'M', /config\/en-rojo\/.*, y este cambio lo modifica$/],
+  ])('la fase impl no puede cambiar %s con el estado %s de git diff', (ruta, estado, mensaje) => {
+    expect(problemaDeAlcance(en('impl'), ruta, estado)).toMatch(mensaje);
   });
 
-  it('una rama impl/ARNES puede cambiarlo como quiera, también borrarlo', () => {
-    expect(problemaDeAlcance(ARNES, base, undefined)).toBeUndefined();
-    expect(problemaDeAlcance(ARNES, base, alcance({ areas_cerradas: [], otra: 1 }))).toBeUndefined();
-  });
-
-  it('las fases specs y aceptacion pueden cambiarlo como quieran', () => {
-    expect(problemaDeAlcance(en('specs'), base, undefined)).toBeUndefined();
-    expect(
-      problemaDeAlcance(en('aceptacion'), base, alcance({ escenarios_en_rojo: { MATE: ['MATE-2.1'] } })),
-    ).toBeUndefined();
+  it.each([
+    ['una rama impl/ARNES', ARNES],
+    ['la fase specs', en('specs')],
+    ['la fase aceptacion', en('aceptacion')],
+  ])('%s puede cambiar el alcance como quiera', (_caso, carril) => {
+    for (const estado of ['A', 'D', 'M']) {
+      expect(problemaDeAlcance(carril, 'config/cerradas/RECU', estado)).toBeUndefined();
+      expect(problemaDeAlcance(carril, 'config/en-rojo/MATE-2.1', estado)).toBeUndefined();
+    }
   });
 });
 
@@ -182,7 +154,7 @@ describe('node scripts/arnes/rutas-fase.ts <rama> <base> <cabeza>', () => {
     const raiz = repositorioConCommit({
       'src/a.ts': '',
       'features/a.feature': '',
-      'config/alcance.json': '{ "areas_cerradas": ["RECU"] }\n',
+      ...ficherosDeAlcance(['RECU'], ['MATE-2.1']),
     });
     const base = gitBien(raiz, ['rev-parse', 'HEAD']).trim();
     gitBien(raiz, ['checkout', '--quiet', '-b', 'rama']);
@@ -197,24 +169,29 @@ describe('node scripts/arnes/rutas-fase.ts <rama> <base> <cabeza>', () => {
     expect(importaciones.every((de) => de?.startsWith('node:'))).toBe(true);
   });
 
-  it('deja pasar un PR de impl que solo toca su código y cierra un área', () => {
+  it('deja pasar un PR de impl que solo toca su código, saca un escenario del rojo y cierra un área', () => {
     const { raiz, base } = conRama();
     commit(raiz, 'código', { 'src/a.ts': 'export {};', 'docs/areas/MATE.md': '# MATE' });
-    commit(raiz, 'cierre', { 'config/alcance.json': '{ "areas_cerradas": ["RECU", "MATE"] }\n' });
+    gitBien(raiz, ['rm', '--quiet', 'config/en-rojo/MATE-2.1']);
+    commit(raiz, 'cierre', ficherosDeAlcance(['MATE']));
     const { codigo, salida } = ejecutar(raiz, ['impl/MATE/pasos', base, 'HEAD']);
     expect(salida).toContain('impl/MATE/pasos: el PR solo toca lo que puede tocar la fase impl.');
     expect(codigo).toBe(0);
   });
 
-  it('rechaza un PR de impl que toca la spec en otro commit, o reabre un área, con una línea por fichero', () => {
+  it('rechaza un PR de impl que toca la spec en otro commit, reabre un área o pone un escenario en rojo, con una línea por fichero', () => {
     const { raiz, base } = conRama();
     commit(raiz, 'código', { 'src/a.ts': 'export {};' });
-    commit(raiz, 'spec', { 'features/a.feature': 'Feature: a', 'config/alcance.json': '{ "areas_cerradas": [] }' });
+    gitBien(raiz, ['rm', '--quiet', 'config/cerradas/RECU']);
+    commit(raiz, 'spec', { 'features/a.feature': 'Feature: a', ...ficherosDeAlcance([], ['MATE-2.2']) });
     const { codigo, salida } = ejecutar(raiz, ['impl/MATE/pasos-2', base, 'HEAD']);
     expect(salida).toContain('impl/MATE/pasos-2: el PR toca lo que la fase impl no puede tocar.');
     expect(salida).toContain('  - features/a.feature: features/ es la especificación, que escribe la fase specs.');
+    expect(salida).toContain(
+      '  - config/cerradas/RECU: la fase impl solo puede crear ficheros en config/cerradas/, al cerrar un área, y este cambio lo borra.',
+    );
     expect(salida).toMatch(
-      / {2}- config\/alcance\.json: la fase impl solo puede .* quita o cambia áreas de areas_cerradas\./,
+      / {2}- config\/en-rojo\/MATE-2\.2: la fase impl solo puede borrar .*, y este cambio lo crea\./,
     );
     expect(salida).not.toContain('src/a.ts');
     expect(codigo).toBe(1);
@@ -237,8 +214,10 @@ describe('node scripts/arnes/rutas-fase.ts <rama> <base> <cabeza>', () => {
     commit(raiz, 'arnés', {
       'config/parametros.json': '{}',
       'tests/aceptacion/soporte/mundo.ts': 'export {};',
-      'config/alcance.json': '{ "areas_cerradas": [] }\n',
+      ...ficherosDeAlcance([], ['MATE-2.2']),
     });
+    gitBien(raiz, ['rm', '--quiet', 'config/cerradas/RECU']);
+    gitBien(raiz, ['commit', '--quiet', '-m', 'reabre']);
     const { codigo, salida } = ejecutar(raiz, ['impl/ARNES/alcance', base, 'HEAD']);
     expect(salida).toContain('impl/ARNES/alcance: el PR solo toca lo que puede tocar la fase impl con el área ARNES.');
     expect(codigo).toBe(0);

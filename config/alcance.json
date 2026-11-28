@@ -1,8 +1,0 @@
-{
-  "areas_cerradas": ["RECU", "DIAG", "MATE", "MAST"],
-  "escenarios_en_rojo": {
-    "RECU": [],
-    "MATE": [],
-    "INTE": ["INTE-1.1", "INTE-1.2", "INTE-2.1", "INTE-2.2", "INTE-4.1", "INTE-5.1"]
-  }
-}

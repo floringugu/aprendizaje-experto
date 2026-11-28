@@ -2,7 +2,7 @@
 fase: impl
 area: PANT
 depende: [pant-pasos, MAST, plan, mate-num-borrador, mate-primer-release]
-toca: [src/, tests/unidad/, tsconfig.json, knip.json, .dependency-cruiser.cjs, eslint.config.js, stryker.config.json, package.json, package-lock.json, config/alcance.json, docs/areas/PANT.md, docs/deuda-diseno.md]
+toca: [src/, tests/unidad/, tsconfig.json, knip.json, .dependency-cruiser.cjs, eslint.config.js, stryker.config.json, package.json, package-lock.json, config/cerradas/PANT, config/en-rojo/PANT-*, docs/areas/PANT.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # PANT: servidor y pantallas

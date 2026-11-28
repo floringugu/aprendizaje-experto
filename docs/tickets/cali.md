@@ -2,7 +2,7 @@
 fase: impl
 area: CALI
 depende: [PANT, BUCL, RECU, cali-pasos]
-toca: [src/aplicacion/respuestas.ts, src/aplicacion/calibracion.ts, src/dominio/calibracion.ts, src/interfaz/, tests/unidad/calibracion*.test.ts, config/alcance.json, docs/areas/CALI.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/respuestas.ts, src/aplicacion/calibracion.ts, src/dominio/calibracion.ts, src/interfaz/, tests/unidad/calibracion*.test.ts, config/cerradas/CALI, config/en-rojo/CALI-*, docs/areas/CALI.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # CALI: calibración

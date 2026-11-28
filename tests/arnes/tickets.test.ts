@@ -8,7 +8,7 @@ import {
 import type { Situacion } from '../../scripts/arnes/comun/estado-tickets.ts';
 import { apartado, leerTicket, problemasDeLosTickets, ticketsDe } from '../../scripts/arnes/comun/tickets.ts';
 import { commit, gitBien, principalConOrigen } from './origen.ts';
-import { escribirFicheros, repositorioConCommit } from './temporal.ts';
+import { escribirFicheros, ficherosDeAlcance, repositorioConCommit } from './temporal.ts';
 import { carril, conDudas, situacion, texto, ticket } from './tickets-de-prueba.ts';
 
 function problemaAlLeer(contenido: string): string {
@@ -152,14 +152,24 @@ describe('seSolapan', () => {
     expect(seSolapan(['src/b/'], ['src/a.ts', 'tests/'], ficheros)).toEqual([]);
   });
 
-  it('sin config/alcance.json ni docs/deuda-diseno.md, que escriben casi todos los carriles', () => {
-    const conCompartidos = [...ficheros, 'config/alcance.json', 'config/parametros.json', 'docs/deuda-diseno.md'];
-    expect(seSolapan(['config/alcance.json', 'docs/deuda-diseno.md'], ['config/', 'docs/'], conCompartidos)).toEqual(
-      [],
+  it('sin docs/deuda-diseno.md, que escriben casi todos los carriles', () => {
+    const conCompartidos = [...ficheros, 'config/parametros.json', 'docs/deuda-diseno.md'];
+    expect(seSolapan(['docs/deuda-diseno.md'], ['docs/'], conCompartidos)).toEqual([]);
+    expect(seSolapan(['config/', 'docs/'], ['config/parametros.json', 'docs/deuda-diseno.md'], conCompartidos)).toEqual(
+      ['config/parametros.json'],
     );
-    expect(seSolapan(['config/'], ['config/alcance.json', 'config/parametros.json'], conCompartidos)).toEqual([
-      'config/parametros.json',
-    ]);
+  });
+
+  it('el alcance de dos áreas no se solapa: cada área cerrada y cada escenario en rojo tiene su fichero', () => {
+    const conAlcance = [...ficheros, 'config/en-rojo/AYUD-1.1', 'config/en-rojo/BUCL-1.1'];
+    expect(
+      seSolapan(
+        ['config/cerradas/AYUD', 'config/en-rojo/AYUD-*'],
+        ['config/cerradas/BUCL', 'config/en-rojo/BUCL-*'],
+        conAlcance,
+      ),
+    ).toEqual([]);
+    expect(seSolapan(['config/en-rojo/AYUD-*'], ['config/en-rojo/'], conAlcance)).toEqual(['config/en-rojo/AYUD-1.1']);
   });
 });
 
@@ -219,12 +229,12 @@ describe('estadoDeLosTickets', () => {
     });
   });
 
-  it('listo aunque comparta config/alcance.json y docs/deuda-diseno.md con un carril abierto', () => {
+  it('listo aunque comparta docs/deuda-diseno.md con un carril abierto que cierra otra área', () => {
     const tickets = [
-      ticket('uno', { toca: '[src/a.ts, config/alcance.json, docs/deuda-diseno.md]' }),
-      ticket('dos', { toca: '[src/b.ts, config/alcance.json, docs/deuda-diseno.md]' }),
+      ticket('uno', { toca: '[src/a.ts, config/cerradas/AYUD, config/en-rojo/AYUD-*, docs/deuda-diseno.md]' }),
+      ticket('dos', { toca: '[src/b.ts, config/cerradas/BUCL, config/en-rojo/BUCL-*, docs/deuda-diseno.md]' }),
     ];
-    const carriles = [carril('uno', { commiteados: ['config/alcance.json'] })];
+    const carriles = [carril('uno', { commiteados: ['config/cerradas/AYUD', 'docs/deuda-diseno.md'] })];
     expect(estados(situacion({ tickets, carriles }))).toMatchObject({ dos: { tipo: 'listo' } });
   });
 
@@ -256,7 +266,7 @@ describe('solapesDelCarril', () => {
 describe('situacionDelRepositorio', () => {
   it('lee los tickets y las áreas cerradas con sus pendientes de origin/main, y lo commiteado sin fusionar de cada carril', () => {
     const raiz = principalConOrigen({
-      'config/alcance.json': JSON.stringify({ areas_cerradas: ['DIAG'], escenarios_en_rojo: { DIAG: ['DIAG-1.1'] } }),
+      ...ficherosDeAlcance(['DIAG'], ['DIAG-1.1', 'MATE-1.1']),
       'docs/tickets/uno.md': texto(),
     });
     escribirFicheros(raiz, { 'docs/tickets/sin-subir.md': texto() });

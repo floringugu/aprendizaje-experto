@@ -14,8 +14,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { areaCumplida, areasCerradasDe, problemaDeAreaCerrada, tienePendientes } from './alcance.ts';
-import type { AreasCerradas } from './alcance.ts';
+import { areaCumplida, areasCerradasEn, problemaDeAreaCerrada, tienePendientes } from './alcance.ts';
 import { carrilesConRama, esArea, nombreDelCarril } from './checkout.ts';
 import { git } from './git.ts';
 import { estaFusionada, RAMA_DE_ORIGEN } from './ramas.ts';
@@ -38,7 +37,7 @@ export interface Situacion {
   readonly tickets: readonly Ticket[];
   /** Los tickets de origin/main que no se han podido leer, con el motivo. */
   readonly problemas: readonly string[];
-  /** Las areas_cerradas de origin/main. */
+  /** Las áreas cerradas de origin/main. */
   readonly cerradas: readonly string[];
   /** Los pendientes de las áreas cerradas en origin/main (alcance.ts). */
   readonly pendientes: readonly string[];
@@ -72,11 +71,12 @@ function casa(ruta: string, entrada: string): boolean {
 }
 
 /**
- * Ficheros que escriben casi todos los carriles, cada uno en su parte: su área en config/alcance.json,
- * y sus partidas y su línea en docs/deuda-diseno.md. Si contaran, un carril abierto bloquearía casi
- * todos los tickets; el choque en git, si llega, es de pocas líneas y se resuelve en el rebase.
+ * Ficheros que escriben casi todos los carriles, cada uno en su parte: sus partidas y su línea en
+ * docs/deuda-diseno.md. Si contaran, un carril abierto bloquearía casi todos los tickets; el choque en
+ * git, si llega, es de pocas líneas y se resuelve en el rebase. Las áreas cerradas y los escenarios
+ * en rojo no lo necesitan: van en un fichero cada uno (alcance.ts).
  */
-const COMPARTIDOS: readonly string[] = ['config/alcance.json', 'docs/deuda-diseno.md'];
+const COMPARTIDOS: readonly string[] = ['docs/deuda-diseno.md'];
 
 /**
  * Las rutas que casan con una entrada de cada huella, ordenadas y sin las COMPARTIDOS: los ficheros
@@ -124,7 +124,7 @@ function dependenciasQueFaltan(ticket: Ticket, situacion: Situacion): string[] {
 
 /**
  * Por qué el área del ticket no vale para su fase, o undefined si vale. specs tampoco empieza en un
- * área cerrada con pendientes: serían dos cambios a la vez en su lista de escenarios_en_rojo.
+ * área cerrada con pendientes: serían dos cambios a la vez en sus escenarios en rojo.
  */
 function motivoDelArea({ fase, area }: Ticket, situacion: Situacion): string | undefined {
   if (fase === 'specs') {
@@ -186,7 +186,7 @@ export function situacionDelRepositorio(raiz: string, prs: ReadonlyMap<string, n
     .filter(({ ruta }) => existsSync(ruta))
     .map((checkout) => carrilAbierto(raiz, prs, checkout));
   const ficheros = lineas(git(raiz, ['ls-tree', '-r', '--name-only', RAMA_DE_ORIGEN]).salida);
-  return { tickets, problemas, ...areasCerradasDeOrigen(raiz), carriles, ficheros };
+  return { tickets, problemas, ...areasCerradasEn(raiz, RAMA_DE_ORIGEN), carriles, ficheros };
 }
 
 function lineas(texto: string): string[] {
@@ -215,11 +215,6 @@ function dudasEnLaRama(raiz: string, rama: string, nombre: string): readonly str
   if (codigo !== 0) return undefined;
   const ticket = leerTicket(nombre, salida);
   return 'problema' in ticket ? undefined : dudasSinResponder(ticket);
-}
-
-function areasCerradasDeOrigen(raiz: string): AreasCerradas {
-  const { codigo, salida } = git(raiz, ['show', `${RAMA_DE_ORIGEN}:config/alcance.json`]);
-  return areasCerradasDe(codigo === 0 ? salida : undefined);
 }
 
 /** Los PR abiertos del repositorio, por el nombre de su rama, según gh. Ninguno si gh falla o no está. */

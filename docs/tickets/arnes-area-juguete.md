@@ -16,7 +16,7 @@ estado: abierto
 ## Por qué
 
 - Prueba del área de juguete hecha a mano (28-11-2026; tabla en `reports/medida-juguete.md` del carril `arnes-medir`, fuera de git). Un área nueva edita hoy 6 ficheros existentes, aparte de los suyos:
-  - tipo 1: `config/alcance.json:2` (`areas_cerradas`);
+  - tipo 1: la lista de las áreas cerradas, una línea del fichero de alcance (hoy, un fichero por área en `config/cerradas/`: `arnes-alcance-ficheros`);
   - tipo 2: `config/parametros.json` (final), `src/aplicacion/aplicacion.ts` (tres sitios), `src/aplicacion/estado.ts` y `tests/aceptacion/soporte/mundo.ts`;
   - tipo 3: `docs/deuda-diseno.md` (D40 correlativo y la línea de «Por área»).
 - Además, 2 opcionales de tipo 3 (`docs/plan.md:20` y `docs/cobertura-investigacion.md`) y hasta 6 condicionales de tipo 2, según el área (puertos, dependencias, contenido, acciones, sesiones).

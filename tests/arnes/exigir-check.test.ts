@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -205,7 +206,7 @@ describe('pushDeTickets', () => {
     expect(pushDeTickets(conViejo, push)).toBeUndefined();
   });
 
-  it('da los problemas de los tickets de la rama, con las áreas cerradas de su config/alcance.json', () => {
+  it('da los problemas de los tickets de la rama, con las áreas cerradas de su config/cerradas/', () => {
     const tickets = {
       'docs/tickets/nuevo.md': texto({ depende: '[inexistente]' }),
       // Con DIAG abierta, mate-tras-diag depende de diag-cambio, que depende de mate-tras-diag: un ciclo.
@@ -213,10 +214,8 @@ describe('pushDeTickets', () => {
       'docs/tickets/diag-cambio.md': texto({ fase: 'specs', area: 'DIAG', depende: '[mate-tras-diag]' }),
     };
     // DIAG está cerrada en origin/main y en la rama, aunque el carril la haya reabierto a medias.
-    const aMedias = carrilAMedias(principal(), {
-      ...tickets,
-      'config/alcance.json': JSON.stringify({ areas_cerradas: [] }),
-    });
+    const aMedias = carrilAMedias(principal(), tickets);
+    rmSync(path.join(aMedias, 'config/cerradas/DIAG'));
     ramaDeTickets(aMedias, RAMA_DEL_TICKET, Object.keys(tickets));
 
     expect(pushDeTickets(aMedias, `git push origin ${RAMA_DEL_TICKET}`)?.problemas).toEqual([

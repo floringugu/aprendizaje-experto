@@ -5,9 +5,9 @@
 export type EstadoEsperado = 'rojo' | 'verde';
 
 /**
- * Qué se espera de un escenario del área en curso: rojo, salvo que el área tenga lista (`enRojo`, de
- * escenarios_en_rojo en config/alcance.json; en un área cerrada, sus pendientes) y el escenario no
- * esté en ella: entonces ya pasaba.
+ * Qué se espera de un escenario del área en curso: rojo, salvo que el área tenga lista (`enRojo`, sus
+ * ficheros de config/en-rojo/; en un área cerrada, sus pendientes) y el escenario no esté en ella:
+ * entonces ya pasaba.
  */
 export function esperadoEnCurso(id: string, enRojo: readonly string[] | undefined): EstadoEsperado {
   return enRojo === undefined || enRojo.includes(id) ? 'rojo' : 'verde';
@@ -15,7 +15,7 @@ export function esperadoEnCurso(id: string, enRojo: readonly string[] | undefine
 
 /** Los IDs de `enRojo` que no son escenarios de features/: una errata dejaría un escenario sin vigilar. */
 export function enRojoSinEscenario(enRojo: readonly string[] | undefined, ids: ReadonlySet<string>): string[] {
-  return (enRojo ?? []).filter((id) => !ids.has(id)).map((id) => `@${id} figura en escenarios_en_rojo y no existe.`);
+  return (enRojo ?? []).filter((id) => !ids.has(id)).map((id) => `@${id} figura en config/en-rojo/ y no existe.`);
 }
 
 const PROBLEMAS_POR_ESTADO: Readonly<Record<string, string>> = {

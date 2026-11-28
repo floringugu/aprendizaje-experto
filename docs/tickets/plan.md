@@ -2,7 +2,7 @@
 fase: impl
 area: PLAN
 depende: [MAST, plan-pasos]
-toca: [src/aplicacion/sesiones.ts, src/aplicacion/repasos.ts, src/aplicacion/planificador.ts, src/dominio/planificador.ts, src/aplicacion/aplicacion.ts, tests/unidad/planificador*.test.ts, package.json, package-lock.json, config/alcance.json, docs/areas/PLAN.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/sesiones.ts, src/aplicacion/repasos.ts, src/aplicacion/planificador.ts, src/dominio/planificador.ts, src/aplicacion/aplicacion.ts, tests/unidad/planificador*.test.ts, package.json, package-lock.json, config/cerradas/PLAN, config/en-rojo/PLAN-*, docs/areas/PLAN.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # PLAN: planificador de repasos
