@@ -9,7 +9,7 @@ import type { Situacion } from '../../scripts/arnes/comun/estado-tickets.ts';
 import { apartado, leerTicket, problemasDeLosTickets, ticketsDe } from '../../scripts/arnes/comun/tickets.ts';
 import { commit, gitBien, principalConOrigen } from './origen.ts';
 import { escribirFicheros, repositorioConCommit } from './temporal.ts';
-import { carril, situacion, texto, ticket } from './tickets-de-prueba.ts';
+import { carril, conDudas, situacion, texto, ticket } from './tickets-de-prueba.ts';
 
 function problemaAlLeer(contenido: string): string {
   const leido = leerTicket('uno', contenido);
@@ -95,6 +95,13 @@ describe('problemasDeLosTickets', () => {
     const problemas = problemasDe({ dos: texto({ fase: 'specs', area: 'ARNES', depende: '[ARNES]' }) }).join('\n');
     expect(problemas).toMatch(/dos\.md: El área ARNES solo vale en la fase impl: specs necesita/);
     expect(problemas).toMatch(/dos\.md: El área ARNES no existe en features\//);
+  });
+
+  it('señala la duda que no dice «Respuesta:»', () => {
+    const cuerpo = conDudas('**¿A o B?** Respuesta: pendiente.', '**¿C o D?** Sin respuesta.');
+    expect(problemasDe({ uno: texto({}, cuerpo) })).toEqual([
+      'docs/tickets/uno.md: la duda «¿C o D?» no dice «Respuesta:»: escribe «Respuesta: pendiente.» detrás.',
+    ]);
   });
 
   it('señala la dependencia de un ticket descartado y la carpeta de «toca» sin «/»', () => {
@@ -260,7 +267,9 @@ describe('situacionDelRepositorio', () => {
     expect(datos.tickets.map(({ id }) => id)).toEqual(['uno']);
     expect(datos.cerradas).toEqual(['DIAG']);
     expect(datos.pendientes).toEqual(['DIAG-1.1']);
-    expect(datos.carriles).toEqual([{ nombre: 'uno', rama: 'impl/MATE/uno', commiteados: ['src/b.ts'], pr: 7 }]);
+    expect(datos.carriles).toEqual([
+      { nombre: 'uno', rama: 'impl/MATE/uno', commiteados: ['src/b.ts'], pr: 7, dudas: [] },
+    ]);
     expect(datos.ficheros).toContain('docs/tickets/uno.md');
   });
 });

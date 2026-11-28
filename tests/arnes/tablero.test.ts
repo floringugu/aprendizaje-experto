@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avisoDeListos, tableroEnHtml, tableroEnTexto } from '../../scripts/arnes/comun/tablero.ts';
-import { carril, situacion, ticket } from './tickets-de-prueba.ts';
+import { carril, conDudas, situacion, ticket } from './tickets-de-prueba.ts';
 
 /** Un ticket por estado: listo, bloqueado (por dependencia y por solape), en curso, en revisión, hecho con el carril abierto y descartado. */
 const DE_CADA_ESTADO = situacion({
@@ -35,6 +35,38 @@ describe('tableroEnTexto', () => {
 
   it('sin tickets ni avisos, queda vacío', () => {
     expect(tableroEnTexto(situacion({}))).toBe('');
+  });
+});
+
+describe('las dudas sin responder', () => {
+  const CON_DUDAS = situacion({
+    tickets: [
+      ticket('dudoso', {}, conDudas('**¿A o B?** Respuesta: pendiente.', '**¿C o D?** Respuesta (dueño, 28-11-2026): C.')),
+      ticket('espera', { depende: '[dudoso]' }, conDudas('**¿<E> o F?** Respuesta: pendiente.')),
+      ticket('claro', {}, conDudas('**¿G o H?** Respuesta (dueño, 28-11-2026): G.')),
+    ],
+  });
+
+  it('en texto, cada pregunta sin respuesta debajo de su ticket, después de lo que ya decía', () => {
+    const texto = tableroEnTexto(CON_DUDAS);
+    expect(texto).toContain('  dudoso (impl/MATE): Título\n      make abrir N=dudoso\n      Duda sin responder: ¿A o B?\n');
+    expect(texto).toContain('  espera (impl/MATE): Título\n      falta dudoso\n      Duda sin responder: ¿<E> o F?');
+    expect(texto).toContain('  claro (impl/MATE): Título\n      make abrir N=claro');
+    expect(texto).not.toMatch(/¿C o D\?|¿G o H\?/);
+  });
+
+  it('en HTML, la tarjeta marcada y con sus preguntas sin respuesta, escapadas', () => {
+    const html = tableroEnHtml(CON_DUDAS, '28-11-2026 12:00');
+    expect(html).toContain('<article class="listo con-dudas"><h3>dudoso</h3>');
+    expect(html).toContain('<p class="duda">Duda sin responder: ¿A o B?</p>');
+    expect(html).toContain('<p class="duda">Duda sin responder: ¿&lt;E&gt; o F?</p>');
+    expect(html).toContain('<article class="listo"><h3>claro</h3>');
+    expect(html).not.toMatch(/¿C o D\?|¿G o H\?/);
+  });
+
+  it('en un carril abierto, las de su rama', () => {
+    const conCarril = situacion({ ...CON_DUDAS, carriles: [carril('claro', { dudas: ['¿I o J?'] })] });
+    expect(tableroEnTexto(conCarril)).toContain('  claro (impl/MATE): Título\n      Duda sin responder: ¿I o J?');
   });
 });
 

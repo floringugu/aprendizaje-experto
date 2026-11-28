@@ -127,6 +127,42 @@ export function apartado(ticket: Ticket, nombre: string): string | undefined {
   return parrafo.slice(marca.length).trim();
 }
 
+/** Una duda de la sección «## Dudas» (docs/tickets/_plantilla.md). */
+interface Duda {
+  /** El texto en negrita con que empieza su primera línea. */
+  readonly pregunta: string;
+  /** Lo que sigue a «Respuesta:» o «Respuesta (…):» en esa línea; undefined si no lo dice. */
+  readonly respuesta: string | undefined;
+}
+
+/**
+ * Las dudas del cuerpo: en la sección «## Dudas», hasta el título siguiente, cada línea que empieza
+ * en negrita abre una, «**<pregunta>** Respuesta: pendiente.» o «**<pregunta>** Respuesta (dueño,
+ * <fecha>): <respuesta>». Sus opciones van debajo, en una lista, y aquí no cuentan.
+ */
+function dudasDe(ticket: Ticket): Duda[] {
+  const lineas = ticket.cuerpo.split('\n');
+  const inicio = lineas.findIndex((linea) => linea.trim() === '## Dudas');
+  if (inicio === -1) return [];
+  const fin = lineas.findIndex((linea, i) => i > inicio && /^#{1,2} /.test(linea));
+  return lineas.slice(inicio + 1, fin === -1 ? undefined : fin).flatMap((linea) => {
+    const [, pregunta, resto] = /^\*\*(.+?)\*\*(.*)$/.exec(linea) ?? [];
+    if (pregunta === undefined || resto === undefined) return [];
+    const respuesta = /^\s*Respuesta(?: \([^)]*\))?:(.*)$/.exec(resto)?.[1]?.trim();
+    return [{ pregunta: pregunta.trim(), respuesta }];
+  });
+}
+
+/**
+ * Las preguntas de las dudas del ticket que el dueño aún no ha respondido: su «Respuesta» dice
+ * «pendiente», está vacía o falta (problemasDeLosTickets avisa de la que falta).
+ */
+export function dudasSinResponder(ticket: Ticket): string[] {
+  return dudasDe(ticket)
+    .filter(({ respuesta = '' }) => respuesta === '' || respuesta.toLowerCase().startsWith('pendiente'))
+    .map(({ pregunta }) => pregunta);
+}
+
 export interface LecturaDeTickets {
   readonly tickets: readonly Ticket[];
   /** Los ficheros que no se han podido leer, con el motivo. */
@@ -185,8 +221,8 @@ function ficherosDelCommit(raiz: string, ref: string): FicheroDeTicket[] {
 /**
  * Por qué los tickets de `raiz` (su árbol de trabajo) no valen, en una lista vacía si valen: nombre de
  * carril, área que vale para su fase (con su feature, o la del arnés en impl), dependencias que existen y
- * no están descartadas, carpetas de «toca» que acaban en «/» y ningún ciclo entre las dependencias sin
- * cumplir. `alcance` dice qué áreas están cerradas y con qué pendientes.
+ * no están descartadas, carpetas de «toca» que acaban en «/», dudas que dicen su «Respuesta:» y ningún
+ * ciclo entre las dependencias sin cumplir. `alcance` dice qué áreas están cerradas y con qué pendientes.
  */
 export function problemasDeLosTickets(
   raiz: string,
@@ -202,6 +238,9 @@ export function problemasDeLosTickets(
         problemaDeDependencia(raiz, ticket, { nombre, dependencia: porId.get(nombre) }),
       ),
       ...ticket.toca.map((entrada) => problemaDeEntrada(raiz, entrada)),
+      ...dudasDe(ticket)
+        .filter(({ respuesta }) => respuesta === undefined)
+        .map(({ pregunta }) => `la duda «${pregunta}» no dice «Respuesta:»: escribe «Respuesta: pendiente.» detrás.`),
     ].flatMap((problema) => (problema === undefined ? [] : [`${rutaDelTicket(ticket.id)}: ${problema}`])),
   );
   const ciclo = cicloDeDependencias(tickets, alcance);

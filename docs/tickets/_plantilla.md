@@ -29,4 +29,15 @@ El nombre del fichero es el id del ticket y el nombre del carril: minúsculas, n
 «Qué», «Hecho cuando» y «Leer primero» son un párrafo cada uno: el aviso del carril lee hasta la
 línea en blanco. Después va «## Por qué» y, a continuación, el detalle en otras secciones «## …». Las
 reglas, en docs/plan.md §6, «Tickets».
+
+Dudas: lo que el carril no puede decidir solo va a una sección «## Dudas», la última. Cada duda
+empieza con una línea en negrita, la pregunta, seguida de «Respuesta: pendiente.»; debajo, en una
+lista, el hallazgo, la propuesta (recomendada) y las alternativas. Cuando el dueño responde, la línea
+pasa a «Respuesta (dueño, <fecha>): <respuesta>». Así, con la pregunta entre dos asteriscos dobles:
+  **¿Qué puede tocar una rama ARNES?** Respuesta: pendiente.
+  - **Hallazgo.** Lo que se ha visto, con su fichero:línea.
+  - **Propuesta (recomendada).** Lo que haría el carril, y por qué.
+  - **Alternativa.** La otra opción, y lo que cambia.
+make tickets y make tablero enseñan al lado del ticket las que siguen pendientes. En «## Dudas», solo
+la primera línea de cada duda empieza en negrita. Un ejemplo respondido, en arnes-area.md.
 -->

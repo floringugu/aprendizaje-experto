@@ -9,6 +9,8 @@
 //   bloqueado: con las dependencias que faltan, el motivo del área y los carriles con que se solapa.
 // La huella de un carril abierto es el «toca» de su ticket más lo que ya ha commiteado su rama. Un
 // carril sin ticket solo cuenta por lo commiteado. Los ficheros COMPARTIDOS no cuentan como solape.
+// Las dudas sin responder de un ticket (tickets.ts) son las de su rama si tiene carril abierto: el
+// carril las apunta y las responde en ella, antes de que lleguen a origin/main.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -17,7 +19,7 @@ import type { AreasCerradas } from './alcance.ts';
 import { carrilesConRama, esArea, nombreDelCarril } from './checkout.ts';
 import { git } from './git.ts';
 import { estaFusionada, RAMA_DE_ORIGEN } from './ramas.ts';
-import { ticketsDe } from './tickets.ts';
+import { dudasSinResponder, leerTicket, rutaDelTicket, ticketsDe } from './tickets.ts';
 import type { Ticket } from './tickets.ts';
 
 export interface CarrilAbierto {
@@ -27,6 +29,8 @@ export interface CarrilAbierto {
   readonly commiteados: readonly string[];
   /** El número del PR abierto de su rama, si lo tiene. */
   readonly pr: number | undefined;
+  /** Las dudas sin responder de su ticket commiteado en su rama; undefined si la rama está fusionada o no lo tiene. */
+  readonly dudas: readonly string[] | undefined;
 }
 
 export interface Situacion {
@@ -149,6 +153,12 @@ export function estadoDeLosTickets(situacion: Situacion): { ticket: Ticket; esta
   return situacion.tickets.map((ticket) => ({ ticket, estado: estadoDelTicket(ticket, situacion) }));
 }
 
+/** Las preguntas de las dudas sin responder del ticket: las de su rama si tiene carril abierto y está en ella; si no, las de origin/main. */
+export function dudasDelTicket(ticket: Ticket, situacion: Situacion): readonly string[] {
+  const carril = situacion.carriles.find((abierto) => abierto.nombre === ticket.id);
+  return carril?.dudas ?? dudasSinResponder(ticket);
+}
+
 /** «carril (fichero, fichero)». */
 export function textoDeSolape({ carril, ficheros }: Solape): string {
   return `${carril} (${ficheros.join(', ')})`;
@@ -167,18 +177,14 @@ export function detalle(estado: Estado): string {
 /**
  * Lo que hay ahora, con lo último que trajo git fetch: tickets, áreas cerradas con sus pendientes y
  * árbol de origin/main, y los carriles abiertos de `raiz`, con lo que ha commiteado cada rama sin
- * fusionar. `prs` son los PR abiertos por rama (prsAbiertos). Lo lee por refs, sin entrar en los carriles.
+ * fusionar y las dudas de su ticket en ella. `prs` son los PR abiertos por rama (prsAbiertos). Lo lee
+ * por refs, sin entrar en los carriles.
  */
 export function situacionDelRepositorio(raiz: string, prs: ReadonlyMap<string, number>): Situacion {
   const { tickets, problemas } = ticketsDe(raiz, RAMA_DE_ORIGEN);
   const carriles = carrilesConRama(raiz)
     .filter(({ ruta }) => existsSync(ruta))
-    .map(({ ruta, rama }) => ({
-      nombre: nombreDelCarril(ruta) ?? ruta,
-      rama,
-      commiteados: rama === undefined ? [] : commiteadosSinFusionar(raiz, rama),
-      pr: rama === undefined ? undefined : prs.get(rama),
-    }));
+    .map((checkout) => carrilAbierto(raiz, prs, checkout));
   const ficheros = lineas(git(raiz, ['ls-tree', '-r', '--name-only', RAMA_DE_ORIGEN]).salida);
   return { tickets, problemas, ...areasCerradasDeOrigen(raiz), carriles, ficheros };
 }
@@ -187,9 +193,28 @@ function lineas(texto: string): string[] {
   return texto.split('\n').filter((linea) => linea !== '');
 }
 
-function commiteadosSinFusionar(raiz: string, rama: string): string[] {
-  if (estaFusionada(raiz, rama)) return [];
-  return lineas(git(raiz, ['diff', '--name-only', `${RAMA_DE_ORIGEN}...${rama}`]).salida);
+/**
+ * El carril del checkout `ruta`. Lo commiteado y las dudas solo salen de una rama sin fusionar: con la
+ * rama fusionada, lo suyo ya está en origin/main, que además puede ser más nuevo.
+ */
+function carrilAbierto(
+  raiz: string,
+  prs: ReadonlyMap<string, number>,
+  { ruta, rama }: { ruta: string; rama: string | undefined },
+): CarrilAbierto {
+  const nombre = nombreDelCarril(ruta) ?? ruta;
+  const pr = rama === undefined ? undefined : prs.get(rama);
+  if (rama === undefined || estaFusionada(raiz, rama)) return { nombre, rama, commiteados: [], pr, dudas: undefined };
+  const commiteados = lineas(git(raiz, ['diff', '--name-only', `${RAMA_DE_ORIGEN}...${rama}`]).salida);
+  return { nombre, rama, commiteados, pr, dudas: dudasEnLaRama(raiz, rama, nombre) };
+}
+
+/** Las dudas sin responder del ticket `nombre` commiteado en `rama`; undefined si no está o no se lee. */
+function dudasEnLaRama(raiz: string, rama: string, nombre: string): readonly string[] | undefined {
+  const { codigo, salida } = git(raiz, ['show', `${rama}:${rutaDelTicket(nombre)}`]);
+  if (codigo !== 0) return undefined;
+  const ticket = leerTicket(nombre, salida);
+  return 'problema' in ticket ? undefined : dudasSinResponder(ticket);
 }
 
 function areasCerradasDeOrigen(raiz: string): AreasCerradas {
