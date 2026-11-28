@@ -1,7 +1,8 @@
 // Las rutas de cada fase: lo que una conversación o un PR de una fase no puede tocar (docs/plan.md §6).
+// Una rama del arnés (impl/ARNES) tiene las suyas: todo salvo features/.
 //   node scripts/arnes/rutas-fase.ts <rama> <base> <cabeza>
-// es el job «rutas» de la CI (.github/workflows/puerta.yml): saca la fase del nombre de la rama y
-// comprueba los ficheros que cambia el PR. El hook proteger-rutas.ts (comun/guardia.ts) usa la misma
+// es el job «rutas» de la CI (.github/workflows/puerta.yml): saca la fase y el área del nombre de la
+// rama y comprueba los ficheros que cambia el PR. El hook proteger-rutas.ts (comun/guardia.ts) usa la misma
 // tabla para negar las ediciones durante la conversación.
 //
 // No importa nada del repositorio: la CI lo ejecuta en la versión de la base, copiado fuera del
@@ -11,18 +12,50 @@ import { isDeepStrictEqual } from 'node:util';
 
 export type Fase = 'specs' | 'aceptacion' | 'impl';
 
+/**
+ * El área de los carriles que cambian el arnés (scripts/, .claude/, la CI, config/ y sus documentos).
+ * No tiene escenarios en features/, así que solo vale en la fase impl (comun/alcance.ts), y nunca se
+ * cierra. Una rama impl/ARNES puede tocar todo salvo features/: su push exige make check completo, el
+ * objetivo de impl, y lo que tiene dueño en CODEOWNERS espera su visto bueno.
+ */
+export const AREA_DEL_ARNES = 'ARNES';
+
+/** La fase y el área de una rama o de un checkout: la forma de FaseYArea (comun/checkout.ts), sin importarla. */
+export interface FaseYArea {
+  readonly fase: Fase;
+  /** El área, si la hay. Solo cambia las rutas si es AREA_DEL_ARNES y la fase es impl. */
+  readonly area: string | undefined;
+}
+
+/** De quién son las reglas de rutas: de una fase o, en impl con AREA_DEL_ARNES, del arnés. */
+type Reglas = Fase | 'arnes';
+
+function reglasDe({ fase, area }: FaseYArea): Reglas {
+  return fase === 'impl' && area === AREA_DEL_ARNES ? 'arnes' : fase;
+}
+
+/** «fase impl», o «fase impl con el área ARNES» en una rama del arnés: para los mensajes, tras «la». */
+export function nombreDeLasReglas(carril: FaseYArea): string {
+  return reglasDe(carril) === 'arnes' ? `fase impl con el área ${AREA_DEL_ARNES}` : `fase ${carril.fase}`;
+}
+
 interface RutaProtegida {
   /** Fichero, o directorio con «/» al final, relativo a la raíz del repositorio. */
   readonly ruta: string;
   /** Qué hay en la ruta, para explicar el bloqueo: «es la especificación». */
   readonly que: string;
   readonly laEscribe: Fase;
-  readonly prohibidaEn: readonly Fase[];
+  readonly prohibidaEn: readonly Reglas[];
 }
 
 // config/alcance.json no está: lo escriben varias fases, y en impl se mira su contenido (problemaDeAlcance).
 const RUTAS_PROTEGIDAS: readonly RutaProtegida[] = [
-  { ruta: 'features/', que: 'es la especificación', laEscribe: 'specs', prohibidaEn: ['impl', 'aceptacion'] },
+  {
+    ruta: 'features/',
+    que: 'es la especificación',
+    laEscribe: 'specs',
+    prohibidaEn: ['impl', 'aceptacion', 'arnes'],
+  },
   {
     ruta: 'config/parametros.json',
     que: 'son los parámetros de la especificación',
@@ -48,12 +81,14 @@ const RUTAS_PROTEGIDAS: readonly RutaProtegida[] = [
 const RUTA_ALCANCE = 'config/alcance.json';
 
 /**
- * Por qué la fase `fase` no puede tocar `ruta` (relativa a la raíz del repositorio, con «/»), o
- * undefined si puede. No mira config/alcance.json: eso es problemaDeAlcance.
+ * Por qué la rama o el checkout de `carril` no puede tocar `ruta` (relativa a la raíz del repositorio,
+ * con «/»), o undefined si puede: lo que su fase deja a otras o, en una rama del arnés, features/.
+ * No mira config/alcance.json: eso es problemaDeAlcance.
  */
-export function motivoRutaDeOtraFase(fase: Fase, ruta: string): string | undefined {
+export function motivoRutaDeOtraFase(carril: FaseYArea, ruta: string): string | undefined {
+  const reglas = reglasDe(carril);
   const protegida = RUTAS_PROTEGIDAS.find(
-    (candidata) => candidata.prohibidaEn.includes(fase) && contiene(candidata.ruta, ruta),
+    (candidata) => candidata.prohibidaEn.includes(reglas) && contiene(candidata.ruta, ruta),
   );
   if (protegida === undefined) return undefined;
   return `${protegida.ruta} ${protegida.que}, que escribe la fase ${protegida.laEscribe}`;
@@ -65,17 +100,18 @@ function contiene(protegida: string, ruta: string): boolean {
 }
 
 /**
- * Qué cambio de config/alcance.json no puede hacer la fase `fase`, o undefined si puede hacerlo.
+ * Qué cambio de config/alcance.json no puede hacer la rama de `carril`, o undefined si puede hacerlo.
  * `base` y `cabeza` son el texto del fichero antes y después, undefined si no existe. La fase impl
  * solo puede añadir áreas a areas_cerradas, al cerrar una, y quitar entradas de escenarios_en_rojo;
- * las demás fases, cualquier cambio. Compara el JSON, no el texto: cambiar el formato no cuenta.
+ * las demás fases y las ramas del arnés, cualquier cambio. Compara el JSON, no el texto: cambiar el
+ * formato no cuenta.
  */
 export function problemaDeAlcance(
-  fase: Fase,
+  carril: FaseYArea,
   base: string | undefined,
   cabeza: string | undefined,
 ): string | undefined {
-  if (fase !== 'impl' || base === cabeza) return undefined;
+  if (reglasDe(carril) !== 'impl' || base === cabeza) return undefined;
   const detalle = detalleDeAlcanceEnImpl(base, cabeza);
   if (detalle === undefined) return undefined;
   return (
@@ -143,10 +179,13 @@ function objetoJson(texto: string): Readonly<Record<string, unknown>> | undefine
 // El job «rutas» de la CI
 // ---------------------------------------------------------------------------
 
-/** La fase de la rama, del principio de su nombre (<fase>/<ÁREA>/<carril>, comun/ramas.ts). */
-function faseDeLaRama(rama: string): Fase | undefined {
-  const [, fase] = /^(impl|specs|aceptacion)\//.exec(rama) ?? [];
-  return fase as Fase | undefined;
+/**
+ * La fase y el área de la rama, de su nombre (<fase>/<ÁREA>/<carril>, comun/ramas.ts), o undefined
+ * si no empieza por una fase. El job «rama» ya exige el formato; aquí basta con leerlo.
+ */
+function faseYAreaDeLaRama(rama: string): FaseYArea | undefined {
+  const [, fase, area] = /^(impl|specs|aceptacion)\/(?:([^/]+)\/)?/.exec(rama) ?? [];
+  return fase === undefined ? undefined : { fase: fase as Fase, area };
 }
 
 /** git en el directorio actual, el checkout de la CI. Lanza si falla. */
@@ -162,8 +201,8 @@ function alcanceEn(commit: string): string | undefined {
   return status === 0 ? stdout : undefined;
 }
 
-/** Una línea por cada fichero que el PR cambia y su fase no puede tocar. */
-function problemasDelPr(fase: Fase, base: string, cabeza: string): string[] {
+/** Una línea por cada fichero que el PR cambia y la rama de `carril` no puede tocar. */
+function problemasDelPr(carril: FaseYArea, base: string, cabeza: string): string[] {
   // Desde el punto en que la rama sale de la base: lo que main haya recibido después no es del PR.
   const origen = git(['merge-base', base, cabeza]).trim();
   // --no-renames: un renombrado es una baja y una alta, y se comprueban las dos rutas.
@@ -171,11 +210,11 @@ function problemasDelPr(fase: Fase, base: string, cabeza: string): string[] {
     .split('\0')
     .filter((ruta) => ruta !== '');
   const problemas = rutas.flatMap((ruta) => {
-    const motivo = motivoRutaDeOtraFase(fase, ruta);
+    const motivo = motivoRutaDeOtraFase(carril, ruta);
     return motivo === undefined ? [] : [`${ruta}: ${motivo}.`];
   });
   if (!rutas.includes(RUTA_ALCANCE)) return problemas;
-  const alcance = problemaDeAlcance(fase, alcanceEn(origen), alcanceEn(cabeza));
+  const alcance = problemaDeAlcance(carril, alcanceEn(origen), alcanceEn(cabeza));
   return alcance === undefined ? problemas : [...problemas, `${RUTA_ALCANCE}: ${alcance}.`];
 }
 
@@ -186,20 +225,21 @@ function principal(): number {
     console.error('Uso: node scripts/arnes/rutas-fase.ts <rama> <base> <cabeza>');
     return 1;
   }
-  const fase = faseDeLaRama(rama);
-  if (fase === undefined) {
+  const carril = faseYAreaDeLaRama(rama);
+  if (carril === undefined) {
     console.error(`La rama «${rama}» no empieza por impl/, specs/ ni aceptacion/: no se sabe su fase.`);
     return 1;
   }
-  const problemas = problemasDelPr(fase, base, cabeza);
+  const problemas = problemasDelPr(carril, base, cabeza);
+  const reglas = nombreDeLasReglas(carril);
   if (problemas.length === 0) {
-    console.log(`${rama}: el PR solo toca lo que puede tocar la fase ${fase}.`);
+    console.log(`${rama}: el PR solo toca lo que puede tocar la ${reglas}.`);
     return 0;
   }
   const lineas = problemas.map((problema) => `  - ${problema}`).join('\n');
-  console.error(`${rama}: el PR toca lo que la fase ${fase} no puede tocar. Llévalo a un PR de su fase:\n${lineas}`);
+  console.error(`${rama}: el PR toca lo que la ${reglas} no puede tocar. Llévalo a un PR de su fase:\n${lineas}`);
   return 1;
 }
 
-// Solo al ejecutarlo: comun/guardia.ts lo importa por la tabla.
+// Solo al ejecutarlo: comun/guardia.ts lo importa por la tabla, y comun/alcance.ts por AREA_DEL_ARNES.
 if (import.meta.main) process.exitCode = principal();

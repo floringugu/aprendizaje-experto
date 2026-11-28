@@ -6,6 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { esArea, faseYAreaDelCheckout } from './checkout.ts';
+import { AREA_DEL_ARNES } from '../rutas-fase.ts';
 import type { Fase } from './fases.ts';
 import { idDe, leerFeatures } from './gherkin.ts';
 
@@ -135,13 +136,6 @@ function areasDeFeatures(raiz: string): string[] {
 }
 
 /**
- * El área de los carriles que cambian el arnés (scripts/, .claude/, la CI y sus documentos). No tiene
- * escenarios en features/, así que solo vale en la fase impl: specs y aceptacion trabajan sobre los
- * escenarios de su área. Nunca se cierra.
- */
-const AREA_DEL_ARNES = 'ARNES';
-
-/**
  * Por qué la fase y el área en curso no valen para una conversación nueva, o undefined si valen.
  * La fase aceptacion necesita área; el área tiene que valer para la fase (problemaDeAreaEnFase) y,
  * si está cerrada, poder trabajarse en ella (problemaDeAreaCerrada).
@@ -155,7 +149,8 @@ export function problemaDeFaseYArea(raiz: string, fase: Fase, area: string | und
 
 /**
  * Por qué un carril, una rama o un ticket de la fase `fase` no puede llevar `area`, o undefined si
- * puede: un área de features/ (problemaDeArea) o, solo en impl, AREA_DEL_ARNES.
+ * puede: un área de features/ (problemaDeArea) o, solo en impl, AREA_DEL_ARNES (rutas-fase.ts),
+ * porque specs y aceptacion trabajan sobre los escenarios de su área.
  */
 export function problemaDeAreaEnFase(raiz: string, fase: Fase, area: string): string | undefined {
   if (area !== AREA_DEL_ARNES) return problemaDeArea(raiz, area);

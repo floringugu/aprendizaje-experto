@@ -2,11 +2,22 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { motivoRutaDeOtraFase, problemaDeAlcance } from '../../scripts/arnes/rutas-fase.ts';
+import {
+  motivoRutaDeOtraFase,
+  nombreDeLasReglas,
+  problemaDeAlcance,
+  type Fase,
+  type FaseYArea,
+} from '../../scripts/arnes/rutas-fase.ts';
 import { commit, gitBien } from './origen.ts';
 import { directorioTemporal, repositorioConCommit } from './temporal.ts';
 
 const SCRIPT = path.join(import.meta.dirname, '../../scripts/arnes/rutas-fase.ts');
+
+/** Una rama de la fase `fase` con un área de features/. */
+const en = (fase: Fase): FaseYArea => ({ fase, area: 'MATE' });
+/** Una rama del arnés: impl/ARNES. */
+const ARNES: FaseYArea = { fase: 'impl', area: 'ARNES' };
 
 describe('motivoRutaDeOtraFase', () => {
   it.each([
@@ -26,7 +37,7 @@ describe('motivoRutaDeOtraFase', () => {
     ['specs', 'tests/aceptacion/pasos.ts', 'tests/aceptacion/'],
     ['impl', 'features', 'features/'],
   ] as const)('la fase %s no puede tocar %s', (fase, ruta, motivo) => {
-    expect(motivoRutaDeOtraFase(fase, ruta)).toContain(motivo);
+    expect(motivoRutaDeOtraFase(en(fase), ruta)).toContain(motivo);
   });
 
   it.each([
@@ -42,7 +53,33 @@ describe('motivoRutaDeOtraFase', () => {
     ['specs', 'config/peticion-ia.md'],
     ['specs', 'config/alcance.json'],
   ] as const)('la fase %s sí puede tocar %s', (fase, ruta) => {
-    expect(motivoRutaDeOtraFase(fase, ruta)).toBeUndefined();
+    expect(motivoRutaDeOtraFase(en(fase), ruta)).toBeUndefined();
+  });
+
+  it('la fase sin área tiene sus reglas', () => {
+    expect(motivoRutaDeOtraFase({ fase: 'impl', area: undefined }, 'tests/aceptacion/pasos.ts')).toContain(
+      'tests/aceptacion/',
+    );
+  });
+
+  it.each(['config/parametros.json', 'config/peticion-ia.md', 'tests/aceptacion/pasos.ts', 'src/a.ts', 'scripts/a.ts'])(
+    'una rama impl/ARNES puede tocar %s',
+    (ruta) => {
+      expect(motivoRutaDeOtraFase(ARNES, ruta)).toBeUndefined();
+    },
+  );
+
+  it('una rama impl/ARNES no puede tocar features/', () => {
+    expect(motivoRutaDeOtraFase(ARNES, 'features/a.feature')).toBe(
+      'features/ es la especificación, que escribe la fase specs',
+    );
+  });
+
+  it('el área ARNES solo cambia las reglas en impl: en otra fase quedan las de la fase', () => {
+    expect(motivoRutaDeOtraFase({ fase: 'specs', area: 'ARNES' }, 'src/a.ts')).toContain('src/');
+    expect(motivoRutaDeOtraFase({ fase: 'aceptacion', area: 'ARNES' }, 'config/parametros.json')).toContain(
+      'config/parametros.json',
+    );
   });
 
   it.each([
@@ -51,7 +88,15 @@ describe('motivoRutaDeOtraFase', () => {
     'config/parametros.json.bak',
     'docs/features/a.md',
   ])('no confunde con una ruta protegida otra que empieza igual: %s', (ruta) => {
-    expect(motivoRutaDeOtraFase('impl', ruta)).toBeUndefined();
+    expect(motivoRutaDeOtraFase(en('impl'), ruta)).toBeUndefined();
+  });
+});
+
+describe('nombreDeLasReglas', () => {
+  it('nombra la fase, y el área solo en una rama del arnés', () => {
+    expect(nombreDeLasReglas(en('impl'))).toBe('fase impl');
+    expect(nombreDeLasReglas({ fase: 'specs', area: 'ARNES' })).toBe('fase specs');
+    expect(nombreDeLasReglas(ARNES)).toBe('fase impl con el área ARNES');
   });
 });
 
@@ -72,12 +117,12 @@ describe('problemaDeAlcance', () => {
       { escenarios_en_rojo: { DIAG: ['DIAG-2.4', 'DIAG-2.5'] }, areas_cerradas: ['RECU'] },
     ],
   ])('la fase impl puede hacerlo si %s', (_caso, cabeza) => {
-    expect(problemaDeAlcance('impl', base, alcance(cabeza))).toBeUndefined();
+    expect(problemaDeAlcance(en('impl'), base, alcance(cabeza))).toBeUndefined();
   });
 
   it('la fase impl puede crearlo con un área cerrada, y cambiar solo el formato', () => {
-    expect(problemaDeAlcance('impl', undefined, alcance({ areas_cerradas: ['RECU'] }))).toBeUndefined();
-    expect(problemaDeAlcance('impl', base, JSON.stringify(JSON.parse(base)))).toBeUndefined();
+    expect(problemaDeAlcance(en('impl'), undefined, alcance({ areas_cerradas: ['RECU'] }))).toBeUndefined();
+    expect(problemaDeAlcance(en('impl'), base, JSON.stringify(JSON.parse(base)))).toBeUndefined();
   });
 
   it.each([
@@ -103,17 +148,22 @@ describe('problemaDeAlcance', () => {
     ['lo deja sin ser JSON', '{', /no es un objeto JSON/],
     ['lo borra', undefined, /lo borra/],
   ])('la fase impl no puede hacerlo si %s', (_caso, cabeza, detalle) => {
-    const problema = problemaDeAlcance('impl', base, cabeza);
+    const problema = problemaDeAlcance(en('impl'), base, cabeza);
     expect(problema).toMatch(
       /^la fase impl solo puede añadir áreas a areas_cerradas y quitar entradas de escenarios_en_rojo/,
     );
     expect(problema).toMatch(detalle);
   });
 
+  it('una rama impl/ARNES puede cambiarlo como quiera, también borrarlo', () => {
+    expect(problemaDeAlcance(ARNES, base, undefined)).toBeUndefined();
+    expect(problemaDeAlcance(ARNES, base, alcance({ areas_cerradas: [], otra: 1 }))).toBeUndefined();
+  });
+
   it('las fases specs y aceptacion pueden cambiarlo como quieran', () => {
-    expect(problemaDeAlcance('specs', base, undefined)).toBeUndefined();
+    expect(problemaDeAlcance(en('specs'), base, undefined)).toBeUndefined();
     expect(
-      problemaDeAlcance('aceptacion', base, alcance({ escenarios_en_rojo: { MATE: ['MATE-2.1'] } })),
+      problemaDeAlcance(en('aceptacion'), base, alcance({ escenarios_en_rojo: { MATE: ['MATE-2.1'] } })),
     ).toBeUndefined();
   });
 });
@@ -180,6 +230,28 @@ describe('node scripts/arnes/rutas-fase.ts <rama> <base> <cabeza>', () => {
     const enSpecs = ejecutar(raiz, ['specs/MATE/pasos', base, 'HEAD']);
     expect(enSpecs.salida).toContain('- src/a.feature: src/ es el código');
     expect(enSpecs.codigo).toBe(1);
+  });
+
+  it('deja pasar un PR de impl/ARNES que toca la configuración, los pasos y el alcance', () => {
+    const { raiz, base } = conRama();
+    commit(raiz, 'arnés', {
+      'config/parametros.json': '{}',
+      'tests/aceptacion/soporte/mundo.ts': 'export {};',
+      'config/alcance.json': '{ "areas_cerradas": [] }\n',
+    });
+    const { codigo, salida } = ejecutar(raiz, ['impl/ARNES/alcance', base, 'HEAD']);
+    expect(salida).toContain('impl/ARNES/alcance: el PR solo toca lo que puede tocar la fase impl con el área ARNES.');
+    expect(codigo).toBe(0);
+  });
+
+  it('rechaza un PR de impl/ARNES que toca features/', () => {
+    const { raiz, base } = conRama();
+    commit(raiz, 'spec', { 'features/a.feature': 'Feature: a', 'config/parametros.json': '{}' });
+    const { codigo, salida } = ejecutar(raiz, ['impl/ARNES/alcance-2', base, 'HEAD']);
+    expect(salida).toContain('impl/ARNES/alcance-2: el PR toca lo que la fase impl con el área ARNES no puede tocar.');
+    expect(salida).toContain('  - features/a.feature: features/ es la especificación');
+    expect(salida).not.toContain('config/parametros.json');
+    expect(codigo).toBe(1);
   });
 
   it('no cuenta como del PR lo que main recibió después de que saliera la rama', () => {
