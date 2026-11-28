@@ -6,7 +6,7 @@
  * Fase de trabajo de la conversación. El dueño la fija antes de abrirla con «make fase»
  * (scripts/arnes/fijar-fase.ts), que la guarda en el .claude/settings.local.json de su checkout
  * (faseYAreaDelCheckout en checkout.ts).
- * - specs: etapa 2, se pueden escribir features/ y config/parametros.json.
+ * - specs: etapa 2, se pueden escribir features/ y config/parametros/.
  * - aceptacion: etapa 3, se pueden escribir los steps de tests/aceptacion/.
  * - impl: resto del tiempo, implementar el área en curso en src/ y tests/unidad/.
  */
@@ -31,7 +31,7 @@ export const OBJETIVO_POR_FASE: Readonly<Record<Fase, string>> = {
 export const OBJETIVO_DEL_IMPLEMENTADOR = 'check-implementador';
 
 export const PROPOSITO_POR_FASE: Readonly<Record<Fase, string>> = {
-  specs: 'etapa 2: escribir features/ y config/parametros.json',
+  specs: 'etapa 2: escribir features/ y config/parametros/',
   aceptacion: 'etapa 3: escribir los steps de tests/aceptacion/, que deben fallar en rojo',
   impl: 'etapa 4: implementar el área en curso en src/ y tests/unidad/',
 };

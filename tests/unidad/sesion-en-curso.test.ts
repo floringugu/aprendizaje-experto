@@ -17,7 +17,7 @@ const DOMINIO = 'ficticio';
 const SIN_SESION = { ok: false, motivo: 'No hay ninguna sesión en curso.' };
 const MOTIVO_DIAGNOSTICO = { ok: false, motivo: 'Primero hay que terminar el diagnóstico.' };
 
-/** Los valores de config/parametros.json que usan las sesiones: separación 3 y un acierto para cerrar. */
+/** Los valores de config/parametros/ que usan las sesiones: separación 3 y un acierto para cerrar. */
 const PARAMETROS: ParametrosJson = {
   umbral_dominio: { valor: 0.85 },
   items_entre_intento_y_reintento: { valor: 3 },

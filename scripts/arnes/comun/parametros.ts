@@ -1,8 +1,12 @@
-// Validación de config/parametros.json: cada parámetro dice de dónde sale y si es extrapolación.
-import { existsSync, readFileSync } from 'node:fs';
+// Los parámetros de la especificación: config/parametros/ tiene un fichero <clave>.json por parámetro, y
+// cada parámetro dice de dónde sale y si es extrapolación. Un parámetro nuevo es un fichero nuevo, así que
+// dos carriles que añaden uno no chocan. cobertura-ids valida la carpeta, y la aceptación (mundo.ts) la
+// reúne para dar sus valores a la aplicación.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const RUTA_PARAMETROS = 'config/parametros.json';
+const CARPETA_PARAMETROS = 'config/parametros';
+const EXTENSION = '.json';
 
 /**
  * Vocabulario del informe (Nota metodológica) más «extrapolación del autor» para los
@@ -12,17 +16,57 @@ const NIVELES_DE_EVIDENCIA = ['bien establecido', 'prometedor', 'especulativo', 
 
 const CAMPOS_PERMITIDOS = ['descripcion', 'valor', 'seccion', 'nivel_evidencia', 'extrapolacion', 'nota'];
 
-export function leerParametros(raiz: string): unknown {
-  const ruta = path.join(raiz, RUTA_PARAMETROS);
-  if (!existsSync(ruta)) return {};
-  return JSON.parse(readFileSync(ruta, 'utf8')) as unknown;
+/**
+ * Reúne config/parametros/ en un objeto { clave: parámetro }: la clave es el nombre del fichero sin
+ * «.json», y el parámetro, su contenido. Las claves van en orden alfabético. Sin la carpeta, {}.
+ * Lanza un Error que nombra el fichero si alguno no es JSON o si la carpeta tiene algo que no es un .json.
+ */
+export function leerParametros(raiz: string): Record<string, unknown> {
+  const carpeta = path.join(raiz, CARPETA_PARAMETROS);
+  if (!existsSync(carpeta)) return {};
+  const nombres = readdirSync(carpeta).sort();
+  const ajeno = nombres.find((nombre) => !nombre.endsWith(EXTENSION));
+  if (ajeno !== undefined) {
+    throw new Error(
+      `${CARPETA_PARAMETROS}/${ajeno} sobra: la carpeta solo tiene un <clave>${EXTENSION} por parámetro.`,
+    );
+  }
+  return Object.fromEntries(
+    nombres.map((nombre) => {
+      const clave = nombre.slice(0, -EXTENSION.length);
+      return [clave, leerJson(path.join(carpeta, nombre), rutaDe(clave))];
+    }),
+  );
 }
 
-export function validarParametros(datos: unknown, secciones: ReadonlySet<string>): string[] {
-  if (!esObjeto(datos)) return [`${RUTA_PARAMETROS} debe ser un objeto { "nombre_parametro": { … } }.`];
-  return Object.entries(datos).flatMap(([nombre, parametro]) =>
-    problemasDeParametro(parametro, secciones).map((problema) => `${RUTA_PARAMETROS} → ${nombre}: ${problema}`),
+/**
+ * Lo que falta o sobra en cada parámetro de `parametros` (lo que devuelve leerParametros), con la
+ * ruta de su fichero delante: «config/parametros/umbral_dominio.json: falta «valor».». Sin
+ * problemas, []. `secciones` son las del informe (comun/informe.ts).
+ */
+export function validarParametros(
+  parametros: Readonly<Record<string, unknown>>,
+  secciones: ReadonlySet<string>,
+): string[] {
+  return Object.entries(parametros).flatMap(([clave, parametro]) =>
+    problemasDeParametro(parametro, secciones).map((problema) => `${rutaDe(clave)}: ${problema}`),
   );
+}
+
+/** El fichero del parámetro `clave`, relativo a la raíz del repositorio. */
+function rutaDe(clave: string): string {
+  return `${CARPETA_PARAMETROS}/${clave}${EXTENSION}`;
+}
+
+/** El contenido de `absoluta` como JSON; si no lo es, lanza un Error que nombra `ruta`. */
+function leerJson(absoluta: string, ruta: string): unknown {
+  try {
+    return JSON.parse(readFileSync(absoluta, 'utf8')) as unknown;
+  } catch (error) {
+    throw new Error(`${ruta} no es JSON válido: ${error instanceof Error ? error.message : String(error)}`, {
+      cause: error,
+    });
+  }
 }
 
 function problemasDeParametro(parametro: unknown, secciones: ReadonlySet<string>): string[] {

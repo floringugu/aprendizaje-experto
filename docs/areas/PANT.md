@@ -51,7 +51,7 @@ Cuando llegue `PLAN`, sus tarjetas FSRS (`tarjeta: unknown`) entran en el mismo 
    - `src/interfaz/cliente/tsconfig.json` propio, con la biblioteca `dom`, y `tsconfig.json` lo excluye; el script `tipos` de `package.json` pasa los dos;
    - `knip.json`: `src/interfaz/cliente/principal.ts` como entrada, porque solo la nombra el HTML;
    - `.dependency-cruiser.cjs`: la regla `cliente-aislado`, que deja al cliente importar solo del cliente y no a `node:` ni a otras capas;
-   - `eslint.config.js`: hoy prohíbe los números sueltos en `src/`, salvo en `src/dominio/unidades.ts`, y el cliente no puede importar el dominio. Las constantes de §17.3 y §17.4 (10 px, 0,55, 100 ms, 0,998, 0,8, 0,3 s, 0,35 s, 15 ms) van en `src/interfaz/cliente/constantes.ts`, con la misma excepción que `unidades.ts`. Salen del plan y no del informe, así que no van a `config/parametros.json`, que además el navegador no puede leer;
+   - `eslint.config.js`: hoy prohíbe los números sueltos en `src/`, salvo en `src/dominio/unidades.ts`, y el cliente no puede importar el dominio. Las constantes de §17.3 y §17.4 (10 px, 0,55, 100 ms, 0,998, 0,8, 0,3 s, 0,35 s, 15 ms) van en `src/interfaz/cliente/constantes.ts`, con la misma excepción que `unidades.ts`. Salen del plan y no del informe, así que no van a `config/parametros/`, que además el navegador no puede leer;
    - `stryker.config.json`: hoy solo muta `src/dominio` y `src/aplicacion`. Se añade `src/interfaz`, salvo `servidor.ts`, que solo compone, y `principal.ts`, que solo une el DOM;
    - lo que lleva lógica (la proyección del gesto de la hoja, §17.3; la elección de tema) va en funciones puras sin DOM, que prueba Vitest; el pegamento con el DOM es mínimo.
    - *Riesgo:* `stripTypeScriptTypes` es experimental en Node 26.9 y saca un aviso al arrancar. Una prueba del servidor pide el módulo y comprueba que sale JavaScript, así que un cambio de la API la rompería en `make check`.
@@ -70,7 +70,7 @@ Los puertos de MATE (decisión 4 de su «Mecanismo») que dejó para esta área,
 - `libreoffice-en-pc.ts`: `soffice --headless --convert-to pdf`; `instalado()` lanza `soffice --version`.
 - `web-con-fetch.ts`: solo `http` y `https`, con plazo, tamaño máximo y redirecciones limitadas.
 - `claude-code-en-pc.ts`: `ClaudeCode` con `claude auth login` y `claude auth status --json`, y el `RedactorIa` con `claude -p` en las condiciones de MATE (solo `Read`, `--json-schema`, `--no-session-persistence`).
-- Los parámetros salen de `config/parametros.json`, que se lee en cada llamada.
+- Los parámetros salen de `config/parametros/`, que se lee en cada llamada.
 - **La otra defensa:** un solo lector de lo aprobado. `Dependencias` pierde `leerContenido` y el contenido se lee con `Ficheros`, como ya hace la revisión del material.
 
 Quedan dos cosas por resolver en el ticket que lo implemente:

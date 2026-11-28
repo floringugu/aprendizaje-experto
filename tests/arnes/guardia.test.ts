@@ -105,7 +105,7 @@ describe('motivoBloqueoFichero: rutas de cada fase', () => {
   it.each([
     ['impl', 'features/a.feature'],
     ['impl', 'tests/aceptacion/pasos.ts'],
-    ['aceptacion', 'config/parametros.json'],
+    ['aceptacion', 'config/parametros/umbral_dominio.json'],
     ['specs', 'src/a.ts'],
   ] as const)('la fase %s no puede tocar %s, y lo dice con la ruta, el porqué y la decisión', (fase, ruta) => {
     const motivo = motivoBloqueoFichero(path.join(pasos, ruta), desde(pasos, fase));
@@ -127,9 +127,9 @@ describe('motivoBloqueoFichero: rutas de cada fase', () => {
     expect(motivoBloqueoFichero(path.join(pasos, 'tests/aceptacion/pasos.ts'), desde(pasos, 'impl', 'ARNES'))).toBe(
       undefined,
     );
-    expect(motivoBloqueoFichero(path.join(pasos, 'config/parametros.json'), desde(pasos, 'impl', 'ARNES'))).toBe(
-      undefined,
-    );
+    expect(
+      motivoBloqueoFichero(path.join(pasos, 'config/parametros/umbral_dominio.json'), desde(pasos, 'impl', 'ARNES')),
+    ).toBe(undefined);
     expect(motivoBloqueoFichero(path.join(pasos, 'features/a.feature'), desde(pasos, 'impl', 'ARNES'))).toMatch(
       /^La fase impl con el área ARNES no puede tocar features\/a\.feature: features\/ es la especificación/,
     );

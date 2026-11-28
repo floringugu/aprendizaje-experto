@@ -52,7 +52,7 @@ defineParameterType({
   transformer: (lista: string) => lista.split(' y ').map(aNumero),
 });
 
-// «umbral_dominio» a 0,70 → el cambio que un escenario hace en config/parametros.json.
+// «umbral_dominio» a 0,70 → el cambio que un escenario hace en un parámetro de config/parametros/.
 defineParameterType({
   name: 'cambio',
   regexp: /«([^»]+)» a («[^»]+»|\d+(?:,\d+)?(?: y \d+)?)/,
@@ -81,7 +81,7 @@ defineParameterType({
   transformer: instanteUtc,
 });
 
-// FSRS o SM-2 → el identificador que usa config/parametros.json
+// FSRS o SM-2 → el identificador que usa config/parametros/planificador_algoritmo.json
 defineParameterType({
   name: 'algoritmo',
   regexp: /FSRS|SM-2/,

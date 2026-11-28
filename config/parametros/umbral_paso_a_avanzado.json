@@ -1,0 +1,8 @@
+{
+  "descripcion": "Acierto sin ayuda en problemas intercalados sin pista del tipo a partir del cual se pasa de la fase intermedia a la avanzada-experta, además de llegar a «umbral_transferencia».",
+  "valor": 0.85,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "La sección 4 da tres métricas para la Fase 2: el «rendimiento en problemas mezclados sin pista del tipo», la transferencia a casos nuevos y la calibración. El paso de fase usa las dos primeras: esta y «umbral_transferencia» (MAST-6). La calibración se muestra sin afectar al progreso (CALI). La sección 4 declara extrapolación «los umbrales de transición (85 %, percentil 80–90)». Aplicar el 85 % a esa métrica es decisión del autor."
+}

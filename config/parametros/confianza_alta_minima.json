@@ -1,0 +1,8 @@
+{
+  "descripcion": "Confianza (en la escala de «escala_confianza») a partir de la cual un ítem se da por seguro y tiene una tarjeta tras la prueba de retención de la última semana configurada. La tarjeta existe por la confianza, no por el resultado: enseña si el ítem se acertó o no en la prueba.",
+  "valor": 80,
+  "seccion": ["2.5", "4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Ningún estudio fija este umbral. La sección 2.5 solo justifica comparar la confianza con el acierto. Un 80 % como «dar por seguro» es decisión del autor, sin evidencia propia. La confianza no cambia el progreso (CALI-3)."
+}

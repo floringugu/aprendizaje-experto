@@ -2,7 +2,7 @@ import { Given } from '@cucumber/cucumber';
 import { mundo } from '../soporte/mundo.ts';
 
 // Pasos «que X configurado es …»: cambian en memoria el valor de un parámetro de
-// config/parametros.json. La aplicación lo lee en cada uso, sin guardarlo.
+// config/parametros/. La aplicación lo lee en cada uso, sin guardarlo.
 
 /** Expresión del paso y parámetro que cambia; el valor es lo que lleva el paso. */
 const PARAMETROS_DE_UN_VALOR: readonly (readonly [string, string])[] = [
@@ -33,14 +33,20 @@ interface Cambio {
   readonly valor: unknown;
 }
 
-Given('que se cambia en config\\/parametros.json {cambio}', (cambio: Cambio) => {
-  mundo().establecerParametro(cambio.nombre, cambio.valor);
-});
+// «que se cambia el parámetro «x» a y», o «… «x» a y y «z» a w». La redacción vieja, que nombra el fichero
+// único de antes, queda hasta que las features usen la nueva (tickets arnes-parametros-specs y -pasos).
+const PRINCIPIOS_DEL_CAMBIO = ['que se cambia el parámetro', 'que se cambia en config\\/parametros.json'];
 
-Given('que se cambia en config\\/parametros.json {cambio} y {cambio}', (primero: Cambio, segundo: Cambio) => {
-  mundo().establecerParametro(primero.nombre, primero.valor);
-  mundo().establecerParametro(segundo.nombre, segundo.valor);
-});
+for (const principio of PRINCIPIOS_DEL_CAMBIO) {
+  Given(`${principio} {cambio}`, (cambio: Cambio) => {
+    mundo().establecerParametro(cambio.nombre, cambio.valor);
+  });
+
+  Given(`${principio} {cambio} y {cambio}`, (primero: Cambio, segundo: Cambio) => {
+    mundo().establecerParametro(primero.nombre, primero.valor);
+    mundo().establecerParametro(segundo.nombre, segundo.valor);
+  });
+}
 
 Given('que el algoritmo de repetición espaciada configurado es {algoritmo}', (algoritmo: string) => {
   const alternativa = algoritmo === 'fsrs' ? 'sm2' : 'fsrs';

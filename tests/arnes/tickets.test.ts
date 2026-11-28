@@ -153,11 +153,15 @@ describe('seSolapan', () => {
   });
 
   it('sin docs/deuda-diseno.md, que escriben casi todos los carriles', () => {
-    const conCompartidos = [...ficheros, 'config/parametros.json', 'docs/deuda-diseno.md'];
+    const conCompartidos = [...ficheros, 'config/parametros/umbral_dominio.json', 'docs/deuda-diseno.md'];
     expect(seSolapan(['docs/deuda-diseno.md'], ['docs/'], conCompartidos)).toEqual([]);
-    expect(seSolapan(['config/', 'docs/'], ['config/parametros.json', 'docs/deuda-diseno.md'], conCompartidos)).toEqual(
-      ['config/parametros.json'],
-    );
+    expect(
+      seSolapan(
+        ['config/', 'docs/'],
+        ['config/parametros/umbral_dominio.json', 'docs/deuda-diseno.md'],
+        conCompartidos,
+      ),
+    ).toEqual(['config/parametros/umbral_dominio.json']);
   });
 
   it('el alcance de dos áreas no se solapa: cada área cerrada y cada escenario en rojo tiene su fichero', () => {
@@ -218,13 +222,17 @@ describe('estadoDeLosTickets', () => {
 
   it('bloqueado por solape con el «toca» del ticket de un carril abierto o con lo que commiteó un carril sin ticket', () => {
     const tickets = [
-      ticket('uno', { toca: '[config/parametros.json]' }),
+      ticket('uno', { toca: '[config/parametros/umbral_dominio.json]' }),
       ticket('dos', { toca: '[config/]' }),
       ticket('tres', { toca: '[src/]' }),
     ];
     const carriles = [carril('uno'), carril('sin-ticket', { commiteados: ['src/nuevo.ts'] })];
     expect(estados(situacion({ tickets, carriles }))).toMatchObject({
-      dos: { tipo: 'bloqueado', faltan: [], solapes: [{ carril: 'uno', ficheros: ['config/parametros.json'] }] },
+      dos: {
+        tipo: 'bloqueado',
+        faltan: [],
+        solapes: [{ carril: 'uno', ficheros: ['config/parametros/umbral_dominio.json'] }],
+      },
       tres: { tipo: 'bloqueado', solapes: [{ carril: 'sin-ticket', ficheros: ['src/nuevo.ts'] }] },
     });
   });
@@ -254,11 +262,13 @@ describe('solapesDelCarril', () => {
     const datos = situacion({
       tickets: [ticket('uno', { toca: '[src/a.ts]' })],
       carriles: [
-        carril('uno', { commiteados: ['config/parametros.json'] }),
-        carril('otro', { commiteados: ['config/parametros.json'] }),
+        carril('uno', { commiteados: ['config/parametros/umbral_dominio.json'] }),
+        carril('otro', { commiteados: ['config/parametros/umbral_dominio.json'] }),
       ],
     });
-    expect(solapesDelCarril('uno', datos)).toEqual([{ carril: 'otro', ficheros: ['config/parametros.json'] }]);
+    expect(solapesDelCarril('uno', datos)).toEqual([
+      { carril: 'otro', ficheros: ['config/parametros/umbral_dominio.json'] },
+    ]);
     expect(solapesDelCarril('cerrado', datos)).toEqual([]);
   });
 });

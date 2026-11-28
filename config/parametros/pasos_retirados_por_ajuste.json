@@ -1,0 +1,8 @@
+{
+  "descripcion": "Pasos que pierden (o recuperan) los ejemplos resueltos de un objetivo en cada ajuste semanal de la ayuda.",
+  "valor": 1,
+  "seccion": ["3", "2.3", "4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "La sección 3 dice «retirar pasos a medida que sube el rendimiento» y el bucle semanal de la sección 4 dice «si el acierto sin ayuda es alto, retirar ayuda; si cae, reintroducirla», sin dar ritmo. Retirar o devolver un paso por semana, empezando por los últimos, es decisión del autor."
+}

@@ -1,0 +1,8 @@
+{
+  "descripcion": "Acierto mínimo sin ayuda en pruebas de recuperación para dar un objetivo por dominado y avanzar.",
+  "valor": 0.85,
+  "seccion": ["4", "3", "2.3"],
+  "nivel_evidencia": "bien establecido",
+  "extrapolacion": true,
+  "nota": "El mastery learning está bien establecido en aula (secciones 2.3 y 3), y la sección 3 da un criterio de ~80–90 %. El valor de ~85 % es de la Fase 1 (sección 4), que lo declara extrapolación. Kulik et al. (1990), que sostiene la cifra del mastery learning, está marcado (†) en la bibliografía."
+}

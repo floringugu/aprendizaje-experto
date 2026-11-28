@@ -7,7 +7,7 @@ import {
   type ReglasDeReintento,
 } from '../../src/dominio/reintentos.ts';
 
-/** Separación 3 y un acierto, los valores de config/parametros.json. */
+/** Separación 3 y un acierto, los valores de config/parametros/. */
 const REGLAS: ReglasDeReintento = { separacion: 3, aciertosParaCerrar: 1 };
 
 const ITEMS_I1_A_I7 = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7'];

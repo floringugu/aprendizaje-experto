@@ -1,0 +1,8 @@
+{
+  "descripcion": "Percentil mínimo, respecto a una muestra de profesionales acreditados, que debe dar el evaluador externo para que una evaluación cuente para el nivel experto. La aplicación no calcula percentiles: registra el que da el evaluador.",
+  "valor": 80,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Criterio (i) de la definición operativa de nivel experto: «en o por encima del percentil 80–90». El informe dice que es «una convención propuesta, no un estándar validado». Usar el mínimo del rango es decisión del autor."
+}

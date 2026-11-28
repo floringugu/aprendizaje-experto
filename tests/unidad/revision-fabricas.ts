@@ -131,7 +131,7 @@ export function rechazado(mesa: Mesa, accion: Accion): Extract<Resultado<Mesa>, 
   return resultado;
 }
 
-/** El mínimo de problemas reservados que usan por defecto los tests de la revisión (el valor de config/parametros.json). */
+/** El mínimo de problemas reservados que usan por defecto los tests de la revisión (el valor de config/parametros/). */
 const MINIMO_RESERVADOS = 5;
 
 /** Los parámetros de prueba de la revisión: solo el mínimo de problemas reservados, que es el que lee. */

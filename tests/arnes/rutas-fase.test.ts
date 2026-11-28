@@ -27,10 +27,11 @@ describe('motivoRutaDeOtraFase', () => {
       'tests/aceptacion/pasos.ts',
       'tests/aceptacion/ son los steps de aceptación, que escribe la fase aceptacion',
     ],
-    ['impl', 'config/parametros.json', 'config/parametros.json son los parámetros de la especificación'],
+    ['impl', 'config/parametros/umbral_dominio.json', 'config/parametros/ son los parámetros de la especificación'],
+    ['impl', 'config/parametros', 'config/parametros/'],
     ['impl', 'config/peticion-ia.md', 'config/peticion-ia.md es la petición a la IA'],
     ['aceptacion', 'features/a.feature', 'features/'],
-    ['aceptacion', 'config/parametros.json', 'config/parametros.json'],
+    ['aceptacion', 'config/parametros/umbral_dominio.json', 'config/parametros/'],
     ['aceptacion', 'config/peticion-ia.md', 'config/peticion-ia.md'],
     ['specs', 'src/dominio/a.ts', 'src/ es el código, que escribe la fase impl'],
     ['specs', 'tests/unidad/a.test.ts', 'tests/unidad/ son los tests unitarios'],
@@ -50,7 +51,7 @@ describe('motivoRutaDeOtraFase', () => {
     ['aceptacion', 'tests/aceptacion/pasos.ts'],
     ['aceptacion', 'src/aplicacion/a.ts'],
     ['specs', 'features/a.feature'],
-    ['specs', 'config/parametros.json'],
+    ['specs', 'config/parametros/umbral_dominio.json'],
     ['specs', 'config/peticion-ia.md'],
     ['specs', 'config/en-rojo/MATE-1.1'],
   ] as const)('la fase %s sí puede tocar %s', (fase, ruta) => {
@@ -63,12 +64,15 @@ describe('motivoRutaDeOtraFase', () => {
     );
   });
 
-  it.each(['config/parametros.json', 'config/peticion-ia.md', 'tests/aceptacion/pasos.ts', 'src/a.ts', 'scripts/a.ts'])(
-    'una rama impl/ARNES puede tocar %s',
-    (ruta) => {
-      expect(motivoRutaDeOtraFase(ARNES, ruta)).toBeUndefined();
-    },
-  );
+  it.each([
+    'config/parametros/umbral_dominio.json',
+    'config/peticion-ia.md',
+    'tests/aceptacion/pasos.ts',
+    'src/a.ts',
+    'scripts/a.ts',
+  ])('una rama impl/ARNES puede tocar %s', (ruta) => {
+    expect(motivoRutaDeOtraFase(ARNES, ruta)).toBeUndefined();
+  });
 
   it('una rama impl/ARNES no puede tocar features/', () => {
     expect(motivoRutaDeOtraFase(ARNES, 'features/a.feature')).toBe(
@@ -78,15 +82,15 @@ describe('motivoRutaDeOtraFase', () => {
 
   it('el área ARNES solo cambia las reglas en impl: en otra fase quedan las de la fase', () => {
     expect(motivoRutaDeOtraFase({ fase: 'specs', area: 'ARNES' }, 'src/a.ts')).toContain('src/');
-    expect(motivoRutaDeOtraFase({ fase: 'aceptacion', area: 'ARNES' }, 'config/parametros.json')).toContain(
-      'config/parametros.json',
-    );
+    expect(
+      motivoRutaDeOtraFase({ fase: 'aceptacion', area: 'ARNES' }, 'config/parametros/umbral_dominio.json'),
+    ).toContain('config/parametros/');
   });
 
   it.each([
     'features-viejas/a.feature',
     'tests/aceptacion-vieja/a.ts',
-    'config/parametros.json.bak',
+    'config/parametros-viejos/umbral_dominio.json',
     'docs/features/a.md',
   ])('no confunde con una ruta protegida otra que empieza igual: %s', (ruta) => {
     expect(motivoRutaDeOtraFase(en('impl'), ruta)).toBeUndefined();
@@ -212,7 +216,7 @@ describe('node scripts/arnes/rutas-fase.ts <rama> <base> <cabeza>', () => {
   it('deja pasar un PR de impl/ARNES que toca la configuración, los pasos y el alcance', () => {
     const { raiz, base } = conRama();
     commit(raiz, 'arnés', {
-      'config/parametros.json': '{}',
+      'config/parametros/umbral_dominio.json': '{}',
       'tests/aceptacion/soporte/mundo.ts': 'export {};',
       ...ficherosDeAlcance([], ['MATE-2.2']),
     });
@@ -225,11 +229,11 @@ describe('node scripts/arnes/rutas-fase.ts <rama> <base> <cabeza>', () => {
 
   it('rechaza un PR de impl/ARNES que toca features/', () => {
     const { raiz, base } = conRama();
-    commit(raiz, 'spec', { 'features/a.feature': 'Feature: a', 'config/parametros.json': '{}' });
+    commit(raiz, 'spec', { 'features/a.feature': 'Feature: a', 'config/parametros/umbral_dominio.json': '{}' });
     const { codigo, salida } = ejecutar(raiz, ['impl/ARNES/alcance-2', base, 'HEAD']);
     expect(salida).toContain('impl/ARNES/alcance-2: el PR toca lo que la fase impl con el área ARNES no puede tocar.');
     expect(salida).toContain('  - features/a.feature: features/ es la especificación');
-    expect(salida).not.toContain('config/parametros.json');
+    expect(salida).not.toContain('config/parametros/');
     expect(codigo).toBe(1);
   });
 

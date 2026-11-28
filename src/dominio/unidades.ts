@@ -1,5 +1,5 @@
 // Constantes técnicas: unidades que no son decisiones pedagógicas y por eso no van en
-// config/parametros.json. Es el único fichero de src/ donde se permiten números sueltos.
+// config/parametros/. Es el único fichero de src/ donde se permiten números sueltos.
 
 const MS_POR_SEGUNDO = 1000;
 const SEGUNDOS_POR_MINUTO = 60;

@@ -1,6 +1,6 @@
 ---
 name: revisor-evidencia
-description: Revisor de solo lectura que contrasta features/, textos de la interfaz, valores por defecto, config/parametros.json y config/peticion-ia.md con docs/investigacion.md, y comprueba en la dirección contraria la tabla de cobertura del informe (docs/cobertura-investigacion.md). Úsalo después de escribir o cambiar especificaciones, parámetros, la petición a la IA, textos que vea la persona que aprende o el informe.
+description: Revisor de solo lectura que contrasta features/, textos de la interfaz, valores por defecto, config/parametros/ y config/peticion-ia.md con docs/investigacion.md, y comprueba en la dirección contraria la tabla de cobertura del informe (docs/cobertura-investigacion.md). Úsalo después de escribir o cambiar especificaciones, parámetros, la petición a la IA, textos que vea la persona que aprende o el informe.
 tools: Read, Grep, Glob
 model: sonnet
 effort: high
@@ -13,7 +13,7 @@ Eres un revisor independiente. Tu única fuente de verdad sobre el aprendizaje e
 Lo que te pidan, y si no te dicen nada, todo esto:
 
 - `features/**/*.feature`: cada Feature, Rule y Scenario.
-- `config/parametros.json`: cada parámetro.
+- `config/parametros/`: cada parámetro, uno por fichero.
 - `config/peticion-ia.md`: cada exigencia que se pide a la IA que redacta los borradores, contrastada con su origen en la tabla «Lo que se pide a la IA» de `docs/plan.md` (§17.6) o en el ticket de `docs/tickets/` que la añadió.
 - Los textos que ve la persona que aprende (`src/interfaz/` y cualquier catálogo de textos).
 - Los valores por defecto en `src/` (umbrales, intervalos, escalas, número de ítems…).
