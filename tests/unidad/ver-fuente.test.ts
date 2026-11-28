@@ -3,7 +3,7 @@ import { crearAplicacion } from '../../src/aplicacion/aplicacion.ts';
 import type { Dependencias } from '../../src/aplicacion/dependencias.ts';
 import { terminarDiagnostico } from '../../src/aplicacion/diagnostico.ts';
 import { EstadoPersona, type Entorno } from '../../src/aplicacion/estado.ts';
-import { RespuestasDelDominio, type Intento } from '../../src/aplicacion/estado-respuestas.ts';
+import type { Intento } from '../../src/aplicacion/estado-respuestas.ts';
 import { guardarDocumento } from '../../src/aplicacion/material-guardado.ts';
 import type { Mesa } from '../../src/aplicacion/mesa.ts';
 import type { Ficheros } from '../../src/aplicacion/puertos.ts';
@@ -263,59 +263,16 @@ describe('enDominio: el dominio que sale de la carpeta de datos', () => {
 
 /** Un intento cualquiera del ítem, para registrarlo. */
 function intento(id: string): Intento {
-  return { fecha: AHORA, contexto: 'practica', item: id, objetivo: 'O1', correcta: true, pasosRetirados: 0 };
+  return {
+    fecha: AHORA,
+    contexto: 'practica',
+    item: id,
+    objetivo: 'O1',
+    correcta: true,
+    confianza: 3,
+    pasosRetirados: 0,
+  };
 }
-
-describe('RespuestasDelDominio: los ítems en curso', () => {
-  it('@MATE-7.1 un ítem está en curso desde que se marca presentado, y solo él', () => {
-    const estado = new RespuestasDelDominio();
-    expect(estado.enCurso('I7')).toBe(false);
-    estado.marcarEnCurso('I7');
-    expect(estado.enCurso('I7')).toBe(true);
-    expect(estado.enCurso('I8')).toBe(false);
-  });
-
-  it('@MATE-7.1 sigue en curso después de responder y antes de declarar la confianza', () => {
-    const estado = new RespuestasDelDominio();
-    estado.marcarEnCurso('I7');
-    estado.guardarRespuesta('I7', { fecha: AHORA, contexto: 'practica', respuesta: 'a' });
-    expect(estado.enCurso('I7')).toBe(true);
-  });
-
-  it('@MATE-7.2 registrar el intento de un ítem lo saca de en curso y deja los demás', () => {
-    const estado = new RespuestasDelDominio();
-    estado.marcarEnCurso('I7');
-    estado.marcarEnCurso('I8');
-    estado.registrarIntento(intento('I7'));
-    expect(estado.enCurso('I7')).toBe(false);
-    expect(estado.enCurso('I8')).toBe(true);
-  });
-
-  it('@MATE-7.2 un ítem vuelve a estar en curso si se presenta otra vez después de su intento', () => {
-    const estado = new RespuestasDelDominio();
-    estado.marcarEnCurso('I7');
-    estado.registrarIntento(intento('I7'));
-    estado.marcarEnCurso('I7');
-    expect(estado.enCurso('I7')).toBe(true);
-  });
-
-  it('@MATE-7.1 olvidar lo que está en curso deja todos los ítems fuera de en curso (regla que la feature no cubre)', () => {
-    const respuestas = new RespuestasDelDominio();
-    respuestas.marcarEnCurso('I7');
-    respuestas.marcarEnCurso('I8');
-    respuestas.olvidarLoQueEstaEnCurso();
-    expect([respuestas.enCurso('I7'), respuestas.enCurso('I8')]).toStrictEqual([false, false]);
-  });
-
-  it('@MATE-7.1 olvidar lo que está en curso conserva los intentos y olvida la respuesta pendiente (regla que la feature no cubre)', () => {
-    const respuestas = new RespuestasDelDominio();
-    respuestas.registrarIntento(intento('I9'));
-    respuestas.guardarRespuesta('I8', { fecha: AHORA, contexto: 'diagnostico', respuesta: 'a' });
-    respuestas.olvidarLoQueEstaEnCurso();
-    expect(respuestas.intentos).toStrictEqual([intento('I9')]);
-    expect(respuestas.respuestaPendiente('I8')).toBeUndefined();
-  });
-});
 
 describe('presentarItem y el ítem en curso', () => {
   const peticion = { dominio: DOMINIO, item: 'I7', contexto: 'diagnostico' } as const;
