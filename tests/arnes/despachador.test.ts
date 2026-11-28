@@ -32,7 +32,7 @@ function observacion(cambios: Partial<Observacion>): Observacion {
 }
 
 function pr(cambios: Partial<PrDelCarril>): PrDelCarril {
-  return { numero: 42, estado: 'abierto', base: 'main', ci: 'verde', ...cambios };
+  return { numero: 42, estado: 'abierto', ci: 'verde', ...cambios };
 }
 
 describe('queHacer: una fila de la tabla de reglas de parada, un test', () => {
@@ -75,7 +75,7 @@ describe('queHacer: una fila de la tabla de reglas de parada, un test', () => {
 
   it('un PR fusionado es «hecho», diga lo que diga la parada', () => {
     const fusionado = pr({ estado: 'fusionado' });
-    const hecho = { tipo: 'hecho', pr: 42, base: 'main' };
+    const hecho = { tipo: 'hecho', pr: 42 };
     expect(queHacer(observacion({ parada: 'sin-cambios', pr: fusionado }))).toEqual(hecho);
     expect(queHacer(observacion({ parada: 'decision', pr: fusionado }))).toEqual(hecho);
     expect(queHacer(observacion({ error: 'connection_failed', pr: fusionado }))).toEqual(hecho);
@@ -114,20 +114,6 @@ describe('queHacer: lo que la tabla no nombra', () => {
     expect(pendiente).toEqual({ tipo: 'cola', motivo: 'el PR #42 sigue con la CI sin terminar' });
   });
 
-  it('un PR fusionado en un lote es «hecho», con el lote como base', () => {
-    const enLote = pr({ estado: 'fusionado', base: 'lote/3' });
-    expect(queHacer(observacion({ parada: 'sin-cambios', pr: enLote }))).toEqual({
-      tipo: 'hecho',
-      pr: 42,
-      base: 'lote/3',
-    });
-  });
-
-  it('un PR a un lote, abierto con la CI en verde, no espera ningún visto bueno: sigue sin fusionar', () => {
-    const accion = queHacer(observacion({ parada: 'sin-cambios', pr: pr({ base: 'lote/3' }) }));
-    expect(accion).toEqual({ tipo: 'cola', motivo: 'el PR #42 tiene la CI en verde y sigue sin fusionar en lote/3' });
-  });
-
   it('una sesión sin parada anotada y sin PR va a la cola', () => {
     expect(queHacer(observacion({}))).toMatchObject({ tipo: 'cola' });
   });
@@ -144,13 +130,11 @@ describe('elegirTicket', () => {
         ],
       }),
     );
-  const enMain = tickets('abierto');
-  /** El lote en el que la noche ya ha fusionado «acep». */
-  const enLote = tickets('hecho');
+  const listos = tickets('abierto');
   const nadie = new Set<string>();
 
   it('toma el primer aprobado que está listo, en el orden de los aprobados', () => {
-    const candidatos = { intentados: nadie, enMain, enLote: enMain };
+    const candidatos = { intentados: nadie, tickets: listos };
     expect(elegirTicket({ ...candidatos, aprobados: ['impl', 'acep', 'spec'] })).toEqual({
       id: 'acep',
       fase: 'aceptacion',
@@ -159,21 +143,14 @@ describe('elegirTicket', () => {
     expect(elegirTicket({ ...candidatos, aprobados: ['impl', 'otro'] })).toBeUndefined();
   });
 
-  it('aceptación e impl se miran en el lote: la dependencia fusionada en él cuenta, y lo hecho en él no se repite', () => {
-    const candidatos = { intentados: nadie, enMain, enLote };
+  it('una dependencia hecha deja listo al que espera, y lo hecho no se repite', () => {
+    const candidatos = { intentados: nadie, tickets: tickets('hecho') };
     expect(elegirTicket({ ...candidatos, aprobados: ['acep', 'impl'] })).toEqual({ id: 'impl', fase: 'impl' });
     expect(elegirTicket({ ...candidatos, aprobados: ['acep'] })).toBeUndefined();
   });
 
-  it('specs se mira en main, diga lo que diga el lote', () => {
-    const sinSpec = enLote.filter(({ ticket: { id } }) => id !== 'spec');
-    const candidatos = { intentados: nadie, aprobados: ['spec'] };
-    expect(elegirTicket({ ...candidatos, enMain, enLote: sinSpec })).toEqual({ id: 'spec', fase: 'specs' });
-    expect(elegirTicket({ ...candidatos, enMain: sinSpec, enLote })).toBeUndefined();
-  });
-
   it('salta los que ya se han intentado esta noche', () => {
-    const candidatos = { aprobados: ['acep', 'spec'], enMain, enLote: enMain };
+    const candidatos = { aprobados: ['acep', 'spec'], tickets: listos };
     expect(elegirTicket({ ...candidatos, intentados: new Set(['acep']) })).toEqual({ id: 'spec', fase: 'specs' });
     expect(elegirTicket({ ...candidatos, intentados: new Set(['acep', 'spec']) })).toBeUndefined();
   });
@@ -261,21 +238,17 @@ describe('leerPr y hayQueEsperarAlPr', () => {
     expect(leerPr(deGitHub([bien]))).toEqual({
       numero: 7,
       estado: 'abierto',
-      base: 'main',
       ci: 'verde',
       fusionAutomatica: false,
     });
     expect(leerPr(deGitHub([bien], { enabledAt: '2026-11-15' }))?.fusionAutomatica).toBe(true);
     expect(leerPr({ number: 7, state: 'MERGED', statusCheckRollup: [bien] })?.estado).toBe('fusionado');
-    expect(leerPr({ number: 7, state: 'MERGED', baseRefName: 'lote/3', statusCheckRollup: [bien] })?.base).toBe(
-      'lote/3',
-    );
     expect(leerPr(undefined)).toBeUndefined();
     expect(leerPr({ number: 7, state: 'RARO' })).toBeUndefined();
   });
 
   it('se espera mientras la CI no termina, o está en verde y el PR se fusiona solo', () => {
-    const abierto = { numero: 7, estado: 'abierto', base: 'main', ci: 'verde', fusionAutomatica: false } as const;
+    const abierto = { numero: 7, estado: 'abierto', ci: 'verde', fusionAutomatica: false } as const;
     expect(hayQueEsperarAlPr(abierto)).toBe(false);
     expect(hayQueEsperarAlPr({ ...abierto, fusionAutomatica: true })).toBe(true);
     expect(hayQueEsperarAlPr({ ...abierto, ci: 'pendiente' })).toBe(true);

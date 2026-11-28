@@ -58,30 +58,6 @@ describe('el diario y el resumen de la mañana', () => {
     expect(texto).toContain('  tres: la noche se cortó con su sesión a medias (1 sesión).');
   });
 
-  it('textoDeLaManana: lo fusionado en un lote dice en cuál', () => {
-    const resumen = ultimaNoche([
-      { fecha: '2026-11-15T00:30:00', tipo: 'inicio', fin: '', ultimoTicket: '' },
-      { fecha: '2026-11-15T00:31:00', tipo: 'sesion', ticket: 'uno', stream: 'uno.tsv', reanudada: false },
-      {
-        fecha: '2026-11-15T01:10:00',
-        tipo: 'decision',
-        ticket: 'uno',
-        accion: { tipo: 'hecho', pr: 50, base: 'lote/1' },
-      },
-      { fecha: '2026-11-15T01:11:00', tipo: 'sesion', ticket: 'dos', stream: 'dos.tsv', reanudada: false },
-      {
-        fecha: '2026-11-15T01:30:00',
-        tipo: 'decision',
-        ticket: 'dos',
-        accion: { tipo: 'hecho', pr: 51, base: 'main' },
-      },
-    ]);
-    if (resumen === undefined) throw new Error('falta la noche');
-    const texto = textoDeLaManana(resumen, () => '');
-    expect(texto).toContain('  uno: PR #50 fusionado en lote/1 (1 sesión).');
-    expect(texto).toContain('  dos: PR #51 fusionado (1 sesión).');
-  });
-
   it('anotarEnElDiario y leerDiario: una línea por suceso, con su fecha; las líneas que no son anotaciones se saltan', () => {
     const principal = directorioTemporal();
     escribirFicheros(principal, { 'reports/noche/diario.jsonl': 'basura\n{"otra":"cosa"}\n' });
