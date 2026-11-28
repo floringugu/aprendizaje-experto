@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-area]
 toca: [scripts/arnes/comun/lote.ts, scripts/arnes/comun/ramas.ts, scripts/arnes/comun/worktrees.ts, scripts/arnes/despachador.ts, scripts/arnes/comun/despachador.ts, scripts/arnes/manana.ts, scripts/arnes/ci.ts, scripts/arnes/comun/anuncio-carril.ts, scripts/arnes/comun/estado-tickets.ts, scripts/arnes/comun/diario-noche.ts, .claude/hooks/anunciar-fase.ts, .github/workflows/puerta.yml, tests/arnes/, Makefile, CLAUDE.md, docs/plan.md]
 estado: abierto

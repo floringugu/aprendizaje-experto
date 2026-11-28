@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-quitar-lote]
 toca: [docs/tickets/specs-mate-primer-release.md, docs/tickets/_plantilla.md, CLAUDE.md, docs/plan.md]
 estado: abierto

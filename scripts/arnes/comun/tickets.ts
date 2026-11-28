@@ -6,7 +6,7 @@
 // El frontmatter es un subconjunto mínimo de YAML, con un parser propio: «clave: valor» y listas «[a, b]».
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { areaCumplida, problemaDeArea } from './alcance.ts';
+import { areaCumplida, problemaDeArea, problemaDeAreaEnFase } from './alcance.ts';
 import type { AreasCerradas } from './alcance.ts';
 import { esArea } from './checkout.ts';
 import { esFase, FASES } from './fases.ts';
@@ -184,9 +184,9 @@ function ficherosDelCommit(raiz: string, ref: string): FicheroDeTicket[] {
 
 /**
  * Por qué los tickets de `raiz` (su árbol de trabajo) no valen, en una lista vacía si valen: nombre de
- * carril, área con su feature, dependencias que existen y no están descartadas, carpetas de «toca» que
- * acaban en «/» y ningún ciclo entre las dependencias sin cumplir. `alcance` dice qué áreas están
- * cerradas y con qué pendientes.
+ * carril, área que vale para su fase (con su feature, o la del arnés en impl), dependencias que existen y
+ * no están descartadas, carpetas de «toca» que acaban en «/» y ningún ciclo entre las dependencias sin
+ * cumplir. `alcance` dice qué áreas están cerradas y con qué pendientes.
  */
 export function problemasDeLosTickets(
   raiz: string,
@@ -197,7 +197,7 @@ export function problemasDeLosTickets(
   const deCadaTicket = tickets.flatMap((ticket) =>
     [
       esNombreDeCarril(ticket.id) ? undefined : 'el nombre del fichero no vale como nombre de carril.',
-      problemaDeArea(raiz, ticket.area),
+      problemaDeAreaEnFase(raiz, ticket.fase, ticket.area),
       ...ticket.depende.map((nombre) =>
         problemaDeDependencia(raiz, ticket, { nombre, dependencia: porId.get(nombre) }),
       ),

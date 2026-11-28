@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-lista-blanca]
 toca: [docs/tickets/_plantilla.md, scripts/arnes/comun/tickets.ts, scripts/arnes/tickets.ts, scripts/arnes/comun/tablero.ts, tests/arnes/tickets.test.ts, tests/arnes/tablero.test.ts, tests/arnes/tickets-de-prueba.ts, CLAUDE.md, docs/plan.md]
 estado: abierto

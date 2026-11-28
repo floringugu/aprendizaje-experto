@@ -92,6 +92,13 @@ describe('problemasDeLosTickets', () => {
     expect(problemas).toMatch(/tres\.md: El área CALI no existe/);
   });
 
+  it('acepta el área del arnés en un ticket impl; no en specs ni como dependencia, que nunca se cierra', () => {
+    expect(problemasDe({ uno: texto({ area: 'ARNES' }) })).toEqual([]);
+    const problemas = problemasDe({ dos: texto({ fase: 'specs', area: 'ARNES', depende: '[ARNES]' }) }).join('\n');
+    expect(problemas).toMatch(/dos\.md: El área ARNES solo vale en la fase impl: specs necesita/);
+    expect(problemas).toMatch(/dos\.md: El área ARNES no existe en features\//);
+  });
+
   it('señala la dependencia de un ticket descartado y la carpeta de «toca» sin «/»', () => {
     const problemas = problemasDe({
       uno: texto({ estado: 'descartado' }),

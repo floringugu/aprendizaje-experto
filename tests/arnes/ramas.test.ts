@@ -91,6 +91,13 @@ describe('faseYAreaDeLaRama', () => {
     });
   });
 
+  it('acepta el área del arnés, sin features/, solo en una rama impl', () => {
+    expect(faseYAreaDeLaRama(raiz, 'impl/ARNES/x')).toEqual({ fase: 'impl', area: 'ARNES' });
+    expect(faseYAreaDeLaRama(raiz, 'aceptacion/ARNES/x')).toEqual({
+      problema: expect.stringMatching(/ARNES solo vale en la fase impl/) as unknown,
+    });
+  });
+
   it('rechaza un nombre fuera del formato, también el vacío', () => {
     expect(faseYAreaDeLaRama(raiz, 'migracion')).toEqual({
       problema: expect.stringMatching(/no sigue el formato/) as unknown,

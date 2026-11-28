@@ -2,7 +2,7 @@
 fase: impl
 area: PLAN
 depende: []
-toca: [scripts/arnes/comun/alcance.ts, scripts/arnes/comun/ramas.ts, scripts/arnes/comun/tickets.ts, scripts/arnes/rutas-fase.ts, scripts/arnes/comun/guardia.ts, scripts/arnes/cobertura-ids.ts, scripts/arnes/estado-aceptacion.ts, scripts/arnes/comprobar-area.ts, tests/arnes/, docs/tickets/, CLAUDE.md, docs/plan.md]
+toca: [scripts/arnes/comun/alcance.ts, scripts/arnes/comun/ramas.ts, scripts/arnes/comun/tickets.ts, scripts/arnes/ci.ts, scripts/arnes/rutas-fase.ts, scripts/arnes/comun/guardia.ts, scripts/arnes/cobertura-ids.ts, scripts/arnes/estado-aceptacion.ts, scripts/arnes/comprobar-area.ts, tests/arnes/, docs/tickets/, CLAUDE.md, docs/plan.md]
 estado: abierto
 ---
 # El área ARNES vale para ramas y tickets sin tener features
@@ -17,6 +17,14 @@ estado: abierto
 
 - La cadena del rediseño tiene 19 tickets del arnés, y los 11 de la noche (ya descartados) también eran impl/PLAN. Las ramas de producto y las del arnés llevan la misma área.
 - Medida de los PR con `--admin` (28-11-2026): 13 de los 52 tocaron el arnés, y 10 de esos 13 también tocaron `docs/plan.md`. El arnés viaja en las mismas ramas que el producto (causa 4 de la auditoría).
+
+## Lo que espera a la duda
+
+El primer PR (28-11-2026) hizo lo que no depende de ella: ARNES vale en impl sin features (`AREA_DEL_ARNES` y `problemaDeAreaEnFase` en `comun/alcance.ts`) para `make abrir`, `make fase`, el job `rama` de la CI y `make tickets`; no vale en specs ni en aceptacion, ni como dependencia; `make check` en impl/ARNES da verde; 12 tickets impl de la cadena pasan a ARNES; el plan §6 lo dice. Falta, con la respuesta:
+
+- **Propuesta:** la excepción de rutas de ARNES en `rutas-fase.ts` y en la guardia, sus tests y su regla en el plan §6; `arnes-alcance-ficheros` y `arnes-parametros-ficheros` pasan a ARNES.
+- **Alternativa:** reescribir `arnes-alcance-ficheros` y los tres `arnes-parametros-*`, con su fase y su área.
+- En los dos casos, el último PR pone `estado: hecho`.
 
 ## Dudas
 

@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-hooks-de-main]
 toca: [scripts/arnes/comun/guardia.ts, .claude/hooks/proteger-rutas.ts, tests/arnes/guardia.test.ts, CLAUDE.md, docs/plan.md]
 estado: abierto

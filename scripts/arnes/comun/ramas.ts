@@ -9,7 +9,7 @@
 // tiene en su origen otro con el mismo cambio. No vale git cherry: compara el parche con sus
 // líneas de contexto, y el rebase las cambia si antes entró otro commit que toca las de al lado
 // (pasa con config/alcance.json, que escriben casi todos los carriles).
-import { problemaDeArea } from './alcance.ts';
+import { problemaDeAreaEnFase } from './alcance.ts';
 import { esArea } from './checkout.ts';
 import type { FaseYArea } from './checkout.ts';
 import { esFase } from './fases.ts';
@@ -49,7 +49,8 @@ export function leerNombreDeRama(nombre: string): Rama | undefined {
 
 /**
  * La fase y el área que la rama `nombre` lleva en el nombre, o por qué no valen: el nombre no sigue el
- * formato de nombreDeRama o el área no existe en features/ de `raiz`. La CI (ci.ts) la usa con la rama del PR.
+ * formato de nombreDeRama o el área no vale para la fase con features/ de `raiz` (problemaDeAreaEnFase:
+ * un área de features/ o, en impl, la del arnés). La CI (ci.ts) la usa con la rama del PR.
  */
 export function faseYAreaDeLaRama(raiz: string, nombre: string): FaseYArea | { problema: string } {
   const rama = leerNombreDeRama(nombre);
@@ -58,7 +59,7 @@ export function faseYAreaDeLaRama(raiz: string, nombre: string): FaseYArea | { p
       problema: `La rama «${nombre}» no sigue el formato <fase>/<ÁREA>/<carril>[-n], p. ej. impl/MATE/pasos-2.`,
     };
   }
-  const problema = problemaDeArea(raiz, rama.area);
+  const problema = problemaDeAreaEnFase(raiz, rama.fase, rama.area);
   return problema === undefined ? { fase: rama.fase, area: rama.area } : { problema };
 }
 

@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-deuda-ids]
 toca: [docs/tickets/arnes-estado-por-area.md]
 estado: abierto

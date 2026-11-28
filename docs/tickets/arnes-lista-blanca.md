@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-plan-md]
 toca: [.github/CODEOWNERS, CLAUDE.md, docs/plan.md]
 estado: abierto

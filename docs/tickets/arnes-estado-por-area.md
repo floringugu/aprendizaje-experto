@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-estado-diseno]
 toca: [src/aplicacion/, tests/unidad/, docs/deuda-diseno.md]
 estado: abierto
