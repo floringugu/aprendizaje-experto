@@ -101,7 +101,7 @@ describe('motivoDeBloqueoDelImplementador', () => {
 const RAMA_DEL_TICKET = 'impl/ARNES/pasos-2';
 
 /**
- * La receta del PR de un ticket nuevo (CLAUDE.md, «Al terminar»): la rama `rama` del carril, desde
+ * La receta del PR de un ticket nuevo (CLAUDE.md, «Ticket nuevo»): la rama `rama` del carril, desde
  * origin/main y con los `ficheros` de su árbol de trabajo, sin tocar su rama ni su índice.
  */
 function ramaDeTickets(carril: string, rama: string, ficheros: readonly string[]): void {
@@ -240,7 +240,7 @@ describe('avisoDePushDeTickets y motivoDeBloqueoDeTickets', () => {
   it('el aviso dice que sube sin la comprobación de la fase', () => {
     expect(avisoDePushDeTickets(RAMA_DEL_TICKET)).toBe(
       'impl/ARNES/pasos-2 solo añade tickets a origin/main, y están bien escritos: sube sin la comprobación ' +
-        'de la fase (docs/plan.md §6, «Tickets»).',
+        'de la fase (docs/plan.md §6, «El PR de un ticket nuevo»).',
     );
   });
 
@@ -248,7 +248,7 @@ describe('avisoDePushDeTickets y motivoDeBloqueoDeTickets', () => {
     const motivo = motivoDeBloqueoDeTickets({ rama: RAMA_DEL_TICKET, problemas: ['Uno.', 'Dos.'] });
     expect(motivo).toMatch(/^impl\/ARNES\/pasos-2 solo añade tickets a origin\/main, pero no están bien escritos/);
     expect(motivo).toMatch(/no puedes hacer git push ni gh pr create hasta que lo estén/);
-    expect(motivo).toMatch(/vuelve a crear la rama con la receta \(CLAUDE\.md, «Al terminar»\)/);
+    expect(motivo).toMatch(/vuelve a crear la rama con la receta \(CLAUDE\.md, «Ticket nuevo»\)/);
     expect(motivo.endsWith('\n\nUno.\nDos.')).toBe(true);
   });
 });
