@@ -548,6 +548,7 @@ Las reglas para Claude, en `CLAUDE.md`:
 - En un carril con ticket, el trabajo es el del ticket, y su «Hecho cuando» es el criterio de cierre.
 - Si hay que tocar algo fuera de su `toca`, se añade al `toca` en el mismo PR. Si `make tickets` muestra que eso se solapa con un carril abierto, Claude para con `[DECISIÓN PENDIENTE]`.
 - El trabajo nuevo que aparezca y no sea del ticket no se hace: va a un ticket nuevo en el mismo PR. Sustituye a las notas sueltas de lo pendiente, como la que tuvo MATE: un impl que encuentra un problema de la spec crea un ticket specs.
+- `docs/plan.md` solo lo escriben los carriles `ARNES`: uno dedicado al plan, o el que cambia una regla del arnés, que la actualiza en su PR (28-11-2026). Un carril de producto lo lee, pero no lo escribe ni lo lleva en el `toca` de su ticket: lo que iba a apuntar allí (una decisión, una definición, su respaldo) lo escribe en su ticket, y si una línea del plan deja de ser cierta, la arregla un ticket nuevo `ARNES`, escrito en el mismo PR. El dato: el plan estaba en 19 de los 52 PR que se fusionaron con `--admin` hasta el 28-11-2026; 7 eran de producto, y dos de ellos (#41 y #45) no tocaban nada más fuera de la lista blanca. Además, `specs-item-numerico` lo tocó sin tenerlo en `toca`.
 - El último PR del ticket le pone `estado: hecho`. Un ticket que se divide pasa a `descartado` o se estrecha, y sus partes heredan sus dependencias.
 - En la carpeta principal, cuando preguntas qué sigue, Claude ejecuta `make tickets` y te da los `make abrir N=<id>` de los listos.
 
@@ -642,7 +643,7 @@ Hay tres. Los dos revisores son de solo lectura: solo tienen Read, Grep y Glob. 
   - promesas prohibidas;
   - decisiones centrales apoyadas en citas (†) o [verificar];
   - combinaciones desaconsejadas: ejemplos resueltos con autoexplicación (Barbieri), e intercalado fuera de sus límites;
-  - huecos de cobertura: una recomendación del informe sin fila o sin decisión, un id que no existe o no hace lo que dice la fila, o una exclusión sin su razón en el plan;
+  - huecos de cobertura: una recomendación del informe sin fila o sin decisión, un id que no existe o no hace lo que dice la fila, o una exclusión sin su razón en el plan o en el ticket que la decidió (§6, «Tickets»);
   - filas de la tabla de cobertura que se han quedado desactualizadas.
 - **Qué entrega:** un veredicto y una tabla con la gravedad (grave, media o leve), dónde está el problema, qué dice el texto, qué dice el informe y una propuesta. Si el informe no trata algo, lo dice así. Ante un hueco de cobertura no propone la regla: la decide el dueño.
 

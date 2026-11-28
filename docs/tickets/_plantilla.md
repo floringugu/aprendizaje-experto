@@ -23,7 +23,8 @@ El nombre del fichero es el id del ticket y el nombre del carril: minúsculas, n
 - depende: ids de tickets (cumplidos con «estado: hecho» en origin/main) o áreas en mayúsculas
   (cumplidas cuando están en areas_cerradas).
 - toca: ficheros, carpetas (acaban en «/») y patrones con «*». Si hay que tocar algo más, se añade
-  aquí en el mismo PR.
+  aquí en el mismo PR. Solo un ticket ARNES lleva docs/plan.md: los demás escriben en el propio
+  ticket, en una sección «## …», lo que iban a apuntar en el plan.
 - estado: abierto, hecho o descartado. El último PR del ticket pone «hecho».
 «Qué», «Hecho cuando» y «Leer primero» son un párrafo cada uno: el aviso del carril lee hasta la
 línea en blanco. Después va «## Por qué» y, a continuación, el detalle en otras secciones «## …». Las
