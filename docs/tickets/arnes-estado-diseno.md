@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-deuda-ids]
 toca: [docs/tickets/arnes-estado-por-area.md]
-estado: abierto
+estado: hecho
 ---
 # El reparto por área de `EstadoDominio` y `EstadoPersona` queda diseñado, con firmas, en el ticket que lo implementa
 
