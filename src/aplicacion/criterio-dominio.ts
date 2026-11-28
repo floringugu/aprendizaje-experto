@@ -14,8 +14,9 @@ import { evaluarTransferencia, sinReservados } from '../dominio/transferencia.ts
 import { objetivosPendientes } from '../dominio/ruta.ts';
 import { itemsDelObjetivo } from './contenido.ts';
 import type { CasosDeDominio, EvaluacionFase, EvaluacionObjetivo, ObjetivoConsultado } from './dominio.ts';
-import type { Entorno, IntentoNuevo, Situacion } from './estado.ts';
+import type { Entorno, Situacion } from './estado.ts';
 import { diagnosticoPendiente, enDominio, MOTIVO_DIAGNOSTICO_PENDIENTE, recorridoDeRuta } from './estado.ts';
+import type { IntentoNuevo } from './estado-respuestas.ts';
 import { parametroNumerico } from './parametros.ts';
 import type { PeticionDominio } from './peticiones.ts';
 import type { Resultado } from './resultado.ts';
@@ -47,13 +48,13 @@ function reevaluarObjetivo(situacion: Situacion, objetivo: string, momento: Umbr
   const { contenido, estado } = situacion;
   const evaluacion = evaluarDominio({
     items: itemsDelObjetivo(sinReservados(contenido.items), objetivo).map((item) => item.id),
-    ultimoIntento: estado.ultimoIntentoDeCadaItem(),
+    ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(),
     umbral: momento.umbral,
-    dominadoAntes: estado.dominados.has(objetivo),
+    dominadoAntes: estado.avance.dominados.has(objetivo),
   });
   // Sin acierto medido el objetivo sigue como estaba: no hay ningún cambio que registrar.
   if (evaluacion.aciertoSinAyuda !== undefined) {
-    estado.cambiarDominado({
+    estado.avance.cambiarDominado({
       fecha: momento.ahora,
       objetivo,
       dominado: evaluacion.dominado,
@@ -61,8 +62,8 @@ function reevaluarObjetivo(situacion: Situacion, objetivo: string, momento: Umbr
     });
   }
   const ids = contenido.objetivos.map((candidato) => candidato.id);
-  const todosDominados = objetivosPendientes(ids, estado.dominados).length === 0;
-  estado.cambiarFase(momento.ahora, faseTrasDominio(estado.fase, todosDominados));
+  const todosDominados = objetivosPendientes(ids, estado.avance.dominados).length === 0;
+  estado.avance.cambiarFase(momento.ahora, faseTrasDominio(estado.avance.fase, todosDominados));
   return evaluacion;
 }
 
@@ -73,8 +74,9 @@ function reevaluarObjetivo(situacion: Situacion, objetivo: string, momento: Umbr
  */
 export function registrarIntentoYReevaluar(entorno: Entorno, situacion: Situacion, intento: IntentoNuevo): void {
   const momento = leerUmbralYMomento(entorno);
-  situacion.estado.registrarIntento(intento);
-  if (!diagnosticoPendiente(situacion.estado)) {
+  const { estado } = situacion;
+  estado.respuestas.registrarIntento({ ...intento, pasosRetirados: estado.ayuda.pasosRetiradosDe(intento.objetivo) });
+  if (!diagnosticoPendiente(estado)) {
     reevaluarObjetivo(situacion, intento.objetivo, momento);
   }
 }
@@ -106,20 +108,20 @@ export function evaluarFase(entorno: Entorno, peticion: PeticionDominio): Result
     }
     const parametros = entorno.dependencias.leerParametros();
     const problemas = problemasIntercalables(sinReservados(contenido.items), contenido.categorias);
-    const acierto = aciertoSinAyuda(problemas, estado.ultimoIntentoDeCadaItem('intercalado'));
+    const acierto = aciertoSinAyuda(problemas, estado.respuestas.ultimoIntentoDeCadaItem('intercalado'));
     const transferencia = evaluarTransferencia({
       items: contenido.items,
       categorias: contenido.categorias,
-      ultimoIntento: estado.ultimoIntentoDeCadaItem(),
+      ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(),
       umbral: parametroNumerico(parametros, 'umbral_transferencia'),
       minimo: parametroNumerico(parametros, 'minimo_problemas_reservados'),
     });
-    const fase = faseTrasProblemas(estado.fase, {
+    const fase = faseTrasProblemas(estado.avance.fase, {
       aciertoProblemas: acierto,
       umbralPasoAAvanzado: parametroNumerico(parametros, 'umbral_paso_a_avanzado'),
       transferenciaSuperada: transferencia.superada,
     });
-    estado.cambiarFase(entorno.dependencias.reloj.ahora(), fase);
+    estado.avance.cambiarFase(entorno.dependencias.reloj.ahora(), fase);
     const faltan = fase === 'intermedio' && transferencia.faltanCasosNuevos;
     return aceptar({
       fase,

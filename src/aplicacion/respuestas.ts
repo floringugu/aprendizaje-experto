@@ -3,13 +3,14 @@ import { esCorrecta, falloNumerico, respuestaMostrada } from '../dominio/correcc
 import { esReservado } from '../dominio/transferencia.ts';
 import type { ItemContenido, ItemValidado } from './contenido.ts';
 import { registrarIntentoYReevaluar } from './criterio-dominio.ts';
-import type { Entorno, IntentoNuevo, RespuestaPendiente, Situacion } from './estado.ts';
+import type { Entorno, Situacion } from './estado.ts';
 import {
   diagnosticoPendiente,
   enDominio,
   MOTIVO_DIAGNOSTICO_PENDIENTE,
   MOTIVO_DIAGNOSTICO_TERMINADO,
 } from './estado.ts';
+import type { IntentoNuevo, RespuestaPendiente } from './estado-respuestas.ts';
 import { parametroNumerico } from './parametros.ts';
 import { presentar } from './presentacion.ts';
 import type { Resultado } from './resultado.ts';
@@ -46,7 +47,7 @@ function motivoParaNoResponder(
   if (contexto === 'diagnostico' && (!item.diagnostico || esReservado(item))) {
     return `El ítem ${item.id} no forma parte del diagnóstico.`;
   }
-  if (esReservado(item) && situacion.estado.ultimoIntentoDeCadaItem().has(item.id)) {
+  if (esReservado(item) && situacion.estado.respuestas.ultimoIntentoDeCadaItem().has(item.id)) {
     return `El ítem ${item.id} ya se ha presentado: es un caso nuevo y se presenta una sola vez.`;
   }
   return undefined;
@@ -73,7 +74,7 @@ export function presentarItem(entorno: Entorno, peticion: PeticionItem): Resulta
       return item;
     }
     // Solo si se acepta: un rechazo no presenta nada, así que tampoco deja nada en curso.
-    situacion.estado.marcarEnCurso(item.valor.id);
+    situacion.estado.respuestas.marcarEnCurso(item.valor.id);
     return aceptar(presentar(item.valor));
   });
 }
@@ -115,7 +116,7 @@ export function responderItem(entorno: Entorno, peticion: PeticionRespuesta): Re
       const respuesta = { item: item.valor, fecha, contexto: peticion.contexto, respuesta: peticion.respuesta };
       return aceptar({ esperandoConfianza: false, feedback: corregirYRegistrar(entorno, situacion, respuesta) });
     }
-    situacion.estado.guardarRespuesta(item.valor.id, {
+    situacion.estado.respuestas.guardarRespuesta(item.valor.id, {
       fecha,
       contexto: peticion.contexto,
       respuesta: peticion.respuesta,
@@ -151,9 +152,9 @@ function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: R
     correcta: correccion.correcta,
     ...(respuesta.confianza === undefined ? {} : { confianza: respuesta.confianza }),
   };
-  const sesion = sesionTrasElIntento(entorno, situacion.estado.sesionEnCurso, intento);
+  const sesion = sesionTrasElIntento(entorno, situacion.estado.sesion.enCurso, intento);
   registrarIntentoYReevaluar(entorno, situacion, intento);
-  situacion.estado.cambiarSesion(sesion);
+  situacion.estado.sesion.cambiar(sesion);
   return { ...correccion, respuestaCorrecta: respuestaMostrada(item.respuesta), explicacion: item.feedback };
 }
 
@@ -164,7 +165,7 @@ function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: R
  */
 export function declararConfianza(entorno: Entorno, peticion: PeticionConfianza): Resultado<Feedback> {
   return enDominio(entorno, peticion.dominio, (situacion) => {
-    const pendiente = situacion.estado.respuestaPendiente(peticion.item);
+    const pendiente = situacion.estado.respuestas.respuestaPendiente(peticion.item);
     const item = buscarItem(situacion, peticion.item);
     if (pendiente === undefined || item === undefined) {
       return rechazar(`Primero hay que responder el ítem ${peticion.item}.`);

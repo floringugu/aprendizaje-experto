@@ -2,10 +2,10 @@
 // dominios de la persona en orden cronológico (INST-2.2). Por ahora solo los ficheros que llena el
 // criterio de dominio (MAST): respuestas.csv, objetivos_dominados.csv y cambios_fase.csv.
 //
-// Cada fichero se describe con sus columnas propias y cómo sacar sus filas del registro de un
+// Cada fichero se describe con sus columnas propias y cómo sacar sus filas del estado de un
 // dominio. Lo que comparten todos (las columnas fecha y dominio, el formato y el orden) va en
 // `exportarCsv`, una sola vez.
-import type { Entorno, RegistroDominio } from './estado.ts';
+import type { Entorno, EstadoDominio } from './estado.ts';
 import type { CasosDeExportacion } from './exportacion.ts';
 import type { Resultado } from './resultado.ts';
 import { aceptar } from './resultado.ts';
@@ -22,7 +22,7 @@ interface FilaCsv {
 interface FicheroCsv {
   /** Las columnas que van detrás de fecha y dominio. */
   readonly columnas: readonly string[];
-  readonly filas: (registro: RegistroDominio) => readonly FilaCsv[];
+  readonly filas: (estado: EstadoDominio) => readonly FilaCsv[];
 }
 
 const FICHEROS = new Map<string, FicheroCsv>([
@@ -41,8 +41,8 @@ const FICHEROS = new Map<string, FicheroCsv>([
       ],
       // La latencia y si responde tras un ejemplo quedan vacías: la aplicación aún no las mide. La
       // confianza, en un reintento, que no la pide (@RECU-6.3).
-      filas: (registro) =>
-        registro.intentos.map((intento) => ({
+      filas: (estado) =>
+        estado.respuestas.intentos.map((intento) => ({
           fecha: intento.fecha,
           valores: [
             intento.contexto,
@@ -61,8 +61,8 @@ const FICHEROS = new Map<string, FicheroCsv>([
     'objetivos_dominados.csv',
     {
       columnas: ['objetivo', 'dominado', 'acierto'],
-      filas: (registro) =>
-        registro.cambiosDominado.map((cambio) => ({
+      filas: (estado) =>
+        estado.avance.cambiosDominado.map((cambio) => ({
           fecha: cambio.fecha,
           valores: [cambio.objetivo, String(cambio.dominado), String(cambio.acierto)],
         })),
@@ -72,8 +72,8 @@ const FICHEROS = new Map<string, FicheroCsv>([
     'cambios_fase.csv',
     {
       columnas: ['fase_anterior', 'fase_nueva'],
-      filas: (registro) =>
-        registro.cambiosFase.map((cambio) => ({ fecha: cambio.fecha, valores: [cambio.anterior, cambio.nueva] })),
+      filas: (estado) =>
+        estado.avance.cambiosFase.map((cambio) => ({ fecha: cambio.fecha, valores: [cambio.anterior, cambio.nueva] })),
     },
   ],
 ]);
@@ -97,7 +97,7 @@ export function exportarCsv(entorno: Entorno, peticion: PeticionCsv): Resultado<
     return sinImplementar();
   }
   const filas = Array.from(entorno.persona.todosLosDominios).flatMap(([dominio, estado]) =>
-    fichero.filas(estado.registro).map((fila) => ({ fecha: fila.fecha, valores: [dominio, ...fila.valores] })),
+    fichero.filas(estado).map((fila) => ({ fecha: fila.fecha, valores: [dominio, ...fila.valores] })),
   );
   const ordenadas = filas.toSorted((primera, segunda) => primera.fecha.getTime() - segunda.fecha.getTime());
   const lineas = [

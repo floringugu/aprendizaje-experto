@@ -8,8 +8,10 @@
 import type { ClaseDeRespuesta } from '../dominio/reintentos.ts';
 import { colaInicial, colaTrasResponder } from '../dominio/reintentos.ts';
 import { loQueQuedaDelDiagnostico } from './diagnostico.ts';
-import type { Entorno, IntentoNuevo, SesionEnCurso } from './estado.ts';
+import type { Entorno } from './estado.ts';
 import { diagnosticoPendiente, enDominio, MOTIVO_DIAGNOSTICO_PENDIENTE } from './estado.ts';
+import type { IntentoNuevo } from './estado-respuestas.ts';
+import type { SesionEnCurso } from './estado-sesion.ts';
 import { parametroNumerico } from './parametros.ts';
 import type { PeticionDominio } from './peticiones.ts';
 import type { Resultado } from './resultado.ts';
@@ -77,7 +79,7 @@ export function consultarSesion(entorno: Entorno, peticion: PeticionDominio): Re
     if (diagnosticoPendiente(situacion.estado)) {
       return aceptar(loQueQuedaDelDiagnostico(situacion));
     }
-    const sesionActual = situacion.estado.sesionEnCurso;
+    const sesionActual = situacion.estado.sesion.enCurso;
     if (sesionActual === undefined) {
       return rechazar(SIN_SESION);
     }
@@ -95,10 +97,10 @@ export function terminarSesion(entorno: Entorno, peticion: PeticionDominio): Res
     if (diagnosticoPendiente(estado)) {
       return rechazar(MOTIVO_DIAGNOSTICO_PENDIENTE);
     }
-    if (estado.sesionEnCurso === undefined) {
+    if (estado.sesion.enCurso === undefined) {
       return rechazar(SIN_SESION);
     }
-    estado.cambiarSesion(undefined);
+    estado.sesion.cambiar(undefined);
     return aceptar(null);
   });
 }

@@ -57,7 +57,7 @@ function sesionDePractica(situacion: Situacion, idObjetivo: string | undefined):
   if (recorridoDeRuta(situacion).estados.get(objetivo.id) === 'cerrado') {
     return rechazar('Este objetivo se abre al dominar el anterior.');
   }
-  const pasosRetirados = estado.pasosRetiradosDe(objetivo.id);
+  const pasosRetirados = estado.ayuda.pasosRetiradosDe(objetivo.id);
   return aceptar({
     tipo: 'practica',
     intercalada: false,
@@ -67,7 +67,7 @@ function sesionDePractica(situacion: Situacion, idObjetivo: string | undefined):
 
 /** Un reservado se presenta una sola vez: después de su intento ya no es un caso nuevo (@MAST-8.5). */
 function sinGastar(situacion: Situacion, items: readonly ItemContenido[]): readonly ItemContenido[] {
-  const respondidos = situacion.estado.ultimoIntentoDeCadaItem();
+  const respondidos = situacion.estado.respuestas.ultimoIntentoDeCadaItem();
   return items.filter((item) => !esReservado(item) || !respondidos.has(item.id));
 }
 
@@ -97,7 +97,7 @@ function sesionIntercalada(situacion: Situacion, grupo: string): Resultado<Sesio
  */
 function sesionDeRepaso(situacion: Situacion, objetivo: string | undefined): Resultado<Sesion> {
   const { contenido, estado } = situacion;
-  const respondidos = estado.ultimoIntentoDeCadaItem();
+  const respondidos = estado.respuestas.ultimoIntentoDeCadaItem();
   const candidatos = sinReservados(contenido.items).filter(
     (item) => objetivo === undefined || item.objetivo === objetivo,
   );
@@ -119,7 +119,7 @@ function pruebaDeRetencion(entorno: Entorno, situacion: Situacion, idObjetivo: s
   if (objetivo === undefined) {
     return rechazar('Hay que elegir un objetivo del dominio para su prueba de retención.');
   }
-  const dominadoEl = estado.dominadoDesde(objetivo.id);
+  const dominadoEl = estado.avance.dominadoDesde(objetivo.id);
   if (dominadoEl === undefined) {
     return rechazar('Solo se mide la retención de un objetivo dominado.');
   }
@@ -169,7 +169,7 @@ export function iniciarSesion(entorno: Entorno, peticion: PeticionSesion): Resul
     }
     const sesion = sesionDelTipo(entorno, situacion, { ...peticion, tipo });
     if (sesion.ok) {
-      situacion.estado.cambiarSesion(sesionEnCursoDe(sesion.valor));
+      situacion.estado.sesion.cambiar(sesionEnCursoDe(sesion.valor));
     }
     return sesion;
   });

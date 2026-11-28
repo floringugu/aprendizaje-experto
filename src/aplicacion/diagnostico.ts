@@ -43,7 +43,7 @@ function sesionDeDiagnostico(contenido: ContenidoDominio): Sesion {
  */
 export function loQueQuedaDelDiagnostico(situacion: Situacion): Sesion {
   const sesion = sesionDeDiagnostico(situacion.contenido);
-  const respondidos = situacion.estado.ultimoIntentoDeCadaItem('diagnostico');
+  const respondidos = situacion.estado.respuestas.ultimoIntentoDeCadaItem('diagnostico');
   const elementos = sesion.elementos.filter(
     (elemento) => elemento.tipo === 'item' && !respondidos.has(elemento.item.id),
   );
@@ -69,7 +69,7 @@ function entradaDelDiagnostico(situacion: Situacion, parametros: ParametrosJson)
       items: itemsDelObjetivo(items, objetivo.id).map((item) => item.id),
     })),
     problemasIntercalables: problemasIntercalables(items, contenido.categorias),
-    respuestas: estado.ultimoIntentoDeCadaItem('diagnostico'),
+    respuestas: estado.respuestas.ultimoIntentoDeCadaItem('diagnostico'),
     umbralDominio: parametroNumerico(parametros, 'umbral_dominio'),
   };
 }
@@ -95,6 +95,21 @@ function aciertoDeLosDominados(resultado: ResultadoDiagnostico): ReadonlyMap<str
 }
 
 /**
+ * Deja lo que decide el diagnóstico en el estado: olvida lo que estaba en curso (una respuesta sin
+ * confianza ya no cuenta), registra la fase y los objetivos dominados con la fecha de hoy y fija los
+ * pasos retirados de cada objetivo.
+ */
+function cerrarDiagnostico(situacion: Situacion, resultado: ResultadoDiagnostico, fecha: Date): void {
+  const { estado } = situacion;
+  estado.respuestas.olvidarLoQueEstaEnCurso();
+  estado.avance.cambiarFase(fecha, resultado.fase);
+  aciertoDeLosDominados(resultado).forEach((acierto, objetivo) => {
+    estado.avance.cambiarDominado({ fecha, objetivo, dominado: true, acierto });
+  });
+  estado.ayuda.fijar(pasosRetiradosTrasDiagnostico(situacion.contenido, resultado));
+}
+
+/**
  * Corrige el diagnóstico con el último intento de cada ítem y deja a la persona en su fase y su ruta.
  * Si la persona deja algún ítem de un objetivo sin responder, ese objetivo no tiene acierto medido y
  * no queda dominado. La fase y los objetivos dominados se registran con la fecha de hoy, como
@@ -106,12 +121,7 @@ export function terminarDiagnostico(entorno: Entorno, peticion: PeticionDominio)
       return rechazar(MOTIVO_DIAGNOSTICO_TERMINADO);
     }
     const resultado = evaluarDiagnostico(entradaDelDiagnostico(situacion, entorno.dependencias.leerParametros()));
-    situacion.estado.cerrarDiagnostico({
-      fecha: entorno.dependencias.reloj.ahora(),
-      fase: resultado.fase,
-      dominados: aciertoDeLosDominados(resultado),
-      pasosRetirados: pasosRetiradosTrasDiagnostico(situacion.contenido, resultado),
-    });
+    cerrarDiagnostico(situacion, resultado, entorno.dependencias.reloj.ahora());
     return aceptar(resultado);
   });
 }
