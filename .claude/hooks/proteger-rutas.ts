@@ -1,7 +1,7 @@
 // Hook PreToolUse (Edit, Write, MultiEdit, NotebookEdit y Bash): bloquea lo que la conversación no
 // puede tocar: los carriles de otras conversaciones, las rutas de otras fases, el .git/ de cada
 // checkout, ~/.claude/ y unos pocos comandos que se salen del arnés. La carpeta principal no se frena
-// salvo por la fase: main la protege GitHub. La lógica está en scripts/arnes/comun/guardia.ts.
+// salvo por la fase y el área: main la protege GitHub. La lógica está en scripts/arnes/comun/guardia.ts.
 import os from 'node:os';
 import {
   checkoutDeLaEntrada,
@@ -18,7 +18,7 @@ ejecutarHook('proteger-rutas', async () => {
   const motivo = motivoBloqueoDeLaEntrada(entrada, {
     ...checkoutsDelRepositorio(RAIZ),
     checkout,
-    fase: faseYAreaDelCheckout(checkout).fase,
+    ...faseYAreaDelCheckout(checkout),
     home: os.homedir(),
   });
   if (motivo === undefined) return;

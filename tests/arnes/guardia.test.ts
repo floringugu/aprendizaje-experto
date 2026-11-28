@@ -21,8 +21,8 @@ const anidado = path.join(principal, '.claude/worktrees/x');
 const copia = path.join(padre, 'principal-copia');
 const home = realpathSync(directorioTemporal());
 
-function desde(checkout: string, fase: Fase = 'impl'): ContextoGuardia {
-  return { principal, carriles: [pasos, otro, anidado], checkout, fase, home };
+function desde(checkout: string, fase: Fase = 'impl', area: string | undefined = 'MATE'): ContextoGuardia {
+  return { principal, carriles: [pasos, otro, anidado], checkout, fase, area, home };
 }
 
 beforeAll(() => {
@@ -120,6 +120,18 @@ describe('motivoBloqueoFichero: rutas de cada fase', () => {
     ['specs', 'features/a.feature'],
   ] as const)('la fase %s sí puede tocar %s', (fase, ruta) => {
     expect(motivoBloqueoFichero(path.join(pasos, ruta), desde(pasos, fase))).toBeUndefined();
+  });
+
+  it('a un carril impl/ARNES le niega solo features/, y lo dice con su área', () => {
+    expect(motivoBloqueoFichero(path.join(pasos, 'tests/aceptacion/pasos.ts'), desde(pasos, 'impl', 'ARNES'))).toBe(
+      undefined,
+    );
+    expect(motivoBloqueoFichero(path.join(pasos, 'config/parametros.json'), desde(pasos, 'impl', 'ARNES'))).toBe(
+      undefined,
+    );
+    expect(motivoBloqueoFichero(path.join(pasos, 'features/a.feature'), desde(pasos, 'impl', 'ARNES'))).toMatch(
+      /^La fase impl con el área ARNES no puede tocar features\/a\.feature: features\/ es la especificación/,
+    );
   });
 
   it('aplica la fase de la conversación también en la carpeta principal', () => {

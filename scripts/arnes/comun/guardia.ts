@@ -4,21 +4,19 @@
 // Cada conversación trabaja en su checkout (checkout.ts), la carpeta principal o un carril, y puede
 // tocar el suyo y la carpeta principal, que no se frena aquí porque main la protege GitHub. Los demás
 // carriles son de otras conversaciones. En los dos que puede tocar, su fase le niega las rutas de las
-// otras (rutas-fase.ts, la tabla que aplica también la CI). Además se niegan el .git/ de cada
-// checkout, ~/.claude/ y unos pocos comandos que se salen del arnés.
+// otras, y el área ARNES, solo features/ (rutas-fase.ts, la tabla que aplica también la CI). Además
+// se niegan el .git/ de cada checkout, ~/.claude/ y unos pocos comandos que se salen del arnés.
 import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { motivoRutaDeOtraFase } from '../rutas-fase.ts';
-import type { CheckoutsDelRepositorio } from './checkout.ts';
+import { motivoRutaDeOtraFase, nombreDeLasReglas } from '../rutas-fase.ts';
+import type { CheckoutsDelRepositorio, FaseYArea } from './checkout.ts';
 import { campo, campoTexto } from './entrada-hook.ts';
-import type { Fase } from './fases.ts';
 import { MARCA_DECISION_PENDIENTE } from './exigir-check.ts';
 
-export interface ContextoGuardia extends CheckoutsDelRepositorio {
+/** Los checkouts del repositorio, y la fase y el área del de la conversación (faseYAreaDelCheckout). */
+export interface ContextoGuardia extends CheckoutsDelRepositorio, FaseYArea {
   /** El checkout de la conversación: la carpeta principal o uno de los carriles. */
   readonly checkout: string;
-  /** La fase del checkout de la conversación (faseYAreaDelCheckout). */
-  readonly fase: Fase;
   readonly home: string;
 }
 
@@ -39,13 +37,14 @@ function motivoOtroCarril(carril: string): string {
   );
 }
 
-/** Por qué la fase de la conversación no puede tocar `relativa` (relativa al checkout), o undefined si puede. */
-function motivoDeFase(fase: Fase, relativa: string): string | undefined {
-  const motivo = motivoRutaDeOtraFase(fase, relativa);
+/** Por qué la fase y el área de la conversación le niegan `relativa` (relativa al checkout), o undefined si no. */
+function motivoDeFase(carril: FaseYArea, relativa: string): string | undefined {
+  const motivo = motivoRutaDeOtraFase(carril, relativa);
   if (motivo === undefined) return undefined;
   return (
-    `La fase ${fase} no puede tocar ${relativa}: ${motivo}. Si crees que hace falta cambiarlo (una spec ` +
-    `mal escrita, por ejemplo), no lo cambies: explica por qué en tu mensaje y para con ${MARCA_DECISION_PENDIENTE}.`
+    `La ${nombreDeLasReglas(carril)} no puede tocar ${relativa}: ${motivo}. Si crees que hace falta ` +
+    `cambiarlo (una spec mal escrita, por ejemplo), no lo cambies: explica por qué en tu mensaje y para con ` +
+    `${MARCA_DECISION_PENDIENTE}.`
   );
 }
 
@@ -92,7 +91,7 @@ export function motivoBloqueoFichero(rutaAbsoluta: string, contexto: ContextoGua
     if (relativa === undefined) continue;
     if (relativa === '.git' || relativa.startsWith('.git/')) return MOTIVO_GIT;
     if (carrilesAjenos(contexto).includes(checkout)) return motivoOtroCarril(checkout);
-    return motivoDeFase(contexto.fase, relativa);
+    return motivoDeFase(contexto, relativa);
   }
   return motivoFueraDelRepositorio(real, contexto.home);
 }
