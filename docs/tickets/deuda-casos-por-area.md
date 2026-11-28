@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: [arnes-alcance-ficheros]
-toca: [src/aplicacion/aplicacion.ts, src/aplicacion/bucle.ts, src/aplicacion/horas.ts, src/aplicacion/tareas.ts, src/aplicacion/exportacion.ts, src/aplicacion/sesiones.ts, src/aplicacion/dominio.ts, src/aplicacion/material.ts, tests/unidad/aplicacion*.test.ts, docs/tickets/, docs/deuda-diseno.md]
-estado: abierto
+toca: [src/aplicacion/aplicacion.ts, src/aplicacion/casos-de-*.ts, src/aplicacion/revision-del-material.ts, docs/tickets/, docs/deuda-diseno.md]
+estado: hecho
 ---
 # Cada área exporta sus casos de uso, y `aplicacion.ts` deja de editarse línea a línea
 
@@ -24,5 +24,10 @@ estado: abierto
 ## Por resolver
 
 - **Cuándo.** Resuelto el 28-11-2026: va en el paso 4 del rediseño del arnés, en la cadena, detrás de `arnes-alcance-ficheros`. Los carriles de producto esperan al final del paso 4.
-- **Los casos de `CasosDeSesiones` y `CasosDeDominio`** están repartidos entre varios módulos (`practica.ts`, `respuestas.ts`, `repasos.ts`, `sesion-en-curso.ts`, `criterio-dominio.ts`, `diagnostico.ts`, `progreso.ts`). Hay que decidir si cada módulo exporta su parte, como ya hace `casosDeSesionEnCurso`, o si se reúnen en `sesiones.ts` y `dominio.ts`. Si hace falta tocar un módulo que no está en `toca`, se añade en el mismo PR.
+- **Los casos de `CasosDeSesiones` y `CasosDeDominio`** están repartidos entre varios módulos (`practica.ts`, `respuestas.ts`, `repasos.ts`, `sesion-en-curso.ts`, `criterio-dominio.ts`, `diagnostico.ts`, `progreso.ts`). Hay que decidir si cada módulo exporta su parte, como ya hace `casosDeSesionEnCurso`, o si se reúnen en `sesiones.ts` y `dominio.ts`. Si hace falta tocar un módulo que no está en `toca`, se añade en el mismo PR. Resuelto el 28-11-2026, sin ninguna de las dos:
+  - Reunirlos en `sesiones.ts` y `dominio.ts` crea ciclos, y la regla `sin-ciclos` de `.dependency-cruiser.cjs` cuenta los `import type` (`tsPreCompilationDeps`): los módulos que implementan los casos importan los tipos de su grupo. Pasa igual con `csv.ts` y `exportacion.ts`, y con `nivel-experto.ts` y `tareas.ts`.
+  - Que cada módulo exporte su parte deja sin sitio a los casos `sinImplementar`, y el que los implementa añadiría una línea a `crearAplicacion`.
+  - Por eso cada grupo sale de `crearCasosDe<Grupo>`, en su propio `src/aplicacion/casos-de-<grupo>.ts`, que solo importa `aplicacion.ts`. También los grupos que aún no tienen ningún caso (bucle, horas, emparejamiento, preferencias y pantallas): así, su implementación puede ir en el módulo que sea sin mover la fábrica. Y el material, para que la regla no tenga más excepción que `CasosDeClaudeCode`, que sigue saliendo de `crearInicioSesion` (`inicio-sesion.ts`).
+  - Los tickets `plan`, `ayud`, `hora`, `bucl`, `tare` e `inst` cambian en su `toca` `aplicacion.ts` por el `casos-de-<grupo>.ts` de sus casos. `cali-pasos` conserva `aplicacion.ts`, porque los casos del experimento son un grupo nuevo, y añade `casos-de-experimento.ts`.
+- **El tipo `Aplicacion`.** Resuelto el 28-11-2026: es la intersección de una tupla, `GruposDeCasos`, con un grupo por línea y su coma, también el primero y el último. Con `A & B & …`, un grupo nuevo al principio o al final cambia también la línea del `=` o la del `;`. Se probó a sacarlo de `ReturnType<typeof crearAplicacion>`, que deja una sola lista, pero los errores de TypeScript enseñan entonces el tipo desplegado (`'{ pedirTarea(…); … 45 more …; }'`) en vez de los nombres de los grupos.
 - **`src/interfaz/`** es la otra ruta que comparten 7 tickets. No es de este ticket: la carpeta aún no existe, y el ticket `pant` pide una pantalla por fichero.
