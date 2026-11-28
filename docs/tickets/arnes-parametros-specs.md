@@ -16,4 +16,4 @@ estado: abierto
 ## Por qué
 
 - Recuento del 28-11-2026: ayuda 1, bucle 1, calibracion 3, dominio 6, intercalado 1, planificador 1, recuperacion 3 y tareas 1.
-- Va aparte porque `features/` es de la fase specs (`scripts/arnes/rutas-fase.ts:25`). El orden arnés → specs → aceptación deja la CI en verde en cada PR.
+- Va aparte porque `features/` es de la fase specs (`scripts/arnes/rutas-fase.ts:54`). El orden arnés → specs → aceptación deja la CI en verde en cada PR.
