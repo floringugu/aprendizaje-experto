@@ -6,7 +6,13 @@ Problemas de diseño del código que siguen sin arreglar. Los anota `revisor-cod
 
 - Al abrir cada área, el dueño elige qué partidas se pagan con ella: al menos una o, si no, una línea que diga por qué ninguna. Como referencia del esfuerzo, Ousterhout propone dedicar a mejorar el diseño en torno al 10-20 % del tiempo.
 - Se pagan antes que el área, en un cambio que solo refactoriza, para no mezclar el diseño con el comportamiento nuevo.
-- Una partida pagada sale de la tabla; el historial queda en git. Los ids (D1, D2…) no se reutilizan.
+- Una partida pagada sale de la tabla; el historial queda en git. Los ids no se reutilizan.
+
+**Cómo se apunta** (desde el 28-11-2026):
+
+- Una partida nueva lleva el id `D-<ÁREA>-n`. El área es la de «Anotada en», la del carril que la apunta, y `n` sigue al más alto que haya tenido esa área, contando las ya pagadas: `git log -p -- docs/deuda-diseno.md | grep -o 'D-<ÁREA>-[0-9]*' | sort -uV | tail -1`. Las de antes (D2…D40) conservan su id.
+- Cada fila nueva va al final de la tabla, y la línea de un área nueva, al final de «Por área». La línea de un área solo la cambia esa área, y las líneas no se reordenan.
+- Git une este fichero sin marcar conflicto (`merge=union`, en `.gitattributes`). Eso funciona cuando las dos ramas añaden líneas, pero no cuando cambian o borran líneas vecinas: entonces la unión deja las dos versiones de la línea, o devuelve la fila de una partida pagada. Después de un rebase que toque este fichero, mira `git diff origin/main -- docs/deuda-diseno.md` y quita lo que no sea tuyo.
 
 **Tamaño:** pequeña (uno o dos ficheros) o grande (varios módulos, o una interfaz que usan otras capas).
 

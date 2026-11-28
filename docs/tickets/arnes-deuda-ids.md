@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [deuda-casos-por-area]
 toca: [docs/deuda-diseno.md, .gitattributes, .claude/agents/revisor-codigo.md, CLAUDE.md, docs/plan.md]
-estado: abierto
+estado: hecho
 ---
 # Las partidas nuevas de la deuda llevan `D-<ÁREA>-n`, y git une `docs/deuda-diseno.md` sin conflicto
 
