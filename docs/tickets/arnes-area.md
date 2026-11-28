@@ -2,8 +2,8 @@
 fase: impl
 area: PLAN
 depende: []
-toca: [scripts/arnes/comun/alcance.ts, scripts/arnes/comun/ramas.ts, scripts/arnes/comun/tickets.ts, scripts/arnes/ci.ts, scripts/arnes/rutas-fase.ts, scripts/arnes/comun/guardia.ts, scripts/arnes/cobertura-ids.ts, scripts/arnes/estado-aceptacion.ts, scripts/arnes/comprobar-area.ts, tests/arnes/, docs/tickets/, CLAUDE.md, docs/plan.md]
-estado: abierto
+toca: [scripts/arnes/comun/alcance.ts, scripts/arnes/comun/ramas.ts, scripts/arnes/comun/tickets.ts, scripts/arnes/ci.ts, scripts/arnes/rutas-fase.ts, scripts/arnes/comun/guardia.ts, .claude/hooks/proteger-rutas.ts, scripts/arnes/cobertura-ids.ts, scripts/arnes/estado-aceptacion.ts, scripts/arnes/comprobar-area.ts, tests/arnes/, docs/tickets/, CLAUDE.md, docs/plan.md]
+estado: hecho
 ---
 # El área ARNES vale para ramas y tickets sin tener features
 
@@ -18,17 +18,22 @@ estado: abierto
 - La cadena del rediseño tiene 19 tickets del arnés, y los 11 de la noche (ya descartados) también eran impl/PLAN. Las ramas de producto y las del arnés llevan la misma área.
 - Medida de los PR con `--admin` (28-11-2026): 13 de los 52 tocaron el arnés, y 10 de esos 13 también tocaron `docs/plan.md`. El arnés viaja en las mismas ramas que el producto (causa 4 de la auditoría).
 
-## Lo que espera a la duda
+## Los dos PR
 
-El primer PR (28-11-2026) hizo lo que no depende de ella: ARNES vale en impl sin features (`AREA_DEL_ARNES` y `problemaDeAreaEnFase` en `comun/alcance.ts`) para `make abrir`, `make fase`, el job `rama` de la CI y `make tickets`; no vale en specs ni en aceptacion, ni como dependencia; `make check` en impl/ARNES da verde; 12 tickets impl de la cadena pasan a ARNES; el plan §6 lo dice. Falta, con la respuesta:
+El primer PR (#73, 28-11-2026) hizo lo que no dependía de la duda: ARNES vale en impl sin features (`AREA_DEL_ARNES` y `problemaDeAreaEnFase` en `comun/alcance.ts`) para `make abrir`, `make fase`, el job `rama` de la CI y `make tickets`; no vale en specs ni en aceptacion, ni como dependencia; `make check` en impl/ARNES da verde; 12 tickets impl de la cadena pasan a ARNES; el plan §6 lo dice.
 
-- **Propuesta:** la excepción de rutas de ARNES en `rutas-fase.ts` y en la guardia, sus tests y su regla en el plan §6; `arnes-alcance-ficheros` y `arnes-parametros-ficheros` pasan a ARNES.
-- **Alternativa:** reescribir `arnes-alcance-ficheros` y los tres `arnes-parametros-*`, con su fase y su área.
-- En los dos casos, el último PR pone `estado: hecho`.
+El segundo (28-11-2026) aplica la respuesta, la propuesta:
+
+- `rutas-fase.ts` tiene las rutas de una rama impl/ARNES: solo `features/` le está prohibida, y `config/alcance.json` lo cambia como quiera. Saca el área del nombre de la rama, y `AREA_DEL_ARNES` vive allí, porque el script no importa nada del repositorio; `comun/alcance.ts` la importa.
+- La guardia (`comun/guardia.ts`) y el hook `proteger-rutas.ts` pasan el área del checkout. Los mensajes dicen «la fase impl con el área ARNES».
+- Tests en `tests/arnes/rutas-fase.test.ts` y `tests/arnes/guardia.test.ts`, también del job `rutas` con una rama impl/ARNES.
+- El plan (§5, `proteger-rutas.ts`; §6, «Rutas de cada fase» y el área del arnés) y `CLAUDE.md` dicen la regla.
+- `arnes-alcance-ficheros` y `arnes-parametros-ficheros` pasan a ARNES y pierden la duda.
+- El push ya exigía `make check` completo: es el objetivo de impl (`OBJETIVO_POR_FASE`), y ARNES solo vale en impl.
 
 ## Dudas
 
-**Qué puede tocar una rama ARNES.** Respuesta: pendiente.
+**Qué puede tocar una rama ARNES.** Respuesta (dueño, 28-11-2026): la propuesta. Una rama ARNES puede tocar todo salvo `features/`, y su push exige `make check` completo; lo que tiene dueño en CODEOWNERS sigue esperando su visto bueno.
 
 - **Hallazgo.** 4a (`arnes-alcance-ficheros`) y 4g (`arnes-parametros-ficheros`) no caben en la fase impl tal como está `rutas-fase.ts`. La CI ejecuta ese script en la versión de la base (`puerta.yml:44-55`).
   - impl no puede borrar ni reestructurar `config/alcance.json`: `detalleDeAlcanceEnImpl` (`rutas-fase.ts:89-100`) responde «lo borra» o «cambia …».
