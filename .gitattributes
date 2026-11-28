@@ -1,0 +1,5 @@
+# Casi todos los carriles escriben docs/deuda-diseno.md, y cada uno solo añade líneas: sus partidas al
+# final de la tabla y la línea de su área al final de «Por área». Con la unión, git se queda con las
+# líneas que añaden las dos ramas en vez de marcar conflicto. Solo la aplica git en local; GitHub no
+# (plan §11).
+docs/deuda-diseno.md merge=union
