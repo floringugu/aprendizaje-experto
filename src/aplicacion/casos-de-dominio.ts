@@ -1,0 +1,17 @@
+import { consultarObjetivo, evaluarFase, evaluarObjetivo } from './criterio-dominio.ts';
+import { abrirDominio, terminarDiagnostico } from './diagnostico.ts';
+import type { CasosDeDominio } from './dominio.ts';
+import type { Entorno } from './estado.ts';
+import { consultarProgreso } from './progreso.ts';
+
+/** Los casos de un dominio: el diagnóstico (DIAG), el progreso y el criterio de dominio (MAST). */
+export function crearCasosDeDominio(entorno: Entorno): CasosDeDominio {
+  return {
+    abrirDominio: (peticion) => abrirDominio(entorno, peticion),
+    terminarDiagnostico: (peticion) => terminarDiagnostico(entorno, peticion),
+    consultarProgreso: (peticion) => consultarProgreso(entorno, peticion),
+    consultarObjetivo: (peticion) => consultarObjetivo(entorno, peticion),
+    evaluarObjetivo: (peticion) => evaluarObjetivo(entorno, peticion),
+    evaluarFase: (peticion) => evaluarFase(entorno, peticion),
+  };
+}
