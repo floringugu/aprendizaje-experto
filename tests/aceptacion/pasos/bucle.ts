@@ -34,8 +34,8 @@ const PASOS_EN_ORDEN: readonly (readonly [string, ClavePaso])[] = [
   ['revisión del plan', 'revision_plan'],
 ];
 
-function bucleActual(): NonNullable<Mundo['bucle']> {
-  return presente(mundo().bucle, 'el resultado del bucle semanal');
+function bucleActual(): NonNullable<Mundo['bucle']['resultado']> {
+  return presente(mundo().bucle.resultado, 'el resultado del bucle semanal');
 }
 
 function ejecutarElBucle(): void {
@@ -49,11 +49,11 @@ function abrirSesionEl(fecha: string): void {
   const actual = mundo();
   actual.listo();
   actual.reloj.fijar(instanteUtc(fecha, HORA_DE_ABRIR_SESION));
-  actual.aperturaSesion = aceptado(actual.aplicacion().abrirSesion({ dominio: actual.dominio }));
+  actual.bucle.apertura = aceptado(actual.aplicacion().abrirSesion({ dominio: actual.dominio }));
 }
 
 function comprobarBuclesEjecutados(esperados: number): void {
-  assert.equal(presente(mundo().aperturaSesion, 'la apertura de la sesión').bucles, esperados);
+  assert.equal(presente(mundo().bucle.apertura, 'la apertura de la sesión').bucles, esperados);
 }
 
 /** Progreso y repasos de la persona en un texto, para comparar antes y después (BUCL-3.4). */
@@ -103,7 +103,7 @@ Then('se ejecuta un solo bucle semanal', () => {
 
 Then('el siguiente bucle no se ejecuta antes del {fecha}', (fecha: string) => {
   const actual = mundo();
-  const proximo = presente(actual.aperturaSesion, 'la apertura de la sesión').proximoBucle;
+  const proximo = presente(actual.bucle.apertura, 'la apertura de la sesión').proximoBucle;
   assert.ok(proximo.getTime() >= instanteUtc(fecha).getTime(), `El siguiente bucle es el ${proximo.toISOString()}`);
   // La víspera de esa fecha todavía no toca: se comprueba abriendo otra sesión.
   abrirSesionEl(new Date(instanteUtc(fecha).getTime() - MS_POR_DIA).toISOString().slice(0, 10));
@@ -155,7 +155,7 @@ Then('las fechas de repaso pendientes se recalculan con FSRS y la configuración
   responder(actual, { item: item.id, correcta: true });
   actual.establecerParametro('retencion_objetivo_fsrs', RETENCION_DE_COMPROBACION);
   ejecutarBucleSemanal(actual);
-  const recalculo = presente(actual.planificador.recalculos.at(-1), 'ninguna llamada de recálculo a FSRS');
+  const recalculo = presente(actual.planificadorFsrs.recalculos.at(-1), 'ninguna llamada de recálculo a FSRS');
   assert.equal(recalculo.retencionObjetivo, RETENCION_DE_COMPROBACION);
   const esperada = fechaDeRepasoDePrueba('Good', RETENCION_DE_COMPROBACION, actual.reloj.ahora());
   assert.equal(siguienteRepaso(actual, item.id).getTime(), esperada.getTime());
@@ -178,21 +178,21 @@ Given('que la persona no tiene ninguna intención de implementación', () => {
 
 Given('que la intención de la semana anterior es {texto}', (texto: string) => {
   const actual = mundo();
-  actual.intencionAnterior = texto;
+  actual.bucle.intencionAnterior = texto;
   actual.preparar(() => {
     dejarIntencion(actual, texto);
   });
 });
 
 Given('que la persona cambia su intención de implementación en el paso 5', () => {
-  mundo().intencion = { accion: 'nueva', texto: INTENCION_NUEVA };
+  mundo().bucle.intencion = { accion: 'nueva', texto: INTENCION_NUEVA };
 });
 
 When('termina el bucle semanal', () => {
   const actual = mundo();
   ejecutarElBucle();
-  actual.fotoDelProgreso = fotoDelProgreso(actual);
-  const intencion = presente(actual.intencion, 'la intención escrita en el paso 5');
+  actual.bucle.foto = fotoDelProgreso(actual);
+  const intencion = presente(actual.bucle.intencion, 'la intención escrita en el paso 5');
   aceptado(actual.aplicacion().terminarBucle({ dominio: actual.dominio, intencion }));
 });
 
@@ -211,7 +211,7 @@ Then('no puede terminar el bucle sin escribirla', () => {
 Then('puede confirmarla sin cambios o escribir otra', () => {
   const actual = mundo();
   const { revisionPlan } = bucleActual();
-  assert.equal(revisionPlan.intencionAnterior, actual.intencionAnterior);
+  assert.equal(revisionPlan.intencionAnterior, actual.bucle.intencionAnterior);
   assert.equal(revisionPlan.puedeConfirmarAnterior, true);
   assert.equal(revisionPlan.pideIntencion, true, 'Tiene que poder escribir otra');
   aceptado(actual.aplicacion().terminarBucle({ dominio: actual.dominio, intencion: { accion: 'confirmar_anterior' } }));
@@ -223,5 +223,5 @@ Then('ve el recordatorio de no recortar sueño para estudiar', () => {
 
 Then('sus objetivos dominados, su fase, sus pasos retirados y sus fechas de repaso no cambian por ello', () => {
   const actual = mundo();
-  assert.equal(fotoDelProgreso(actual), presente(actual.fotoDelProgreso, 'el progreso antes de terminar el bucle'));
+  assert.equal(fotoDelProgreso(actual), presente(actual.bucle.foto, 'el progreso antes de terminar el bucle'));
 });

@@ -37,7 +37,7 @@ When('exporta {fichero}', (fichero: string) => {
 });
 
 function csvExportado(): ReturnType<typeof leerCsv> {
-  return leerCsv(presente(mundo().csv, 'el CSV exportado'));
+  return leerCsv(presente(mundo().instrumentacion.csv, 'el CSV exportado'));
 }
 
 Then('su cabecera es {texto}', (columnas: string) => {
@@ -224,13 +224,13 @@ Then('la segunda es la del {fecha}, del dominio {texto}', (fecha: string, domini
 });
 
 When('la persona abre la exportación', () => {
-  mundo().exportaciones = aceptado(mundo().listo().listarExportaciones());
+  mundo().instrumentacion.exportaciones = aceptado(mundo().listo().listarExportaciones());
 });
 
 // «a.csv, b.csv y c.csv» → los tres nombres
 Then(/^puede descargar (.+)$/, (lista: string) => {
   assert.deepEqual(
-    presente(mundo().exportaciones, 'la lista de exportaciones').toSorted(),
+    presente(mundo().instrumentacion.exportaciones, 'la lista de exportaciones').toSorted(),
     FICHEROS_EXPORTABLES.toSorted(),
   );
   assert.deepEqual(lista.split(/, | y /).toSorted(), FICHEROS_EXPORTABLES.toSorted());

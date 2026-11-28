@@ -238,7 +238,7 @@ export function progresoDe(mundo: Mundo, objetivo: string): ProgresoObjetivo {
 }
 
 export function ejecutarBucleSemanal(mundo: Mundo): void {
-  mundo.bucle = aceptado(mundo.aplicacion().ejecutarBucle({ dominio: mundo.dominio }));
+  mundo.bucle.resultado = aceptado(mundo.aplicacion().ejecutarBucle({ dominio: mundo.dominio }));
 }
 
 /**

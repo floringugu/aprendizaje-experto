@@ -30,7 +30,7 @@ function a(fecha: string): Date {
 }
 
 function anotarPresentados(actual: Mundo, items: readonly ItemPresentado[]): void {
-  actual.presentaciones.push(...items);
+  actual.recuperacion.presentaciones.push(...items);
 }
 
 function pruebaDeRetencion(actual: Mundo, objetivo: string, fecha?: string): Sesion {
@@ -107,7 +107,7 @@ When('se prepara un repaso programado de {objetivo}', (objetivo: string) => {
 });
 
 Then('{item} no se presenta', (item: string) => {
-  const vistos = mundo().presentaciones.map((presentado) => presentado.id);
+  const vistos = mundo().recuperacion.presentaciones.map((presentado) => presentado.id);
   assert.ok(!vistos.includes(item), `Se le presentó ${item}`);
 });
 
@@ -208,7 +208,7 @@ Then(
 );
 
 Then('ninguna prueba de retención de {objetivo} incluye {item}', (_objetivo: string, item: string) => {
-  const vistos = mundo().presentaciones.map((presentado) => presentado.id);
+  const vistos = mundo().recuperacion.presentaciones.map((presentado) => presentado.id);
   assert.notEqual(vistos.length, 0, 'No se ha preparado ninguna prueba de retención');
   assert.ok(!vistos.includes(item), `Una prueba de retención incluye ${item}`);
 });

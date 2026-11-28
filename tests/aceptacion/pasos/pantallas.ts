@@ -18,7 +18,7 @@ import { MS_POR_DIA, instanteUtc, soloFecha } from '../soporte/reloj.ts';
 
 // La persona 0 de estos escenarios guarda su progreso en los ficheros de prueba; un reinicio es abrirla otra vez.
 Before({ tags: '@PANT' }, function (this: Mundo) {
-  this.persistente = true;
+  this.pantallas.persistente = true;
 });
 
 /** Cómo escribe el feature cada pantalla, y cómo la llama la aplicación. */

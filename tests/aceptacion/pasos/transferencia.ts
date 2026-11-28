@@ -26,7 +26,7 @@ type EvaluacionConTransferencia = EvaluacionFase & {
 };
 
 function evaluacionDeLaFase(): EvaluacionConTransferencia {
-  return presente(mundo().evaluacionFase, 'ninguna evaluación de fase');
+  return presente(mundo().maestria.evaluacionFase, 'ninguna evaluación de fase');
 }
 
 function reservadosSinIntento(actual: Mundo): readonly ItemDePrueba[] {
@@ -119,7 +119,7 @@ Given('que en su último intento intercalado acertó los {int}', (cantidad: numb
 Given('que la aplicación le indicó que faltan casos nuevos para medir la transferencia', () => {
   const actual = mundo();
   actual.preparar(() => {
-    actual.evaluacionFase = aceptado(actual.aplicacion().evaluarFase({ dominio: actual.dominio }));
+    actual.maestria.evaluacionFase = aceptado(actual.aplicacion().evaluarFase({ dominio: actual.dominio }));
     assert.equal(evaluacionDeLaFase().faltanCasosNuevos, true, 'La aplicación no avisó de que faltan casos nuevos');
   });
 });

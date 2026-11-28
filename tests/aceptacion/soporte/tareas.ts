@@ -47,7 +47,7 @@ export function practicarEnOrden(actual: Mundo, tareas: readonly string[]): void
   llegarAFase(actual, 'avanzado_experto');
   const app = actual.aplicacion();
   tareas.forEach((tarea) => {
-    actual.tareaPresentada = aceptado(app.pedirTarea({ dominio: actual.dominio }));
-    assert.equal(actual.tareaPresentada.tarea, tarea, `La aplicación debía presentar ${tarea} en su turno`);
+    actual.tareas.tareaPresentada = aceptado(app.pedirTarea({ dominio: actual.dominio }));
+    assert.equal(actual.tareas.tareaPresentada.tarea, tarea, `La aplicación debía presentar ${tarea} en su turno`);
   });
 }

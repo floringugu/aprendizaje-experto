@@ -45,7 +45,7 @@ function presentar(item: string, contexto: ContextoRespuesta): void {
   const actual = mundo();
   const visto = aceptado(actual.listo().presentarItem({ dominio: actual.dominio, item, contexto }));
   actual.presentado = visto;
-  actual.presentaciones.push(visto);
+  actual.recuperacion.presentaciones.push(visto);
 }
 
 /** Escribe `respuesta` como respuesta al ítem y deja el feedback para los pasos «Entonces». */
@@ -293,7 +293,7 @@ When(
 );
 
 Then('las tres veces lo responde eligiendo entre las opciones {textos}', (opciones: string[]) => {
-  const { presentaciones } = mundo();
+  const { presentaciones } = mundo().recuperacion;
   assert.equal(presentaciones.length, CONTEXTOS_DE_RECU_4.length);
   presentaciones.forEach((visto) => {
     assert.deepEqual(visto.opciones, opciones);
@@ -302,7 +302,7 @@ Then('las tres veces lo responde eligiendo entre las opciones {textos}', (opcion
 });
 
 Then('las tres veces lo responde escribiendo un número y su unidad', () => {
-  const { presentaciones } = mundo();
+  const { presentaciones } = mundo().recuperacion;
   assert.equal(presentaciones.length, CONTEXTOS_DE_RECU_4.length);
   presentaciones.forEach((visto) => {
     const numerico: ItemPresentadoNumerico = visto;

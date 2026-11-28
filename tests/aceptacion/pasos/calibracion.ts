@@ -17,7 +17,7 @@ const ITEMS_POR_OBJETIVO = 2;
 const PERSONAS = [0, 1];
 
 function calibracionDelBucle(): Calibracion {
-  return presente(mundo().bucle, 'el resultado del bucle semanal').calibracion;
+  return presente(mundo().bucle.resultado, 'el resultado del bucle semanal').calibracion;
 }
 
 /** Filas de respuestas.csv de un ítem. */

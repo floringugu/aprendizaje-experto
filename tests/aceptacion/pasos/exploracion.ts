@@ -81,7 +81,7 @@ Given('que la persona acertó el problema de exploración de {objetivo}', (objet
 // El intento de exploración es el primer problema de la primera sesión de práctica del objetivo.
 When('la persona hace el intento de exploración de {objetivo}', (objetivo: string) => {
   const actual = mundo();
-  actual.presentaciones.push(...itemsDe(iniciarSesionDePractica(actual, { objetivo })));
+  actual.recuperacion.presentaciones.push(...itemsDe(iniciarSesionDePractica(actual, { objetivo })));
 });
 
 // Para que este intento sea el primero del ítem, el de exploración o el de la prepregunta no ha debido

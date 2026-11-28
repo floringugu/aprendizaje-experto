@@ -47,7 +47,7 @@ export function registrarEvaluacion(actual: Mundo, peticion: PeticionEvaluacionE
   if (esFecha && instanteUtc(peticion.fecha).getTime() >= actual.reloj.ahora().getTime()) {
     actual.reloj.fijar(diaSiguiente(peticion.fecha));
   }
-  actual.evaluacionRegistrada = peticion;
+  actual.tareas.evaluacionRegistrada = peticion;
   const resultado = actual.aplicacion().registrarEvaluacionExterna(peticion);
   actual.ultimoResultado = resultado;
   return resultado;
@@ -61,8 +61,8 @@ export function practicarTarea(actual: Mundo, tarea: string): void {
   llegarAFase(actual, 'avanzado_experto');
   const app = actual.aplicacion();
   const encontrada = actual.contenido().tareas.some(() => {
-    actual.tareaPresentada = aceptado(app.pedirTarea({ dominio: actual.dominio }));
-    return actual.tareaPresentada.tarea === tarea;
+    actual.tareas.tareaPresentada = aceptado(app.pedirTarea({ dominio: actual.dominio }));
+    return actual.tareas.tareaPresentada.tarea === tarea;
   });
   assert.ok(encontrada, `La aplicación no presenta ${tarea}`);
 }

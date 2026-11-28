@@ -20,20 +20,20 @@ const PALABRAS_PROHIBIDAS = /meta|falta|restante|10\.?000/i;
 
 function registrarMinutos(fecha: string, minutos: number): void {
   const actual = mundo();
-  actual.registroDeHoras = actual.listo().registrarHoras({ dominio: actual.dominio, fecha, minutos });
+  actual.horas.registro = actual.listo().registrarHoras({ dominio: actual.dominio, fecha, minutos });
 }
 
 function consultarRegistro(): void {
   const actual = mundo();
-  actual.consultaHoras = aceptado(actual.listo().consultarHoras({ dominio: actual.dominio }));
+  actual.horas.consulta = aceptado(actual.listo().consultarHoras({ dominio: actual.dominio }));
 }
 
 function consultaActual(): ConsultaHoras {
-  return presente(mundo().consultaHoras, 'la consulta del registro de horas');
+  return presente(mundo().horas.consulta, 'la consulta del registro de horas');
 }
 
-function registroActual(): NonNullable<Mundo['registroDeHoras']> {
-  return presente(mundo().registroDeHoras, 'el resultado de registrar horas');
+function registroActual(): NonNullable<Mundo['horas']['registro']> {
+  return presente(mundo().horas.registro, 'el resultado de registrar horas');
 }
 
 /** Pasos retirados de cada objetivo, en un texto para compararlos antes y después. */
@@ -137,7 +137,7 @@ Given('que la persona ha registrado {int} horas de práctica focalizada', (horas
 When('registra {int} horas de práctica focalizada', (horas: number) => {
   const actual = mundo();
   actual.listo();
-  actual.fotoDelProgreso = pasosRetirados(actual);
+  actual.horas.foto = pasosRetirados(actual);
   registrarHorasEnDiasPasados(actual, horas);
 });
 
@@ -146,6 +146,6 @@ Then('{objetivo} sigue sin dominar', (objetivo: string) => {
 });
 
 Then('los pasos retirados de {objetivo} no cambian', (objetivo: string) => {
-  const antes = presente(mundo().fotoDelProgreso, 'los pasos retirados de antes');
+  const antes = presente(mundo().horas.foto, 'los pasos retirados de antes');
   assert.equal(pasosRetirados(mundo()), antes, `Han cambiado los pasos retirados (${objetivo})`);
 });
