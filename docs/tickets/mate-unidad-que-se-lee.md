@@ -18,3 +18,10 @@ estado: abierto
 - Contrato que fijan los pasos (`tests/aceptacion/pasos/redaccion-rechazos.ts`): el ítem se aparta con `apartadas[].falta` igual a `unidades`; el ítem de prueba lleva `valor: 9.81` y, en `unidades`, la lista del ejemplo («m/s» y «1/s» van juntas en la misma lista).
 - Propuesta, sin copiar la gramática del número en el formato: la unidad vale si `leerNumero('1 ' + unidad)?.resto` es la unidad sin espacios. `leerNumero('9,81 1/s')` devuelve `undefined`; `leerNumero('5 %')`, `{ valor: 5, resto: '%' }`.
 - Una unidad con espacios por dentro («m / s») se compara sin ellos, como hace la corrección.
+
+## Trabajo empezado
+
+- La sesión del 15-11-2026 quedó cortada con el trabajo casi entero y sin commitear. Está en el parche `/home/florin/aprendizaje-experto/reports/mate-unidad-que-se-lee-15-11.patch`, fuera de git, con 11 ficheros: el impl (`formato-contenido.ts`, `redaccion.ts`, `numero-escrito.ts` y sus tests), `config/alcance.json`, `docs/areas/MATE.md`, `docs/deuda-diseno.md` (las líneas de D10 y D31 y la línea de MATE en «Por área»), este ticket (añade `src/aplicacion/redaccion.ts` al `toca` y pone `estado: hecho`) y un ticket nuevo, `docs/tickets/specs-unidad-exponente.md`.
+- Comprobado el 28-11-2026 sobre `785ec07`: `git apply --check --index --exclude=config/alcance.json <parche>` aplica. El trozo de `config/alcance.json` ya no aplica, porque la línea de RECU cambió.
+- Receta: `git apply --index --3way --exclude=config/alcance.json <parche>`. MATE-2.14 sale del rojo con las rutas que deje `arnes-alcance-ficheros` (se borra `config/en-rojo/MATE-2.14`). Si ese ticket ya cambió el `toca` de aquí arriba, el trozo del frontmatter choca: queda el `toca` nuevo, más `src/aplicacion/redaccion.ts`, y `estado: hecho`.
+- El parche se revisa como cualquier trabajo antes de dar el ticket por hecho: `make check` en verde y `revisor-codigo`.

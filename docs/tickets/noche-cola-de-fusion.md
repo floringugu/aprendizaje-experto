@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [noche-tres-carriles]
 toca: [scripts/arnes/despachador.ts, scripts/arnes/comun/despachador.ts, scripts/arnes/comun/lote.ts, scripts/arnes/comun/diario-noche.ts, scripts/arnes/manana.ts, tests/arnes/, CLAUDE.md, docs/plan.md, docs/ai-factory/]
-estado: abierto
+estado: descartado
 ---
 # Los PR de la noche entran en el lote de uno en uno, cada uno al día con el anterior
 
@@ -23,3 +23,7 @@ Es una petición del dueño del 15-11-2026, al adaptar al repositorio el diagram
 - **Quién pone la rama al día.** El Despachador con `git rebase` y `git push --force-with-lease` en el carril, o GitHub con «Update branch». El ruleset «lote: CI» no exige hoy la rama al día.
 - **La fusión automática.** Hoy la sesión activa `gh pr merge --auto --rebase` y GitHub fusiona cuando la CI pasa. Con la cola, quien fusiona es el Despachador: hay que quitar esa instrucción del aviso del carril para los PR de la noche, o dejar que GitHub exija la rama al día y haga él la cola.
 - **El coste.** Cada PR que espera repite la CI, con su mutación.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.

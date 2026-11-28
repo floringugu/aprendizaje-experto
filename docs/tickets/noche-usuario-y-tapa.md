@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [noche-lote]
 toca: [scripts/arnes/despachador.ts, scripts/arnes/comun/despachador.ts, scripts/arnes/comun/bateria.ts, tests/arnes/, scripts/noche/, Makefile, CLAUDE.md, docs/plan.md]
-estado: abierto
+estado: descartado
 ---
 # La noche corre sola: con otro usuario de Linux, con la tapa cerrada y con un temporizador
 
@@ -36,3 +36,7 @@ estado: abierto
 - Consumo con batería y tapa cerrada: 5,3 W en reposo; con la mutación en bucle, 4,10 Wh en 688 s, que son 21,5 W (la media de `power_now` da 17,9 W y se queda corta; máxima, 23,4 W). Del 100 % al 30 % hay unos 31 Wh: 1 h 25 min de mutación continua, que es el peor caso. Una ventana de 6 h 30 min no cabe en la batería ni en reposo (34 Wh): sin cargador, la noche acaba por el umbral.
 - Temperatura del procesador con la tapa cerrada: 57 °C de media en carga; máxima de 89 °C con cargador y 64 °C con batería (límite, 100 °C); 45 °C en reposo.
 - Dónde se lee: `/sys/class/power_supply/BAT0/` (`capacity`, `energy_now`, `power_now`, que vale 0 con cargador), `/sys/class/power_supply/ADP0/online`, `/proc/acpi/button/lid/LID0/state` y `/sys/class/hwmon/hwmon5/temp1_input`.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.

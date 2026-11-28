@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [noche-lote]
 toca: [scripts/arnes/despachador.ts, scripts/arnes/comun/despachador.ts, scripts/arnes/comun/diario-noche.ts, scripts/arnes/manana.ts, .claude/agents/, tests/arnes/, CLAUDE.md, docs/plan.md, docs/ai-factory/]
-estado: abierto
+estado: descartado
 ---
 # Un Aprobador revisa de noche el trabajo de cada ticket, en una sesión propia, antes del PR
 
@@ -24,3 +24,7 @@ Es una petición del dueño del 15-11-2026, al adaptar al repositorio el diagram
 - **Dónde quedan los hallazgos.** El diagrama dice `reports/revision.md`, fuera de git, con severidad (bloqueante o menor), fichero y líneas. `reports/` de un carril se borra al retirarlo: los menores tienen que llegar a `make manana` antes.
 - **Modelo y coste.** El diagrama dice Opus. Cada ticket pasa a costar al menos una sesión más, y hasta tres con las dos rondas.
 - **Las specs.** Un PR de specs ya espera el visto bueno del dueño: decidir si el Aprobador las revisa también.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.

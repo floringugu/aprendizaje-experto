@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [noche-lote]
 toca: [scripts/arnes/despachador.ts, scripts/arnes/comun/despachador.ts, scripts/arnes/comun/diario-noche.ts, scripts/arnes/manana.ts, tests/arnes/, CLAUDE.md, docs/plan.md, docs/ai-factory/]
-estado: abierto
+estado: descartado
 ---
 # Un PR de la noche con la CI en rojo vuelve a la sesión de su ticket antes de ir a la cola
 
@@ -28,3 +28,7 @@ Es una petición del dueño del 15-11-2026, al adaptar al repositorio el diagram
 ## Solape
 
 Comparte `scripts/arnes/`, `tests/arnes/`, `CLAUDE.md` y `docs/plan.md` con los demás tickets de la noche: no pueden tener carril a la vez, y `make tickets` lo dice.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.

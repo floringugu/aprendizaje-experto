@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [noche-lote, lote-choca-con-main]
 toca: [scripts/arnes/despachador.ts, scripts/arnes/comun/lote.ts, scripts/arnes/comun/ramas.ts, scripts/arnes/manana.ts, tests/arnes/, CLAUDE.md, docs/plan.md]
-estado: abierto
+estado: descartado
 ---
 # Un lote que se trajo a `main` a mano deja de ser el lote de la noche
 
@@ -28,3 +28,7 @@ Noche del 15-11-2026 (`reports/noche/diario.jsonl`, desde las 21:45 UTC):
 
 - Cómo se da un lote por terminado sin borrarlo. Opciones: que cuente el árbol y no los parches (un lote cuyos ficheros cambiados son iguales en `main`); que no cuente un lote con el PR hacia `main` cerrado y otro lote de número mayor, o un comando del dueño que lo anote.
 - Qué hace la noche con un lote vivo al que le faltan commits de `main`: no usarlo y decirlo en la cola, o exigir que el dueño lo resuelva antes. `lote-choca-con-main` ya mira el solape por `toca`; aquí el problema es que los tickets y sus dependencias se leen de un lote viejo.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.

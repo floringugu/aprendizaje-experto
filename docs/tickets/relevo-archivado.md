@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: []
 toca: [.claude/hooks/anotar-parada.ts, scripts/arnes/comun/relevo.ts, scripts/arnes/comun/registro-stop.ts, tests/arnes/, CLAUDE.md, docs/plan.md]
-estado: abierto
+estado: descartado
 ---
 # El hook Stop solo acepta `[RELEVO]` si el relevo está escrito, y lo archiva con su commit
 
@@ -28,3 +28,7 @@ Es una petición del dueño del 15-11-2026, al contrastar con el repositorio el 
 ## Solape
 
 Comparte `tests/arnes/`, `CLAUDE.md` y `docs/plan.md` con `noche-lote` y con `noche-usuario-y-tapa`: no pueden tener carril a la vez, y `make tickets` lo dice. Orden previsto: `noche-lote`, después este y después `noche-usuario-y-tapa`.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.

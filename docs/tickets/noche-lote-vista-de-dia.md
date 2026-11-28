@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [noche-lote]
 toca: [scripts/arnes/comun/estado-tickets.ts, scripts/arnes/comun/tablero.ts, scripts/arnes/tickets.ts, scripts/arnes/comun/worktrees.ts, tests/arnes/, docs/plan.md]
-estado: abierto
+estado: descartado
 ---
 # `make tickets`, el tablero y `make abrir` cuentan lo que ya está hecho en un lote vivo
 
@@ -16,3 +16,7 @@ estado: abierto
 ## Dato
 
 - No hay ninguno de los registros todavía: el lote no ha tenido su pasada real. Antes de construir nada, mira en `reports/noche/` y en los transcripts si el dueño o una conversación abrió de día un ticket que ya estaba hecho en un lote (principio 7). Si no ha pasado, el ticket se queda abierto o se descarta.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.
