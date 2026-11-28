@@ -40,6 +40,16 @@ describe('validarContenido: respuesta numérica', () => {
     ['@RECU-5 una unidad vacía', enRespuesta({ valor: 9.81, unidades: ['m', ''] }), ITEM, 'unidades'],
     ['@RECU-5 una unidad que no es un texto', enRespuesta({ valor: 9.81, unidades: ['m', 3] }), ITEM, 'unidades'],
     ['@RECU-5 unas unidades que no son una lista', enRespuesta({ valor: 9.81, unidades: 'm' }), ITEM, 'unidades'],
+    // Una unidad que no se lee detrás de un número no la acierta nadie (@MATE-2.14). Qué unidades no se leen
+    // lo prueba `seLeeComoUnidad` en numero-escrito.test.ts; aquí solo se comprueba que `unidades` la usa
+    // con cada unidad de la lista: basta una que no se lea.
+    ['@MATE-2.14 las unidades «m/s» y «1/s»', enRespuesta({ valor: 9.81, unidades: ['m/s', '1/s'] }), ITEM, 'unidades'],
+    [
+      'una unidad que no se lee falla antes en unidades que en la tolerancia (regla que la feature no cubre)',
+      enRespuesta({ valor: 9.81, unidades: ['1/s'], tolerancia: 2 }),
+      ITEM,
+      'unidades',
+    ],
     ['@MATE-2.12 una tolerancia 1,5', enRespuesta({ valor: 9.81, tolerancia: 1.5 }), ITEM, 'tolerancia'],
     ['@MATE-2.12 una tolerancia -0,1', enRespuesta({ valor: 9.81, tolerancia: -0.1 }), ITEM, 'tolerancia'],
     [
@@ -117,6 +127,10 @@ describe('validarContenido: respuesta numérica', () => {
     ['@RECU-5 una tolerancia 1', { valor: 12, tolerancia: 1 }],
     ['@RECU-5 un valor 0 sin tolerancia', { valor: 0 }],
     ['@RECU-5 un valor 0 con unidades y sin tolerancia', { valor: 0, unidades: ['m'] }],
+    // Una unidad con símbolos se lee detrás de un número (@MATE-2.14). Qué otras unidades se leen lo prueba
+    // `seLeeComoUnidad` en numero-escrito.test.ts.
+    ['@MATE-2.14 la unidad «%»', { valor: 50, unidades: ['%'] }],
+    ['@MATE-2.14 la unidad «m/s²»', { valor: 9.81, unidades: ['m/s²'] }],
     ['@RECU-5 un valor negativo', { valor: -273.15, unidades: ['°C'] }],
     ['@RECU-5 un valor negativo con tolerancia', { valor: -3, tolerancia: 0.5 }],
     [
@@ -138,6 +152,11 @@ describe('validarContenido: respuesta numérica', () => {
   it('@MATE-2.12 una pieza suelta de tipo ítem con valor 0 y tolerancia falla en tolerancia', () => {
     const mal = item({ respuesta: { valor: 0, tolerancia: 0.05 } });
     expect(falloDeLaPiezaSuelta('item', mal)).toStrictEqual({ pieza: ITEM, falta: 'tolerancia' });
+  });
+
+  it('@MATE-2.14 una pieza suelta de tipo ítem con una unidad ilegible falla igual en unidades', () => {
+    const mal = item({ respuesta: { valor: 9.81, unidades: ['m/s', '1/s'] } });
+    expect(falloDeLaPiezaSuelta('item', mal)).toStrictEqual({ pieza: ITEM, falta: 'unidades' });
   });
 
   it('@MATE-2.13 una pieza suelta de tipo ítem numérica bien formada cumple el formato', () => {

@@ -315,3 +315,29 @@ Mini área con MATE ya cerrada. Sin paso de mecanismo y sin interfaces descartad
 
 - Anotada: D35 (el comentario de interfaz de `incorporarEntrega` cuenta el cómo), y D22 agravada: `falta` suma `valor`, `unidades` y `tolerancia` (`docs/deuda-diseno.md`). No paga ninguna.
 - Del revisor de código, arreglado en el mismo PR: el test nuevo se queda con los casos de la feature (las filas que repetían `formato-contenido-respuesta.test.ts` con un `@ID` que no era el suyo se quitaron), y se borra una frase repetida del comentario de `faltaDeLaRespuesta`.
+
+## Unidad que se lee (MATE-2.14, ticket `mate-unidad-que-se-lee`, 15-11-2026 y 28-11-2026)
+
+Mini área con MATE ya cerrada. Sin paso de mecanismo: es una regla más de la validación del contenido.
+
+- **Qué cambia:** `seLeeComoUnidad` (`src/dominio/numero-escrito.ts:127`) dice si una unidad se lee detrás de un número: lo que `leerNumero` deja detrás de «1 <unidad>» es la unidad entera, sin espacios, y no está vacío. En `formato-contenido.ts`, `unidades` vale si es una lista no vacía de textos no vacíos y cada uno `seLeeComoUnidad` (`esListaDeUnidades`). Como es la validación de siempre (`REGLAS_DE_LA_NUMERICA`), un contenido aprobado con esa unidad también se rechaza, y el borrador aparta el ítem con `falta: 'unidades'`. El comentario de `incorporarEntrega` cita MATE-2.14 (`redaccion.ts` entra en el `toca`).
+- **Lo que rechaza además de lo que nombra la regla de MATE-2:** una unidad que empieza como un exponente («×10³ m», «· 10^-3 m»), que se leería como parte del número, y una hecha solo de espacios, que deja la respuesta sin unidad. La regla de la feature solo nombra la que empieza por un dígito, una coma o un punto: va al ticket specs `specs-unidad-exponente`. Siguen valiendo «%», «m/s²», «m / s» (los espacios de dentro no cuentan), «eV» y «x».
+- **Tests:** `numero-escrito.test.ts` prueba `seLeeComoUnidad` unidad a unidad, con las unidades del escenario, «%» y «m/s²»; `formato-contenido-respuesta.test.ts`, que `unidades` la usa con cada unidad de la lista (la lista «m/s» y «1/s»), y que «%» y «m/s²» siguen valiendo; `redaccion-numerico.test.ts`, que las cuatro listas llegan a `apartadas`, como los casos de MATE-2.12. Las reglas que la feature no cubre se titulan así, sin `@ID`.
+- **Cierre:** MATE-2.14 pasa, `escenarios_en_rojo.MATE` queda vacía y `make cerrar-area A=MATE` da verde con 250 escenarios.
+
+### Interfaces descartadas y por qué
+
+- **Elegida:** `seLeeComoUnidad(unidad): boolean` en `numero-escrito.ts`, junto a `leerNumero`, que es el único módulo que sabe cómo se lee un número.
+- **Descartada:** la misma función, privada, en `formato-contenido.ts`. Motivo, según `revisor-codigo`: la aplicación volvía a contar en sus comentarios qué formas de un número se leen (D32) y usaba `sinEspacios` por su cuenta. Fue la primera versión y se movió en el mismo PR.
+
+### Mutación
+
+- **Puntuación** (`npx stryker run --force`, 28-11-2026): 97,97 % en total (2348 eliminados, 15 por tiempo, 44 supervivientes, 5 sin cobertura). `numero-escrito.ts`, 100 %; `formato-contenido.ts`, 98,81 %; `redaccion.ts`, 97,39 %.
+- Ningún superviviente nuevo. Los de estos ficheros son los ya aceptados, con la línea movida: `formato-contenido.ts:273:24`, `:273:56`, `:274:25` y `:392:50`; `redaccion.ts:241:19`, `:242:18` y `:248:29`.
+
+### Deuda
+
+- No paga ninguna. Anota D40: la regla «el resto es la unidad si es igual a la unidad sin espacios» está en `seLeeComoUnidad` y también en `falloDeLaUnidad` (`correccion.ts`, fuera del `toca`). Pone al día las líneas de D10, D31 y D35 (`docs/deuda-diseno.md`).
+- Del revisor de código, arreglado en el mismo PR (15-11): la regla pasa al dominio (arriba), y el comentario de `incorporarEntrega` cita el escenario.
+- Del revisor de código, arreglado en el mismo PR (28-11): los tests de reglas que la feature no cubre (exponentes, solo espacios, «m / s», «eV», «x», y `unidades` antes que `tolerancia`) dejan de citar `@RECU-5` y `@RECU-5.6` y dicen «regla que la feature no cubre», como pide D29; `formato-contenido-respuesta.test.ts` deja una sola lista del escenario, porque las cuatro ya están en `numero-escrito.test.ts` y `redaccion-numerico.test.ts`; la interfaz de `validarContenido` dice qué se pide a la unidad y no cómo se llama la función, y el comentario de dentro de `seLeeComoUnidad` se queda con lo que el código no dice.
+- No se aplica su propuesta de dejar una sola fila en `redaccion-numerico.test.ts`: ese fichero prueba con todos los casos de la feature que llegan a `apartadas`, como decidió `mate-num-borrador`.

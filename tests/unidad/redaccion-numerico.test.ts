@@ -40,6 +40,25 @@ describe('incorporarEntrega: ítem numérico', () => {
     },
   );
 
+  // Cada fila: la lista `unidades` del escenario. Una unidad que no se lee detrás de un número no la acierta
+  // nadie, así que el ítem se aparta con la falta `unidades` y entra el ítem bueno.
+  const UNIDADES_ILEGIBLES: [string, string[]][] = [
+    ['«1/s»', ['1/s']],
+    ['«.5 m»', ['.5 m']],
+    ['«,5 m»', [',5 m']],
+    ['«m/s» y «1/s»', ['m/s', '1/s']],
+  ];
+
+  it.each(UNIDADES_ILEGIBLES)(
+    '@MATE-2.14 un ítem numérico con las unidades %s se aparta con la falta unidades, sola, y el ítem bueno entra',
+    (_, unidades) => {
+      const entrega = entregaCon({ items: [item('I2'), numericoCon({ valor: 9.81, unidades })] });
+      const resultado = incorporarEntrega(mesa, entrega);
+      expect(resultado.apartadas).toStrictEqual([{ falta: 'unidades' }]);
+      expect(resultado.borrador).toStrictEqual({ ...mesa.borrador, items: [item('I2')] });
+    },
+  );
+
   const BUENAS: [string, Record<string, unknown>][] = [
     ['con valor y unidades', { valor: 9.81, unidades: UNIDADES }],
     ['con valor, unidades y la tolerancia 0,02', { valor: 9.81, unidades: UNIDADES, tolerancia: 0.02 }],
