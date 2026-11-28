@@ -2,7 +2,7 @@
 fase: impl
 area: HORA
 depende: [PANT]
-toca: [src/aplicacion/horas.ts, src/dominio/horas.ts, src/aplicacion/aplicacion.ts, src/interfaz/, tests/unidad/horas*.test.ts, config/alcance.json, docs/areas/HORA.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/horas.ts, src/dominio/horas.ts, src/aplicacion/aplicacion.ts, src/interfaz/, tests/unidad/horas*.test.ts, config/cerradas/HORA, config/en-rojo/HORA-*, docs/areas/HORA.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # HORA: registro de horas

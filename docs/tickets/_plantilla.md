@@ -21,7 +21,7 @@ El dato que justifica el ticket: una medida, un registro o un `fichero:línea`. 
 El nombre del fichero es el id del ticket y el nombre del carril: minúsculas, números y guiones.
 - fase: specs, aceptacion o impl. area: el prefijo del área, como MATE.
 - depende: ids de tickets (cumplidos con «estado: hecho» en origin/main) o áreas en mayúsculas
-  (cumplidas cuando están en areas_cerradas).
+  (cumplidas cuando tienen su fichero en config/cerradas/).
 - toca: ficheros, carpetas (acaban en «/») y patrones con «*». Si hay que tocar algo más, se añade
   aquí en el mismo PR. Solo un ticket ARNES lleva docs/plan.md: los demás escriben en el propio
   ticket, en una sección «## …», lo que iban a apuntar en el plan.

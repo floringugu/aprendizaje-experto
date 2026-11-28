@@ -10,7 +10,7 @@ import {
   resumirArea,
 } from '../../scripts/arnes/comun/registro-stop.ts';
 import type { ParadaStop } from '../../scripts/arnes/comun/registro-stop.ts';
-import { directorioTemporal, escribirFicheros, repositorioConWorktree } from './temporal.ts';
+import { directorioTemporal, escribirFicheros, ficherosDeAlcance, repositorioConWorktree } from './temporal.ts';
 
 /** Parada de la fase impl con DIAG en curso y RECU todavía fuera de alcance, salvo que se diga otra cosa. */
 function parada(cambios: Partial<ParadaStop> = {}): ParadaStop {
@@ -93,14 +93,14 @@ describe('datosDeLaEntrada', () => {
     const { worktree } = repositorioConWorktree((principal) => `${path.basename(principal)}-mate-pasos`);
     escribirFicheros(worktree, {
       '.claude/settings.local.json': JSON.stringify({ env: { ARNES_FASE: 'aceptacion', ARNES_AREA: 'MATE' } }),
-      'config/alcance.json': JSON.stringify({ areas_cerradas: ['RECU', 'DIAG'] }),
+      ...ficherosDeAlcance(['RECU', 'DIAG']),
     });
     const { fecha, ...datos } = datosDeLaEntrada({ session_id: 's1' }, worktree);
     expect(Date.parse(fecha)).not.toBeNaN();
     expect(datos).toEqual({
       sesion: 's1',
       fase: 'aceptacion',
-      areasCerradas: ['RECU', 'DIAG'],
+      areasCerradas: ['DIAG', 'RECU'],
       areaEnCurso: 'MATE',
       carril: 'mate-pasos',
     });

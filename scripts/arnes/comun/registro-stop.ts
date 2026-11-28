@@ -53,7 +53,7 @@ export interface ParadaStop {
   readonly tokens?: number;
   /** Solo en las comprobaciones del push: lo que ha tardado make. */
   readonly milisegundos?: number;
-  /** Áreas cerradas (config/alcance.json) en ese momento. */
+  /** Áreas cerradas (config/cerradas/) en ese momento. */
   readonly areasCerradas?: readonly string[];
   /** El área en curso del checkout de la conversación, si tenía una. */
   readonly areaEnCurso?: string;
@@ -175,7 +175,7 @@ function paradasDelArea(registro: readonly ParadaStop[], area: string): ParadaSt
   return [...paradasAntiguasDelArea(registro, area), ...nuevas].toSorted((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
-/** El área empezaba al salir de config/alcance.json y acababa al entrar en alcance otra de las que seguían fuera. */
+/** El área empezaba al salir de la lista de áreas fuera de alcance y acababa al entrar en alcance otra de las que seguían fuera. */
 function paradasAntiguasDelArea(registro: readonly ParadaStop[], area: string): ParadaStop[] {
   const antiguas = registro.filter((parada) => parada.areasFueraDeAlcance !== undefined);
   const fuera = (parada: ParadaStop): readonly string[] => parada.areasFueraDeAlcance ?? [];

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RUTA_AJUSTES_LOCALES } from '../../scripts/arnes/comun/ajustes-locales.ts';
 import {
   areaCumplida,
-  areasCerradasDe,
+  areasCerradasEn,
   escenariosEnRojo,
   estaEnAlcance,
   leerAlcance,
@@ -13,7 +13,7 @@ import {
   problemaDelAreaACerrar,
   seleccionEnAlcance,
 } from '../../scripts/arnes/comun/alcance.ts';
-import { directorioTemporal, escribirFicheros } from './temporal.ts';
+import { directorioTemporal, escribirFicheros, ficherosDeAlcance, repositorioConCommit } from './temporal.ts';
 
 const FEATURE = (area: string): string =>
   `# language: es\n@${area} @evidencia-2.2\nCaracterística: ${area}\n\n  @${area}-1.1 @evidencia-2.2\n  Escenario: E\n    Dado algo\n`;
@@ -21,11 +21,11 @@ const FEATURE = (area: string): string =>
 function raizConAreas(
   cerradas: readonly string[],
   areasDeFeatures: readonly string[],
-  enRojo: Readonly<Record<string, readonly string[]>> = {},
+  enRojo: readonly string[] = [],
 ): string {
   const raiz = directorioTemporal();
   escribirFicheros(raiz, {
-    'config/alcance.json': JSON.stringify({ areas_cerradas: cerradas, escenarios_en_rojo: enRojo }),
+    ...ficherosDeAlcance(cerradas, enRojo),
     ...Object.fromEntries(areasDeFeatures.map((area) => [`features/${area}.feature`, FEATURE(area)])),
   });
   return raiz;
@@ -38,13 +38,13 @@ function conAreaEnCurso(raiz: string, area: string): string {
 }
 
 describe('leerAlcance', () => {
-  it('lee las áreas cerradas del fichero y el área en curso de los ajustes locales del checkout', () => {
-    const raiz = conAreaEnCurso(raizConAreas(['DIAG', 'MAST'], []), 'MATE');
+  it('lee las áreas cerradas de config/cerradas/, en orden, y el área en curso de los ajustes locales', () => {
+    const raiz = conAreaEnCurso(raizConAreas(['MAST', 'DIAG'], []), 'MATE');
     expect(leerAlcance(raiz)).toEqual({ cerradas: ['DIAG', 'MAST'], pendientes: [], enCurso: 'MATE' });
   });
 
   it('los pendientes son los escenarios en rojo de las áreas cerradas; los de las demás áreas, no', () => {
-    const enRojo = { DIAG: ['DIAG-2.4', 'DIAG-3.1'], MAST: [], MATE: ['MATE-1.1'] };
+    const enRojo = ['DIAG-3.1', 'DIAG-2.4', 'MATE-1.1'];
     expect(leerAlcance(raizConAreas(['DIAG', 'MAST'], [], enRojo)).pendientes).toEqual(['DIAG-2.4', 'DIAG-3.1']);
   });
 
@@ -53,27 +53,38 @@ describe('leerAlcance', () => {
     expect(leerAlcance(conAreaEnCurso(raizConAreas(['DIAG'], []), '')).enCurso).toBeUndefined();
   });
 
-  it('sin fichero no hay áreas cerradas', () => {
-    expect(leerAlcance(directorioTemporal()).cerradas).toEqual([]);
+  it('sin las carpetas no hay áreas cerradas ni pendientes', () => {
+    expect(leerAlcance(directorioTemporal())).toEqual({ cerradas: [], pendientes: [], enCurso: undefined });
   });
 
-  it('se niega a un fichero o a un área mal formados', () => {
-    const raiz = directorioTemporal();
-    escribirFicheros(raiz, { 'config/alcance.json': JSON.stringify({ areas_fuera_de_alcance: ['PLAN'] }) });
-    expect(() => leerAlcance(raiz)).toThrow(/«areas_cerradas» debe ser una lista de prefijos/);
-    escribirFicheros(raiz, { 'config/alcance.json': JSON.stringify({ areas_cerradas: ['mate'] }) });
-    expect(() => leerAlcance(raiz)).toThrow(/«areas_cerradas»/);
+  it('se niega a un fichero que no es un área o un escenario, y a un área en curso mal formada', () => {
+    expect(() => leerAlcance(raizConAreas(['mate'], []))).toThrow(
+      'config/cerradas/mate: el nombre tiene que ser un prefijo de área, p. ej. MAST.',
+    );
+    expect(() => leerAlcance(raizConAreas(['DIAG'], [], ['DIAG-2']))).toThrow(
+      'config/en-rojo/DIAG-2: el nombre tiene que ser el ID de un escenario, p. ej. MAST-1.2.',
+    );
+    expect(() => leerAlcance(raizConAreas(['DIAG'], [], ['diag-2.4']))).toThrow(/config\/en-rojo\/diag-2.4/);
     expect(() => leerAlcance(conAreaEnCurso(raizConAreas([], []), 'mate'))).toThrow(/ARNES_AREA="mate"/);
-    expect(() => leerAlcance(raizConAreas(['DIAG'], [], { DIAG: ['MAST-1.1'] }))).toThrow(/«escenarios_en_rojo.DIAG»/);
   });
 });
 
-describe('areasCerradasDe', () => {
-  it('lee el texto del fichero, de este checkout o de origin/main; sin texto, ninguna', () => {
-    const texto = JSON.stringify({ areas_cerradas: ['DIAG'], escenarios_en_rojo: { DIAG: ['DIAG-2.4'] } });
-    expect(areasCerradasDe(texto)).toEqual({ cerradas: ['DIAG'], pendientes: ['DIAG-2.4'] });
-    expect(areasCerradasDe(undefined)).toEqual({ cerradas: [], pendientes: [] });
-    expect(() => areasCerradasDe('{}')).toThrow(/«areas_cerradas»/);
+describe('areasCerradasEn', () => {
+  it('lee las carpetas del commit, no las del árbol de trabajo', () => {
+    const raiz = repositorioConCommit({ ...ficherosDeAlcance(['DIAG'], ['DIAG-2.4', 'MAST-1.1']), 'src/a.ts': '' });
+    escribirFicheros(raiz, ficherosDeAlcance(['MAST']));
+    expect(areasCerradasEn(raiz, 'HEAD')).toEqual({ cerradas: ['DIAG'], pendientes: ['DIAG-2.4'] });
+  });
+
+  it('sin las carpetas en el commit, o sin el commit, ninguna', () => {
+    const raiz = repositorioConCommit({ 'src/a.ts': '' });
+    expect(areasCerradasEn(raiz, 'HEAD')).toEqual({ cerradas: [], pendientes: [] });
+    expect(areasCerradasEn(raiz, 'no-existe')).toEqual({ cerradas: [], pendientes: [] });
+  });
+
+  it('se niega a un fichero que no es un área', () => {
+    const raiz = repositorioConCommit(ficherosDeAlcance(['Diag']));
+    expect(() => areasCerradasEn(raiz, 'HEAD')).toThrow(/config\/cerradas\/Diag/);
   });
 });
 
@@ -87,30 +98,20 @@ describe('areaCumplida', () => {
 });
 
 describe('escenariosEnRojo', () => {
-  function raizConAlcance(contenido: unknown): string {
-    const raiz = directorioTemporal();
-    escribirFicheros(raiz, { 'config/alcance.json': JSON.stringify(contenido) });
-    return raiz;
-  }
-
-  it('lista los escenarios en rojo del área', () => {
-    const raiz = raizConAlcance({ areas_cerradas: [], escenarios_en_rojo: { DIAG: ['DIAG-2.4'] } });
-    expect(escenariosEnRojo(raiz, 'DIAG')).toEqual(['DIAG-2.4']);
+  it('lista los escenarios del área que tienen su fichero en config/en-rojo/', () => {
+    const raiz = raizConAreas([], [], ['DIAG-2.4', 'MAST-1.1', 'DIAG-1.3']);
+    expect(escenariosEnRojo(raiz, 'DIAG')).toEqual(['DIAG-1.3', 'DIAG-2.4']);
   });
 
-  it('sin entrada para el área, o sin fichero, no hay lista y fallan todos', () => {
-    expect(escenariosEnRojo(raizConAlcance({ areas_cerradas: [] }), 'DIAG')).toBeUndefined();
-    expect(escenariosEnRojo(raizConAlcance({ escenarios_en_rojo: { MAST: ['MAST-1.1'] } }), 'DIAG')).toBeUndefined();
+  it('sin ninguno, en un área sin cerrar no hay lista y fallan todos; en una cerrada, no falla ninguno', () => {
+    const raiz = raizConAreas(['MAST'], [], ['MATE-1.1']);
+    expect(escenariosEnRojo(raiz, 'DIAG')).toBeUndefined();
+    expect(escenariosEnRojo(raiz, 'MAST')).toEqual([]);
     expect(escenariosEnRojo(directorioTemporal(), 'DIAG')).toBeUndefined();
   });
 
-  it('rechaza una lista que no es de IDs del área', () => {
-    expect(() => escenariosEnRojo(raizConAlcance({ escenarios_en_rojo: { DIAG: 'DIAG-2.4' } }), 'DIAG')).toThrow(
-      /«escenarios_en_rojo.DIAG»/,
-    );
-    expect(() => escenariosEnRojo(raizConAlcance({ escenarios_en_rojo: { DIAG: ['MAST-1.1'] } }), 'DIAG')).toThrow(
-      /«escenarios_en_rojo.DIAG»/,
-    );
+  it('se niega a un fichero que no es un escenario', () => {
+    expect(() => escenariosEnRojo(raizConAreas([], [], ['DIAG']), 'DIAG')).toThrow(/config\/en-rojo\/DIAG:/);
   });
 });
 
@@ -171,7 +172,7 @@ describe('problemaDeFaseYArea', () => {
   it('un área cerrada vale en specs, y en aceptacion o impl solo con pendientes', () => {
     expect(problemaDeFaseYArea(raiz, 'specs', 'DIAG')).toBeUndefined();
     expect(problemaDeFaseYArea(raiz, 'impl', 'DIAG')).toMatch(/ya está cerrada y no tiene pendientes/);
-    const conPendientes = raizConAreas(['DIAG'], ['DIAG'], { DIAG: ['DIAG-1.1'] });
+    const conPendientes = raizConAreas(['DIAG'], ['DIAG'], ['DIAG-1.1']);
     expect(problemaDeFaseYArea(conPendientes, 'impl', 'DIAG')).toBeUndefined();
     expect(problemaDeFaseYArea(conPendientes, 'aceptacion', 'DIAG')).toBeUndefined();
   });
@@ -181,7 +182,7 @@ describe('problemaDeAreaCerrada', () => {
   it('solo se queja de aceptacion o impl en un área cerrada y sin pendientes', () => {
     const alcance = { cerradas: ['DIAG', 'RECU'], pendientes: ['RECU-1.1'] };
     expect(problemaDeAreaCerrada(alcance, 'aceptacion', 'DIAG')).toBe(
-      'El área DIAG ya está cerrada y no tiene pendientes (escenarios_en_rojo en config/alcance.json): para cambiarla, empieza por specs.',
+      'El área DIAG ya está cerrada y no tiene pendientes (ningún DIAG-* en config/en-rojo/): para cambiarla, empieza por specs.',
     );
     expect(problemaDeAreaCerrada(alcance, 'specs', 'DIAG')).toBeUndefined();
     expect(problemaDeAreaCerrada(alcance, 'impl', 'RECU')).toBeUndefined();

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { expect } from 'vitest';
 import type { PeticionDeWorktree, Resultado } from '../../scripts/arnes/comun/worktrees.ts';
 import { commit, gitBien, principalConOrigen } from './origen.ts';
-import { escribirFicheros } from './temporal.ts';
+import { escribirFicheros, ficherosDeAlcance } from './temporal.ts';
 import { texto } from './tickets-de-prueba.ts';
 import type { Frontmatter } from './tickets-de-prueba.ts';
 
@@ -16,7 +16,7 @@ export const PASOS: PeticionDeWorktree = { nombre: 'pasos', fase: 'impl', area: 
  */
 export function principal(): string {
   const raiz = principalConOrigen({
-    'config/alcance.json': JSON.stringify({ areas_cerradas: ['DIAG'] }),
+    ...ficherosDeAlcance(['DIAG']),
     'features/MATE.feature':
       '# language: es\n@MATE\nCaracterística: MATE\n\n  @MATE-1.1\n  Escenario: E\n    Dado algo\n',
     'features/DIAG.feature':

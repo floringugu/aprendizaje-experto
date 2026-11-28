@@ -14,7 +14,7 @@ import {
 } from '../../scripts/arnes/comun/worktrees.ts';
 import { asunto, conTickets, negativa, PASOS, principal, ramaDe, SOLO_NOMBRE } from './carriles-de-prueba.ts';
 import { commit, fusionarComoGitHub, gitBien, otroPrFusionado } from './origen.ts';
-import { escribirFicheros } from './temporal.ts';
+import { escribirFicheros, ficherosDeAlcance } from './temporal.ts';
 
 /** El carril «pasos» de la carpeta principal, abierto en impl/MATE. */
 function abierto(raiz: string): string {
@@ -131,8 +131,7 @@ describe('abrirWorktree con ticket', () => {
 
   it('no da por listo un ticket specs de un área cerrada con pendientes, y lo abre con FORZAR=1', () => {
     const raiz = conTickets({ pasos: { fase: 'specs', area: 'DIAG' } });
-    const conPendientes = { areas_cerradas: ['DIAG'], escenarios_en_rojo: { DIAG: ['DIAG-1.1'] } };
-    commit(raiz, 'pendientes', { 'config/alcance.json': JSON.stringify(conPendientes) });
+    commit(raiz, 'pendientes', ficherosDeAlcance(['DIAG'], ['DIAG-1.1']));
     gitBien(raiz, ['push', '--quiet', 'origin', 'main']);
     expect(negativa(abrirWorktree(raiz, SOLO_NOMBRE))).toMatch(/no está listo: DIAG tiene pendientes de otro cambio\./);
     expect(abrirWorktree(raiz, { ...SOLO_NOMBRE, forzar: true }).ok).toBe(true);

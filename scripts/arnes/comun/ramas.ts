@@ -6,7 +6,7 @@
 // (merge-base --is-ancestor falla). Una rama cuenta como fusionada cuando cada uno de sus commits
 // tiene en origin/main otro con el mismo cambio. No vale git cherry: compara el parche con sus
 // líneas de contexto, y el rebase las cambia si antes entró otro commit que toca las de al lado
-// (pasa con config/alcance.json, que escriben casi todos los carriles).
+// (pasa con docs/deuda-diseno.md, que escriben casi todos los carriles).
 import { problemaDeAreaEnFase } from './alcance.ts';
 import { esArea } from './checkout.ts';
 import type { FaseYArea } from './checkout.ts';

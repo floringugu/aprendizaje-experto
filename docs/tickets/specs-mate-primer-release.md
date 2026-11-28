@@ -2,14 +2,14 @@
 fase: specs
 area: MATE
 depende: [mate-cierre, mate-reservados]
-toca: [features/material.feature, docs/cobertura-investigacion.md, docs/areas/MATE.md, config/parametros.json, config/alcance.json]
+toca: [features/material.feature, docs/cobertura-investigacion.md, docs/areas/MATE.md, config/parametros.json, config/en-rojo/MATE-*]
 estado: abierto
 ---
 # Lo de MATE que entra antes de las pantallas: páginas sin texto, redactar desde una página web y los hallazgos de evidencia
 
 **Qué:** un solo cambio de specs de MATE con los tres que el dueño decidió meter en el primer release (15-11-2026), para que el área se reabra una vez y no tres. Uno, páginas sin texto, en su forma mínima: al añadir un PDF con páginas sin capa de texto, la persona ve un aviso con la lista de páginas o un rechazo; sin OCR. Dos, redactar desde una página web: qué recibe la IA de una página HTML, que hoy `redactarBorrador` y `pedirMasReservados` rechazan con `documento_sin_pdf`. Tres, los hallazgos de `revisor-evidencia` al cerrar MATE, que no cambian el comportamiento. Sustituye a `specs-paginas-sin-texto`, `specs-redactar-pagina-web` y `specs-mate-evidencia`, que pasan a `descartado`.
 
-**Hecho cuando:** los escenarios de `features/material.feature` dicen qué es una página sin texto y qué ve la persona al añadir un PDF con todas o con algunas así; el «Mecanismo» de `docs/areas/MATE.md` dice qué recibe la IA de una página web, con su escenario en MATE-2 si se redacta desde ella; la fila 39 de la cobertura dice qué es un caso nuevo, como «Lo que iba al plan» (abajo); las Reglas MATE-3 y MATE-7 no llevan `@evidencia` y las llevan MATE-3.5 y MATE-7.1; O1 tiene el mismo respaldo en la cobertura (filas 24 y O1) y en el plan, o un ticket `ARNES` nuevo corrige el plan; los escenarios nuevos o cambiados están en `escenarios_en_rojo.MATE` de `config/alcance.json`; `revisor-evidencia` no da hallazgos y `make check-specs` da verde.
+**Hecho cuando:** los escenarios de `features/material.feature` dicen qué es una página sin texto y qué ve la persona al añadir un PDF con todas o con algunas así; el «Mecanismo» de `docs/areas/MATE.md` dice qué recibe la IA de una página web, con su escenario en MATE-2 si se redacta desde ella; la fila 39 de la cobertura dice qué es un caso nuevo, como «Lo que iba al plan» (abajo); las Reglas MATE-3 y MATE-7 no llevan `@evidencia` y las llevan MATE-3.5 y MATE-7.1; O1 tiene el mismo respaldo en la cobertura (filas 24 y O1) y en el plan, o un ticket `ARNES` nuevo corrige el plan; cada escenario nuevo o cambiado tiene su fichero en `config/en-rojo/`; `revisor-evidencia` no da hallazgos y `make check-specs` da verde.
 
 **Leer primero:** `features/material.feature`, regla «El material se añade en PDF, PPTX, DOCX o URL» (MATE-1.1 a 1.3), `:201` (Regla MATE-3), `:303-306` y `:401-412` (MATE-4 y 4.12) y `:484` (Regla MATE-7); `src/aplicacion/texto-pdf.ts` (`pdf_ilegible`, «Una página sin texto da ''»); el paso 4, «Redactar», de «Cómo funciona por dentro» en `docs/areas/MATE.md`; `RedactorIa` en `src/aplicacion/puertos.ts`; `docs/plan.md:50` (§0, «Transferencia»), `:1074` (O1) y `:1089` (I9), que solo se leen; `docs/cobertura-investigacion.md:43`, `:58` y `:93`.
 

@@ -2,7 +2,7 @@
 fase: impl
 area: INST
 depende: [AYUD, INTE, CALI, HORA, TARE, BUCL, inst-pasos]
-toca: [src/aplicacion/exportacion.ts, src/aplicacion/csv.ts, src/aplicacion/aplicacion.ts, src/interfaz/, tests/unidad/exportacion*.test.ts, tests/unidad/csv*.test.ts, config/alcance.json, docs/areas/INST.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/exportacion.ts, src/aplicacion/csv.ts, src/aplicacion/aplicacion.ts, src/interfaz/, tests/unidad/exportacion*.test.ts, tests/unidad/csv*.test.ts, config/cerradas/INST, config/en-rojo/INST-*, docs/areas/INST.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # INST: instrumentación y exportación a CSV

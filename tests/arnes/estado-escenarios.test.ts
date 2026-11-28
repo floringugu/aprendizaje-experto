@@ -70,7 +70,7 @@ describe('problemasDeEscenario', () => {
 
     it('señala los IDs que no existen', () => {
       expect(enRojoSinEscenario(['DIAG-2.4', 'DIAG-9.9'], ids)).toEqual([
-        '@DIAG-9.9 figura en escenarios_en_rojo y no existe.',
+        '@DIAG-9.9 figura en config/en-rojo/ y no existe.',
       ]);
     });
   });

@@ -1,21 +1,28 @@
-// Qué escenarios se comprueban: los de las áreas cerradas (config/alcance.json) y los del área en
-// curso del checkout (faseYAreaDelCheckout en checkout.ts). El resto de las áreas está fuera de
-// alcance. Cada worktree tiene su propia área en curso. Un área cerrada se cambia sin reabrirla: los
-// escenarios que specs le añade o le cambia son sus pendientes (su lista de escenarios_en_rojo), y
-// solo se comprueban donde es el área en curso, hasta que impl vacía la lista (docs/plan.md §6).
-import { existsSync, readFileSync } from 'node:fs';
+// Qué escenarios se comprueban: los de las áreas cerradas (un fichero vacío por área en
+// config/cerradas/) y los del área en curso del checkout (faseYAreaDelCheckout en checkout.ts). El
+// resto de las áreas está fuera de alcance. Cada worktree tiene su propia área en curso. Un área
+// cerrada se cambia sin reabrirla: los escenarios que specs le añade o le cambia son sus pendientes
+// (un fichero vacío por escenario en config/en-rojo/), y solo se comprueban donde es el área en
+// curso, hasta que impl borra sus ficheros (docs/plan.md §6). Un fichero por área y por escenario
+// hace que dos carriles no escriban la misma línea: cerrar un área crea uno, sacar un escenario del
+// rojo borra otro.
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { esArea, faseYAreaDelCheckout } from './checkout.ts';
 import { AREA_DEL_ARNES } from '../rutas-fase.ts';
 import type { Fase } from './fases.ts';
 import { idDe, leerFeatures } from './gherkin.ts';
+import { git } from './git.ts';
 
-const RUTA_ALCANCE = 'config/alcance.json';
+/** Un fichero vacío por área cerrada, con su prefijo por nombre: config/cerradas/MAST. */
+const CARPETA_CERRADAS = 'config/cerradas';
+/** Un fichero vacío por escenario en rojo, con su ID por nombre: config/en-rojo/INTE-1.1. */
+const CARPETA_EN_ROJO = 'config/en-rojo';
 
 export interface AreasCerradas {
-  /** Áreas implementadas y aceptadas: sus escenarios deben seguir en verde, salvo los pendientes. */
+  /** Áreas implementadas y aceptadas, por orden alfabético: sus escenarios siguen en verde, salvo los pendientes. */
   readonly cerradas: readonly string[];
-  /** Los IDs de escenarios_en_rojo de las áreas cerradas: los que specs ha añadido o cambiado y aún no pasan. */
+  /** Los escenarios en rojo de las áreas cerradas: los que specs ha añadido o cambiado y aún no pasan. */
   readonly pendientes: readonly string[];
 }
 
@@ -24,57 +31,74 @@ export interface Alcance extends AreasCerradas {
   readonly enCurso: string | undefined;
 }
 
-/** Las áreas cerradas del fichero (ninguna si no existe), sus pendientes y el área en curso del checkout `raiz`. */
+/** Los nombres de los ficheros de las dos carpetas, sin comprobar. */
+interface Ficheros {
+  readonly cerradas: readonly string[];
+  readonly enRojo: readonly string[];
+}
+
+/** Las áreas cerradas del checkout `raiz` (ninguna sin config/cerradas/), sus pendientes y su área en curso. */
 export function leerAlcance(raiz: string): Alcance {
   return { ...leerAreasCerradas(raiz), enCurso: faseYAreaDelCheckout(raiz).area };
 }
 
-function leerTexto(raiz: string): string | undefined {
-  const ruta = path.join(raiz, RUTA_ALCANCE);
-  return existsSync(ruta) ? readFileSync(ruta, 'utf8') : undefined;
-}
-
-function datosDe(texto: string | undefined): Record<string, unknown> {
-  return texto === undefined ? {} : (JSON.parse(texto) as Record<string, unknown>);
+function leerFicheros(raiz: string): Ficheros {
+  const nombres = (carpeta: string): string[] => {
+    try {
+      return readdirSync(path.join(raiz, carpeta));
+    } catch {
+      return [];
+    }
+  };
+  return { cerradas: nombres(CARPETA_CERRADAS), enRojo: nombres(CARPETA_EN_ROJO) };
 }
 
 function leerAreasCerradas(raiz: string): AreasCerradas {
-  return areasCerradasDe(leerTexto(raiz));
+  return areasCerradasDe(leerFicheros(raiz));
 }
 
 /**
- * Las áreas cerradas y sus pendientes según el texto de config/alcance.json, de este checkout o de
- * origin/main; ninguna sin texto (no hay fichero). Lanza si el fichero no vale.
+ * Las áreas cerradas y sus pendientes en el commit `ref` (origin/main, la rama de un PR) del
+ * repositorio de `raiz`; ninguna si `ref` no existe. Lanza si un fichero no vale.
  */
-export function areasCerradasDe(texto: string | undefined): AreasCerradas {
-  if (texto === undefined) return { cerradas: [], pendientes: [] };
-  const datos = datosDe(texto);
-  const cerradas = datos['areas_cerradas'];
-  if (!Array.isArray(cerradas) || !cerradas.every((area) => typeof area === 'string' && esArea(area))) {
-    throw new Error(`${RUTA_ALCANCE}: «areas_cerradas» debe ser una lista de prefijos, p. ej. ["MAST"].`);
+export function areasCerradasEn(raiz: string, ref: string): AreasCerradas {
+  const { codigo, salida } = git(raiz, ['ls-tree', '-r', '--name-only', ref, '--', CARPETA_CERRADAS, CARPETA_EN_ROJO]);
+  const rutas = codigo === 0 ? salida.split('\n').filter((ruta) => ruta !== '') : [];
+  const de = (carpeta: string): string[] =>
+    rutas.filter((ruta) => path.posix.dirname(ruta) === carpeta).map((ruta) => path.posix.basename(ruta));
+  return areasCerradasDe({ cerradas: de(CARPETA_CERRADAS), enRojo: de(CARPETA_EN_ROJO) });
+}
+
+/** Las áreas cerradas, en orden, y los escenarios en rojo que son suyos. Lanza si un nombre no vale. */
+function areasCerradasDe(ficheros: Ficheros): AreasCerradas {
+  const { cerradas, enRojo } = comprobados(ficheros);
+  return { cerradas, pendientes: enRojo.filter((id) => cerradas.includes(areaDe(id))) };
+}
+
+/** Los ficheros, ordenados, si sus nombres valen: un prefijo de área en cerradas/ y un ID de escenario en en-rojo/. */
+function comprobados({ cerradas, enRojo }: Ficheros): Ficheros {
+  const malArea = cerradas.find((nombre) => !esArea(nombre));
+  if (malArea !== undefined) {
+    throw new Error(`${CARPETA_CERRADAS}/${malArea}: el nombre tiene que ser un prefijo de área, p. ej. MAST.`);
   }
-  const areas = cerradas as string[];
-  return { cerradas: areas, pendientes: areas.flatMap((area) => listaEnRojo(datos, area) ?? []) };
+  const malId = enRojo.find((nombre) => !/^[A-Z]{2,6}-\d+\.\d+$/.test(nombre));
+  if (malId !== undefined) {
+    throw new Error(`${CARPETA_EN_ROJO}/${malId}: el nombre tiene que ser el ID de un escenario, p. ej. MAST-1.2.`);
+  }
+  const enOrden = (nombres: readonly string[]): string[] => nombres.toSorted((a, b) => a.localeCompare(b));
+  return { cerradas: enOrden(cerradas), enRojo: enOrden(enRojo) };
 }
 
 /**
- * Los escenarios de `area` que deben fallar en la etapa 3 (`escenarios_en_rojo` en config/alcance.json),
- * o undefined si el área no tiene lista y fallan todos. En un área cerrada son sus pendientes: el resto
- * ya pasaba, y eso no es un Then vacío.
+ * Los escenarios de `area` que deben fallar en la etapa 3 (sus ficheros de config/en-rojo/). Sin
+ * ninguno, en un área cerrada, ningún escenario (ya pasaban), y en una sin cerrar, undefined: fallan
+ * todos. En un área cerrada son sus pendientes: el resto ya pasaba, y eso no es un Then vacío.
  */
 export function escenariosEnRojo(raiz: string, area: string): readonly string[] | undefined {
-  return listaEnRojo(datosDe(leerTexto(raiz)), area);
-}
-
-function listaEnRojo(datos: Record<string, unknown>, area: string): string[] | undefined {
-  const lista = (datos['escenarios_en_rojo'] as Record<string, unknown> | undefined)?.[area];
-  if (lista === undefined) return undefined;
-  if (!Array.isArray(lista) || !lista.every((id) => typeof id === 'string' && areaDe(id) === area)) {
-    throw new Error(
-      `${RUTA_ALCANCE}: «escenarios_en_rojo.${area}» debe ser una lista de IDs de ${area}, p. ej. ["${area}-1.1"].`,
-    );
-  }
-  return lista as string[];
+  const { cerradas, enRojo } = comprobados(leerFicheros(raiz));
+  const delArea = enRojo.filter((id) => areaDe(id) === area);
+  if (delArea.length > 0 || cerradas.includes(area)) return delArea;
+  return undefined;
 }
 
 /** ¿Tiene `area` pendientes, escenarios que specs le ha añadido o cambiado después de cerrarla? */
@@ -164,13 +188,13 @@ export function problemaDeAreaEnFase(raiz: string, fase: Fase, area: string): st
  */
 export function problemaDeAreaCerrada(alcance: AreasCerradas, fase: Fase, area: string): string | undefined {
   if (fase === 'specs' || !alcance.cerradas.includes(area) || tienePendientes(alcance, area)) return undefined;
-  return `El área ${area} ya está cerrada y no tiene pendientes (escenarios_en_rojo en ${RUTA_ALCANCE}): para cambiarla, empieza por specs.`;
+  return `El área ${area} ya está cerrada y no tiene pendientes (ningún ${area}-* en ${CARPETA_EN_ROJO}/): para cambiarla, empieza por specs.`;
 }
 
 /**
  * Por qué `area` no es un área de features/, o undefined si lo es. No mira si está cerrada: la rama
- * del PR que cierra un área ya la lleva en areas_cerradas. AREA_DEL_ARNES no lo es: una dependencia
- * de área espera a que se cierre, y esa no se cierra.
+ * del PR que cierra un área ya trae su fichero de config/cerradas/. AREA_DEL_ARNES no lo es: una
+ * dependencia de área espera a que se cierre, y esa no se cierra.
  */
 export function problemaDeArea(raiz: string, area: string): string | undefined {
   if (!esArea(area)) return `«${area}» no es un prefijo de área (por ejemplo, MATE).`;

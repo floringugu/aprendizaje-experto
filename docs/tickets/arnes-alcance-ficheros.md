@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: [arnes-push-ticket]
-toca: [config/alcance.json, config/cerradas/, config/en-rojo/, scripts/arnes/comun/alcance.ts, scripts/arnes/rutas-fase.ts, scripts/arnes/comun/estado-tickets.ts, scripts/arnes/comun/estado-escenarios.ts, scripts/arnes/comun/ramas.ts, scripts/arnes/comun/registro-stop.ts, scripts/arnes/estado-aceptacion.ts, scripts/arnes/cobertura-ids.ts, scripts/arnes/tickets.ts, .claude/hooks/anunciar-fase.ts, cucumber.js, .github/CODEOWNERS, tests/arnes/, docs/tickets/, docs/areas/MATE.md, CLAUDE.md, docs/plan.md]
-estado: abierto
+toca: [config/alcance.json, config/cerradas/, config/en-rojo/, scripts/arnes/comun/alcance.ts, scripts/arnes/rutas-fase.ts, scripts/arnes/comun/estado-tickets.ts, scripts/arnes/comun/exigir-check.ts, scripts/arnes/comun/estado-escenarios.ts, scripts/arnes/comun/ramas.ts, scripts/arnes/comun/registro-stop.ts, scripts/arnes/estado-aceptacion.ts, scripts/arnes/cobertura-ids.ts, scripts/arnes/tickets.ts, .claude/hooks/anunciar-fase.ts, Makefile, cucumber.js, .github/CODEOWNERS, tests/arnes/, docs/tickets/, docs/areas/MATE.md, CLAUDE.md, docs/plan.md]
+estado: hecho
 ---
 # `config/alcance.json` se parte en un fichero por área cerrada y uno por escenario en rojo
 

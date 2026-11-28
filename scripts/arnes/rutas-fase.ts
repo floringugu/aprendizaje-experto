@@ -8,7 +8,6 @@
 // No importa nada del repositorio: la CI lo ejecuta en la versión de la base, copiado fuera del
 // checkout, para que un PR no pueda relajarlo.
 import { spawnSync } from 'node:child_process';
-import { isDeepStrictEqual } from 'node:util';
 
 export type Fase = 'specs' | 'aceptacion' | 'impl';
 
@@ -48,7 +47,8 @@ interface RutaProtegida {
   readonly prohibidaEn: readonly Reglas[];
 }
 
-// config/alcance.json no está: lo escriben varias fases, y en impl se mira su contenido (problemaDeAlcance).
+// config/cerradas/ y config/en-rojo/ no están: los escriben varias fases, y en impl se mira qué hace con
+// cada fichero (problemaDeAlcance).
 const RUTAS_PROTEGIDAS: readonly RutaProtegida[] = [
   {
     ruta: 'features/',
@@ -78,12 +78,21 @@ const RUTAS_PROTEGIDAS: readonly RutaProtegida[] = [
   { ruta: 'tests/unidad/', que: 'son los tests unitarios', laEscribe: 'impl', prohibidaEn: ['specs'] },
 ];
 
-const RUTA_ALCANCE = 'config/alcance.json';
+/**
+ * Lo único que impl puede hacer en cada carpeta del alcance (comun/alcance.ts), que tiene un fichero
+ * vacío por área cerrada o por escenario en rojo: `estado` es la letra de git diff --name-status.
+ */
+const ALCANCE_EN_IMPL = [
+  { carpeta: 'config/cerradas/', estado: 'A', puede: 'crear ficheros en config/cerradas/, al cerrar un área' },
+  { carpeta: 'config/en-rojo/', estado: 'D', puede: 'borrar ficheros en config/en-rojo/, al implementar el escenario' },
+] as const;
+
+const QUE_HACE: Readonly<Record<string, string>> = { A: 'lo crea', D: 'lo borra' };
 
 /**
  * Por qué la rama o el checkout de `carril` no puede tocar `ruta` (relativa a la raíz del repositorio,
  * con «/»), o undefined si puede: lo que su fase deja a otras o, en una rama del arnés, features/.
- * No mira config/alcance.json: eso es problemaDeAlcance.
+ * No mira config/cerradas/ ni config/en-rojo/: eso es problemaDeAlcance.
  */
 export function motivoRutaDeOtraFase(carril: FaseYArea, ruta: string): string | undefined {
   const reglas = reglasDe(carril);
@@ -100,79 +109,16 @@ function contiene(protegida: string, ruta: string): boolean {
 }
 
 /**
- * Qué cambio de config/alcance.json no puede hacer la rama de `carril`, o undefined si puede hacerlo.
- * `base` y `cabeza` son el texto del fichero antes y después, undefined si no existe. La fase impl
- * solo puede añadir áreas a areas_cerradas, al cerrar una, y quitar entradas de escenarios_en_rojo;
- * las demás fases y las ramas del arnés, cualquier cambio. Compara el JSON, no el texto: cambiar el
- * formato no cuenta.
+ * Por qué la rama de `carril` no puede cambiar así `ruta`, o undefined si puede. `estado` es la letra
+ * de git diff --name-status: A, lo crea; D, lo borra; otra, lo modifica. La fase impl solo puede crear
+ * ficheros en config/cerradas/ y borrarlos en config/en-rojo/ (ALCANCE_EN_IMPL); las demás fases y
+ * las ramas del arnés, cualquier cambio.
  */
-export function problemaDeAlcance(
-  carril: FaseYArea,
-  base: string | undefined,
-  cabeza: string | undefined,
-): string | undefined {
-  if (reglasDe(carril) !== 'impl' || base === cabeza) return undefined;
-  const detalle = detalleDeAlcanceEnImpl(base, cabeza);
-  if (detalle === undefined) return undefined;
-  return (
-    'la fase impl solo puede añadir áreas a areas_cerradas y quitar entradas de escenarios_en_rojo, ' +
-    `y este cambio ${detalle}`
-  );
-}
-
-function detalleDeAlcanceEnImpl(base: string | undefined, cabeza: string | undefined): string | undefined {
-  if (cabeza === undefined) return 'lo borra';
-  const antes = objetoJson(base ?? '{}');
-  const despues = objetoJson(cabeza);
-  if (antes === undefined || despues === undefined) return 'deja un fichero que no es un objeto JSON';
-  const cambiadas = [...new Set([...Object.keys(antes), ...Object.keys(despues)])].filter(
-    (clave) => !CLAVES_DE_IMPL.has(clave) && !isDeepStrictEqual(antes[clave], despues[clave]),
-  );
-  if (cambiadas.length > 0) return `cambia ${cambiadas.join(', ')}`;
-  if (!soloAnade(antes['areas_cerradas'], despues['areas_cerradas'])) return 'quita o cambia áreas de areas_cerradas';
-  if (!soloQuita(antes['escenarios_en_rojo'], despues['escenarios_en_rojo'])) {
-    return 'añade o cambia entradas de escenarios_en_rojo';
-  }
-  return undefined;
-}
-
-const CLAVES_DE_IMPL = new Set(['areas_cerradas', 'escenarios_en_rojo']);
-
-/** ¿Sigue en la lista `despues` cada elemento de `antes`? Una lista que no existe es vacía. */
-function soloAnade(antes: unknown, despues: unknown): boolean {
-  const deAntes = lista(antes);
-  const deDespues = lista(despues);
-  if (deAntes === undefined || deDespues === undefined) return false;
-  return deAntes.every((elemento) => deDespues.includes(elemento));
-}
-
-/** ¿Tiene `despues` solo áreas de `antes`, cada una con una parte de sus IDs? Un objeto que no existe es vacío. */
-function soloQuita(antes: unknown, despues: unknown): boolean {
-  const deAntes = objeto(antes);
-  const deDespues = objeto(despues);
-  if (deAntes === undefined || deDespues === undefined) return false;
-  return Object.entries(deDespues).every(
-    ([area, ids]) => Object.hasOwn(deAntes, area) && soloAnade(ids, deAntes[area]),
-  );
-}
-
-function lista(valor: unknown): readonly unknown[] | undefined {
-  if (valor === undefined) return [];
-  return Array.isArray(valor) ? (valor as unknown[]) : undefined;
-}
-
-function objeto(valor: unknown): Readonly<Record<string, unknown>> | undefined {
-  if (valor === undefined) return {};
-  const esObjeto = typeof valor === 'object' && valor !== null && !Array.isArray(valor);
-  return esObjeto ? (valor as Record<string, unknown>) : undefined;
-}
-
-function objetoJson(texto: string): Readonly<Record<string, unknown>> | undefined {
-  try {
-    return objeto(JSON.parse(texto));
-  } catch {
-    return undefined;
-  }
+export function problemaDeAlcance(carril: FaseYArea, ruta: string, estado: string): string | undefined {
+  if (reglasDe(carril) !== 'impl') return undefined;
+  const regla = ALCANCE_EN_IMPL.find(({ carpeta }) => contiene(carpeta, ruta));
+  if (regla === undefined || regla.estado === estado) return undefined;
+  return `la fase impl solo puede ${regla.puede}, y este cambio ${QUE_HACE[estado] ?? 'lo modifica'}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -195,27 +141,20 @@ function git(argumentos: readonly string[]): string {
   return stdout;
 }
 
-/** El texto de config/alcance.json en `commit`, o undefined si no existe. */
-function alcanceEn(commit: string): string | undefined {
-  const { status, stdout } = spawnSync('git', ['show', `${commit}:${RUTA_ALCANCE}`], { encoding: 'utf8' });
-  return status === 0 ? stdout : undefined;
-}
-
 /** Una línea por cada fichero que el PR cambia y la rama de `carril` no puede tocar. */
 function problemasDelPr(carril: FaseYArea, base: string, cabeza: string): string[] {
   // Desde el punto en que la rama sale de la base: lo que main haya recibido después no es del PR.
   const origen = git(['merge-base', base, cabeza]).trim();
   // --no-renames: un renombrado es una baja y una alta, y se comprueban las dos rutas.
-  const rutas = git(['diff', '--name-only', '--no-renames', '-z', origen, cabeza])
-    .split('\0')
-    .filter((ruta) => ruta !== '');
-  const problemas = rutas.flatMap((ruta) => {
-    const motivo = motivoRutaDeOtraFase(carril, ruta);
-    return motivo === undefined ? [] : [`${ruta}: ${motivo}.`];
-  });
-  if (!rutas.includes(RUTA_ALCANCE)) return problemas;
-  const alcance = problemaDeAlcance(carril, alcanceEn(origen), alcanceEn(cabeza));
-  return alcance === undefined ? problemas : [...problemas, `${RUTA_ALCANCE}: ${alcance}.`];
+  const campos = git(['diff', '--name-status', '--no-renames', '-z', origen, cabeza]).split('\0');
+  const problemas: string[] = [];
+  for (let indice = 0; indice + 1 < campos.length; indice += 2) {
+    const estado = campos[indice] ?? '';
+    const ruta = campos[indice + 1] ?? '';
+    const motivo = motivoRutaDeOtraFase(carril, ruta) ?? problemaDeAlcance(carril, ruta, estado);
+    if (motivo !== undefined) problemas.push(`${ruta}: ${motivo}.`);
+  }
+  return problemas;
 }
 
 function principal(): number {

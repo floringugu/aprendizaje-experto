@@ -62,7 +62,7 @@ ejecutarHook('anunciar-fase', async () => {
         `Arnés: esta conversación está en la fase «${fase}» (${PROPOSITO_POR_FASE[fase]}).`,
         `git push y gh pr create exigen «make ${objetivo}» en verde: el hook exigir-check-push los niega mientras falle.`,
         `Área en curso de esta conversación (la de su checkout, ${checkout}): ${enCurso ?? 'ninguna'}.`,
-        `Áreas cerradas (config/alcance.json): ${lista(cerradas)}.`,
+        `Áreas cerradas (config/cerradas/): ${lista(cerradas)}.`,
         'La fase la elige el dueño antes de abrir la conversación; no se cambia desde aquí.',
         ...(relevos.length === 0 ? [] : [avisoDeRelevoPendiente(relevos)]),
         ...(listos === undefined ? [] : [`${listos}.`]),

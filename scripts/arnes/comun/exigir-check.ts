@@ -5,7 +5,7 @@
 //   - exigir-check-implementador.ts (SubagentStop): el implementador no devuelve su encargo mientras
 //     falle make check-implementador.
 // Separada de los hooks para poder probarla con tests unitarios.
-import { areasCerradasDe } from './alcance.ts';
+import { areasCerradasEn } from './alcance.ts';
 import { OBJETIVO_DEL_IMPLEMENTADOR } from './fases.ts';
 import { git } from './git.ts';
 import { RAMA_DE_ORIGEN } from './ramas.ts';
@@ -120,13 +120,11 @@ function soloAnadeTickets(raiz: string, rama: string): boolean {
 
 /**
  * Los problemas de los tickets del commit de `rama` (problemasDeLosTickets), con las áreas cerradas
- * de su config/alcance.json. Las features y las rutas de «toca» salen del árbol de trabajo de `raiz`:
- * en el PR, la CI lo comprueba todo sobre el commit.
+ * de ese commit. Las features y las rutas de «toca» salen del árbol de trabajo de `raiz`: en el PR,
+ * la CI lo comprueba todo sobre el commit.
  */
 function problemasDeLosTicketsDeLaRama(raiz: string, rama: string): string[] {
-  const alcance = git(raiz, ['show', `${rama}:config/alcance.json`]);
-  const cerradas = areasCerradasDe(alcance.codigo === 0 ? alcance.salida : undefined);
-  return problemasDeLosTickets(raiz, ticketsDe(raiz, rama), cerradas);
+  return problemasDeLosTickets(raiz, ticketsDe(raiz, rama), areasCerradasEn(raiz, rama));
 }
 
 /** Lo que ve Claude cuando sube el PR de un ticket nuevo con sus tickets bien escritos. */

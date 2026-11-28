@@ -6,7 +6,7 @@
 // Un escenario en verde sin aplicación indica un Then que no comprueba nada.
 // Las áreas cerradas ya tienen aplicación: su regresión sigue en verde, salvo sus pendientes, que
 // no se comprueban (alcance.ts). Si el área en curso está cerrada, o en su etapa 4 ya implementó
-// algo, solo están en rojo los escenarios de su lista de `escenarios_en_rojo` (config/alcance.json).
+// algo, solo están en rojo los escenarios que tienen su fichero en config/en-rojo/.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -52,7 +52,7 @@ function principal(): number {
 }
 
 /**
- * Los escenarios del área en curso (rojo, salvo los que no están en su lista de escenarios_en_rojo) y
+ * Los escenarios del área en curso (rojo, salvo los que no tienen su fichero en config/en-rojo/) y
  * los de las cerradas (verde), sin los pendientes de estas.
  */
 function escenariosEnAlcance(alcance: Alcance, enRojo: readonly string[] | undefined): Map<string, 'rojo' | 'verde'> {
