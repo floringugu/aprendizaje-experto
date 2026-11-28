@@ -131,7 +131,7 @@ src/
   infraestructura/       SQLite, reloj, ficheros; implementa las interfaces del dominio
   interfaz/              interfaz web local (punto de entrada: servidor.ts)
 tests/
-  aceptacion/            steps de Cucumber (etapa 3; con dueño, fase aceptacion)
+  aceptacion/            steps de Cucumber (etapa 3; lista blanca, fase aceptacion)
   unidad/                tests del dominio; conviene que citen el @ID que cubren (lista blanca)
   arnes/                 tests del propio arnés (con dueño)
 scripts/arnes/           scripts de make check y de la CI (con dueño)
@@ -446,15 +446,18 @@ Impide que se cambie la configuración de Claude Code (la del usuario, la del pr
 
 ## 6. Visto bueno, fases y carriles
 
-**Visto bueno** (`.github/CODEOWNERS`). Todo el repositorio tiene dueño (`* @floringugu`) salvo la **lista blanca**, las rutas que escribe la fase impl:
+**Visto bueno** (`.github/CODEOWNERS`). Todo el repositorio tiene dueño (`* @floringugu`) salvo la **lista blanca**, las rutas que escriben las fases impl y aceptacion:
 
 - `/src/`;
 - `/tests/unidad/`;
+- `/tests/aceptacion/`, desde el 28-11-2026 (ticket `arnes-lista-blanca`, decisión Q18 del rediseño del arnés);
 - `/docs/areas/`;
 - `/docs/tickets/`;
 - `/docs/deuda-diseno.md`.
 
 Dentro de ellas vuelve a tener dueño la configuración: `package.json`, `tsconfig*.json`, `.prettierrc*`, `*.config.*` y `.npmrc`. En CODEOWNERS gana la última línea que coincide.
+
+Así tu visto bueno queda en dos momentos por área, la spec (`features/` y la configuración de specs) y su cierre (`config/alcance.json`), y en el arnés, que sigue esperando tu fusión. Los steps de aceptación entran solos con la CI en verde: el 28-11-2026, `tests/aceptacion/` aparecía en 14 de los 52 PR fusionados con `--admin`, y 8 de ellos (15, 21, 24, 28, 49, 51, 54 y 70) no tocaban nada más fuera de la lista blanca. Ninguno de los 62 PR fusionados a `main` tenía una reseña APPROVED: esas fusiones eran un paso a mano, no una revisión registrada.
 
 `main` lo protegen dos rulesets de GitHub:
 
@@ -491,7 +494,7 @@ Hasta el 31-10-2026 nada lo impedía (dato D4): ni la guardia ni la CI frenaban 
 - **En la conversación,** `proteger-rutas.ts` (§5) niega Edit, Write, MultiEdit y NotebookEdit sobre esas rutas, según la fase y el área del checkout.
 - **En el PR,** el job `rutas` de la CI saca la fase y el área del nombre de la rama (`<fase>/<ÁREA>/<carril>`) y aplica la tabla a los ficheros que cambia el PR desde el punto en que su rama sale de `main` (`git merge-base`; un renombrado cuenta por sus dos rutas). En impl compara el JSON de `config/alcance.json` de ese punto con el de la cabeza: el formato y el orden de las claves no cuentan. Ejecuta el script de la base, copiado fuera del checkout, para que un PR no pueda relajarlo; el script solo importa módulos de Node.
 
-Además, specs y aceptacion escriben rutas con dueño, así que sus PR siempre te esperan. Los de `ARNES` también, salvo si solo tocan la lista blanca.
+Además, specs escribe rutas con dueño, así que sus PR siempre te esperan. Los de aceptacion y los de `ARNES` también, salvo si solo tocan la lista blanca.
 
 **Área en curso y áreas cerradas.** Lo que se comprueba depende de ellas, no de una lista de áreas pendientes:
 
@@ -768,7 +771,7 @@ El job `mezcla` de la CI (`scripts/arnes/regla-commits.ts`) rechazaba un PR si a
 - **Tu cuenta de administrador sigue en el llavero de `gh`.** Claude trabaja con `floringugu757-lgtm` (`GH_TOKEN`, permiso `write`, sin admin), así que GitHub le niega `gh pr merge --admin` y los cambios en rulesets y ajustes. Pero tu cuenta `floringugu` sigue inactiva en el llavero de esta máquina, y Claude podría usarla vaciando `GH_TOKEN` o con `gh auth token --user floringugu`. La guardia de Bash solo niega `env -u` y `env -i`; solo se lo impide `CLAUDE.md`. Es un riesgo aceptado: no hay ningún dato de que Claude haya usado esa cuenta, y en la auditoría de 62 sesiones no hubo ningún intento deliberado de saltarse el arnés (principio 7: no se añade un mecanismo sin un dato). Si aparece un intento, se replantean las credenciales.
 - **Desde un carril no se frena la carpeta principal,** salvo las rutas de otra fase. Claude podría editarla, pero lo que no pase por un PR no llega a GitHub. Lo ves en `git status` antes del `git pull --ff-only`.
 - **La CI usa el arnés de la rama,** salvo el job `rutas`, que ejecuta el script de la base. Un PR que relaja otra comprobación se comprueba con ella relajada. Por eso la configuración y el arnés tienen dueño, también dentro de la lista blanca: ese PR te espera.
-- **La lista blanca se fusiona sin que la veas.** Un PR que solo toca `src/`, `tests/unidad/`, `docs/areas/`, `docs/tickets/` o `docs/deuda-diseno.md` entra con la CI en verde. Lo que no mide la CI (diseño, nombres, comentarios) lo señala `revisor-codigo` y lo ves después en `main`.
+- **La lista blanca se fusiona sin que la veas.** Un PR que solo toca `src/`, `tests/unidad/`, `tests/aceptacion/`, `docs/areas/`, `docs/tickets/` o `docs/deuda-diseno.md` entra con la CI en verde. Lo que no mide la CI (diseño, nombres, comentarios) lo señala `revisor-codigo` y lo ves después en `main`. En los steps, la CI mide que el área en curso falle y que las cerradas pasen (`estado-aceptacion`), no que cada step compruebe lo que dice su escenario: un step que no comprueba nada entra en verde, y lo ves después en `main`. Lo que sí está cerrado: impl, la fase que los pone en verde, no puede tocarlos (job `rutas`), así que no relaja un step para que pase.
 - **`make retirar` puede negarse con un PR ya fusionado.** `git cherry` compara cada parche con su contexto: si el rebase de GitHub lo cambia, porque otro PR tocó antes las líneas de al lado, la rama cuenta como sin fusionar. Pasó el 14-11-2026 con `mast-pasos-prepreguntas` (`f37ef6c`, en `main` como `71db500`), y hubo que borrar el carril a mano. Ticket `arnes-retirar-rebase`.
 - **El Despachador (§6, paso 2) decide con dos cosas sin medir.** Con el límite de uso agotado supone que el último `rate_limit_event` trae una ventana con `status: rejected` y que el `result` trae `is_error`, y que `--resume` reanuda la sesión tras el reinicio. Si la suposición falla, la sesión cuenta como otro error y la noche termina con el ticket en la cola o, sin `is_error`, se aplica la regla de su parada. El stream queda guardado en `reports/noche/`: la primera vez que pase es el dato. Las dos pasadas reales del 14-11-2026 no llegaron al límite (la ventana de 5 horas acabó en el 61 %), así que las dos cosas siguen sin medir. Además, cualquier otro error termina la noche, así que un corte de red largo a la 01:00 pierde el resto de la ventana.
 - **El Despachador no corta nada.** Una sesión lanzada antes de `FIN` sigue hasta que termina, y no hay tope de tiempo por sesión. Si el Despachador muere (cierras su terminal o el portátil se suspende), la sesión en marcha queda sin regla: `make manana` dice «la noche se cortó con su sesión a medias» y el carril se queda abierto.
@@ -943,7 +946,7 @@ Conversación nueva en la fase `aceptacion`.
 
 - **Steps.** En `tests/aceptacion/`, contra `src/aplicacion` y con las funciones vacías de la decisión 14.
 - **Estado.** Todo en rojo, sin skip, pending ni xfail. `make check-aceptacion` en verde.
-- **PR.** Los steps y las funciones vacías van juntos, y el PR espera a tu visto bueno: `tests/aceptacion/` tiene dueño.
+- **PR.** Los steps y las funciones vacías van juntos. `tests/aceptacion/` y `src/` son lista blanca (§6), así que el PR se fusiona solo con la CI en verde si no toca nada más; si toca una ruta con dueño, espera a tu visto bueno.
 - **Cierre.** **PARA.**
 
 ### Etapa 4: implementación

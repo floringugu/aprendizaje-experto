@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-plan-md]
 toca: [.github/CODEOWNERS, CLAUDE.md, docs/plan.md]
-estado: abierto
+estado: hecho
 ---
 # `tests/aceptacion/` queda sin dueño: un PR de pasos se fusiona solo con la CI en verde
 
