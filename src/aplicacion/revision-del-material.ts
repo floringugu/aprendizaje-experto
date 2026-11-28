@@ -53,7 +53,7 @@ export interface CasosDeRevision {
 /**
  * Los casos de la revisión sobre `externos.ficheros`, con un hueco de deshacer por dominio, en memoria. Cada
  * llamada tiene sus propios huecos; la aplicación crea uno por persona. Devuelve un objeto de funciones,
- * no una instancia de clase: `crearAplicacion` lo reparte con `...`, que no copia los métodos de una clase.
+ * no una instancia de clase: `crearCasosDeMaterial` lo reparte con `...`, que no copia los métodos de una clase.
  *
  * **La mesa.** Cada caso la lee con `leerMesa` (mesa-guardada.ts), y rechaza como ella si no sirve para revisar.
  *
