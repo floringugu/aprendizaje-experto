@@ -20,14 +20,24 @@ export function texto(
   return `---\nfase: ${fase}\narea: ${area}\ndepende: ${depende}\ntoca: ${toca}\nestado: ${estado}\n---\n${cuerpo}`;
 }
 
-export function ticket(id: string, campos: Frontmatter = {}): Ticket {
-  const leido = leerTicket(id, texto(campos));
+/** El ticket `id`, con el frontmatter de `texto` y, si se da, su `cuerpo`. */
+export function ticket(id: string, campos: Frontmatter = {}, cuerpo?: string): Ticket {
+  const leido = leerTicket(id, texto(campos, cuerpo));
   if ('problema' in leido) throw new Error(leido.problema);
   return leido;
 }
 
 export function carril(nombre: string, campos: Partial<CarrilAbierto> = {}): CarrilAbierto {
-  return { nombre, rama: `impl/MATE/${nombre}`, commiteados: [], pr: undefined, ...campos };
+  return { nombre, rama: `impl/MATE/${nombre}`, commiteados: [], pr: undefined, dudas: undefined, ...campos };
+}
+
+/**
+ * Un cuerpo de ticket con la sección «## Dudas»: `primeras` son las primeras líneas de sus dudas, como
+ * «**¿A o B?** Respuesta: pendiente.», y cada una lleva debajo sus opciones.
+ */
+export function conDudas(...primeras: readonly string[]): string {
+  const dudas = primeras.map((primera) => `${primera}\n\n- **Propuesta (recomendada).** A.\n- **Alternativa.** B.\n`);
+  return `# Título\n\n**Hecho cuando:** make check en verde.\n\n## Por qué\n\nUn dato.\n\n## Dudas\n\n${dudas.join('\n')}`;
 }
 
 export function situacion(campos: Partial<Situacion>): Situacion {

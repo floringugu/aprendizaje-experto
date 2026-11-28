@@ -172,7 +172,7 @@ Los pasos se ejecutan en este orden. La ejecución se para en el primero que fal
 | 4 | `codigo-muerto` | knip | hay ficheros, exports o dependencias sin usar | — |
 | 5 | `capas` | dependency-cruiser | se rompe una regla de capas (ver abajo) | — |
 | 6 | `unidad` | Vitest con cobertura v8 (`vitest run --coverage`; `tests/unidad/` y `tests/arnes/`) | falla un test o un fichero de `src/dominio/` no llega al 100 % de cobertura | 100 % por fichero en `src/dominio/`; el resto de `src/` se mide sin umbral (informe en `reports/cobertura/`) |
-| 7 | `tickets` | `scripts/arnes/tickets.ts comprobar` | un ticket de `docs/tickets/` está mal escrito, su área no tiene feature, una dependencia no existe o hay un ciclo (§6, «Tickets») | — |
+| 7 | `tickets` | `scripts/arnes/tickets.ts comprobar` | un ticket de `docs/tickets/` está mal escrito, su área no tiene feature, una dependencia no existe, una duda no dice «Respuesta:» o hay un ciclo (§6, «Tickets») | — |
 | 8 | `specs` | `scripts/arnes/cobertura-ids.ts --solo-specs` | `features/`, sus frases vagas o los parámetros no son válidos (§8) | — |
 | 9 | `aceptacion` | Cucumber, en modo `strict` | un escenario falla, está pendiente o tiene pasos sin definir | Solo las áreas cerradas de `config/alcance.json` (regresión), no el área en curso de la conversación (§6) |
 | 10 | `cobertura-ids` | `scripts/arnes/cobertura-ids.ts` | Ver el §8 | — |
@@ -543,8 +543,15 @@ No cuentan `config/alcance.json` ni `docs/deuda-diseno.md`. Casi todos los carri
 
 - **`make tickets`** hace `git fetch` y lista los tickets por estado, con el `make abrir N=<id>` de los listos.
 - **`make tablero`** escribe `reports/tablero.html`, con una columna por estado y el grafo de dependencias en Mermaid, y, si lo lanzas tú, lo abre en el navegador. Mermaid se carga de jsdelivr con la versión fijada: sin red se ven las columnas, pero no el grafo.
-- **`npm run tickets`**, un paso de las comprobaciones (§4), mira que los tickets del árbol de trabajo estén bien escritos, que sus áreas tengan feature, que sus dependencias existan y que no haya ciclos. Así, un ticket mal escrito no llega a `main`.
+- **`npm run tickets`**, un paso de las comprobaciones (§4), mira que los tickets del árbol de trabajo estén bien escritos, que sus áreas tengan feature, que sus dependencias existan, que sus dudas digan «Respuesta:» y que no haya ciclos. Así, un ticket mal escrito no llega a `main`, y una duda mal escrita no se queda fuera del tablero.
 - **`make abrir N=<id>`,** si existe `origin/main:docs/tickets/<id>.md`, saca de él la fase y el área (si pasas `F` o `A` distintos, se niega) y se niega si no está listo, salvo con `FORZAR=1`. Un ticket hecho o descartado no se abre ni con `FORZAR=1`.
+
+**Dudas** (28-11-2026; decisiones Q9, Q27 y Q30 del rediseño del arnés). Lo que un carril con ticket no puede decidir solo va a la sección `## Dudas` de su ticket, la última. Cada duda empieza con una línea en negrita, la pregunta, seguida de «Respuesta: pendiente.»; debajo, en una lista, el hallazgo, la propuesta recomendada y las alternativas. Cuando respondes, la línea pasa a «Respuesta (dueño, <fecha>): …». El formato está en el comentario de `_plantilla.md`, y el primer ticket con dudas fue `arnes-area`. Una duda está sin responder si su «Respuesta» dice «pendiente» o está vacía (`dudasSinResponder`, en `comun/tickets.ts`):
+
+- `make tickets` pone debajo de cada ticket una línea «Duda sin responder: <pregunta>» por duda, y `make tablero` marca su tarjeta y las enseña dentro. Sin comando nuevo.
+- Las dudas de un ticket con carril abierto salen de su rama, si no está fusionada y tiene el ticket commiteado: el carril las apunta y las responde ahí antes de que lleguen a `origin/main`. Las demás, de `origin/main`.
+
+El dato: en la auditoría del 28-11-2026, 89 de 215 sesiones pararon con `[DECISIÓN PENDIENTE]`. Cada parada dejaba el carril quieto hasta tu respuesta, y la pregunta quedaba en el transcript, no en el ticket.
 
 Las reglas para Claude, en `CLAUDE.md`:
 
@@ -552,6 +559,8 @@ Las reglas para Claude, en `CLAUDE.md`:
 - Si hay que tocar algo fuera de su `toca`, se añade al `toca` en el mismo PR. Si `make tickets` muestra que eso se solapa con un carril abierto, Claude para con `[DECISIÓN PENDIENTE]`.
 - El trabajo nuevo que aparezca y no sea del ticket no se hace: va a un ticket nuevo en el mismo PR. Sustituye a las notas sueltas de lo pendiente, como la que tuvo MATE: un impl que encuentra un problema de la spec crea un ticket specs.
 - `docs/plan.md` solo lo escriben los carriles `ARNES`: uno dedicado al plan, o el que cambia una regla del arnés, que la actualiza en su PR (28-11-2026). Un carril de producto lo lee, pero no lo escribe ni lo lleva en el `toca` de su ticket: lo que iba a apuntar allí (una decisión, una definición, su respaldo) lo escribe en su ticket, y si una línea del plan deja de ser cierta, la arregla un ticket nuevo `ARNES`, escrito en el mismo PR. El dato: el plan estaba en 19 de los 52 PR que se fusionaron con `--admin` hasta el 28-11-2026; 7 eran de producto, y dos de ellos (#41 y #45) no tocaban nada más fuera de la lista blanca. Además, `specs-item-numerico` lo tocó sin tenerlo en `toca`.
+- Lo que Claude no puede decidir solo no para el carril: lo escribe como duda en su ticket, hace commit y sigue con lo que no dependa de ello; si no queda nada, termina sin la marca, y la duda espera a la tanda del día. Donde una regla dice «para con `[DECISIÓN PENDIENTE]`», un carril con ticket hace esto; la marca queda para la carpeta principal y los carriles sin ticket.
+- Al retomar un ticket con dudas sin responder, Claude las pregunta lo primero con AskUserQuestion y escribe cada respuesta en el ticket, en su PR. Si el prompt dice que no hay nadie delante, no pregunta: sigue con lo que no dependa de ellas, o termina. La tanda diaria de dudas consiste en abrir juntos esos carriles.
 - El último PR del ticket le pone `estado: hecho`. Un ticket que se divide pasa a `descartado` o se estrecha, y sus partes heredan sus dependencias.
 - En la carpeta principal, cuando preguntas qué sigue, Claude ejecuta `make tickets` y te da los `make abrir N=<id>` de los listos.
 
