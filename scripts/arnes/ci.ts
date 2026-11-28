@@ -1,6 +1,6 @@
 // Los pasos del arnés en la CI de GitHub (.github/workflows/puerta.yml):
 //   node scripts/arnes/ci.ts rama <rama>       el job «rama»: el nombre de la rama del PR sigue el
-//                                              formato de los carriles (comun/ramas.ts) y su área existe
+//                                              formato de los carriles (comun/ramas.ts) y su área vale para su fase
 //   node scripts/arnes/ci.ts ajustes [<rama>]  guarda la fase y el área de la rama en los ajustes locales
 //                                              (comun/ajustes-locales.ts), como «make abrir» en un carril
 //   node scripts/arnes/ci.ts objetivo          el objetivo de make de esa fase, si no es make check

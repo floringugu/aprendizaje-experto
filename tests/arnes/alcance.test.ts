@@ -8,6 +8,7 @@ import {
   leerAlcance,
   problemaDeArea,
   problemaDeAreaCerrada,
+  problemaDeAreaEnFase,
   problemaDeFaseYArea,
   problemaDelAreaACerrar,
   seleccionEnAlcance,
@@ -161,6 +162,12 @@ describe('problemaDeFaseYArea', () => {
     expect(problemaDeFaseYArea(raiz, 'impl', 'mate')).toMatch(/no es un prefijo de área/);
   });
 
+  it('el área del arnés vale en impl sin features/, y no en specs ni aceptacion', () => {
+    expect(problemaDeFaseYArea(raiz, 'impl', 'ARNES')).toBeUndefined();
+    expect(problemaDeFaseYArea(raiz, 'specs', 'ARNES')).toMatch(/ARNES solo vale en la fase impl/);
+    expect(problemaDeFaseYArea(raiz, 'aceptacion', 'ARNES')).toMatch(/ARNES solo vale en la fase impl/);
+  });
+
   it('un área cerrada vale en specs, y en aceptacion o impl solo con pendientes', () => {
     expect(problemaDeFaseYArea(raiz, 'specs', 'DIAG')).toBeUndefined();
     expect(problemaDeFaseYArea(raiz, 'impl', 'DIAG')).toMatch(/ya está cerrada y no tiene pendientes/);
@@ -188,6 +195,29 @@ describe('problemaDeArea', () => {
     expect(problemaDeArea(raiz, 'DIAG')).toBeUndefined();
     expect(problemaDeArea(raiz, 'XXXX')).toMatch(/no existe en features\/. Hay: DIAG, MATE/);
     expect(problemaDeArea(raiz, 'mate')).toMatch(/no es un prefijo de área/);
+  });
+
+  it('el área del arnés no es un área de features/', () => {
+    expect(problemaDeArea(raizConAreas([], ['MATE']), 'ARNES')).toMatch(/ARNES no existe en features\//);
+  });
+});
+
+describe('problemaDeAreaEnFase', () => {
+  const raiz = raizConAreas([], ['MATE']);
+
+  it('un área de features/ vale en cualquier fase; las demás, en ninguna', () => {
+    for (const fase of ['specs', 'aceptacion', 'impl'] as const) {
+      expect(problemaDeAreaEnFase(raiz, fase, 'MATE')).toBeUndefined();
+      expect(problemaDeAreaEnFase(raiz, fase, 'XXXX')).toMatch(/XXXX no existe en features\//);
+    }
+  });
+
+  it('el área del arnés solo vale en impl', () => {
+    expect(problemaDeAreaEnFase(raiz, 'impl', 'ARNES')).toBeUndefined();
+    expect(problemaDeAreaEnFase(raiz, 'specs', 'ARNES')).toBe(
+      'El área ARNES solo vale en la fase impl: specs necesita un área con escenarios en features/.',
+    );
+    expect(problemaDeAreaEnFase(raiz, 'aceptacion', 'ARNES')).toMatch(/aceptacion necesita un área con escenarios/);
   });
 });
 

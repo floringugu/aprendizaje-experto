@@ -102,6 +102,19 @@ describe('abrirWorktree con ticket', () => {
     expect(ramaDe(directorioDeWorktree(raiz, 'pasos'))).toBe('aceptacion/MATE/pasos');
   });
 
+  it('abre un ticket impl del arnés en impl/ARNES, aunque ARNES no tenga features', () => {
+    const raiz = conTickets({ pasos: { area: 'ARNES' } });
+    expect(abrirWorktree(raiz, SOLO_NOMBRE).ok).toBe(true);
+    expect(ramaDe(directorioDeWorktree(raiz, 'pasos'))).toBe('impl/ARNES/pasos');
+    expect(faseYAreaDelCheckout(directorioDeWorktree(raiz, 'pasos'))).toEqual({ fase: 'impl', area: 'ARNES' });
+  });
+
+  it('se niega a abrir el área del arnés en aceptacion', () => {
+    expect(negativa(abrirWorktree(principal(), { ...PASOS, fase: 'aceptacion', area: 'ARNES' }))).toMatch(
+      /ARNES solo vale en la fase impl/,
+    );
+  });
+
   it('se niega si F o A no coinciden con el ticket', () => {
     const raiz = conTickets({ pasos: { fase: 'aceptacion' } });
     expect(negativa(abrirWorktree(raiz, PASOS))).toMatch(/es de aceptacion\/MATE, no de impl\/MATE\. Quita F y A/);

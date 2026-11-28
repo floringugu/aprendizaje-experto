@@ -135,15 +135,32 @@ function areasDeFeatures(raiz: string): string[] {
 }
 
 /**
+ * El área de los carriles que cambian el arnés (scripts/, .claude/, la CI y sus documentos). No tiene
+ * escenarios en features/, así que solo vale en la fase impl: specs y aceptacion trabajan sobre los
+ * escenarios de su área. Nunca se cierra.
+ */
+const AREA_DEL_ARNES = 'ARNES';
+
+/**
  * Por qué la fase y el área en curso no valen para una conversación nueva, o undefined si valen.
- * La fase aceptacion necesita área; el área tiene que existir en features/ y, si está cerrada, valer
- * para la fase (problemaDeAreaCerrada).
+ * La fase aceptacion necesita área; el área tiene que valer para la fase (problemaDeAreaEnFase) y,
+ * si está cerrada, poder trabajarse en ella (problemaDeAreaCerrada).
  */
 export function problemaDeFaseYArea(raiz: string, fase: Fase, area: string | undefined): string | undefined {
   if (area === undefined) {
     return fase === 'aceptacion' ? 'La fase aceptacion necesita el área en curso (A=<ÁREA>).' : undefined;
   }
-  return problemaDeArea(raiz, area) ?? problemaDeAreaCerrada(leerAreasCerradas(raiz), fase, area);
+  return problemaDeAreaEnFase(raiz, fase, area) ?? problemaDeAreaCerrada(leerAreasCerradas(raiz), fase, area);
+}
+
+/**
+ * Por qué un carril, una rama o un ticket de la fase `fase` no puede llevar `area`, o undefined si
+ * puede: un área de features/ (problemaDeArea) o, solo en impl, AREA_DEL_ARNES.
+ */
+export function problemaDeAreaEnFase(raiz: string, fase: Fase, area: string): string | undefined {
+  if (area !== AREA_DEL_ARNES) return problemaDeArea(raiz, area);
+  if (fase === 'impl') return undefined;
+  return `El área ${AREA_DEL_ARNES} solo vale en la fase impl: ${fase} necesita un área con escenarios en features/.`;
 }
 
 /**
@@ -157,7 +174,8 @@ export function problemaDeAreaCerrada(alcance: AreasCerradas, fase: Fase, area: 
 
 /**
  * Por qué `area` no es un área de features/, o undefined si lo es. No mira si está cerrada: la rama
- * del PR que cierra un área ya la lleva en areas_cerradas.
+ * del PR que cierra un área ya la lleva en areas_cerradas. AREA_DEL_ARNES no lo es: una dependencia
+ * de área espera a que se cierre, y esa no se cierra.
  */
 export function problemaDeArea(raiz: string, area: string): string | undefined {
   if (!esArea(area)) return `«${area}» no es un prefijo de área (por ejemplo, MATE).`;

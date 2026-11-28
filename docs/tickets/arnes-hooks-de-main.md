@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-area-juguete]
 toca: [.claude/settings.json, scripts/arnes/comun/raiz.ts, scripts/arnes/comun/checkout.ts, .claude/hooks/, tests/arnes/, CLAUDE.md, docs/plan.md]
 estado: abierto

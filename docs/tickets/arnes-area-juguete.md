@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-parametros-pasos]
 toca: [scripts/arnes/area-juguete.ts, scripts/arnes/comun/, tests/arnes/, Makefile, CLAUDE.md, docs/plan.md]
 estado: abierto

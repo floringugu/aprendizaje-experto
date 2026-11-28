@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [deuda-casos-por-area]
 toca: [docs/deuda-diseno.md, .gitattributes, .claude/agents/revisor-codigo.md, CLAUDE.md, docs/plan.md]
 estado: abierto

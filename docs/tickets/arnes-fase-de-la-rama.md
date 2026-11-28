@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-guardia-destructiva]
 toca: [scripts/arnes/comun/checkout.ts, scripts/arnes/comun/ajustes-locales.ts, scripts/arnes/fijar-fase.ts, scripts/arnes/worktrees.ts, scripts/arnes/comun/worktrees.ts, scripts/arnes/ci.ts, .claude/hooks/anunciar-fase.ts, .claude/hooks/anunciar-carril.ts, scripts/arnes/comun/anuncio-carril.ts, tests/arnes/, .vscode/tasks.json, Makefile, CLAUDE.md, docs/plan.md]
 estado: abierto

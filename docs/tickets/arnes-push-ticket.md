@@ -1,6 +1,6 @@
 ---
 fase: impl
-area: PLAN
+area: ARNES
 depende: [arnes-dudas]
 toca: [.claude/hooks/exigir-check-push.ts, scripts/arnes/comun/exigir-check.ts, tests/arnes/exigir-check.test.ts, CLAUDE.md, docs/plan.md]
 estado: abierto
