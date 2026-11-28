@@ -1,13 +1,13 @@
 ---
 fase: impl
-area: MATE
+area: ARNES
 depende: [arnes-alcance-ficheros]
 toca: [src/aplicacion/aplicacion.ts, src/aplicacion/bucle.ts, src/aplicacion/horas.ts, src/aplicacion/tareas.ts, src/aplicacion/exportacion.ts, src/aplicacion/sesiones.ts, src/aplicacion/dominio.ts, src/aplicacion/material.ts, tests/unidad/aplicacion*.test.ts, docs/tickets/, docs/deuda-diseno.md]
 estado: abierto
 ---
 # Cada área exporta sus casos de uso, y `aplicacion.ts` deja de editarse línea a línea
 
-**Qué:** paga la partida D39 de `docs/deuda-diseno.md`. `crearAplicacion` enumera uno a uno los casos de uso de todas las áreas, así que cada área que se implementa edita las mismas líneas de `src/aplicacion/aplicacion.ts`. El patrón que lo evita ya está en el fichero: `...crearRevisionDelMaterial(dependencias)`, `...crearInicioSesion(…)` y `...CASOS_DE_PANTALLAS`. Con este ticket, cada grupo de casos (`CasosDeBucle`, `CasosDeHoras`, `CasosDeTareas`, `CasosDeExportacion` y los demás) sale de una función de su módulo, y `crearAplicacion` solo las reúne. Los que aún no están implementados devuelven `sinImplementar` desde su módulo. Solo refactoriza: no cambia el comportamiento. Es el paso 4b del rediseño del arnés: el área MATE solo le da nombre a la rama, hasta que `arnes-area` la pase a ARNES.
+**Qué:** paga la partida D39 de `docs/deuda-diseno.md`. `crearAplicacion` enumera uno a uno los casos de uso de todas las áreas, así que cada área que se implementa edita las mismas líneas de `src/aplicacion/aplicacion.ts`. El patrón que lo evita ya está en el fichero: `...crearRevisionDelMaterial(dependencias)`, `...crearInicioSesion(…)` y `...CASOS_DE_PANTALLAS`. Con este ticket, cada grupo de casos (`CasosDeBucle`, `CasosDeHoras`, `CasosDeTareas`, `CasosDeExportacion` y los demás) sale de una función de su módulo, y `crearAplicacion` solo las reúne. Los que aún no están implementados devuelven `sinImplementar` desde su módulo. Solo refactoriza: no cambia el comportamiento. Es el paso 4b del rediseño del arnés y lleva el área ARNES: MATE está cerrada y sin pendientes, y `make abrir` no abre un carril impl en ella (28-11-2026).
 
 **Hecho cuando:** `crearAplicacion` no nombra ningún caso de uso suelto: solo reúne el grupo de cada módulo; el tipo `Aplicacion` y `crearAplicacion` llevan un grupo por línea, en orden alfabético, y añadir un grupo es añadir una línea sin cambiar otra (hoy cambia el `;` del último, `aplicacion.ts:49`); implementar un caso que hoy es `sinImplementar` ya no toca `aplicacion.ts`; los tickets abiertos que lo llevan en `toca` solo por eso lo quitan en este PR; D39 sale de la tabla de `docs/deuda-diseno.md`, y `make check` da verde sin cambiar ningún test de aceptación.
 
