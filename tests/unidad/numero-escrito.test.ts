@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escribirNumero, FORMATO_DE_UN_NUMERO, leerNumero } from '../../src/dominio/numero-escrito.ts';
+import { escribirNumero, FORMATO_DE_UN_NUMERO, leerNumero, seLeeComoUnidad } from '../../src/dominio/numero-escrito.ts';
 
 describe('leerNumero: el signo y el separador decimal', () => {
   it.each([
@@ -203,6 +203,45 @@ describe('FORMATO_DE_UN_NUMERO', () => {
     '@RECU-5.10 dice cómo escribir un número y menciona «%s»',
     (fragmento) => {
       expect(FORMATO_DE_UN_NUMERO).toContain(fragmento);
+    },
+  );
+});
+
+describe('seLeeComoUnidad', () => {
+  // Las unidades del escenario: «1/s», «.5 m» y «,5 m» no se leen, porque detrás del número empiezan como un
+  // separador de miles o un segundo separador decimal. El escenario pone «m/s» y «1/s» juntas en una lista;
+  // aquí se juzga cada unidad por separado: «1/s» no se lee y «m/s» sí.
+  it.each([
+    ['1/s', 'empieza por un dígito'],
+    ['.5 m', 'empieza por un punto decimal'],
+    [',5 m', 'empieza por una coma decimal'],
+  ])('@MATE-2.14 «%s» no se lee como unidad: %s', (unidad) => {
+    expect(seLeeComoUnidad(unidad)).toBe(false);
+  });
+
+  // Lo que `leerNumero` toma como exponente no llega a ser el resto, y una unidad de solo espacios no deja
+  // resto alguno.
+  it.each([
+    ['×10³ m', 'empieza como un exponente: se leería como 1×10³ y quedaría «m»'],
+    ['· 10^-3 m', 'empieza como un exponente con espacios y «^»'],
+    ['   ', 'son solo espacios y no queda nada detrás del número'],
+  ])('«%s» no se lee como unidad: %s (regla que la feature no cubre)', (unidad) => {
+    expect(seLeeComoUnidad(unidad)).toBe(false);
+  });
+
+  it.each(['m/s', '%', 'm/s²'])('@MATE-2.14 «%s» se lee como unidad', (unidad) => {
+    expect(seLeeComoUnidad(unidad)).toBe(true);
+  });
+
+  it('«m / s» se lee como unidad: los espacios de dentro no cuentan (regla que la feature no cubre)', () => {
+    expect(seLeeComoUnidad('m / s')).toBe(true);
+  });
+
+  // Una «e» o una «x» solo son un exponente si lo completan: «eV» y «x» se quedan como resto.
+  it.each(['eV', 'x'])(
+    '«%s» se lee como unidad: no completa un exponente (regla que la feature no cubre)',
+    (unidad) => {
+      expect(seLeeComoUnidad(unidad)).toBe(true);
     },
   );
 });

@@ -118,6 +118,19 @@ export function leerNumero(texto: string): NumeroEscrito | undefined {
 }
 
 /**
+ * Si `unidad`, escrita detrás de un número y un espacio, es lo que `leerNumero` lee como su resto: la
+ * unidad entera, sin espacios, y no vacía (@MATE-2.14). Si no, nadie podría acertar un ítem con esa
+ * unidad, porque la respuesta no se leería («1/s», «.5 m»), la unidad se leería como parte del número
+ * («×10³ m») o no quedaría ninguna (una unidad de solo espacios). Los espacios de dentro no cuentan,
+ * como en la corrección: «m / s» se lee «m/s».
+ */
+export function seLeeComoUnidad(unidad: string): boolean {
+  const compacta = sinEspacios(unidad);
+  // Una unidad de solo espacios queda vacía, y el resto vacío que deja «1 » la «igualaría».
+  return compacta !== '' && leerNumero(`1 ${unidad}`)?.resto === compacta;
+}
+
+/**
  * Escribe un número como lo escribiría la persona, con coma decimal: 9.81 → «9,81», 12 → «12»,
  * 6.674e-11 → «6,674e-11» (@RECU-5.11). Lo que devuelve lo vuelve a leer `leerNumero` con el mismo valor.
  */

@@ -2,8 +2,8 @@
 fase: impl
 area: MATE
 depende: [mate-pasos-unidad-que-se-lee]
-toca: [src/aplicacion/formato-contenido.ts, src/dominio/numero-escrito.ts, tests/unidad/formato-contenido*.ts, tests/unidad/numero-escrito*.ts, tests/unidad/redaccion*.ts, config/alcance.json, docs/areas/MATE.md, docs/deuda-diseno.md]
-estado: abierto
+toca: [src/aplicacion/formato-contenido.ts, src/aplicacion/redaccion.ts, src/dominio/numero-escrito.ts, tests/unidad/formato-contenido*.ts, tests/unidad/numero-escrito*.ts, tests/unidad/redaccion*.ts, config/alcance.json, docs/areas/MATE.md, docs/deuda-diseno.md]
+estado: hecho
 ---
 # La aplicación aparta del borrador un ítem con una unidad que la corrección no puede leer
 
@@ -25,3 +25,4 @@ estado: abierto
 - Comprobado el 28-11-2026 sobre `785ec07`: `git apply --check --index --exclude=config/alcance.json <parche>` aplica. El trozo de `config/alcance.json` ya no aplica, porque la línea de RECU cambió.
 - Receta: `git apply --index --3way --exclude=config/alcance.json <parche>`. MATE-2.14 sale del rojo con las rutas que deje `arnes-alcance-ficheros` (se borra `config/en-rojo/MATE-2.14`). Si ese ticket ya cambió el `toca` de aquí arriba, el trozo del frontmatter choca: queda el `toca` nuevo, más `src/aplicacion/redaccion.ts`, y `estado: hecho`.
 - El parche se revisa como cualquier trabajo antes de dar el ticket por hecho: `make check` en verde y `revisor-codigo`.
+- Aplicado el 28-11-2026 sobre `504a9f9`, con `config/alcance.json` a mano: MATE-2.14 sale de `escenarios_en_rojo.MATE`, porque `arnes-alcance-ficheros` sigue abierto y `config/en-rojo/` no existe.

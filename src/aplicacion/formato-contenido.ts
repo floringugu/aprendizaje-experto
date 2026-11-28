@@ -1,7 +1,9 @@
 // Validación del formato del contenido (plan §0, «Formato del contenido»): lo que se lee de
 // `contenido/<dominio>.json` no llega a los casos de uso hasta cumplirlo (D16). Solo depende de la
-// normalización de la corrección, para decidir cuándo dos opciones son la misma (MATE-2.5).
+// normalización de la corrección, para decidir cuándo dos opciones son la misma (MATE-2.5), y de la
+// lectura de un número, para decidir si una unidad se lee detrás de él (MATE-2.14).
 import { normalizar } from '../dominio/correccion.ts';
+import { seLeeComoUnidad } from '../dominio/numero-escrito.ts';
 import type { ContenidoValidado } from './contenido.ts';
 
 /** Qué propiedad del formato falta o no es válida, y en qué pieza. */
@@ -48,7 +50,8 @@ export function lugarDelFallo(fallo: FalloDeFormato): string {
  *   mayúsculas son la misma opción (MATE-2.5) y el fallo es `opciones`.
  * - Una respuesta numérica (RECU-5) es la que trae `valor`, `unidades` o `tolerancia`. `valor` es
  *   obligatorio y es un número; `unidades` es opcional y, si viene, es una lista no vacía de textos no
- *   vacíos; `tolerancia` es opcional y, si viene, es un número entre 0 y 1, los dos incluidos. Un `valor`
+ *   vacíos, y cada uno se lee entero como unidad detrás de un número (MATE-2.14);
+ *   `tolerancia` es opcional y, si viene, es un número entre 0 y 1, los dos incluidos. Un `valor`
  *   0 no lleva `tolerancia`, porque el margen es relativo y sobre 0 no deja nada: el fallo es
  *   `tolerancia`. Se miran en ese orden: `valor`, `unidades`, `tolerancia`.
  * - `tipo` es `hecho` o `problema`, y `diagnostico` es un booleano. `reservado` es opcional y, si viene,
@@ -176,8 +179,17 @@ export function esTextoNoVacio(valor: unknown): valor is string {
   return typeof valor === 'string' && valor !== '';
 }
 
-function esListaDeTextos(valor: unknown): boolean {
+// Es un type guard (`valor is …`) para que, tras comprobarla, TypeScript sepa que cada elemento es un texto.
+function esListaDeTextos(valor: unknown): valor is readonly string[] {
   return esListaNoVacia(valor) && valor.every(esTextoNoVacio);
+}
+
+/**
+ * Si `valor` son unas `unidades` válidas (RECU-5, MATE-2.12, MATE-2.14): una lista no vacía de textos no
+ * vacíos en la que cada uno `seLeeComoUnidad`.
+ */
+function esListaDeUnidades(valor: unknown): boolean {
+  return esListaDeTextos(valor) && valor.every(seLeeComoUnidad);
 }
 
 function esBooleano(valor: unknown): boolean {
@@ -288,7 +300,7 @@ const REGLA_DE_LA_TOLERANCIA_CON_VALOR_CERO: Regla = (respuesta) =>
 
 const REGLAS_DE_LA_NUMERICA: readonly Regla[] = [
   exigir('valor', esNumero),
-  exigir('unidades', opcional(esListaDeTextos)),
+  exigir('unidades', opcional(esListaDeUnidades)),
   exigir('tolerancia', opcional(esProporcion)),
   REGLA_DE_LA_TOLERANCIA_CON_VALOR_CERO,
 ];
