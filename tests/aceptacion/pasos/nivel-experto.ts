@@ -17,12 +17,12 @@ const AVISO_DECIDEN_EVALUACIONES: CodigoAviso = 'nivel_experto_lo_deciden_evalua
 const MOTIVO_TAREA_PRACTICADA: MotivoDescarte = 'tarea_practicada';
 
 function nivelActual(): NivelExperto {
-  return presente(mundo().nivel, 'el nivel de la persona');
+  return presente(mundo().tareas.nivel, 'el nivel de la persona');
 }
 
 function evaluarNivel(): void {
   const actual = mundo();
-  actual.nivel = aceptado(actual.listo().evaluarNivelExperto({ dominio: actual.dominio }));
+  actual.tareas.nivel = aceptado(actual.listo().evaluarNivelExperto({ dominio: actual.dominio }));
 }
 
 /** Deja en cola el registro de una evaluación válida de la tarea con la fecha y el percentil dados. */

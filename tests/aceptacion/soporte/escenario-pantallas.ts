@@ -7,6 +7,8 @@ export const DIRECCION_DE_PRUEBA = 'http://192.168.1.20:3000';
 
 /** Lo que recuerdan los pasos de PANT entre el «Dado», el «Cuando» y el «Entonces». */
 export class EscenarioPantallas {
+  /** Los escenarios de PANT abren a la persona 0 con `abrirAplicacion` (los demás, en memoria). */
+  persistente = false;
   /** El texto del QR que mostró el PC. */
   qr: string | undefined;
   /** El token del móvil emparejado: lo guarda el móvil, así que sobrevive al reinicio del servidor. */

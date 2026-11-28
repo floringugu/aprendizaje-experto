@@ -21,8 +21,8 @@ export function leerCsv(texto: string): CsvLeido {
 
 /** Exporta el CSV como lo haría la persona y devuelve su texto tal cual. */
 export function exportarTexto(mundo: Mundo, fichero: string): string {
-  mundo.csv = aceptado(mundo.listo().exportarCsv({ fichero }));
-  return mundo.csv;
+  mundo.instrumentacion.csv = aceptado(mundo.listo().exportarCsv({ fichero }));
+  return mundo.instrumentacion.csv;
 }
 
 export function exportar(mundo: Mundo, fichero: string): CsvLeido {

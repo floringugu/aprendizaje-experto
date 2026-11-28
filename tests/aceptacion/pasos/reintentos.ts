@@ -26,7 +26,7 @@ const CATEGORIA_INTERCALADA = 'C1';
 
 /** El ítem que la persona falló en su primer intento de la sesión. */
 function itemFallado(): string {
-  return presente(mundo().itemFallado, 'el ítem que la persona falló en la sesión');
+  return presente(mundo().recuperacion.itemFallado, 'el ítem que la persona falló en la sesión');
 }
 
 /** La persona empieza la sesión de práctica del objetivo, que presenta los ítems `esperados` en ese orden. */
@@ -47,8 +47,8 @@ function fallarPrimerIntento(actual: Mundo, item: string): void {
     iniciarSesionDePractica(actual, { objetivo: actual.contenido().item(item).objetivo });
   }
   responder(actual, { item, correcta: false });
-  actual.itemFallado = item;
-  actual.repasosTrasElFallo = aceptado(actual.aplicacion().consultarRepasos({ dominio: actual.dominio }));
+  actual.recuperacion.itemFallado = item;
+  actual.recuperacion.repasosTrasElFallo = aceptado(actual.aplicacion().consultarRepasos({ dominio: actual.dominio }));
 }
 
 /** Comprueba que lo siguiente que se presenta es `item` otra vez y devuelve lo que queda detrás. */
@@ -233,7 +233,7 @@ Then('{item} no entra en la sesión siguiente por haber quedado sin acertar', (i
 Then(/^su siguiente repaso es el que decide el planificador con el resultado de su primer intento \(.*\)$/, () => {
   const actual = mundo();
   const repasos = aceptado(actual.listo().consultarRepasos({ dominio: actual.dominio }));
-  assert.deepEqual(repasos, presente(actual.repasosTrasElFallo, 'los repasos tras el primer intento'));
+  assert.deepEqual(repasos, presente(actual.recuperacion.repasosTrasElFallo, 'los repasos tras el primer intento'));
 });
 
 // --- RECU-6.4, RECU-6.8 y RECU-6.9: si vuelve o no ------------------------------------------------------

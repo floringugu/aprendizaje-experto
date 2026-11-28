@@ -223,11 +223,11 @@ Given('que en su último intento intercalado acertó {int} de ellos', (aciertos:
 // --- Lo que hace la persona ----------------------------------------------------------------------
 
 When('la aplicación evalúa {objetivo}', (objetivo: string) => {
-  mundo().evaluacionObjetivo = aceptado(mundo().listo().evaluarObjetivo({ dominio: mundo().dominio, objetivo }));
+  mundo().maestria.evaluacionObjetivo = aceptado(mundo().listo().evaluarObjetivo({ dominio: mundo().dominio, objetivo }));
 });
 
 When('la aplicación evalúa la fase', () => {
-  mundo().evaluacionFase = aceptado(mundo().listo().evaluarFase({ dominio: mundo().dominio }));
+  mundo().maestria.evaluacionFase = aceptado(mundo().listo().evaluarFase({ dominio: mundo().dominio }));
 });
 
 When('{objetivo} queda dominado', (objetivo: string) => {
@@ -278,7 +278,7 @@ When('la persona intenta practicar {objetivo}', (objetivo: string) => {
 
 When('la persona consulta el objetivo {objetivo}', (objetivo: string) => {
   const actual = mundo();
-  actual.consultado = aceptado(actual.listo().consultarObjetivo({ dominio: actual.dominio, objetivo }));
+  actual.maestria.consultado = aceptado(actual.listo().consultarObjetivo({ dominio: actual.dominio, objetivo }));
 });
 
 // --- Lo que ve la persona ------------------------------------------------------------------------
@@ -296,7 +296,7 @@ Then('el acierto sin ayuda de {objetivo} sigue siendo del {fraccion}', (objetivo
 });
 
 Then('la aplicación no indica que falte responder ningún ítem de {objetivo}', (objetivo: string) => {
-  const evaluacion = presente(mundo().evaluacionObjetivo, 'ninguna evaluación de objetivo');
+  const evaluacion = presente(mundo().maestria.evaluacionObjetivo, 'ninguna evaluación de objetivo');
   assert.equal(evaluacion.itemsSinIntento, 0, `Ítems sin responder según la evaluación de ${objetivo}`);
   assert.equal(progresoDe(mundo(), objetivo).itemsSinIntento, 0, 'Ítems sin responder según el progreso');
 });
@@ -306,7 +306,7 @@ Then('el acierto sin ayuda de {objetivo} es del {fraccion}', (objetivo: string, 
 });
 
 Then('la aplicación indica que falta responder {int} ítem(s) de {objetivo}', (faltan: number, objetivo: string) => {
-  const evaluacion = presente(mundo().evaluacionObjetivo, 'ninguna evaluación de objetivo');
+  const evaluacion = presente(mundo().maestria.evaluacionObjetivo, 'ninguna evaluación de objetivo');
   assert.equal(evaluacion.itemsSinIntento, faltan, `Ítems sin responder según la evaluación de ${objetivo}`);
   assert.equal(progresoDe(mundo(), objetivo).itemsSinIntento, faltan, `Ítems sin responder según el progreso`);
 });
@@ -342,7 +342,7 @@ Then('la fase sigue siendo {texto}', (fase: string) => {
 });
 
 Then('no hay ninguna opción para darlo por dominado, saltarlo o declarar que ya lo sabe', () => {
-  const consultado = presente(mundo().consultado, 'el objetivo consultado');
+  const consultado = presente(mundo().maestria.consultado, 'el objetivo consultado');
   const prohibidas = consultado.acciones.filter((accion) => /dominad|salt|sab|conoc/i.test(accion));
   assert.deepEqual(prohibidas, [], 'La aplicación ofrece saltar o dar por sabido el objetivo');
 });

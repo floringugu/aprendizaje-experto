@@ -3,7 +3,7 @@ fase: aceptacion
 area: PLAN
 depende: [arnes-estado-por-area]
 toca: [tests/aceptacion/soporte/, tests/aceptacion/pasos/]
-estado: abierto
+estado: hecho
 ---
 # El mundo de cucumber se reparte en un escenario por área, y `Mundo` solo los reúne
 

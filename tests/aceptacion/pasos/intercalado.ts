@@ -144,7 +144,7 @@ When('empieza otra sesión intercalada del grupo {grupo}', (grupo: string) => {
 });
 
 When('la persona practica la categoría {categoria}', (categoria: string) => {
-  mundo().categoriaEnCurso = categoria;
+  mundo().intercalado.categoria = categoria;
   iniciarSesionDePractica(mundo(), { categoria });
 });
 
@@ -256,12 +256,12 @@ Then('sus problemas se presentan por bloques, sin mezclar con otras categorías'
   assert.equal(sesion.intercalada, false);
   assert.ok(categorias.length > 0, 'La sesión no tiene ítems');
   assert.ok(estanEnBloques(categorias), 'Los ítems no van por bloques');
-  if (actual.categoriaEnCurso === undefined) {
+  if (actual.intercalado.categoria === undefined) {
     itemsDe(sesion).forEach((visto) => {
       assert.equal(actual.contenido().item(visto.id).objetivo, actual.objetivoEnCurso);
     });
   } else {
-    assert.deepEqual([...new Set(categorias)], [actual.categoriaEnCurso]);
+    assert.deepEqual([...new Set(categorias)], [actual.intercalado.categoria]);
   }
 });
 

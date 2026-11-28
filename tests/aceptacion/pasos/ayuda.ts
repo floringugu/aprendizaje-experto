@@ -112,7 +112,7 @@ When('la persona estudia el ejemplo resuelto {item}', (ejemplo: string) => {
   const objetivo = actual
     .contenido()
     .objetivos.find((candidato) => candidato.ejemplos_resueltos.some((existente) => existente.id === ejemplo));
-  actual.ejemplo = aceptado(
+  actual.ayuda.ejemplo = aceptado(
     actual.listo().estudiarEjemplo({
       dominio: actual.dominio,
       objetivo: presente(objetivo, `un objetivo con ${ejemplo}`).id,
@@ -187,9 +187,9 @@ Then(
 );
 
 Then('la aplicación no le pide que explique ningún paso', () => {
-  assert.deepEqual(presente(mundo().ejemplo, 'el ejemplo estudiado').instruccionesAutoexplicacion, []);
+  assert.deepEqual(presente(mundo().ayuda.ejemplo, 'el ejemplo estudiado').instruccionesAutoexplicacion, []);
 });
 
 Then('no le muestra ninguna instrucción de autoexplicación', () => {
-  assert.doesNotMatch(JSON.stringify(presente(mundo().ejemplo, 'el ejemplo estudiado')), /explic/i);
+  assert.doesNotMatch(JSON.stringify(presente(mundo().ayuda.ejemplo, 'el ejemplo estudiado')), /explic/i);
 });

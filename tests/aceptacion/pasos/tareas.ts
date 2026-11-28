@@ -28,7 +28,7 @@ const PERCENTIL_POR_DEFECTO = 50;
 
 function tareaActual(): TareaPresentada {
   mundo().listo();
-  return presente(mundo().tareaPresentada, 'la tarea presentada');
+  return presente(mundo().tareas.tareaPresentada, 'la tarea presentada');
 }
 
 // --- Contenido: la rúbrica de la tarea --------------------------------------------------------------
@@ -47,7 +47,7 @@ Given(
 
 When('pide una tarea de práctica', () => {
   const actual = mundo();
-  actual.tareaPresentada = aceptado(actual.listo().pedirTarea({ dominio: actual.dominio }));
+  actual.tareas.tareaPresentada = aceptado(actual.listo().pedirTarea({ dominio: actual.dominio }));
 });
 
 Then('se le presenta {tarea} con su enunciado y su rúbrica', (tarea: string) => {
@@ -138,11 +138,11 @@ Given('que el evaluador ha puntuado {tarea} con {niveles}', (tarea: string, nive
 
 When('la persona consulta la evaluación de {tarea}', (tarea: string) => {
   const actual = mundo();
-  actual.evaluacionTarea = aceptado(actual.listo().consultarEvaluacionTarea({ dominio: actual.dominio, tarea }));
+  actual.tareas.evaluacionTarea = aceptado(actual.listo().consultarEvaluacionTarea({ dominio: actual.dominio, tarea }));
 });
 
 function criterioVisto(criterio: string): CriterioEvaluado {
-  const evaluacion = presente(mundo().evaluacionTarea, 'la evaluación de la tarea');
+  const evaluacion = presente(mundo().tareas.evaluacionTarea, 'la evaluación de la tarea');
   return presente(
     evaluacion.criterios.find((candidato) => candidato.criterio === criterio),
     `el criterio ${criterio}`,
@@ -159,7 +159,7 @@ Then(
 );
 
 Then('ve el descriptor del nivel más alto, {texto}', (descriptor: string) => {
-  const criterios = presente(mundo().evaluacionTarea, 'la evaluación de la tarea').criterios;
+  const criterios = presente(mundo().tareas.evaluacionTarea, 'la evaluación de la tarea').criterios;
   assert.ok(criterios.length > 0, 'La evaluación no tiene ningún criterio');
   assert.deepEqual([...new Set(criterios.map((criterio) => criterio.descriptorNivelMaximo))], [descriptor]);
 });
@@ -216,7 +216,7 @@ When('la persona registra una evaluación externa de {tarea} con estos datos:', 
 When('la persona registra una evaluación externa de {tarea} con {problema}', (tarea: string, problema: Problema) => {
   const actual = mundo();
   actual.listo();
-  actual.problemaRegistrado = problema.campo;
+  actual.tareas.problemaRegistrado = problema.campo;
   registrarEvaluacion(actual, { ...evaluacionValida(actual, tarea), ...problema.cambio(actual) });
 });
 
@@ -231,7 +231,7 @@ When(
 );
 
 function evaluacionIntentada(): PeticionEvaluacionExterna {
-  return presente(mundo().evaluacionRegistrada, 'ninguna evaluación registrada');
+  return presente(mundo().tareas.evaluacionRegistrada, 'ninguna evaluación registrada');
 }
 
 Then('la evaluación queda guardada', () => {
@@ -261,6 +261,6 @@ Then('la aplicación la rechaza e indica qué dato falta o no es válido', () =>
   const resultado = presente(actual.ultimoResultado, 'el resultado de registrar');
   assert.ok(!resultado.ok, 'La aplicación aceptó una evaluación que debía rechazar');
   // Se comprueba `campo` y no el texto de `motivo`, que sale del catálogo de textos y puede cambiar.
-  assert.equal(resultado.campo, presente(actual.problemaRegistrado, 'el dato con problema'));
+  assert.equal(resultado.campo, presente(actual.tareas.problemaRegistrado, 'el dato con problema'));
   assert.deepEqual(filasDelDominio(actual, 'evaluaciones_externas.csv'), []);
 });

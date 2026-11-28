@@ -20,8 +20,8 @@ function responderItem(item: string, correcta: boolean): void {
   responder(actual, { item, correcta });
 }
 
-function ultimaProgramacionDeFsrs(actual: Mundo): Mundo['planificador']['programaciones'][number] {
-  return presente(actual.planificador.programaciones.at(-1), 'ninguna llamada a FSRS');
+function ultimaProgramacionDeFsrs(actual: Mundo): Mundo['planificadorFsrs']['programaciones'][number] {
+  return presente(actual.planificadorFsrs.programaciones.at(-1), 'ninguna llamada a FSRS');
 }
 
 // --- Contenido y configuración ------------------------------------------------------------------
@@ -165,7 +165,7 @@ When('la persona falla {item} el {fecha}', (item: string, fecha: string) => {
 
 When('la persona elige su horizonte de retención', () => {
   const actual = mundo();
-  actual.opciones = aceptado(actual.listo().consultarHorizontes({ dominio: actual.dominio }));
+  actual.planificador.opciones = aceptado(actual.listo().consultarHorizontes({ dominio: actual.dominio }));
 });
 
 // Un reintento de la misma sesión: `reintentar` lo presenta y responde con el contexto «reintento».
@@ -207,7 +207,7 @@ Then(
 Then('el siguiente repaso de {item} es el que calcula FSRS con una retención del {fraccion}', comprobarRepasoDeFsrs);
 
 Then('FSRS solo recibió la calificación {texto}, la del primer intento', (calificacion: string) => {
-  const recibidas = mundo().planificador.programaciones.map((entrada) => entrada.calificacion as string);
+  const recibidas = mundo().planificadorFsrs.programaciones.map((entrada) => entrada.calificacion as string);
   assert.deepEqual(recibidas, [calificacion]);
 });
 
@@ -230,7 +230,7 @@ Then('la aplicación no le pide que califique el repaso como difícil, bien o f�
 });
 
 Then('FSRS nunca recibe las calificaciones {texto} ni {texto}', (primera: string, segunda: string) => {
-  const recibidas = mundo().planificador.programaciones.map((entrada) => entrada.calificacion as string);
+  const recibidas = mundo().planificadorFsrs.programaciones.map((entrada) => entrada.calificacion as string);
   assert.ok(recibidas.length > 0, 'FSRS no ha recibido ninguna calificación');
   assert.deepEqual(
     recibidas.filter((calificacion) => calificacion === primera || calificacion === segunda),
@@ -261,11 +261,11 @@ Then('el siguiente repaso de {item} es el {instante}', (item: string, esperado: 
 });
 
 Then('las únicas opciones son {textos}', (esperadas: string[]) => {
-  assert.deepEqual(presente(mundo().opciones, 'ninguna lista de opciones'), esperadas);
+  assert.deepEqual(presente(mundo().planificador.opciones, 'ninguna lista de opciones'), esperadas);
 });
 
 Then('el siguiente repaso de {item} no depende de FSRS ni de SM-2', (item: string) => {
-  const { planificador } = mundo();
+  const { planificadorFsrs: planificador } = mundo();
   assert.equal(planificador.programaciones.length + planificador.recalculos.length, 0, 'Se ha llamado a FSRS');
   assert.ok(siguienteRepaso(mundo(), item).getTime() > mundo().reloj.ahora().getTime());
 });

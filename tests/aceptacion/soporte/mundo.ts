@@ -3,29 +3,24 @@ import { join } from 'node:path';
 import { Before, BeforeStep, setWorldConstructor } from '@cucumber/cucumber';
 import { abrirAplicacion, crearAplicacion } from '../../../src/aplicacion/aplicacion.ts';
 import type { Aplicacion } from '../../../src/aplicacion/aplicacion.ts';
-import type { AperturaSesion, IntencionDelPlan, ResultadoBucle } from '../../../src/aplicacion/bucle.ts';
 import type { Dependencias } from '../../../src/aplicacion/dependencias.ts';
-import type {
-  AperturaDominio,
-  EvaluacionFase,
-  EvaluacionObjetivo,
-  ObjetivoConsultado,
-  ResultadoDiagnostico,
-} from '../../../src/aplicacion/dominio.ts';
-import type { ConsultaHoras, RegistroHoras } from '../../../src/aplicacion/horas.ts';
 import type { ParametrosJson } from '../../../src/aplicacion/puertos.ts';
 import type { Resultado } from '../../../src/aplicacion/resultado.ts';
-import type { EjemploPresentado, Feedback, ItemPresentado, Repaso, Sesion } from '../../../src/aplicacion/sesiones.ts';
-import type {
-  EvaluacionTarea,
-  NivelExperto,
-  PeticionEvaluacionExterna,
-  TareaPresentada,
-} from '../../../src/aplicacion/tareas.ts';
+import type { Feedback, ItemPresentado, Sesion } from '../../../src/aplicacion/sesiones.ts';
 import { BorradorContenido } from './contenido.ts';
-import { DIRECCION_DE_PRUEBA, EscenarioPantallas } from './escenario-pantallas.ts';
-import { Externos } from './externos.ts';
+import { EscenarioAyuda } from './escenario-ayuda.ts';
+import { EscenarioBucle } from './escenario-bucle.ts';
+import { EscenarioDiagnostico } from './escenario-diagnostico.ts';
+import { EscenarioHoras } from './escenario-horas.ts';
+import { EscenarioInstrumentacion } from './escenario-instrumentacion.ts';
+import { EscenarioIntercalado } from './escenario-intercalado.ts';
+import { EscenarioMaestria } from './escenario-maestria.ts';
 import { EscenarioMaterial } from './escenario-material.ts';
+import { DIRECCION_DE_PRUEBA, EscenarioPantallas } from './escenario-pantallas.ts';
+import { EscenarioPlanificador } from './escenario-planificador.ts';
+import { EscenarioRecuperacion } from './escenario-recuperacion.ts';
+import { EscenarioTareas } from './escenario-tareas.ts';
+import { Externos } from './externos.ts';
 import { PlanificadorFsrsDePrueba } from './planificador.ts';
 import { RelojDePrueba, instanteUtc } from './reloj.ts';
 
@@ -60,7 +55,7 @@ export function aceptado<T>(resultado: Resultado<T>): T {
  */
 export class Mundo {
   readonly reloj = new RelojDePrueba(INICIO_POR_DEFECTO);
-  readonly planificador = new PlanificadorFsrsDePrueba();
+  readonly planificadorFsrs = new PlanificadorFsrsDePrueba();
   readonly contenidos = new Map<string, BorradorContenido>();
   dominio = DOMINIO_POR_DEFECTO;
   parametros: ParametrosJson = leerParametrosDelRepositorio();
@@ -70,20 +65,8 @@ export class Mundo {
   readonly intentos = new Map<string, boolean>();
   /** Objetivo del que habla el paso anterior, para los pasos que dicen «de ellos» u «otra para». */
   objetivoEnCurso = 'O1';
-  /** Categoría que la persona está practicando, en los escenarios que practican una sola (INTE-2.2). */
-  categoriaEnCurso: string | undefined;
   /** Tipo del paso que se está ejecutando: «Context» (Dado), «Action» (Cuando) u «Outcome» (Entonces). */
   tipoPasoActual = 'Unknown';
-  consultado: ObjetivoConsultado | undefined;
-  nivel: NivelExperto | undefined;
-  /** Última tarea que la aplicación presentó a la persona (TARE-1). */
-  tareaPresentada: TareaPresentada | undefined;
-  /** Lo que ve la persona al consultar la evaluación de una tarea (TARE-1.3). */
-  evaluacionTarea: EvaluacionTarea | undefined;
-  /** Última evaluación externa que se intentó registrar, aceptada o rechazada (TARE-2). */
-  evaluacionRegistrada: PeticionEvaluacionExterna | undefined;
-  /** Propiedad que el escenario estropeó a propósito al registrar una evaluación (TARE-2.2). */
-  problemaRegistrado: string | undefined;
   /** Lo que devolvió la última petición rechazable, para los pasos «Entonces» de rechazo. */
   ultimoResultado: Resultado<unknown> | undefined;
   /**
@@ -91,55 +74,29 @@ export class Mundo {
    * ítem, así que empieza como novato). Los escenarios del diagnóstico lo ponen a `false`.
    */
   diagnosticoPrevio = true;
-  // Lo último que vio la persona, cada cosa en su campo para que los pasos «Entonces» la comprueben.
+  // Lo último que vio la persona al responder, en los campos que comparten los pasos de varias áreas.
   sesion: Sesion | undefined;
   feedback: Feedback | undefined;
-  apertura: AperturaDominio | undefined;
-  diagnostico: ResultadoDiagnostico | undefined;
-  evaluacionObjetivo: EvaluacionObjetivo | undefined;
-  evaluacionFase: EvaluacionFase | undefined;
-  bucle: ResultadoBucle | undefined;
-  /** Lo que vio la persona al abrir la última sesión (BUCL-1). */
-  aperturaSesion: AperturaSesion | undefined;
-  /** Intención de implementación que la persona escribe en el paso 5 del bucle (BUCL-3.4). */
-  intencion: IntencionDelPlan | undefined;
-  /** Texto de la intención que dejó escrita la semana anterior (BUCL-3.2). */
-  intencionAnterior: string | undefined;
-  /** Lo que debe seguir igual tras una acción: el progreso antes de ella (BUCL-3.4, HORA-3.1). */
-  fotoDelProgreso: string | undefined;
-  /** Último registro de horas que se intentó guardar, aceptado o rechazado (HORA-1). */
-  registroDeHoras: Resultado<RegistroHoras> | undefined;
-  /** Lo que ve la persona en su registro de horas (HORA-1.3, HORA-2.1). */
-  consultaHoras: ConsultaHoras | undefined;
-  csv: string | undefined;
-  /** Los ficheros que la persona puede descargar en la pantalla de exportación (INST-2.3). */
-  exportaciones: readonly string[] | undefined;
   /** Último ítem que se le presentó a la persona habitual, con lo que podía hacer con él. */
   presentado: ItemPresentado | undefined;
-  /** Las veces que se le presentó un mismo ítem en distintos contextos (RECU-4). */
-  readonly presentaciones: ItemPresentado[] = [];
-  /** Ítem que la persona falló en su primer intento de la sesión, el que vuelve (RECU-6). */
-  itemFallado: string | undefined;
-  /** Los repasos programados justo después de ese primer intento (RECU-6.7). */
-  repasosTrasElFallo: readonly Repaso[] | undefined;
-  /** Último ejemplo resuelto que estudió la persona (AYUD-3). */
-  ejemplo: EjemploPresentado | undefined;
-  /** Opciones que la aplicación ofreció en la última consulta (por ejemplo, los horizontes). */
-  opciones: readonly string[] | undefined;
-  /** Lo que acierta cada ítem en el diagnóstico; los que no aparecen se fallan. Vacío: se alterna. */
-  readonly respuestasDiagnostico = new Map<string, boolean>();
-  /** Cada respuesta del diagnóstico: lo que debía corregirse y lo que corrigió la aplicación. */
-  readonly correcciones: { readonly esperada: boolean; readonly recibida: boolean }[] = [];
   private readonly diagnosticosHechos = new Set<string>();
   private readonly aplicaciones: Aplicacion[] = [];
   /** Los dobles de lo externo de MATE. El contenido aprobado es el que preparan los pasos. */
   readonly externos = new Externos(this.reloj, (dominio) => this.contenidos.get(dominio)?.toContenido());
-  /** Lo que recuerdan los pasos de MATE entre el «Dado», el «Cuando» y el «Entonces». */
+  // El estado propio de cada área, uno por línea y en orden alfabético. Un área nueva añade su fichero
+  // `escenario-<área>.ts` y su línea aquí; lo que comparten los pasos de varias áreas queda arriba.
+  readonly ayuda = new EscenarioAyuda();
+  readonly bucle = new EscenarioBucle();
+  readonly diagnostico = new EscenarioDiagnostico();
+  readonly horas = new EscenarioHoras();
+  readonly instrumentacion = new EscenarioInstrumentacion();
+  readonly intercalado = new EscenarioIntercalado();
+  readonly maestria = new EscenarioMaestria();
   readonly material = new EscenarioMaterial(DOMINIO_POR_DEFECTO);
-  /** Lo que recuerdan los pasos de PANT. */
   readonly pantallas = new EscenarioPantallas();
-  /** Los escenarios de PANT abren a la persona 0 con `abrirAplicacion` (los demás, en memoria). */
-  persistente = false;
+  readonly planificador = new EscenarioPlanificador();
+  readonly recuperacion = new EscenarioRecuperacion();
+  readonly tareas = new EscenarioTareas();
   private pendientes: Preparacion[] = [];
   private preparando = false;
 
@@ -170,7 +127,7 @@ export class Mundo {
     }
     // Solo la persona 0 guarda su progreso (PANT-2): las demás no deben pisarse en los mismos ficheros.
     const nueva =
-      this.persistente && persona === 0
+      this.pantallas.persistente && persona === 0
         ? aceptado(abrirAplicacion(this.dependencias()))
         : crearAplicacion(this.dependencias());
     this.aplicaciones[persona] = nueva;
@@ -189,7 +146,7 @@ export class Mundo {
       reloj: this.reloj,
       leerParametros: () => this.parametros,
       direccion: DIRECCION_DE_PRUEBA,
-      planificadorFsrs: this.planificador,
+      planificadorFsrs: this.planificadorFsrs,
       ficheros: this.externos.ficheros,
       leerIa: () => this.externos.leerIa(),
       libreOffice: this.externos.libreOffice,
@@ -225,7 +182,7 @@ export class Mundo {
     this.diagnosticosHechos.add(clave);
     const app = this.aplicacion(persona);
     aceptado(app.abrirDominio({ dominio }));
-    this.diagnostico = aceptado(app.terminarDiagnostico({ dominio }));
+    this.diagnostico.resultado = aceptado(app.terminarDiagnostico({ dominio }));
   }
 
   /** Ejecuta la preparación pendiente, en orden, y devuelve la aplicación de la persona habitual. */

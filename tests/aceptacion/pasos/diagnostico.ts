@@ -31,13 +31,13 @@ function itemsDe(actual: Mundo, objetivo: string, tipo?: ItemContenido['tipo']):
 /** Anota qué ítems acierta en el diagnóstico: los `aciertos` primeros de la lista; el resto, no. */
 function acertarEnElDiagnostico(items: readonly ItemContenido[], aciertos: number): void {
   items.forEach((item, posicion) => {
-    mundo().respuestasDiagnostico.set(item.id, posicion < aciertos);
+    mundo().diagnostico.respuestas.set(item.id, posicion < aciertos);
   });
 }
 
 function respuestaPrevista(actual: Mundo, item: ItemContenido): boolean {
-  if (actual.respuestasDiagnostico.size > 0) {
-    return actual.respuestasDiagnostico.get(item.id) === true;
+  if (actual.diagnostico.respuestas.size > 0) {
+    return actual.diagnostico.respuestas.get(item.id) === true;
   }
   // Sin un plan, se alterna acierto y fallo para que se vea que la corrección es de verdad. Se alterna
   // por el orden del contenido y no por el de la sesión, que la aplicación puede barajar distinto para
@@ -57,7 +57,7 @@ function hacerDiagnostico(actual: Mundo, peticion: PeticionDiagnostico): Resulta
   const apertura = aceptado(app.abrirDominio({ dominio: actual.dominio }));
   const sesion = presente(apertura.diagnostico, 'la sesión del diagnóstico');
   if (peticion.persona === 0) {
-    actual.apertura = apertura;
+    actual.diagnostico.apertura = apertura;
     actual.sesion = sesion;
   }
   sesion.elementos.forEach((elemento) => {
@@ -72,7 +72,7 @@ function hacerDiagnostico(actual: Mundo, peticion: PeticionDiagnostico): Resulta
       contexto: 'diagnostico',
     });
     if (peticion.persona === 0) {
-      actual.correcciones.push({ esperada, recibida: feedback.correcta });
+      actual.diagnostico.correcciones.push({ esperada, recibida: feedback.correcta });
     }
   });
   return aceptado(app.terminarDiagnostico({ dominio: actual.dominio }));
@@ -84,7 +84,7 @@ function itemsPresentados(): readonly ItemPresentado[] {
 }
 
 function resultadoDelDiagnostico(): ResultadoDiagnostico {
-  return presente(mundo().diagnostico, 'el resultado del diagnóstico');
+  return presente(mundo().diagnostico.resultado, 'el resultado del diagnóstico');
 }
 
 // --- Qué responde la persona --------------------------------------------------------------------
@@ -153,13 +153,13 @@ Given('que en el diagnóstico la persona domina {objetivo} y no domina {objetivo
 // --- Lo que hace la persona ----------------------------------------------------------------------
 
 When('abre el dominio {texto}', (dominio: string) => {
-  mundo().apertura = aceptado(mundo().listo().abrirDominio({ dominio }));
+  mundo().diagnostico.apertura = aceptado(mundo().listo().abrirDominio({ dominio }));
 });
 
 function hacerElDiagnosticoDeLaPersona(): void {
   const actual = mundo();
   actual.listo();
-  actual.diagnostico = hacerDiagnostico(actual, { persona: 0, confianza: actual.confianza });
+  actual.diagnostico.resultado = hacerDiagnostico(actual, { persona: 0, confianza: actual.confianza });
 }
 
 function hacerElDiagnosticoDelDominio(dominio: string): void {
@@ -174,7 +174,7 @@ When('termina el diagnóstico', hacerElDiagnosticoDeLaPersona);
 // --- Lo que ve la persona ------------------------------------------------------------------------
 
 Then('la aplicación le presenta el diagnóstico', () => {
-  const apertura = presente(mundo().apertura, 'la apertura del dominio');
+  const apertura = presente(mundo().diagnostico.apertura, 'la apertura del dominio');
   assert.equal(apertura.diagnosticoPendiente, true, 'El diagnóstico no está pendiente');
   assert.equal(presente(apertura.diagnostico, 'la sesión del diagnóstico').tipo, 'diagnostico');
 });
@@ -201,7 +201,7 @@ Then('se le presentan los {int} ítems de diagnóstico y ningún otro', (cantida
 });
 
 Then('cada respuesta se corrige comparándola con la respuesta del contenido', () => {
-  const { correcciones } = mundo();
+  const { correcciones } = mundo().diagnostico;
   assert.ok(correcciones.length > 0, 'No se ha corregido ninguna respuesta');
   correcciones.forEach((correccion, posicion) => {
     assert.equal(correccion.recibida, correccion.esperada, `La respuesta ${String(posicion + 1)} se corrigió mal`);
