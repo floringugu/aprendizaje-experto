@@ -10,8 +10,8 @@
 // La excepción es el PR de un ticket nuevo (pushDeTickets, docs/plan.md §6): si el comando sube una
 // rama que solo añade tickets a origin/main, exige que los tickets de esa rama estén bien escritos, en
 // vez de la comprobación de la fase, que puede fallar con el trabajo a medias del carril.
-// Cada comprobación se anota en .claude/registro-stop.jsonl de RAIZ, en verde o con el paso que falla,
-// y con lo que ha tardado.
+// Cada comprobación se anota en .claude/registro-stop.jsonl de RAIZ, en verde o con el paso que falla
+// (tickets, en el PR de un ticket nuevo), y con lo que ha tardado make.
 import { checkoutDeLaEntrada } from '../../scripts/arnes/comun/checkout.ts';
 import { campo, campoTexto, ejecutarHook, leerEntradaHook, responder } from '../../scripts/arnes/comun/entrada-hook.ts';
 import {
@@ -37,19 +37,19 @@ ejecutarHook('exigir-check-push', async () => {
   if (!subeAGitHub(comando)) return;
   const checkout = checkoutDeLaEntrada(RAIZ, entrada);
   const datos = datosDeLaEntrada(entrada, checkout);
-  const inicio = performance.now();
+  // Sin milisegundos: la mediana del push de make bloqueos es la de la comprobación de la fase.
   const deTickets = pushDeTickets(checkout, comando);
   if (deTickets !== undefined) {
-    const milisegundos = Math.round(performance.now() - inicio);
     if (deTickets.problemas.length === 0) {
-      anotarParada(RAIZ, { ...datos, resultado: 'push-verde', milisegundos });
+      anotarParada(RAIZ, { ...datos, resultado: 'push-verde' });
       responder({ systemMessage: avisoDePushDeTickets(deTickets.rama) });
       return;
     }
-    anotarParada(RAIZ, { ...datos, resultado: 'push-bloqueo', paso: PASO_DE_TICKETS, milisegundos });
+    anotarParada(RAIZ, { ...datos, resultado: 'push-bloqueo', paso: PASO_DE_TICKETS });
     negar(motivoDeBloqueoDeTickets(deTickets));
     return;
   }
+  const inicio = performance.now();
   const objetivo = OBJETIVO_POR_FASE[datos.fase];
   const make = ejecutarObjetivo(checkout, objetivo);
   const milisegundos = Math.round(performance.now() - inicio);

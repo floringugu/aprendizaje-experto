@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-dudas]
 toca: [.claude/hooks/exigir-check-push.ts, scripts/arnes/comun/exigir-check.ts, tests/arnes/exigir-check.test.ts, CLAUDE.md, docs/plan.md]
-estado: abierto
+estado: hecho
 ---
 # Un ticket nuevo llega a `main` en su propio PR, sin esperar al final del carril que lo escribe
 
@@ -21,3 +21,8 @@ estado: abierto
 ## Detalle
 
 - El nombre de la rama tiene que pasar el job `rama` de la CI (`<fase>/<ÁREA>/<carril>`) y no chocar con la que creará `make abrir N=<ticket nuevo>`. Si choca, `make rama` ya pasa a `-2` cuando la rama está fusionada.
+
+## Decisión
+
+- **Qué exige el hook** (28-11-2026). El «Qué» decía `make tickets`, pero esa orden lista los tickets y siempre sale con 0. El hook exige lo que comprueba el paso `tickets` de `make check` (`npm run tickets`), aplicado a los tickets del commit de la rama, no a los del árbol de trabajo del carril, y con las áreas cerradas del `config/alcance.json` de esa rama (`pushDeTickets`, en `scripts/arnes/comun/exigir-check.ts`).
+- **La rama** es `impl/ARNES/<carril>-<n>` y no la fase y el área del carril: así su CI es `make check` sobre `main` más un ticket. Con `aceptacion/<ÁREA>`, la CI podría exigirle lo que el área aún no cumple.

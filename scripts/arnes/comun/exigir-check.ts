@@ -52,7 +52,7 @@ function ultimasLineas(salida: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// El PR de un ticket nuevo (docs/plan.md §6, «Tickets»)
+// El PR de un ticket nuevo (docs/plan.md §6, «El PR de un ticket nuevo»)
 // ---------------------------------------------------------------------------
 
 /**
@@ -133,7 +133,7 @@ function problemasDeLosTicketsDeLaRama(raiz: string, rama: string): string[] {
 export function avisoDePushDeTickets(rama: string): string {
   return (
     `${rama} solo añade tickets a ${RAMA_DE_ORIGEN}, y están bien escritos: sube sin la comprobación de ` +
-    'la fase (docs/plan.md §6, «Tickets»).'
+    'la fase (docs/plan.md §6, «El PR de un ticket nuevo»).'
   );
 }
 
@@ -142,7 +142,7 @@ export function motivoDeBloqueoDeTickets({ rama, problemas }: PushDeTickets): st
   return (
     `${rama} solo añade tickets a ${RAMA_DE_ORIGEN}, pero no están bien escritos: no puedes hacer git push ` +
     'ni gh pr create hasta que lo estén. Arréglalos en el carril y vuelve a crear la rama con la receta ' +
-    `(CLAUDE.md, «Al terminar»).\n\n${problemas.join('\n')}`
+    `(CLAUDE.md, «Ticket nuevo»).\n\n${problemas.join('\n')}`
   );
 }
 
