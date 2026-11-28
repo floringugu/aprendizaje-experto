@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: []
 toca: [.claude/hooks/anotar-parada.ts, .claude/hooks/exigir-check-implementador.ts, scripts/arnes/comun/relevo.ts, scripts/arnes/comun/exigir-check.ts, tests/arnes/, CLAUDE.md, docs/plan.md]
-estado: abierto
+estado: descartado
 ---
 # Una marca citada en mitad del mensaje no cuenta como parada
 
@@ -21,3 +21,7 @@ Noche del 15-11-2026, ticket `plan` (`reports/noche/plan-20261115T220745.tsv` y 
 - La frase anterior decía: «Esa sesión escribirá el Mecanismo, abrirá el PR hacia `lote/1` y terminará con `[DECISIÓN PENDIENTE]`.»
 - El hook respondió «Claude ha parado con [DECISIÓN PENDIENTE]: espera tu decisión.», y el diario anotó `plan` en la cola con «paró con una decisión pendiente», a las 22:13 UTC. La noche terminó ahí, con la ventana abierta hasta las 05:00 UTC.
 - Con la parada anotada como relevo, `queHacer` habría lanzado una sesión nueva en el carril.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.

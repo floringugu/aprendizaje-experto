@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [noche-despachador]
 toca: [scripts/arnes/despachador.ts, scripts/arnes/comun/despachador.ts, scripts/arnes/manana.ts, scripts/arnes/ci.ts, scripts/arnes/comun/ramas.ts, scripts/arnes/comun/worktrees.ts, scripts/arnes/comun/lote.ts, scripts/arnes/comun/estado-tickets.ts, scripts/arnes/comun/anuncio-carril.ts, scripts/arnes/comun/diario-noche.ts, .claude/hooks/anunciar-fase.ts, docs/tickets/noche-lote-vista-de-dia.md, docs/tickets/noche-tres-carriles.md, tests/arnes/, .github/workflows/, Makefile, CLAUDE.md, docs/plan.md]
-estado: abierto
+estado: descartado
 ---
 # La noche acumula aceptación e impl en una rama `lote/N` que el dueño fusiona por la mañana
 
@@ -28,3 +28,7 @@ estado: abierto
 
 - «Hecho» para el Despachador pasa a ser «fusionado en `lote/N`», y «listo» tiene que contar como cumplidas las dependencias que ya están hechas en el lote. `estaFusionada`, `make rama` y `make retirar` miran hoy `origin/main`: en un carril del lote tienen que mirar su rama de lote.
 - Los límites nuevos que esto abre van al plan §11: lo que entra en `lote/N` de noche no lo ha visto nadie hasta la mañana, y el visto bueno pasa a darse sobre el diff entero del lote.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.

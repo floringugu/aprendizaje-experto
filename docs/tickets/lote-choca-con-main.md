@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [noche-lote]
 toca: [scripts/arnes/despachador.ts, scripts/arnes/comun/despachador.ts, scripts/arnes/comun/lote.ts, scripts/arnes/manana.ts, tests/arnes/, CLAUDE.md, docs/plan.md, docs/ai-factory/]
-estado: abierto
+estado: descartado
 ---
 # La noche no toma un ticket que choca con lo que `main` cambió desde la base del lote
 
@@ -34,3 +34,7 @@ Con un lote vivo no se fusiona aceptación ni impl en `main`: solo specs. Por la
 - **`config/alcance.json` y `docs/deuda-diseno.md`.** Están fuera del cómputo de solape a propósito (plan §6, «Tickets»), porque casi todos los carriles los escriben. Chocaron los dos el 15-11-2026. Si cuentan aquí, casi cualquier fusión de impl en `main` deja la noche sin tickets; si no cuentan, el PR del lote puede seguir sin poder fusionarse. El ticket `noche-cola-de-fusion` tiene la misma pregunta: se resuelven juntos.
 - **Qué hace el ticket que choca.** A la cola con su motivo, como los demás. No se pone el lote al día con `main`: el ruleset «lote: CI» no deja reescribir la rama y exige historia lineal.
 - **De día.** El choque también nace cuando el dueño fusiona en `main` con el lote vivo. `make manana` lo avisa; un aviso en el momento de fusionar sería otro mecanismo y pide su dato.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.

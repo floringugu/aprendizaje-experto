@@ -13,6 +13,10 @@ estado: abierto
 
 **Leer primero:** los ficheros y las secciones que hay que leer antes de empezar, con su línea.
 
+## Por qué
+
+El dato que justifica el ticket: una medida, un registro o un `fichero:línea`. Un ticket del arnés sin dato no añade mecanismos (plan §1, principio 7).
+
 <!--
 El nombre del fichero es el id del ticket y el nombre del carril: minúsculas, números y guiones.
 - fase: specs, aceptacion o impl. area: el prefijo del área, como MATE.
@@ -22,5 +26,6 @@ El nombre del fichero es el id del ticket y el nombre del carril: minúsculas, n
   aquí en el mismo PR.
 - estado: abierto, hecho o descartado. El último PR del ticket pone «hecho».
 «Qué», «Hecho cuando» y «Leer primero» son un párrafo cada uno: el aviso del carril lee hasta la
-línea en blanco. El detalle va después, en secciones «## …». Las reglas, en docs/plan.md §6, «Tickets».
+línea en blanco. Después va «## Por qué» y, a continuación, el detalle en otras secciones «## …». Las
+reglas, en docs/plan.md §6, «Tickets».
 -->

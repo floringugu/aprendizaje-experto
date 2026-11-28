@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [noche-lote]
 toca: [scripts/arnes/despachador.ts, scripts/arnes/comun/despachador.ts, scripts/arnes/comun/diario-noche.ts, scripts/arnes/manana.ts, tests/arnes/, Makefile, CLAUDE.md, docs/plan.md]
-estado: abierto
+estado: descartado
 ---
 # El Despachador lleva hasta tres carriles a la vez
 
@@ -25,3 +25,7 @@ estado: abierto
 - **El lote.** Los tres PR van a la misma rama `lote/N`, con rebase y sin exigir la rama al día. Un PR que choca con otro recién fusionado se queda sin poder fusionarse: va a la cola con ese motivo.
 - **`make check` en paralelo.** Tres carriles pasan a la vez la comprobación del push en el mismo portátil. Medir cuánto tarda y la temperatura; con batería, el gasto se multiplica (paso 4, `noche-usuario-y-tapa`).
 - **El diario y `make manana`.** Las anotaciones de los tres tickets se intercalan en `diario.jsonl`.
+
+## Descartado (28-11-2026)
+
+Decisión Q19 del rediseño del arnés: la noche queda parada hasta el paso 5. `arnes-quitar-lote` borra `lote/N`, y `make despachar` se niega mientras tanto. Después del paso 5, un ticket nuevo rehace la noche desde `main`, con datos, y puede recuperar lo que sirva de este.
