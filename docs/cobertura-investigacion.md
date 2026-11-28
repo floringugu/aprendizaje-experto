@@ -7,10 +7,10 @@ Filas: cada técnica de la tabla del §3, cada técnica y cada métrica de las f
 **Estados:**
 
 - **cubierto:** una regla o un escenario hace lo que pide el informe.
-- **deliberado:** no se cubre, o se cubre de otra forma, por una decisión escrita en `docs/plan.md`.
+- **deliberado:** no se cubre, o se cubre de otra forma, por una decisión escrita en `docs/plan.md` o, desde el 28-11-2026, en el ticket que la tomó (`docs/tickets/`).
 - **olvido O<n>:** no se cubre y no hay razón escrita. Se decide en el apartado «Olvidos».
 - **por escribir O<n>:** se decidió incluirlo y falta la regla en `features/`. Al escribirla, la fila pasa a «cubierto».
-- **excluido O<n>:** se decidió no cubrirlo, y la razón va en el plan §0.
+- **excluido O<n>:** se decidió no cubrirlo, y la razón va en el ticket que lo decide (antes del 28-11-2026, en el plan §0).
 - **hueco 4:** se decide en otra conversación (feedback de la fase avanzada entre evaluaciones externas). Si viene de un olvido, lo dice entre paréntesis.
 
 ## Tabla
@@ -78,7 +78,7 @@ Filas: cada técnica de la tabla del §3, cada técnica y cada métrica de las f
 
 ## Olvidos
 
-Cada olvido se decide aparte: o se incluye (área, evidencia y fase de la persona) o se excluye, con la razón en el plan §0. Al decidirlo, sus filas cambian de estado.
+Cada olvido se decide aparte: o se incluye (área, evidencia y fase de la persona) o se excluye, con la razón en el ticket que lo decide (antes del 28-11-2026, en el plan §0). Al decidirlo, sus filas cambian de estado.
 
 - **Dónde caen O2 y O3:** en la aplicación, la fase intermedia empieza con todos los objetivos dominados (MAST-6). Los objetivos nuevos de las fases intermedia y avanzada solo llegan con el material que se añade después (MATE). La fase es la señal de que hay conocimiento previo del dominio (D1).
 - **Qué le toca a MATE:** el hueco 1 ya se decidió (plan §17.6, «Lo que se pide a la IA»).

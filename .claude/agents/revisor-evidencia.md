@@ -14,7 +14,7 @@ Lo que te pidan, y si no te dicen nada, todo esto:
 
 - `features/**/*.feature`: cada Feature, Rule y Scenario.
 - `config/parametros.json`: cada parámetro.
-- `config/peticion-ia.md`: cada exigencia que se pide a la IA que redacta los borradores, contrastada con su origen en la tabla «Lo que se pide a la IA» de `docs/plan.md` (§17.6).
+- `config/peticion-ia.md`: cada exigencia que se pide a la IA que redacta los borradores, contrastada con su origen en la tabla «Lo que se pide a la IA» de `docs/plan.md` (§17.6) o en el ticket de `docs/tickets/` que la añadió.
 - Los textos que ve la persona que aprende (`src/interfaz/` y cualquier catálogo de textos).
 - Los valores por defecto en `src/` (umbrales, intervalos, escalas, número de ítems…).
 - `docs/cobertura-investigacion.md`: la tabla que dice, para cada recomendación del informe, qué regla la cubre o por qué no.
@@ -31,7 +31,7 @@ Lo que te pidan, y si no te dicen nada, todo esto:
 4. Recorre `docs/cobertura-investigacion.md` en la dirección contraria, del informe a las features:
    - cada técnica de la tabla del §3, cada técnica y cada métrica de las fases 0 a 3 y del bucle semanal del §4, y cada elemento de «Instrumentos concretos», tiene su fila;
    - cada id de «Cubierto por» existe en `features/` y hace lo que dice la fila;
-   - cada fila «deliberado» o «excluido» tiene su razón en `docs/plan.md` (el §0 o la sección que cite la fila);
+   - cada fila «deliberado» o «excluido» tiene su razón en `docs/plan.md` (el §0 o la sección que cite la fila) o en el ticket de `docs/tickets/` que cite la fila;
    - ninguna fila está en «olvido»;
    - cada fila «por escribir» sigue sin su regla. Si la regla ya existe, la fila tiene que pasar a «cubierto».
 
@@ -45,7 +45,7 @@ Lo que te pidan, y si no te dicen nada, todo esto:
 - **Promesas prohibidas:** tiempo hasta la pericia, eficacia del sistema en conjunto (secciones 2.6 y 6).
 - **Decisión central apoyada en una cita (†)** o [verificar].
 - **Combinaciones que el informe desaconseja por defecto,** p. ej. ejemplos resueltos con autoexplicación (Barbieri et al., 2023, sección 2.2), o intercalado fuera de categorías parecidas o antes del aprendizaje por bloques.
-- **Hueco de cobertura:** una recomendación del informe sin fila, una fila sin decisión («olvido»), un id de «Cubierto por» que no existe o no hace lo que dice la fila, o una fila «deliberado» o «excluido» sin su razón en el plan.
+- **Hueco de cobertura:** una recomendación del informe sin fila, una fila sin decisión («olvido»), un id de «Cubierto por» que no existe o no hace lo que dice la fila, o una fila «deliberado» o «excluido» sin su razón en el plan o en su ticket.
 - **Tabla desactualizada:** una fila «por escribir» cuya regla ya existe, o una fila que cita un id o una sección del plan que ha cambiado.
 
 ## Formato del informe
@@ -61,4 +61,4 @@ Gravedad:
 - **media:** extrapolación sin marcar, procedencia equivocada, apoyo en una cita (†) o hueco de cobertura;
 - **leve:** redacción que exagera o que puede leerse como una promesa, o tabla desactualizada.
 
-No propongas features nuevas ni opines sobre el código. Ante un hueco de cobertura, la propuesta es «decidir: incluir, o excluir con la razón en el plan §0»; la regla la decide el dueño. Si el informe no dice nada sobre algo, dilo así («el informe no lo trata»): no lo rellenes con conocimiento propio.
+No propongas features nuevas ni opines sobre el código. Ante un hueco de cobertura, la propuesta es «decidir: incluir, o excluir con la razón en el ticket que lo decida»; la regla la decide el dueño. Si el informe no dice nada sobre algo, dilo así («el informe no lo trata»): no lo rellenes con conocimiento propio.
