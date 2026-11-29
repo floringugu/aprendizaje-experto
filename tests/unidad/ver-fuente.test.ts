@@ -10,6 +10,7 @@ import type { Ficheros } from '../../src/aplicacion/puertos.ts';
 import { declararConfianza, presentarItem, responderItem } from '../../src/aplicacion/respuestas.ts';
 import type { Resultado } from '../../src/aplicacion/resultado.ts';
 import { verFuente, type FuenteAbierta } from '../../src/aplicacion/revision-del-material.ts';
+import { PARAMETROS_DEL_PLANIFICADOR } from './dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from './ficheros-en-memoria.ts';
 import {
   FUENTE_BUENA,
@@ -62,7 +63,7 @@ const noSeUsa = (): never => {
 function dependenciasDe(ficheros: Ficheros): Dependencias {
   return {
     reloj: { ahora: () => AHORA },
-    leerParametros: () => ({ umbral_dominio: { valor: UMBRAL } }),
+    leerParametros: () => ({ ...PARAMETROS_DEL_PLANIFICADOR, umbral_dominio: { valor: UMBRAL } }),
     direccion: 'http://192.168.1.20:3000',
     planificadorFsrs: { programar: noSeUsa, recalcular: noSeUsa },
     ficheros,

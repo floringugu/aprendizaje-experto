@@ -4,5 +4,6 @@
 // aquí su línea, y nada más: estado.ts no cambia.
 export { AvanceDelDominio as avance } from './estado-avance.ts';
 export { PasosRetirados as ayuda } from './estado-ayuda.ts';
+export { RepasosDelDominio as repasos } from './estado-repasos.ts';
 export { RespuestasDelDominio as respuestas } from './estado-respuestas.ts';
 export { SesionDelDominio as sesion } from './estado-sesion.ts';
