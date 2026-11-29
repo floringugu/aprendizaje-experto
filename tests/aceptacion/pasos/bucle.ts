@@ -10,11 +10,19 @@ import {
   responderProblemasDeLaSemana,
   siguienteRepaso,
 } from '../soporte/acciones.ts';
+import {
+  PROBLEMAS_CON_EXPLORACION,
+  fallarExploracion,
+  fallarPrepreguntas,
+  responderIntentosNuevos,
+} from '../soporte/bucle.ts';
+import { abrirSesionDePracticaAntesDelBucle, pantallaDe, prepararSiluetaYTarjetas } from '../soporte/calibracion.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { fechaDeRepasoDePrueba } from '../soporte/planificador.ts';
 import { MS_POR_DIA, instanteUtc } from '../soporte/reloj.ts';
+import { aprobarObjetivo } from './exploracion.ts';
 
 // Pasos del bucle semanal de retroalimentación (BUCL).
 
@@ -23,6 +31,7 @@ const HORA_DE_ABRIR_SESION = '09:00:00';
 const DIAS_HASTA_EL_SIGUIENTE_BUCLE = 8;
 /** Distinta de la que trae `config/parametros/`, para ver que el recálculo usa la actual (BUCL-2.3). */
 const RETENCION_DE_COMPROBACION = 0.8;
+const SILUETA_O_TARJETA = /silueta|tarjeta/i;
 const INTENCION_NUEVA = 'si son las 8:00 y estoy en casa, hago 5 preguntas de recuperación';
 
 /** Cada paso del bucle con el principio de su descripción en la tabla de BUCL-2.1. */
@@ -224,4 +233,81 @@ Then('ve el recordatorio de no recortar sueño para estudiar', () => {
 Then('sus objetivos dominados, su fase, sus pasos retirados y sus fechas de repaso no cambian por ello', () => {
   const actual = mundo();
   assert.equal(fotoDelProgreso(actual), presente(actual.bucle.foto, 'el progreso antes de terminar el bucle'));
+});
+
+// --- BUCL-2.4 a 2.7: lo que el paso 1 no cuenta y la pantalla única de calibración -------------------
+
+Given('que O4 se aprobó en la revisión del material, sin dominarlo ni practicarlo, con problemas', () => {
+  const actual = mundo();
+  aprobarObjetivo(actual, 'O4', () => {
+    actual.contenido().agregarItems('O4', PROBLEMAS_CON_EXPLORACION, { tipo: 'problema' });
+  });
+});
+
+Given('que en la última semana la persona falló el problema de exploración de {objetivo}', (objetivo: string) => {
+  const actual = mundo();
+  actual.preparar(() => {
+    fallarExploracion(actual, objetivo);
+  });
+});
+
+Given(
+  'que en la última semana la persona falló las prepreguntas {ids} de {objetivo}',
+  (items: string[], objetivo: string) => {
+    const actual = mundo();
+    actual.preparar(() => {
+      fallarPrepreguntas(actual, objetivo, items);
+    });
+  },
+);
+
+Given(
+  'que después acertó {int} de {int} intentos sin ayuda de {objetivo}',
+  (aciertos: number, total: number, objetivo: string) => {
+    const actual = mundo();
+    actual.preparar(() => {
+      responderIntentosNuevos(actual, objetivo, { aciertos, total });
+    });
+  },
+);
+
+Given(
+  'que la persona tiene datos para la silueta de {objetivo} \\(CALI-4) y las tarjetas de {objetivo} por enseñar \\(CALI-5)',
+  (silueta: string, tarjetas: string) => {
+    assert.equal(silueta, tarjetas, 'La silueta y las tarjetas son de objetivos distintos');
+    prepararSiluetaYTarjetas(mundo(), silueta);
+  },
+);
+
+When('abre una sesión de práctica antes de que toque el bucle semanal', () => {
+  const actual = mundo();
+  actual.bucle.apertura = abrirSesionDePracticaAntesDelBucle(actual).apertura;
+});
+
+Then('no ve ninguna silueta ni ninguna tarjeta de calibración', () => {
+  const actual = mundo();
+  const visto = JSON.stringify({ apertura: actual.bucle.apertura, sesion: actual.sesion });
+  assert.doesNotMatch(visto, SILUETA_O_TARJETA);
+});
+
+Then('el paso 2 muestra la confianza media, el acierto y la diferencia \\(CALI-2.1)', () => {
+  const resultado = bucleActual();
+  assert.equal(resultado.pasos[1], 'calibracion');
+  const { hayRespuestas, confianzaMedia, acierto, diferencia } = resultado.calibracion;
+  assert.equal(hayRespuestas, true, 'No hay respuestas en la calibración');
+  assert.equal(typeof confianzaMedia, 'number', 'Falta la confianza media');
+  assert.equal(typeof acierto, 'number', 'Falta el acierto');
+  assert.equal(typeof diferencia, 'number', 'Falta la diferencia');
+});
+
+Then('las tarjetas de {objetivo} y ninguna silueta \\(CALI-6.1)', (objetivo: string) => {
+  const { siluetas, tarjetas } = pantallaDe(bucleActual().calibracion);
+  assert.notEqual(tarjetas.length, 0, `No hay tarjetas de ${objetivo}`);
+  assert.deepEqual([...new Set(tarjetas.map((tarjeta) => tarjeta.objetivo))], [objetivo]);
+  assert.equal(siluetas.length, 0, 'El paso de calibración muestra una silueta');
+});
+
+Then('los pasos 1, 3, 4 y 5 no muestran ninguna silueta ni ninguna tarjeta', () => {
+  const { resultados, ajustes, repasos, revisionPlan } = bucleActual();
+  assert.doesNotMatch(JSON.stringify({ resultados, ajustes, repasos, revisionPlan }), SILUETA_O_TARJETA);
 });

@@ -3,7 +3,7 @@ fase: aceptacion
 area: BUCL
 depende: []
 toca: [tests/aceptacion/pasos/bucle.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/soporte/calibracion.ts, tests/aceptacion/soporte/bucle.ts, config/en-rojo/BUCL-*]
-estado: abierto
+estado: hecho
 ---
 # Pasos de la calibración y de la exploración en el bucle (BUCL-2.4 a 2.7)
 
@@ -17,3 +17,4 @@ estado: abierto
 
 - «que el número de prepreguntas configurado es N» lo usa también AYUD-8 (`ayud-pasos`). Va en `tests/aceptacion/pasos/configuracion.ts`, que los dos tickets tienen en `toca`: el que llegue segundo lo encuentra definido y no lo repite (dos definiciones del mismo paso dejan el escenario ambiguo).
 - Si `cali-pasos` ya está fusionado, `tests/aceptacion/soporte/calibracion.ts` existe y se reutiliza. Si no, este ticket escribe lo mínimo para sus dos escenarios y `cali-pasos` lo amplía.
+- Hecho sin `cali-pasos` fusionado: `soporte/calibracion.ts` trae solo `pantallaDe` (lee `siluetas` y `tarjetas` del paso de calibración con un tipo local, porque `Calibracion` aún no los tiene), `prepararSiluetaYTarjetas` y `abrirSesionDePracticaAntesDelBucle`. Cuando `cali-pasos` añada esas firmas a `src/aplicacion/bucle.ts`, sustituye el tipo local por el de `src/` y, si su forma difiere, ajusta `pantallaDe`.
