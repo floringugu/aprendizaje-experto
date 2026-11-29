@@ -1,6 +1,6 @@
-import { readFileSync, rmSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   bastanParaElPaso4,
   claveDeOrden,
@@ -64,18 +64,12 @@ describe('insertar', () => {
 });
 
 describe('edicionesDelDiff', () => {
-  const repositorios: string[] = [];
-  afterEach(() => {
-    for (const raiz of repositorios.splice(0)) rmSync(raiz, { recursive: true, force: true });
-  });
-
   /** Las ediciones de cambiar los ficheros de un commit inicial, con la salida de git diff -U0 de verdad. */
   function edicionesDeCambiar(
     antes: Readonly<Record<string, string>>,
     despues: Readonly<Record<string, string>>,
   ): Edicion[] {
     const raiz = repositorioConCommit(antes);
-    repositorios.push(raiz);
     escribirFicheros(raiz, despues);
     const diff = gitBien(raiz, ['-c', 'core.quotePath=false', 'diff', '-U0', '--no-color', '--diff-filter=M', 'HEAD']);
     return edicionesDelDiff(diff, (fichero) => readFileSync(path.join(raiz, fichero), 'utf8').split('\n'));

@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { medirAreaDePrueba } from '../../scripts/arnes/comun/area-de-prueba.ts';
 import type { AreaDePrueba } from '../../scripts/arnes/comun/area-de-prueba.ts';
 import { git } from '../../scripts/arnes/comun/git.ts';
@@ -18,16 +18,9 @@ const AREA: AreaDePrueba = {
   inserciones: [{ fichero: 'lista.ts', linea: "export { b } from './b.ts';", enLaLista: /^export / }],
 };
 
-const temporales: string[] = [];
-afterEach(() => {
-  for (const directorio of temporales.splice(0)) rmSync(directorio, { recursive: true, force: true });
-});
-
 /** La carpeta principal de un repositorio con origin, con lista.ts, notas.md y `otros` ya subidos. */
 function principal(otros: Readonly<Record<string, string>> = {}): string {
-  const raiz = principalConOrigen({ 'lista.ts': LISTA, 'docs/notas.md': NOTAS, ...otros });
-  temporales.push(path.dirname(raiz));
-  return raiz;
+  return principalConOrigen({ 'lista.ts': LISTA, 'docs/notas.md': NOTAS, ...otros });
 }
 
 /** Una comprobación falsa que recuerda el directorio que recibe y devuelve `resultado`. */
@@ -154,7 +147,6 @@ describe('medirAreaDePrueba', () => {
 
   it('dice el motivo si no puede traer origin', () => {
     const raiz = repositorioConCommit({ 'lista.ts': LISTA });
-    temporales.push(raiz);
     const medida = medirAreaDePrueba(raiz, AREA, comprobacion().comprobar);
     expect(medida.ok).toBe(false);
     expect(medida.mensajes.join('\n')).toMatch(/git fetch origin ha fallado/);

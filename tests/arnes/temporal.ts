@@ -1,11 +1,25 @@
 // Directorios temporales para los tests del arnés que necesitan ficheros reales.
+// Cuelgan todos de un directorio «arnes-test-*» por fichero de tests, que borra borrarDirectoriosTemporales
+// al acabar el fichero (borrar-temporales.ts, en setupFiles de vitest.config.ts). Lo que un script cree al
+// lado de uno de ellos, como el carril «<principal>-<carril>», cae también dentro y se borra con él.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+let padre: string | undefined;
+
+/** Un directorio vacío nuevo, dentro del directorio del fichero de tests en curso. */
 export function directorioTemporal(): string {
-  return mkdtempSync(path.join(os.tmpdir(), 'arnes-test-'));
+  padre ??= mkdtempSync(path.join(os.tmpdir(), 'arnes-test-'));
+  return mkdtempSync(path.join(padre, 'd-'));
+}
+
+/** Borra el directorio del fichero de tests en curso, con todo lo que tiene. El siguiente directorioTemporal crea otro. */
+export function borrarDirectoriosTemporales(): void {
+  if (padre === undefined) return;
+  rmSync(padre, { recursive: true, force: true });
+  padre = undefined;
 }
 
 /** Crea los ficheros (ruta relativa → contenido) dentro de la raíz, con sus directorios. */
