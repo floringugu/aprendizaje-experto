@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
 import type { Progreso } from '../../../src/aplicacion/dominio.ts';
-import { responder } from '../soporte/acciones.ts';
+import { ejecutarBucleSemanal, responder } from '../soporte/acciones.ts';
 import { calibracionDelBucle, responderFilas } from '../soporte/calibracion.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import { respuestaPara } from '../soporte/contenido.ts';
-import { filasDelDominio, ultimaFila } from '../soporte/csv.ts';
+import { filasDelDominio, leerCsv, ultimaFila } from '../soporte/csv.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
+import { llegarAlReintento, responderReintento } from '../soporte/reintentos.ts';
+import { tarjetasDelBucle } from '../soporte/pantalla-de-calibracion.ts';
 
 // Pasos de la calibración de la confianza (CALI). La confianza va de 0 a 100, igual que los puntos
 // de la calibración del bucle semanal.
@@ -90,6 +92,31 @@ Then('respuestas.csv registra ese intento con la confianza {int}', (confianza: n
   assert.equal(fila['item'], presente(actual.presentado, 'el ítem respondido').id);
   assert.equal(fila['confianza'], String(confianza));
 });
+
+// El reintento de un ítem fallado en la sesión (RECU-6) no pide confianza: lo que cambia es el contexto de su fila.
+When('responde {item} en un reintento', (item: string) => {
+  const actual = mundo();
+  actual.contenido().asegurarItem(item);
+  actual.listo();
+  llegarAlReintento(actual, item);
+  responderReintento(actual, { item, correcta: true });
+});
+
+Then('ve el feedback sin declarar ninguna confianza', () => {
+  // `responderReintento` falla si la aplicación pide la confianza antes de dar el feedback.
+  presente(mundo().feedback, 'el feedback del reintento');
+});
+
+Then(
+  '{fichero} registra ese intento con el contexto {texto} y la confianza vacía',
+  (fichero: string, contexto: string) => {
+    const actual = mundo();
+    const fila = ultimaFila(actual, fichero);
+    assert.equal(fila['item'], presente(actual.presentado, 'el ítem del reintento').id);
+    assert.equal(fila['contexto'], contexto);
+    assert.equal(fila['confianza'], '', 'La fila del reintento lleva una confianza');
+  },
+);
 
 // --- Calibración en el bucle semanal (CALI-2) ------------------------------------------------------
 
@@ -197,4 +224,27 @@ Then('las mismas fechas de repaso', () => {
   );
   assert.ok((repasos[0]?.length ?? 0) > 0, 'Las personas no tienen ningún repaso programado');
   assert.deepEqual(repasos[0], repasos[1]);
+});
+
+const CONFIANZA_DE_LA_HISTORIA = 90;
+
+// La primera persona ve la pantalla de calibración y abre todas sus tarjetas; la segunda no las ve.
+Given('una abrió todas las tarjetas de las pantallas de calibración y la otra no las vio', () => {
+  const actual = mundo();
+  actual.preparar(() => {
+    PERSONAS.forEach((persona) => {
+      repetirLaHistoria(persona, CONFIANZA_DE_LA_HISTORIA);
+    });
+    ejecutarBucleSemanal(actual);
+    for (const tarjeta of tarjetasDelBucle(actual)) {
+      aceptado(actual.aplicacion().abrirTarjeta({ dominio: actual.dominio, item: tarjeta.item }));
+    }
+  });
+});
+
+Then('{fichero} de las dos tiene las mismas filas', (fichero: string) => {
+  const actual = mundo();
+  const filas = PERSONAS.map((persona) => leerCsv(aceptado(actual.aplicacion(persona).exportarCsv({ fichero }))).filas);
+  assert.ok((filas[0]?.length ?? 0) > 0, `${fichero} no tiene ninguna fila`);
+  assert.deepEqual(filas[0], filas[1]);
 });
