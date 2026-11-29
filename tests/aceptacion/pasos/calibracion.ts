@@ -3,7 +3,7 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
 import type { Progreso } from '../../../src/aplicacion/dominio.ts';
 import { ejecutarBucleSemanal, responder } from '../soporte/acciones.ts';
-import { calibracionDelBucle, responderFilas } from '../soporte/calibracion.ts';
+import { calibracionDelBucle, repetirLaHistoria, responderFilas } from '../soporte/calibracion.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import { respuestaPara } from '../soporte/contenido.ts';
 import { filasDelDominio, leerCsv, ultimaFila } from '../soporte/csv.ts';
@@ -160,20 +160,6 @@ Given('dos personas con los mismos intentos y aciertos en el dominio {texto}', (
   mundo().contenido().asegurarItemsPorObjetivo(ITEMS_POR_OBJETIVO);
 });
 
-/** Las dos personas responden lo mismo: aciertan todo O1 y solo el primer ítem de los demás objetivos. */
-function repetirLaHistoria(persona: number, confianza: number): void {
-  const actual = mundo();
-  actual.contenido().objetivos.forEach((objetivo, posicion) => {
-    actual
-      .contenido()
-      .itemsDe(objetivo.id)
-      .forEach((item, orden) => {
-        const correcta = posicion === 0 || orden === 0;
-        responder(actual, { item: item.id, correcta, confianza, persona });
-      });
-  });
-}
-
 // Las historias se crean aquí y no en el paso anterior porque solo ahora se sabe la confianza de cada una.
 Given(
   'una declaró siempre una confianza del {fraccion} y la otra del {fraccion}',
@@ -181,7 +167,7 @@ Given(
     const actual = mundo();
     actual.preparar(() => {
       [primera, segunda].forEach((confianza, persona) => {
-        repetirLaHistoria(persona, Math.round(confianza * PORCENTAJE));
+        repetirLaHistoria(actual, persona, Math.round(confianza * PORCENTAJE));
       });
     });
   },
@@ -233,7 +219,7 @@ Given('una abrió todas las tarjetas de las pantallas de calibración y la otra 
   const actual = mundo();
   actual.preparar(() => {
     PERSONAS.forEach((persona) => {
-      repetirLaHistoria(persona, CONFIANZA_DE_LA_HISTORIA);
+      repetirLaHistoria(actual, persona, CONFIANZA_DE_LA_HISTORIA);
     });
     ejecutarBucleSemanal(actual);
     for (const tarjeta of tarjetasDelBucle(actual)) {

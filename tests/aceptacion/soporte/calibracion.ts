@@ -218,3 +218,21 @@ export function abrirSesionDePracticaAntesDelBucle(mundo: Mundo): { apertura: Ap
   assert.equal(apertura.bucles, 0, 'El bucle semanal ya toca: no es antes del bucle');
   return { apertura, sesion: iniciarSesionDePractica(mundo) };
 }
+
+/** Las dos personas responden lo mismo: aciertan todo O1 y solo el primer ítem de los demás objetivos. */
+export function repetirLaHistoria(mundo: Mundo, persona: number, confianza: number): void {
+  mundo.contenido().objetivos.forEach((objetivo, posicion) => {
+    mundo
+      .contenido()
+      .itemsDe(objetivo.id)
+      .forEach((item, orden) => {
+        const correcta = posicion === 0 || orden === 0;
+        responder(mundo, { item: item.id, correcta, confianza, persona });
+      });
+  });
+}
+
+/** Una palabra suelta, sin contar las letras con tilde como separador. */
+export function comoPalabra(palabra: string): RegExp {
+  return new RegExp(`(?<![\\p{L}])${palabra}(?![\\p{L}])`, 'iu');
+}

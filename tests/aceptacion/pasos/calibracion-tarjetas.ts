@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { EstadoDeTarjeta } from '../../../src/aplicacion/bucle.ts';
-import { calibracionDelBucle } from '../soporte/calibracion.ts';
+import { calibracionDelBucle, comoPalabra, siluetaConDibujo } from '../soporte/calibracion.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { respuestaPara } from '../soporte/contenido.ts';
 import { filasDelDominio } from '../soporte/csv.ts';
+import { hayResultado, plan } from '../soporte/experimento.ts';
+import { textosPermitidosDelResultado } from '../soporte/experimento-resultado.ts';
 import { mundo } from '../soporte/mundo.ts';
 import {
   anotarAntesDeAbrir,
@@ -32,7 +34,6 @@ import {
 } from '../soporte/tarjetas.ts';
 import { enPuntos } from '../soporte/tipos-de-tarjetas.ts';
 import type { AciertosDeTotal, CuentaDeEtiqueta, ItemConConfianza } from '../soporte/tipos-de-tarjetas.ts';
-import { siluetaConDibujo } from '../soporte/calibracion.ts';
 import type { GrupoDeItems } from '../../../src/aplicacion/bucle.ts';
 
 // Pasos de las tarjetas de la prueba de retención (CALI-5) y de la pantalla única de cada bucle (CALI-6).
@@ -172,7 +173,9 @@ Given('que la persona tiene siluetas y tarjetas por enseñar', () => {
 
 When('la persona abre la tarjeta de {item}', (item: string) => {
   const actual = mundo();
-  if (actual.bucle.resultado === undefined) {
+  actual.listo();
+  // Con un resultado de experimento que enseñar (CALI-11.9), la tarjeta es la de ese resultado y no la del bucle.
+  if (actual.bucle.resultado === undefined && !hayResultado(actual)) {
     verLaPantalla(actual, false);
   }
   anotarAntesDeAbrir(actual);
@@ -199,10 +202,7 @@ Then(
     assert.equal(tarjetas.length, total);
     const con = (etiqueta: string): number =>
       tarjetas.filter((tarjeta) => tarjeta.estado === estadoDe(etiqueta)).length;
-    assert.deepEqual(
-      [con(primeras.etiqueta), con(segundas.etiqueta)],
-      [primeras.cantidad, segundas.cantidad],
-    );
+    assert.deepEqual([con(primeras.etiqueta), con(segundas.etiqueta)], [primeras.cantidad, segundas.cantidad]);
   },
 );
 
@@ -313,18 +313,16 @@ Then(
 );
 
 Then('la pantalla no muestra ningún otro texto sobre cómo estudiar', () => {
-  const pantalla = calibracionDelBucle(mundo());
-  const permitidos = textosPermitidos(pantalla);
+  // La pantalla es la del resultado del experimento (CALI-11.3) o la del bucle (CALI-6).
+  const resultado = plan(mundo()).resultado;
+  const textos = resultado === undefined ? calibracionDelBucle(mundo()).textos : resultado.textos;
+  const permitidos =
+    resultado === undefined ? textosPermitidos(calibracionDelBucle(mundo())) : textosPermitidosDelResultado(resultado);
   assert.deepEqual(
-    pantalla.textos.filter((texto) => !permitidos.has(texto)),
+    textos.filter((texto) => !permitidos.has(texto)),
     [],
   );
 });
-
-/** Una palabra suelta, sin contar las letras con tilde como separador. */
-function comoPalabra(palabra: string): RegExp {
-  return new RegExp(`(?<![\\p{L}])${palabra}(?![\\p{L}])`, 'iu');
-}
 
 Then('ningún texto de las pantallas contiene {textos} ni {texto}', (palabras: string[], ultima: string) => {
   const vetadas = [...palabras, ultima].map(comoPalabra);
