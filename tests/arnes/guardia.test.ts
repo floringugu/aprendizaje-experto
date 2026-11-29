@@ -156,9 +156,62 @@ describe('motivoBloqueoBash', () => {
   });
 
   it.each([
-    ['env -u CLAUDECODE git commit -m x', /entorno/],
-    ['CLAUDECODE= git commit -m x', /entorno/],
-    ['env -i PATH=/usr/bin make fase F=specs', /entorno/],
+    'unset CLAUDECODE; make fase F=specs',
+    'CLAUDECODE= git commit -m x',
+    'env CLAUDECODE= make aprobar N=x',
+    'export CLAUDECODE=0 && make fase F=specs',
+    'export -n CLAUDECODE && make fase F=specs',
+    'declare +x CLAUDECODE; make fase F=specs',
+    'env -u CLAUDECODE git commit -m x',
+    'env -i PATH=/usr/bin make fase F=specs',
+    `python3 -c "import os, subprocess; os.environ['CLAUDECODE'] = ''; subprocess.run(['make', 'fase'])"`,
+    `python3 -c "import os; del os.environ['CLAUDECODE']"`,
+    `python3 -c "import os; os.environ.pop('CLAUDECODE', None)"`,
+    `python3 -c "import os; os.unsetenv('CLAUDECODE')"`,
+    `python3 -c "import os; os.putenv('CLAUDECODE', '')"`,
+    `node -e "process.env.CLAUDECODE = ''; require('node:child_process').execSync('make fase F=specs')"`,
+    `node -e "delete process.env['CLAUDECODE']"`,
+  ])('niega cada forma de alterar el entorno: %s', (comando) => {
+    expect(motivoBloqueoBash(comando, desde(pasos))).toMatch(/No se puede alterar el entorno/);
+  });
+
+  // Los tres primeros los negó la guardia el 29-11-2026, cuando negaba cualquier comando que nombrara la variable.
+  it.each([
+    [
+      "cat > scripts/arnes/fijar-fase.ts <<'EOF'",
+      '// Se niega a ejecutarse dentro de Claude Code (variable CLAUDECODE) o sin un terminal interactivo,',
+      '// que es como Claude Code lanza los comandos.',
+      "import { motivoSiNoEsElDueno } from './comun/solo-dueno.ts';",
+      'EOF',
+    ].join('\n'),
+    [
+      "python3 - <<'EOF'",
+      "p='docs/plan.md'",
+      's=open(p).read()',
+      "s=s.replace('se niega si lo lanza Claude', 'se niega si lo lanza Claude (variable `CLAUDECODE` o sin terminal)')",
+      "open(p,'w').write(s)",
+      'EOF',
+    ].join('\n'),
+    `echo '- [El hook niega el texto CLAUDECODE](nota.md) — en Bash' >> ${home}/.claude/projects/p/memory/MEMORY.md`,
+    'grep -rn CLAUDECODE scripts/',
+    'git grep -ln "CLAUDECODE" -- .claude scripts',
+    `node -e "console.log(process.env['CLAUDECODE'] === undefined)"`,
+    [
+      "cat > scripts/arnes/comun/en-claude-code.ts <<'EOF'",
+      'export const enClaudeCode = process.env.CLAUDECODE !== undefined;',
+      'EOF',
+    ].join('\n'),
+  ])('deja nombrar la variable y leerla sin alterarla: %s', (comando) => {
+    expect(motivoBloqueoBash(comando, desde(pasos))).toBeUndefined();
+  });
+
+  it('al negar el entorno, dice qué formas se niegan y que nombrar la variable sí se puede', () => {
+    const motivo = motivoBloqueoBash('unset CLAUDECODE', desde(pasos));
+    expect(motivo).toMatch(/Se niegan unset, export, declare y asignarla, env -i y env -u/);
+    expect(motivo).toMatch(/nombrarla en un texto, un comentario o una búsqueda sí se puede/);
+  });
+
+  it.each([
     ['claude --settings \'{"disableAllHooks":true}\'', /hooks/],
     ['npm install left-pad', /comparten el node_modules/],
     ['npm i -D left-pad', /comparten el node_modules/],
