@@ -52,7 +52,7 @@ export function anuncioDelCarril(raiz: string, entrada: unknown): AnuncioDelCarr
           'Lo demás espera al visto bueno del dueño.',
       `La fase pide ${modelo} con esfuerzo ${esfuerzo}. Si la conversación usa otro modelo, pídele al dueño «/model ${modelo}».`,
       `Los enlaces a ficheros del carril van con ruta absoluta (${carril}/…): las relativas apuntan a la carpeta principal.`,
-      'Los demás carriles son de otras conversaciones: no se tocan.',
+      'Los demás carriles son de otras conversaciones: se pueden leer, pero no se escriben.',
       ...lineasDelTicket(raiz, carril, nombre),
       ...(relevos.length === 0 ? [] : [avisoDeRelevoPendiente(relevos)]),
     ].join('\n'),

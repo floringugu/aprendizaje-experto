@@ -1,7 +1,6 @@
 import { mkdirSync, realpathSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { Fase } from '../../scripts/arnes/comun/fases.ts';
 import {
   motivoBloqueoBash,
   motivoBloqueoDeLaEntrada,
@@ -21,8 +20,8 @@ const anidado = path.join(principal, '.claude/worktrees/x');
 const copia = path.join(padre, 'principal-copia');
 const home = realpathSync(directorioTemporal());
 
-function desde(checkout: string, fase: Fase = 'impl', area: string | undefined = 'MATE'): ContextoGuardia {
-  return { principal, carriles: [pasos, otro, anidado], checkout, fase, area, home };
+function desde(checkout: string): ContextoGuardia {
+  return { principal, carriles: [pasos, otro, anidado], checkout, home };
 }
 
 beforeAll(() => {
@@ -38,7 +37,6 @@ beforeAll(() => {
   symlinkSync(otro, path.join(pasos, 'src/enlaces/otro'));
   symlinkSync(path.join(otro, 'docs/informe.md'), path.join(pasos, 'src/enlaces/informe.md'));
   symlinkSync(path.join(pasos, 'features/a.feature'), path.join(pasos, 'src/enlaces/a.feature'));
-  symlinkSync(path.join(pasos, 'tests/aceptacion'), path.join(pasos, 'src/enlaces/aceptacion'));
 });
 
 describe('motivoBloqueoFichero', () => {
@@ -48,9 +46,10 @@ describe('motivoBloqueoFichero', () => {
     expect(motivoBloqueoFichero(path.join(principal, 'src/a.ts'), desde(pasos))).toBeUndefined();
   });
 
-  it('bloquea otro carril, dice cuál es y pide parar con una decisión', () => {
+  it('bloquea otro carril, dice cuál es, que leerlo sí se puede y que pare con una decisión', () => {
     const motivo = motivoBloqueoFichero(path.join(otro, 'src/a.ts'), desde(pasos));
-    expect(motivo).toContain(`No se puede tocar ${otro}: es otro carril`);
+    expect(motivo).toContain(`No se puede escribir en ${otro}: es otro carril`);
+    expect(motivo).toContain('leer los demás sí se puede');
     expect(motivo).toMatch(/\[DECISIÓN PENDIENTE\]/);
   });
 
@@ -100,73 +99,38 @@ describe('motivoBloqueoFichero', () => {
   });
 });
 
-describe('motivoBloqueoFichero: rutas de cada fase', () => {
-  // La tabla entera se prueba en rutas-fase.test.ts; aquí, una ruta prohibida y una permitida por fase.
-  it.each([
-    ['impl', 'features/a.feature'],
-    ['impl', 'tests/aceptacion/pasos.ts'],
-    ['aceptacion', 'config/parametros/umbral_dominio.json'],
-    ['specs', 'src/a.ts'],
-  ] as const)('la fase %s no puede tocar %s, y lo dice con la ruta, el porqué y la decisión', (fase, ruta) => {
-    const motivo = motivoBloqueoFichero(path.join(pasos, ruta), desde(pasos, fase));
-    expect(motivo).toMatch(new RegExp(`^La fase ${fase} no puede tocar ${ruta}: .+, que escribe la fase `));
-    expect(motivo).toMatch(/\[DECISIÓN PENDIENTE\]/);
-  });
+describe('motivoBloqueoFichero: las rutas de cada fase', () => {
+  // Las niega el job rutas de la CI (rutas-fase.test.ts), que mira todo lo que cambia el PR, también lo de Bash.
+  it.each(['features/a.feature', 'tests/aceptacion/pasos.ts', 'config/parametros/umbral_dominio.json', 'src/a.ts'])(
+    'no las mira: deja editar %s en el carril propio y en la carpeta principal',
+    (ruta) => {
+      expect(motivoBloqueoFichero(path.join(pasos, ruta), desde(pasos))).toBeUndefined();
+      expect(motivoBloqueoFichero(path.join(principal, ruta), desde(pasos))).toBeUndefined();
+    },
+  );
 
-  it.each([
-    ['impl', 'src/a.ts'],
-    ['impl', 'config/cerradas/MATE'],
-    ['impl', 'config/en-rojo/MATE-1.1'],
-    ['aceptacion', 'tests/aceptacion/pasos.ts'],
-    ['specs', 'features/a.feature'],
-  ] as const)('la fase %s sí puede tocar %s', (fase, ruta) => {
-    expect(motivoBloqueoFichero(path.join(pasos, ruta), desde(pasos, fase))).toBeUndefined();
-  });
-
-  it('a un carril impl/ARNES le niega solo features/, y lo dice con su área', () => {
-    expect(motivoBloqueoFichero(path.join(pasos, 'tests/aceptacion/pasos.ts'), desde(pasos, 'impl', 'ARNES'))).toBe(
-      undefined,
-    );
-    expect(
-      motivoBloqueoFichero(path.join(pasos, 'config/parametros/umbral_dominio.json'), desde(pasos, 'impl', 'ARNES')),
-    ).toBe(undefined);
-    expect(motivoBloqueoFichero(path.join(pasos, 'features/a.feature'), desde(pasos, 'impl', 'ARNES'))).toMatch(
-      /^La fase impl con el área ARNES no puede tocar features\/a\.feature: features\/ es la especificación/,
-    );
-  });
-
-  it('aplica la fase de la conversación también en la carpeta principal', () => {
-    expect(motivoBloqueoFichero(path.join(principal, 'features/a.feature'), desde(pasos))).toMatch(/fase impl/);
-    expect(motivoBloqueoFichero(path.join(principal, 'src/a.ts'), desde(anidado, 'specs'))).toMatch(/fase specs/);
-  });
-
-  it('sigue los enlaces simbólicos hasta la ruta de otra fase, también a directorios', () => {
-    expect(motivoBloqueoFichero(path.join(pasos, 'src/enlaces/a.feature'), desde(pasos))).toContain(
-      'no puede tocar features/a.feature',
-    );
-    expect(motivoBloqueoFichero(path.join(pasos, 'src/enlaces/aceptacion/nuevo.ts'), desde(pasos))).toContain(
-      'no puede tocar tests/aceptacion/nuevo.ts',
-    );
+  it('tampoco al seguir un enlace simbólico hasta una ruta de otra fase', () => {
+    expect(motivoBloqueoFichero(path.join(pasos, 'src/enlaces/a.feature'), desde(pasos))).toBeUndefined();
   });
 });
 
 describe('motivoBloqueoDeLaEntrada', () => {
-  it('niega al subagente implementador las rutas de otra fase, con la ruta relativa al checkout', () => {
+  it('niega al subagente implementador otro carril, con la ruta relativa al checkout', () => {
     const entrada = {
       cwd: pasos,
       agent_id: 'a1b2',
       agent_type: 'implementador',
       tool_name: 'Write',
-      tool_input: { file_path: 'tests/aceptacion/pasos.ts', content: '' },
+      tool_input: { file_path: '../principal-otro/src/a.ts', content: '' },
     };
-    expect(motivoBloqueoDeLaEntrada(entrada, desde(pasos))).toMatch(/^La fase impl no puede tocar tests\/aceptacion/);
-    const enSuEncargo = { ...entrada, tool_input: { file_path: path.join(pasos, 'src/a.ts'), content: '' } };
+    expect(motivoBloqueoDeLaEntrada(entrada, desde(pasos))).toContain(`No se puede escribir en ${otro}`);
+    const enSuEncargo = { ...entrada, tool_input: { file_path: 'tests/aceptacion/pasos.ts', content: '' } };
     expect(motivoBloqueoDeLaEntrada(enSuEncargo, desde(pasos))).toBeUndefined();
   });
 
   it('mira la ruta del cuaderno en NotebookEdit y el comando en Bash', () => {
-    const cuaderno = { tool_name: 'NotebookEdit', tool_input: { notebook_path: 'features/a.ipynb' } };
-    expect(motivoBloqueoDeLaEntrada(cuaderno, desde(pasos))).toMatch(/no puede tocar features\/a\.ipynb/);
+    const cuaderno = { tool_name: 'NotebookEdit', tool_input: { notebook_path: '../principal-otro/a.ipynb' } };
+    expect(motivoBloqueoDeLaEntrada(cuaderno, desde(pasos))).toMatch(/es otro carril/);
     const bash = { tool_name: 'Bash', tool_input: { command: 'cat ~/.claude/settings.json' } };
     expect(motivoBloqueoDeLaEntrada(bash, desde(pasos))).toMatch(/~\/\.claude\//);
   });
@@ -207,21 +171,63 @@ describe('motivoBloqueoBash', () => {
     'cat ../principal-otro/src/a.ts',
     'cd .. && ls principal-otro',
     'git -C ~/principal-otro status',
+    `git -C ${otro} log --oneline -5`,
+    'git -C ../principal-otro --no-pager diff main -- src',
     `ls ${path.relative(pasos, anidado)}`,
-  ])('bloquea un comando que nombra otro carril: %s', (comando) => {
+    `cat ${otro}/src/a.ts 2>/dev/null | head -20`,
+    `grep -rn criterio ${otro}/src 2>&1 | wc -l`,
+    `find ${otro}/src -name '*.ts'`,
+    `diff src/a.ts ${otro}/src/a.ts`,
+    `(cd ${otro} && git log -1)`,
+    `cd ${otro} && git status && git diff`,
+  ])('deja leer otro carril: %s', (comando) => {
+    expect(motivoBloqueoBash(comando, desde(pasos))).toBeUndefined();
+  });
+
+  it.each([
+    `rm -rf ${otro}/src`,
+    'echo x > ../principal-otro/src/a.ts',
+    `cat src/a.ts >> ${otro}/src/a.ts`,
+    'cp src/a.ts ../principal-otro/src/',
+    `sed -i s/a/b/ ${otro}/src/a.ts`,
+    `cd ${otro} && touch src/b.ts`,
+    'cd .. && cd principal-otro && rm src/a.ts',
+    'git -C ~/principal-otro commit -am x',
+    `git -C ${otro} checkout -- .`,
+    `git -C ${otro} -c core.pager=less log`,
+    `git -C ${otro} diff --output=parche.diff`,
+    `find ${otro} -name '*.ts' -delete`,
+    `find ${otro} -exec rm {} +`,
+    `cat $(echo ${otro})/src/a.ts`,
+    `ls ${path.relative(pasos, anidado)} && rm -rf src`,
+  ])('niega escribir en otro carril: %s', (comando) => {
     expect(motivoBloqueoBash(comando, desde(pasos))).toMatch(/es otro carril/);
   });
 
+  it('mira el comando entero: una orden que no lee o una redirección a un fichero lo niegan, aunque no nombren el carril', () => {
+    expect(motivoBloqueoBash(`cat ${otro}/src/a.ts > copia.ts`, desde(pasos))).toMatch(/es otro carril/);
+    expect(motivoBloqueoBash(`cat ${otro}/src/a.ts | tee copia.ts`, desde(pasos))).toMatch(/es otro carril/);
+    expect(motivoBloqueoBash(`git -C ${otro} log; npm run lint`, desde(pasos))).toMatch(/es otro carril/);
+  });
+
+  it('al negarlo, dice qué comandos leen y pide parar con una decisión', () => {
+    const motivo = motivoBloqueoBash(`rm ${otro}/src/a.ts`, desde(pasos));
+    expect(motivo).toContain(`No se puede escribir en ${otro}: es otro carril`);
+    expect(motivo).toMatch(/pasa si solo lee: cada una de sus órdenes es cat, .*git \(con -C <ruta>\) log, show/);
+    expect(motivo).toMatch(/\[DECISIÓN PENDIENTE\]/);
+  });
+
   it('desde la carpeta principal, nombra un carril anidado por su ruta relativa', () => {
-    expect(motivoBloqueoBash('ls .claude/worktrees/x/src', desde(principal))).toContain(anidado);
+    expect(motivoBloqueoBash('rm -rf .claude/worktrees/x/src', desde(principal))).toContain(anidado);
+    expect(motivoBloqueoBash('ls .claude/worktrees/x/src', desde(principal))).toBeUndefined();
   });
 
   it.each([
     `cat ${pasos}/src/a.ts`,
-    `cat ${principal}/src/a.ts`,
+    `rm ${principal}/src/a.ts`,
     'cat ../principal/src/a.ts',
     'ls ../principal-otro-2',
-    'ls ../principal-copia',
+    'rm -rf ../principal-copia',
     'ls .git',
     'git commit --no-verify -m x',
     'git apply x.patch',
@@ -229,7 +235,7 @@ describe('motivoBloqueoBash', () => {
     'ls ~/.claude/plans/',
     'cat ~/.claude.json',
     'make check',
-    'npm run lint',
+    'npm run lint > /tmp/lint.txt',
     'git status',
   ])('deja pasar un comando normal: %s', (comando) => {
     expect(motivoBloqueoBash(comando, desde(pasos))).toBeUndefined();

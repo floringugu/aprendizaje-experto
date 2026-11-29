@@ -2,8 +2,8 @@
 // Una rama del arnés (impl/ARNES) tiene las suyas: todo salvo features/.
 //   node scripts/arnes/rutas-fase.ts <rama> <base> <cabeza>
 // es el job «rutas» de la CI (.github/workflows/puerta.yml): saca la fase y el área del nombre de la
-// rama y comprueba los ficheros que cambia el PR. El hook proteger-rutas.ts (comun/guardia.ts) usa la misma
-// tabla para negar las ediciones durante la conversación.
+// rama y comprueba los ficheros que cambia el PR. Es la única capa que aplica la tabla: el hook
+// proteger-rutas.ts no la mira, porque en Bash se le escaparía (docs/plan.md §6).
 //
 // No importa nada del repositorio: la CI lo ejecuta en la versión de la base, copiado fuera del
 // checkout, para que un PR no pueda relajarlo.
@@ -180,5 +180,5 @@ function principal(): number {
   return 1;
 }
 
-// Solo al ejecutarlo: comun/guardia.ts lo importa por la tabla, y comun/alcance.ts por AREA_DEL_ARNES.
+// Solo al ejecutarlo: comun/alcance.ts lo importa por AREA_DEL_ARNES.
 if (import.meta.main) process.exitCode = principal();

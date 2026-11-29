@@ -91,16 +91,15 @@ describe('un hook de la carpeta principal en una conversación de carril', () =>
     expect(salida.hookSpecificOutput.additionalContext).toContain(`(la de su checkout, ${carril}): MATE.`);
   });
 
-  it('frena las rutas según la fase del carril', () => {
-    // tests/aceptacion/ es de la fase aceptacion: el carril la escribe; la carpeta principal, en impl, no.
+  it('frena según el checkout de la conversación: el carril se escribe a sí mismo, y la carpeta principal no lo escribe', () => {
     const { principal, carril } = principalConCarril();
-    const escribir = (checkout: string): string =>
+    const escribirEnElCarril = (desde: string): string =>
       ejecutar(principal, 'proteger-rutas', {
-        cwd: checkout,
+        cwd: desde,
         tool_name: 'Write',
-        tool_input: { file_path: path.join(checkout, 'tests/aceptacion/pasos/a.ts'), content: '' },
+        tool_input: { file_path: path.join(carril, 'src/a.ts'), content: '' },
       });
-    expect(escribir(carril)).toBe('');
-    expect(escribir(principal)).toContain('"permissionDecision":"deny"');
+    expect(escribirEnElCarril(carril)).toBe('');
+    expect(escribirEnElCarril(principal)).toContain('"permissionDecision":"deny"');
   });
 });
