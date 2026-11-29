@@ -220,7 +220,7 @@ En `tests/` no se aplica el límite de longitud por función, porque un `describ
 | `make check-aceptacion` | aceptacion (etapa 3) | Del 1 al 8 y `estado-aceptacion` (los escenarios del área en curso deben fallar en rojo: ni pasar, ni quedar pendientes, ni tener pasos sin definir; los de las áreas cerradas deben seguir en verde) |
 | `make check-implementador` | impl, la del subagente `implementador` (§7) | Del 1 al 7 salvo `codigo-muerto`: cuando devuelve su encargo, la aplicación aún no usa las funciones nuevas del dominio. El resto lo exige después el hook del push a la conversación principal |
 
-Fuera de `make check` hay trece objetivos más:
+Fuera de `make check` hay catorce objetivos más:
 
 - `make mutacion` (§9);
 - `make cerrar-area A=<ÁREA>` (§6): los pasos del 1 al 7, y la aceptación y la cobertura de los IDs con el área en curso incluida, que es lo último antes de cerrar el área;
@@ -229,6 +229,7 @@ Fuera de `make check` hay trece objetivos más:
 - `make rama` (§6), que lanza la conversación de un carril cuando GitHub ha fusionado el PR de su rama: pasa el carril a su rama siguiente;
 - `make bloqueos A=<ÁREA>` (§5), que resume las anotaciones de los hooks de un área (paradas, comprobaciones del push y bloqueos del implementador) para su archivo;
 - `make tickets` y `make tablero` (§6, «Tickets»): los tickets de `docs/tickets/` con su estado, en texto y en una página web;
+- `make juguete` (§6, «Carriles»): añade un área de juguete en un worktree temporal, pasa `make check` y enumera las ediciones que tuvo que hacer en ficheros existentes;
 - `make aprobar`, `make despachar` y `make manana` (§6, «Noche desatendida»): los dos primeros son solo tuyos; el primero aprueba un ticket para la noche, y el segundo se niega mientras la noche está parada; el tercero dice qué hizo el Despachador en su última noche;
 - `make formatear`.
 
@@ -523,6 +524,14 @@ Además, specs escribe rutas con dueño, así que sus PR siempre te esperan. Los
 
 `make abrir`, `make retirar`, `make fase` y `make tablero` también se lanzan desde VS Code, con las tareas de `.vscode/tasks.json`. `make rama` no es solo tuyo: lo lanza la conversación del carril.
 
+**`make juguete`: antes de abrir varios carriles de la misma fase** (29-11-2026; paso 4f del rediseño del arnés, Q17 y Q28). Mide cuánto chocarían dos áreas nuevas abiertas a la vez. En un worktree temporal desde `origin/main` añade un área de juguete, JUGU, con sus ficheros nuevos y las líneas que aún tiene que añadir en ficheros existentes (la receta, en `scripts/arnes/comun/juguete.ts`). Pasa allí `make check`, enumera esas ediciones por fichero y por tipo y borra el worktree, pase lo que pase (`scripts/arnes/comun/area-de-prueba.ts`). Los tipos (`scripts/arnes/comun/ediciones.ts`) son tres: 1, una línea en una lista ordenada; 2, una edición de estructura; 3, prosa o una tabla de docs.
+
+- Acaba con ✓ si `make check` está en verde y las ediciones son de tipo 1, en cualquier número, o de tipo 3 en un fichero que git une (`merge=union`, «Tickets», abajo). Si no, acaba con ✗ y código 1.
+- El criterio lo fijaste con la primera medida (respuesta a la duda de `arnes-area-juguete`, 29-11-2026). Dos áreas chocan en una lista ordenada solo si sus nombres quedan seguidos, tenga el fichero una línea de cada una o varias.
+- La primera medida (29-11-2026, unos 20 s): 4 ficheros existentes y 9 ediciones, ninguna de tipo 2. Son `src/aplicacion/aplicacion.ts`, con 4 de tipo 1; `src/aplicacion/estado-partes.ts`, con 1; `tests/aceptacion/soporte/mundo.ts`, con 2, y `docs/deuda-diseno.md`, con 2 de tipo 3. A mano, el 28-11-2026, eran 6 ficheros, 4 de ellos con ediciones de tipo 2. Con esta medida, el paso 4 del rediseño está hecho.
+- GitHub no aplica la unión (§11): de dos PR que añaden partidas a la deuda, el segundo pide un rebase en su carril.
+- No está en la CI, porque tarda lo que `make check`. A cambio, `tests/arnes/juguete.test.ts` mira en cada `make check` que la receta aún encaja en el checkout.
+
 **Tickets** (`docs/tickets/<id>.md`, 31-10-2026). Son opcionales. Un ticket es el trabajo de un carril: su `<id>` es el nombre del carril, y lleva una fase y un área. Hay un fichero por ticket, para que dos carriles no choquen al crearlos; los que empiezan por `_`, como `_plantilla.md`, no son tickets. El frontmatter (`scripts/arnes/comun/tickets.ts`, con un parser propio de `clave: valor` y listas `[a, b]`):
 
 - `fase` y `area`;
@@ -574,7 +583,7 @@ Las reglas para Claude, en `CLAUDE.md`:
 - Lo que Claude no puede decidir solo no para el carril: lo escribe como duda en su ticket, hace commit y sigue con lo que no dependa de ello; si no queda nada, termina sin la marca, y la duda espera a la tanda del día. Donde una regla dice «para con `[DECISIÓN PENDIENTE]`», un carril con ticket hace esto; la marca queda para la carpeta principal y los carriles sin ticket.
 - Al retomar un ticket con dudas sin responder, Claude las pregunta lo primero con AskUserQuestion y escribe cada respuesta en el ticket, en su PR. Si el prompt dice que no hay nadie delante, no pregunta: sigue con lo que no dependa de ellas, o termina. La tanda diaria de dudas consiste en abrir juntos esos carriles.
 - El último PR del ticket le pone `estado: hecho`. Un ticket que se divide pasa a `descartado` o se estrecha, y sus partes heredan sus dependencias.
-- En la carpeta principal, cuando preguntas qué sigue, Claude ejecuta `make tickets` y te da los `make abrir N=<id>` de los listos.
+- En la carpeta principal, cuando preguntas qué sigue, Claude ejecuta `make tickets` y te da los `make abrir N=<id>` de los listos. Si dos o más son de la misma fase, antes ejecuta `make juguete` («Carriles», arriba): si no acaba con ✓, te da solo uno de esa fase y te dice por qué.
 
 No se hace: la guardia no niega las ediciones fuera de `toca`, porque sería rígido y no hay dato; y no hay espejo en GitHub Projects, que queda como opción si algún día hace falta ver el tablero fuera del ordenador.
 
