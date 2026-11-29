@@ -96,16 +96,20 @@ export function lecturaDelDocumento(
   if (entrada === undefined) {
     return rechazarPorCausa('documento_no_encontrado', `No hay ningún documento «${documento}» en el material.`);
   }
-  // Con `pdf` la IA lee el PDF; sin él (una página HTML) lee el texto que se sacó al añadirla (@MATE-2.15).
-  const bytes = ficheros.leer(entrada.pdf ?? entrada.texto);
-  if (bytes === undefined) {
-    // El índice apunta a un fichero que ya no está (alguien lo ha borrado): para la persona es como si no existiera.
-    return rechazarPorCausa(
-      'documento_no_encontrado',
-      `${entrada.pdf === undefined ? 'El texto' : 'El PDF'} de «${documento}» ya no está en el material: vuelve a añadirlo.`,
-    );
+  // Sin `pdf` (una página HTML) la IA lee el texto que se sacó al añadirla (@MATE-2.15).
+  if (entrada.pdf === undefined) {
+    const texto = ficheros.leer(entrada.texto);
+    return texto === undefined
+      ? ficheroPerdido(`El texto de «${documento}»`)
+      : aceptar({ texto: leerPaginas(texto).join('\n') });
   }
-  return aceptar(entrada.pdf === undefined ? { texto: leerPaginas(bytes).join('\n') } : { pdf: bytes });
+  const pdf = ficheros.leer(entrada.pdf);
+  return pdf === undefined ? ficheroPerdido(`El PDF de «${documento}»`) : aceptar({ pdf });
+}
+
+// El índice apunta a un fichero que ya no está (alguien lo ha borrado): para la persona es como si no existiera.
+function ficheroPerdido(que: string): Resultado<never> {
+  return rechazarPorCausa('documento_no_encontrado', `${que} ya no está en el material: vuelve a añadirlo.`);
 }
 
 // Una entrada del índice (`indice.json`, una lista de entradas). Las rutas son completas, relativas a la

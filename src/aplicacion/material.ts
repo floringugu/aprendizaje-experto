@@ -70,7 +70,7 @@ export interface CasosDeMaterial extends CasosDeRevision {
    * La IA configurada redacta piezas a partir de un documento del material, y las válidas se añaden al
    * borrador (MATE-2). Rechaza con `causa` `sin_ia` (@MATE-2.4), `documento_no_encontrado` y,
    * como la revisión, si no puede leer el contenido del dominio. De una página web la IA recibe su texto en
-   * vez de un PDF (@MATE-2.15 a 2.17): ya no se rechaza con `documento_sin_pdf`.
+   * vez de un PDF (@MATE-2.15 a 2.17).
    */
   redactarBorrador(peticion: DocumentoParaRedactar): Promise<Resultado<BorradorRedactado>>;
   /**
@@ -185,7 +185,7 @@ const MOTIVO_PAGINA_WEB_SIN_TEXTO = 'La página no tiene texto: no se ha añadid
  * tiene texto (@MATE-1.6, @MATE-1.9). Un documento sin páginas tampoco tiene texto en ninguna, y se rechaza
  * igual: por eso se compara con el número de páginas y no con una lista vacía.
  */
-function paginasSinTextoOSinNinguna(paginas: readonly string[], motivo: string): Resultado<MaterialAnadido> {
+function aceptarSiHayTexto(paginas: readonly string[], motivo: string): Resultado<MaterialAnadido> {
   const sinTexto = paginasSinTexto(paginas);
   if (sinTexto.length === paginas.length) {
     return rechazarPorCausa('documento_sin_texto', motivo);
@@ -216,14 +216,14 @@ async function anadirFichero(
     return texto;
   }
   // Antes de guardar: un documento sin texto en ninguna página no deja ficheros (@MATE-1.6).
-  const avisoDeTexto = paginasSinTextoOSinNinguna(texto.valor, MOTIVO_DOCUMENTO_SIN_TEXTO);
-  if (!avisoDeTexto.ok) {
-    return avisoDeTexto;
+  const anadido = aceptarSiHayTexto(texto.valor, MOTIVO_DOCUMENTO_SIN_TEXTO);
+  if (!anadido.ok) {
+    return anadido;
   }
   // Con `exactOptionalPropertyTypes`, `pdfConvertido` no puede valer `undefined`: o está o no se escribe.
   const pdfConvertido = convertido.valor === undefined ? {} : { pdfConvertido: convertido.valor };
   guardarDocumento(externos.ficheros, peticion.dominio, { nombre, bytes, ...pdfConvertido, paginas: texto.valor });
-  return avisoDeTexto;
+  return anadido;
 }
 
 /** El rechazo del nombre, si lo hay: con carpetas (@MATE-1) o de un tipo que no se admite (@MATE-1.4). */
@@ -278,9 +278,9 @@ async function anadirUrl(externos: ExternosDeAlta, peticion: PeticionDeUrl): Pro
   }
   // Sin texto en ninguna página no se guarda nada; el motivo depende de si es un PDF o una página web (@MATE-1.9).
   const motivo = formato === 'pdf' ? MOTIVO_DOCUMENTO_SIN_TEXTO : MOTIVO_PAGINA_WEB_SIN_TEXTO;
-  const avisoDeTexto = paginasSinTextoOSinNinguna(paginas.valor, motivo);
-  if (!avisoDeTexto.ok) {
-    return avisoDeTexto;
+  const anadido = aceptarSiHayTexto(paginas.valor, motivo);
+  if (!anadido.ok) {
+    return anadido;
   }
   // La copia es la que se descargó, tal cual: las citas no dependen de lo que diga la página después (@MATE-1.5).
   guardarDocumento(externos.ficheros, peticion.dominio, {
@@ -289,7 +289,7 @@ async function anadirUrl(externos: ExternosDeAlta, peticion: PeticionDeUrl): Pro
     formato,
     paginas: paginas.valor,
   });
-  return avisoDeTexto;
+  return anadido;
 }
 
 /** `text/HTML ; charset=utf-8` es `text/html`: lo que va antes del primer `;`, sin espacios y en minúsculas. */
@@ -317,8 +317,8 @@ const MOTIVO_SIN_IA = 'Para redactar borradores hay que configurar una IA en Aju
  * 4. **Objetivo** (solo con `objetivo`). `peticionDeReservados(mesa, objetivo)`; si da `undefined`, rechaza
  *    con `causa` `objetivo_no_encontrado` y el objetivo en el motivo.
  * 5. **Documento.** `lecturaDelDocumento`, que rechaza con `documento_no_encontrado`: da el PDF o, de una
- *    página web, su texto (@MATE-2.15 a 2.17); ya no rechaza con `documento_sin_pdf`.
- * 6. **Redacción.** `await ia.redactar({ documento, pdf, aprobado: aprobadoParaLaIa(mesa.aprobado) })`, con
+ *    página web, su texto (@MATE-2.15 a 2.17).
+ * 6. **Redacción.** `await ia.redactar({ documento, pdf o texto, aprobado: aprobadoParaLaIa(mesa.aprobado) })`, con
  *    `reservadosDe` si hay objetivo. Si la IA rechaza la promesa, el rechazo se propaga sin capturarlo: qué
  *    ve la persona lo decide PANT (`docs/areas/PANT.md`, «Qué devuelve `leerIa` sin sesión»).
  * 7. **Incorporación.** Vuelve a leer la mesa con `leerMesa`, que rechaza igual que en el paso 3: la IA tarda,

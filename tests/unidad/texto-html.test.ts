@@ -47,10 +47,15 @@ describe('textoDelHtml, regla 1: la codificación', () => {
   });
 });
 
-describe('textoDelHtml, regla 2: comentarios, script y style', () => {
+describe('textoDelHtml, regla 2: comentarios, script, style y title', () => {
   it('quita los comentarios con lo que llevan dentro, también los de varias líneas (regla que la feature no cubre)', () => {
     expect(texto('a<!-- <p>oculto</p> -->b')).toBe('ab');
     expect(texto('<p>uno</p><!--\n varias\n líneas\n--><p>dos</p>')).toBe('uno\ndos');
+  });
+
+  it('@MATE-1.9 quita el título de la página: no es texto de la página, y una página de solo imágenes queda vacía', () => {
+    expect(texto('<head><title>Tema 3</title></head><body><img src="a.png"></body>')).toBe('');
+    expect(texto('<TITLE lang="es">Tema 3</TITLE ><p>uno</p>')).toBe('uno');
   });
 
   it('quita script y style con lo que llevan dentro (regla que la feature no cubre)', () => {
@@ -109,7 +114,6 @@ describe('textoDelHtml, regla 4: las etiquetas', () => {
     'tr',
     'td',
     'th',
-    'title',
     'section',
     'article',
     'header',
@@ -279,8 +283,8 @@ describe('textoDelHtml, la página que sirve el doble de los escenarios', () => 
   const PAGINA =
     '<html><head><title>Tema 3</title></head><body><p>El paso P1 va antes que el paso P2.</p></body></html>';
 
-  it('da el título y el párrafo, cada uno en su línea (regla que la feature no cubre)', () => {
-    expect(texto(PAGINA)).toBe('Tema 3\nEl paso P1 va antes que el paso P2.');
+  it('da el párrafo sin el título (regla que la feature no cubre)', () => {
+    expect(texto(PAGINA)).toBe('El paso P1 va antes que el paso P2.');
   });
 
   it('@MATE-1.5 la frase de una cita sale entera en una línea de la copia', () => {
@@ -290,7 +294,7 @@ describe('textoDelHtml, la página que sirve el doble de los escenarios', () => 
   it('@MATE-1.5 la página cambiada da otro texto, y el de la copia sigue siendo el de antes', () => {
     const copia = texto(PAGINA);
     const cambiada = texto(PAGINA.replace('P1 va antes que el paso P2', 'P2 va antes que el paso P1'));
-    expect(cambiada).toBe('Tema 3\nEl paso P2 va antes que el paso P1.');
-    expect(copia).toBe('Tema 3\nEl paso P1 va antes que el paso P2.');
+    expect(cambiada).toBe('El paso P2 va antes que el paso P1.');
+    expect(copia).toBe('El paso P1 va antes que el paso P2.');
   });
 });
