@@ -41,7 +41,7 @@ Característica: Intercalado de categorías parecidas
 
     @INTE-1.2 @extrapolacion
     Escenario: La fase de intercalado se lee de la configuración
-      Dado que se cambia en config/parametros.json «fase_intercalado» a «avanzado_experto»
+      Dado que se cambia el parámetro «fase_intercalado» a «avanzado_experto»
       Y que la persona está en la fase «intermedio»
       Cuando empieza una sesión de práctica
       Entonces la sesión no intercala

@@ -97,7 +97,7 @@ Característica: Práctica de recuperación con feedback correctivo
     contenido, la respuesta de un ítem numérico lleva `valor` (un número), `unidades` (opcional: todas
     las formas de escribir la unidad, con la que se enseña en primer lugar) y `tolerancia` (opcional:
     un margen relativo, 0,05 es el 5 %). Sin `tolerancia`, vale la de «tolerancia_numerica_relativa» en
-    config/parametros.json. Con valor 0, el margen relativo es 0: solo vale 0.
+    la carpeta config/parametros/. Con valor 0, el margen relativo es 0: solo vale 0.
 
     El valor se compara con el margen, no como texto, así que «9,8» y «9,81» pueden valer los dos. La
     aplicación no cuenta cifras significativas. La unidad se compara como texto, sin distinguir espacios
@@ -141,7 +141,7 @@ Característica: Práctica de recuperación con feedback correctivo
 
     @RECU-5.3 @extrapolacion
     Escenario: Cambiar el parámetro cambia el margen de los ítems sin tolerancia propia
-      Dado que se cambia en config/parametros.json «tolerancia_numerica_relativa» a 0,05
+      Dado que se cambia el parámetro «tolerancia_numerica_relativa» a 0,05
       Cuando la persona escribe «10,2 m/s²» como respuesta a I3
       Entonces la respuesta es correcta
 
@@ -354,7 +354,7 @@ Característica: Práctica de recuperación con feedback correctivo
 
     @RECU-6.9 @extrapolacion
     Escenario: Los ítems entre un intento y su reintento y los aciertos se leen de la configuración
-      Dado que se cambia en config/parametros.json «items_entre_intento_y_reintento» a 1 y «aciertos_para_cerrar_item_en_sesion» a 2
+      Dado que se cambia el parámetro «items_entre_intento_y_reintento» a 1 y «aciertos_para_cerrar_item_en_sesion» a 2
       Y que la sesión de práctica de O1 presenta los ítems I1 a I7, en ese orden
       Cuando la persona falla I1, responde I2, acierta I1 en su primer reintento y responde I3
       Entonces I1 vuelve a presentarse una vez más antes de I4

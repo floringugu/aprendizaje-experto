@@ -141,7 +141,7 @@ Característica: Tareas representativas y evaluación externa
 
     @TARE-3.5 @extrapolacion
     Escenario: El percentil mínimo se lee de la configuración
-      Dado que se cambia en config/parametros.json «percentil_experto» a 90
+      Dado que se cambia el parámetro «percentil_experto» a 90
       Y estas evaluaciones externas, a ciegas y de tareas no practicadas:
         | fecha      | tarea | percentil |
         | 2026-01-15 | T2    | 85        |

@@ -42,7 +42,7 @@ Característica: Planificación de repasos espaciados
 
     @PLAN-1.3 @extrapolacion
     Escenario: La retención objetivo de FSRS se lee de la configuración
-      Dado que se cambia en config/parametros.json «retencion_objetivo_fsrs» a 0,80
+      Dado que se cambia el parámetro «retencion_objetivo_fsrs» a 0,80
       Cuando la persona acierta H1
       Entonces el siguiente repaso de H1 es el que calcula FSRS con una retención del 80 %
 
