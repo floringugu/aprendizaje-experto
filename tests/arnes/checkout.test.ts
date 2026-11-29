@@ -9,7 +9,10 @@ import {
   checkoutDelRepositorio,
   checkoutsDelRepositorio,
   esArea,
+  esNombreDeCarril,
   faseYAreaDelCheckout,
+  leerNombreDeRama,
+  nombreDeRama,
   nombreDelCarril,
   raizDelCheckout,
   rutaDeLaEntrada,
@@ -99,12 +102,83 @@ describe('faseYAreaDelCheckout', () => {
     });
   });
 
+  it('en un carril, la fase y el área salen del nombre de la rama, aunque los ajustes digan otra cosa', () => {
+    const { principal, worktree } = repositorioConWorktree(() => 'pasos');
+    gitEn(worktree, ['switch', '--quiet', '-c', 'aceptacion/MATE/pasos']);
+    for (const raiz of [principal, worktree]) {
+      escribirFicheros(raiz, {
+        [RUTA_AJUSTES_LOCALES]: JSON.stringify({ env: { ARNES_FASE: 'specs', ARNES_AREA: 'DIAG' } }),
+      });
+    }
+    expect(faseYAreaDelCheckout(worktree)).toEqual({ fase: 'aceptacion', area: 'MATE' });
+    expect(faseYAreaDelCheckout(principal)).toEqual({ fase: 'specs', area: 'DIAG' });
+  });
+
+  it('en una rama que no sigue el formato, o con HEAD suelto, la fase y el área salen de los ajustes', () => {
+    const { worktree } = repositorioConWorktree(() => 'pasos');
+    escribirFicheros(worktree, {
+      [RUTA_AJUSTES_LOCALES]: JSON.stringify({ env: { ARNES_FASE: 'specs', ARNES_AREA: 'DIAG' } }),
+    });
+    expect(faseYAreaDelCheckout(worktree)).toEqual({ fase: 'specs', area: 'DIAG' });
+    gitEn(worktree, ['switch', '--quiet', '--detach']);
+    expect(faseYAreaDelCheckout(worktree)).toEqual({ fase: 'specs', area: 'DIAG' });
+  });
+
   it('se niega a una fase o un área no válidas', () => {
     expect(() => faseYAreaDelCheckout(conAjustes({ ARNES_FASE: 'libre' }))).toThrow(/ARNES_FASE="libre" no es válida/);
     expect(() => faseYAreaDelCheckout(conAjustes({ ARNES_FASE: 3 }))).toThrow(/no es válida/);
     expect(() => faseYAreaDelCheckout(conAjustes({ ARNES_AREA: 'mate' }))).toThrow(
       /ARNES_AREA="mate" no es un prefijo de área/,
     );
+  });
+});
+
+describe('esNombreDeCarril', () => {
+  it('acepta minúsculas, números y guiones, con cada tramo empezando por una letra, hasta 31', () => {
+    expect(['pasos', 'mate-pasos', 'p2', 'a-b2-c', 'a'.repeat(31)].filter(esNombreDeCarril)).toHaveLength(5);
+  });
+
+  it('rechaza mayúsculas, tramos que empiezan por un número, guiones de más y nombres más largos', () => {
+    const malos = ['', 'Pasos', 'pasos-2', '2pasos', '-pasos', 'pasos-', 'a--b', 'pa_sos', 'pa/sos', 'a'.repeat(32)];
+    expect(malos.filter(esNombreDeCarril)).toEqual([]);
+  });
+});
+
+describe('nombreDeRama y leerNombreDeRama', () => {
+  it('la primera rama del carril no lleva número; las siguientes, «-2», «-3»…', () => {
+    expect(nombreDeRama({ fase: 'impl', area: 'MATE', carril: 'pasos', numero: 1 })).toBe('impl/MATE/pasos');
+    expect(nombreDeRama({ fase: 'specs', area: 'DIAG', carril: 'mate-pasos', numero: 12 })).toBe(
+      'specs/DIAG/mate-pasos-12',
+    );
+  });
+
+  it('leerNombreDeRama deshace nombreDeRama: el número del final no se confunde con el carril', () => {
+    expect(leerNombreDeRama('impl/MATE/pasos')).toEqual({ fase: 'impl', area: 'MATE', carril: 'pasos', numero: 1 });
+    expect(leerNombreDeRama('aceptacion/DIAG/mate-pasos-2')).toEqual({
+      fase: 'aceptacion',
+      area: 'DIAG',
+      carril: 'mate-pasos',
+      numero: 2,
+    });
+    expect(leerNombreDeRama('impl/MATE/pasos-10')?.numero).toBe(10);
+  });
+
+  it('da undefined si el nombre no sigue el formato', () => {
+    const otros = [
+      'main',
+      'pasos',
+      'impl/MATE',
+      'otra/MATE/pasos',
+      'impl/mate/pasos',
+      'impl/MATEMAT/pasos',
+      'impl/MATE/Pasos',
+      'impl/MATE/pasos-1',
+      'impl/MATE/pasos-02',
+      'x/impl/MATE/pasos',
+      'impl/MATE/pasos/x',
+      `impl/MATE/${'a'.repeat(32)}`,
+    ];
+    expect(otros.filter((nombre) => leerNombreDeRama(nombre) !== undefined)).toEqual([]);
   });
 });
 

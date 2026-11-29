@@ -12,7 +12,8 @@
 # Cada paso es un script de package.json. La ejecución se para en el primer paso que falla.
 #
 # Objetivos solo para el dueño, desde su terminal o las tareas de VS Code (.vscode/tasks.json):
-#   make fase F=<fase> [A=<ÁREA>] [N=<carril>]  fija la fase y el área de la carpeta principal o del carril N
+#   make fase F=<fase> [A=<ÁREA>]  fija la fase y el área de la carpeta principal; un carril lleva las de
+#                              su rama: para otras, se retira y se abre otro
 #   make abrir N=<carril> F=<fase> A=<ÁREA>  crea un carril, con su primera rama desde origin/main; si tiene
 #                              ticket, sin F ni A (salen de él) y, si no está listo, solo con FORZAR=1
 #   make retirar N=<carril>    borra el carril y todas sus ramas, ya fusionadas en origin/main
@@ -66,9 +67,10 @@ check-implementador:
 mutacion:
 	npm run --silent mutacion
 
-# Solo el dueño: guarda la fase y el área de la carpeta principal o, con N, del carril N en su
-# .claude/settings.local.json (fuera de git). Los hooks las leen de ahí en cada llamada; el modelo y
-# el esfuerzo valen desde la próxima conversación. Las comillas guardan el sitio de un A vacío.
+# Solo el dueño: guarda la fase y el área de la carpeta principal en su .claude/settings.local.json
+# (fuera de git). Los hooks las leen de ahí en cada llamada; el modelo y el esfuerzo valen desde la
+# próxima conversación. Un carril lleva las de su rama: con N, fijar-fase.ts se niega y dice cómo
+# cambiarlas. Las comillas guardan el sitio de un A vacío.
 fase:
 	@node scripts/arnes/fijar-fase.ts '$(F)' '$(A)' '$(N)'
 

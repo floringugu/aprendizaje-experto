@@ -1,8 +1,10 @@
 // El checkout: el directorio principal del repositorio o uno de sus worktrees («make abrir»), los
-// carriles. Cada uno lleva su fase y su área en curso (en su .claude/settings.local.json), su
-// reports/ y su árbol de trabajo. Los hooks trabajan sobre el checkout del cwd de la conversación o
-// sobre el del fichero que se toca; los scripts, sobre el suyo. Los hooks se cargan siempre desde la
-// carpeta principal (raiz.ts), así que el carril de la conversación solo sale de su entrada.
+// carriles. Cada uno lleva su fase y su área en curso, su reports/ y su árbol de trabajo. Un carril
+// lleva la fase y el área en el nombre de su rama (nombreDeRama); la carpeta principal, que sigue en
+// main, en su .claude/settings.local.json. Los hooks trabajan sobre el checkout del cwd de la
+// conversación o sobre el del fichero que se toca; los scripts, sobre el suyo. Los hooks se cargan
+// siempre desde la carpeta principal (raiz.ts), así que el carril de la conversación solo sale de su
+// entrada.
 import { realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { entornoDeAjustesLocales, RUTA_AJUSTES_LOCALES } from './ajustes-locales.ts';
@@ -64,10 +66,24 @@ export interface FaseYArea {
 }
 
 /**
- * La fase y el área en curso del checkout, de su .claude/settings.local.json, que escriben «make fase»
- * y «make abrir». Sin fase, impl; sin área, ninguna. Se niega a una fase o un área no válidas.
+ * La fase y el área en curso del checkout. Si su rama sigue el formato de nombreDeRama, como la de un
+ * carril, salen de su nombre: las ponen «make abrir» y «make rama», y un carril no cambia de fase. Si
+ * no (la carpeta principal, en main; un HEAD suelto, como a mitad de un rebase o en la CI), salen de
+ * su .claude/settings.local.json, que escriben «make fase» y, en la CI, «ci.ts ajustes»: sin fase,
+ * impl; sin área, ninguna. Se niega a una fase o un área no válidas en los ajustes.
  */
 export function faseYAreaDelCheckout(raiz: string): FaseYArea {
+  const rama = leerNombreDeRama(ramaDelCheckout(raiz));
+  return rama === undefined ? faseYAreaDeLosAjustes(raiz) : { fase: rama.fase, area: rama.area };
+}
+
+/** La rama del checkout; vacía en un HEAD suelto o fuera de un repositorio. */
+function ramaDelCheckout(raiz: string): string {
+  const { codigo, salida } = git(raiz, ['branch', '--show-current']);
+  return codigo === 0 ? salida.trim() : '';
+}
+
+function faseYAreaDeLosAjustes(raiz: string): FaseYArea {
   const entorno = entornoDeAjustesLocales(raiz);
   const fase = entorno['ARNES_FASE'] ?? 'impl';
   if (typeof fase !== 'string' || !esFase(fase)) {
@@ -83,6 +99,36 @@ export function faseYAreaDelCheckout(raiz: string): FaseYArea {
     );
   }
   return { fase, area };
+}
+
+/** Una rama de carril por partes (ramas.ts): «<fase>/<ÁREA>/<carril>» la primera, y «-2», «-3»… las siguientes. */
+export interface Rama {
+  readonly fase: Fase;
+  readonly area: string;
+  readonly carril: string;
+  /** 1 en la primera rama del carril, que no lleva sufijo. */
+  readonly numero: number;
+}
+
+// Cada tramo entre guiones empieza por una letra: así el «-2» del final siempre es el número.
+const CARRIL = '[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*';
+const LARGO_MAXIMO_DE_CARRIL = 31;
+
+/** ¿Vale como nombre de carril? Minúsculas, números y guiones, y cada tramo empieza por una letra. */
+export function esNombreDeCarril(nombre: string): boolean {
+  return nombre.length <= LARGO_MAXIMO_DE_CARRIL && new RegExp(`^${CARRIL}$`).test(nombre);
+}
+
+export function nombreDeRama({ fase, area, carril, numero }: Rama): string {
+  return `${fase}/${area}/${carril}${numero === 1 ? '' : `-${String(numero)}`}`;
+}
+
+/** La rama que nombra `nombre`, o undefined si no sigue el formato de nombreDeRama. */
+export function leerNombreDeRama(nombre: string): Rama | undefined {
+  const partes = new RegExp(`^([a-z]+)/([A-Z]+)/(${CARRIL})(?:-([2-9]|[1-9][0-9]+))?$`).exec(nombre);
+  const [, fase = '', area = '', carril = '', numero = '1'] = partes ?? [];
+  if (!esFase(fase) || !esArea(area) || !esNombreDeCarril(carril)) return undefined;
+  return { fase, area, carril, numero: Number(numero) };
 }
 
 /** El directorio principal del repositorio del checkout: el que tiene el directorio común de git. */

@@ -6,9 +6,9 @@
   "tasks": [
     {
       "label": "Arnés: fase de la próxima conversación",
-      "detail": "Elige la fase y el área de la carpeta principal o de un carril, y abre después una conversación nueva de Claude Code",
+      "detail": "Elige la fase y el área de la carpeta principal (un carril lleva las de su rama), y abre después una conversación nueva de Claude Code",
       "type": "shell",
-      "command": "make fase F=${input:fase} A=${input:area} N=${input:carril}",
+      "command": "make fase F=${input:fase} A=${input:area}",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
@@ -60,19 +60,13 @@
     {
       "id": "area",
       "type": "promptString",
-      "description": "Área en curso, por ejemplo MATE (obligatoria en aceptacion y en los carriles; vacío si ninguna)",
+      "description": "Área en curso, por ejemplo MATE (obligatoria en aceptacion y al abrir un carril; vacío si ninguna)",
       "default": ""
     },
     {
       "id": "nombre",
       "type": "promptString",
       "description": "Nombre del carril (minúsculas, números y guiones; cada tramo empieza por una letra), por ejemplo pasos",
-      "default": ""
-    },
-    {
-      "id": "carril",
-      "type": "promptString",
-      "description": "Carril, por ejemplo pasos (vacío: la carpeta principal)",
       "default": ""
     }
   ]

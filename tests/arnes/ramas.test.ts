@@ -2,11 +2,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { git } from '../../scripts/arnes/comun/git.ts';
 import {
-  esNombreDeCarril,
   estaFusionada,
   faseYAreaDeLaRama,
-  leerNombreDeRama,
-  nombreDeRama,
   RAMA_DE_ORIGEN,
   ramasDelCarril,
   siguienteRama,
@@ -14,55 +11,6 @@ import {
 } from '../../scripts/arnes/comun/ramas.ts';
 import { commit, fusionarComoGitHub, gitBien, otroPrFusionado, principalConOrigen } from './origen.ts';
 import { directorioTemporal, escribirFicheros, repositorioConCommit } from './temporal.ts';
-
-describe('esNombreDeCarril', () => {
-  it('acepta minúsculas, números y guiones, con cada tramo empezando por una letra, hasta 31', () => {
-    expect(['pasos', 'mate-pasos', 'p2', 'a-b2-c', 'a'.repeat(31)].filter(esNombreDeCarril)).toHaveLength(5);
-  });
-
-  it('rechaza mayúsculas, tramos que empiezan por un número, guiones de más y nombres más largos', () => {
-    const malos = ['', 'Pasos', 'pasos-2', '2pasos', '-pasos', 'pasos-', 'a--b', 'pa_sos', 'pa/sos', 'a'.repeat(32)];
-    expect(malos.filter(esNombreDeCarril)).toEqual([]);
-  });
-});
-
-describe('nombreDeRama y leerNombreDeRama', () => {
-  it('la primera rama del carril no lleva número; las siguientes, «-2», «-3»…', () => {
-    expect(nombreDeRama({ fase: 'impl', area: 'MATE', carril: 'pasos', numero: 1 })).toBe('impl/MATE/pasos');
-    expect(nombreDeRama({ fase: 'specs', area: 'DIAG', carril: 'mate-pasos', numero: 12 })).toBe(
-      'specs/DIAG/mate-pasos-12',
-    );
-  });
-
-  it('leerNombreDeRama deshace nombreDeRama: el número del final no se confunde con el carril', () => {
-    expect(leerNombreDeRama('impl/MATE/pasos')).toEqual({ fase: 'impl', area: 'MATE', carril: 'pasos', numero: 1 });
-    expect(leerNombreDeRama('aceptacion/DIAG/mate-pasos-2')).toEqual({
-      fase: 'aceptacion',
-      area: 'DIAG',
-      carril: 'mate-pasos',
-      numero: 2,
-    });
-    expect(leerNombreDeRama('impl/MATE/pasos-10')?.numero).toBe(10);
-  });
-
-  it('da undefined si el nombre no sigue el formato', () => {
-    const otros = [
-      'main',
-      'pasos',
-      'impl/MATE',
-      'otra/MATE/pasos',
-      'impl/mate/pasos',
-      'impl/MATEMAT/pasos',
-      'impl/MATE/Pasos',
-      'impl/MATE/pasos-1',
-      'impl/MATE/pasos-02',
-      'x/impl/MATE/pasos',
-      'impl/MATE/pasos/x',
-      `impl/MATE/${'a'.repeat(32)}`,
-    ];
-    expect(otros.filter((nombre) => leerNombreDeRama(nombre) !== undefined)).toEqual([]);
-  });
-});
 
 describe('faseYAreaDeLaRama', () => {
   const raiz = directorioTemporal();

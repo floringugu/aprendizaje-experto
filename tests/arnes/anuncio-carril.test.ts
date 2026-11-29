@@ -1,15 +1,14 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fijarFase } from '../../scripts/arnes/comun/ajustes-locales.ts';
 import { anuncioDelCarril } from '../../scripts/arnes/comun/anuncio-carril.ts';
 import { commit, gitBien, principalConOrigen } from './origen.ts';
 import { escribirFicheros, repositorioConCommit, repositorioConWorktree } from './temporal.ts';
 import { texto } from './tickets-de-prueba.ts';
 
-/** La carpeta principal y el carril «pasos», en la fase specs del área MATE. */
+/** La carpeta principal y el carril «pasos», en la rama specs/MATE/pasos: la fase specs del área MATE. */
 function carrilPasos(): { principal: string; carril: string } {
   const { principal, worktree } = repositorioConWorktree((carpeta) => `${path.basename(carpeta)}-pasos`);
-  fijarFase(worktree, { fase: 'specs', area: 'MATE' });
+  gitBien(worktree, ['switch', '--quiet', '-c', 'specs/MATE/pasos']);
   return { principal, carril: worktree };
 }
 

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { RUTA_AJUSTES_LOCALES } from '../../scripts/arnes/comun/ajustes-locales.ts';
 import { RAIZ } from '../../scripts/arnes/comun/raiz.ts';
 import { leerRegistro } from '../../scripts/arnes/comun/registro-stop.ts';
-import { escribirFicheros, repositorioConWorktree } from './temporal.ts';
+import { escribirFicheros, gitEn, repositorioConWorktree } from './temporal.ts';
 
 const CARPETA_DE_HOOKS = '.claude/hooks';
 
@@ -45,9 +45,10 @@ describe('.claude/settings.json', () => {
 
 describe('un hook de la carpeta principal en una conversación de carril', () => {
   /**
-   * Una carpeta principal con una copia del arnés de este checkout y su carril «pasos», en la fase
-   * aceptacion con el área MATE. La carpeta principal no tiene ajustes: su fase es impl, sin área.
-   * El carril no tiene hooks: sale del commit de la carpeta principal, que no los lleva.
+   * Una carpeta principal con una copia del arnés de este checkout y su carril «pasos», en la rama
+   * aceptacion/MATE/pasos, aunque sus ajustes digan specs y DIAG. La carpeta principal no tiene
+   * ajustes: su fase es impl, sin área. El carril no tiene hooks: sale del commit de la carpeta
+   * principal, que no los lleva.
    */
   function principalConCarril(): { principal: string; carril: string } {
     const { principal, worktree } = repositorioConWorktree((carpeta) => `${path.basename(carpeta)}-pasos`);
@@ -55,8 +56,9 @@ describe('un hook de la carpeta principal en una conversación de carril', () =>
       cpSync(path.join(RAIZ, ruta), path.join(principal, ruta), { recursive: true });
     }
     symlinkSync(path.join(RAIZ, 'node_modules'), path.join(principal, 'node_modules'));
+    gitEn(worktree, ['switch', '--quiet', '-c', 'aceptacion/MATE/pasos']);
     escribirFicheros(worktree, {
-      [RUTA_AJUSTES_LOCALES]: JSON.stringify({ env: { ARNES_FASE: 'aceptacion', ARNES_AREA: 'MATE' } }),
+      [RUTA_AJUSTES_LOCALES]: JSON.stringify({ env: { ARNES_FASE: 'specs', ARNES_AREA: 'DIAG' } }),
     });
     return { principal, carril: worktree };
   }
@@ -89,6 +91,22 @@ describe('un hook de la carpeta principal en una conversación de carril', () =>
     };
     expect(salida.hookSpecificOutput.additionalContext).toContain('en la fase «aceptacion»');
     expect(salida.hookSpecificOutput.additionalContext).toContain(`(la de su checkout, ${carril}): MATE.`);
+    expect(salida.hookSpecificOutput.additionalContext).toContain('salen del nombre de la rama del carril');
+  });
+
+  it('el aviso de inicio en el carril y el de entrar en él desde la carpeta principal dicen la misma fase', () => {
+    const { principal, carril } = principalConCarril();
+    const avisos = [
+      ejecutar(principal, 'anunciar-fase', { cwd: carril }),
+      ejecutar(principal, 'anunciar-carril', {
+        cwd: principal,
+        tool_name: 'EnterWorktree',
+        tool_input: { path: carril },
+      }),
+    ].map((salida) => (JSON.parse(salida) as { systemMessage: string }).systemMessage);
+    for (const aviso of avisos) {
+      expect(aviso).toMatch(/fase aceptacion .*área en curso: MATE/);
+    }
   });
 
   it('frena según el checkout de la conversación: el carril se escribe a sí mismo, y la carpeta principal no lo escribe', () => {

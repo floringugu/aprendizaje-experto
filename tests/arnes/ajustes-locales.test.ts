@@ -5,12 +5,18 @@ import {
   ajustesConFase,
   entornoDeAjustesLocales,
   fijarFase,
+  fijarModeloDeLaFase,
   RUTA_AJUSTES_LOCALES,
 } from '../../scripts/arnes/comun/ajustes-locales.ts';
+import { MODELO_POR_FASE } from '../../scripts/arnes/comun/fases.ts';
 import { directorioTemporal, escribirFicheros } from './temporal.ts';
 
 function leer(texto: string): unknown {
   return JSON.parse(texto);
+}
+
+function textoDe(raiz: string): string {
+  return readFileSync(path.join(raiz, RUTA_AJUSTES_LOCALES), 'utf8');
 }
 
 describe('ajustesConFase', () => {
@@ -74,8 +80,6 @@ describe('ajustesConFase con área', () => {
 });
 
 describe('fijarFase', () => {
-  const textoDe = (raiz: string): string => readFileSync(path.join(raiz, RUTA_AJUSTES_LOCALES), 'utf8');
-
   it('escribe los ajustes de la raíz', () => {
     const raiz = directorioTemporal();
     escribirFicheros(raiz, { '.claude/.vacio': '' });
@@ -88,6 +92,25 @@ describe('fijarFase', () => {
     escribirFicheros(raiz, { [RUTA_AJUSTES_LOCALES]: JSON.stringify({ permissions: { allow: ['propio'] } }) });
     fijarFase(raiz, { fase: 'specs', area: undefined });
     expect(leer(textoDe(raiz))).toMatchObject({ permissions: { allow: ['propio'] }, env: { ARNES_FASE: 'specs' } });
+  });
+});
+
+describe('fijarModeloDeLaFase', () => {
+  const { modelo, esfuerzo } = MODELO_POR_FASE.specs;
+
+  it('crea los ajustes con el modelo y el esfuerzo de la fase, sin la fase ni el área', () => {
+    const raiz = directorioTemporal();
+    fijarModeloDeLaFase(raiz, 'specs');
+    expect(leer(textoDe(raiz))).toEqual({ model: modelo, effortLevel: esfuerzo });
+  });
+
+  it('cambia el modelo y el esfuerzo anteriores y conserva lo demás', () => {
+    const raiz = directorioTemporal();
+    escribirFicheros(raiz, {
+      [RUTA_AJUSTES_LOCALES]: JSON.stringify({ permissions: { allow: ['propio'] }, model: 'otro', effortLevel: 'low' }),
+    });
+    fijarModeloDeLaFase(raiz, 'specs');
+    expect(leer(textoDe(raiz))).toEqual({ permissions: { allow: ['propio'] }, model: modelo, effortLevel: esfuerzo });
   });
 });
 

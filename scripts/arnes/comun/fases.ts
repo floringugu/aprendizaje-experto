@@ -1,11 +1,12 @@
 // Qué significa cada fase para Claude: qué comprobación exige antes de git push y gh pr create
 // (.claude/hooks/exigir-check-push.ts) y para qué sirve la fase.
-// La fase la elige el dueño antes de abrir la conversación (make fase o la tarea de VS Code).
+// La fase la elige el dueño antes de abrir la conversación: la de la carpeta principal, con make fase o
+// la tarea de VS Code; la de un carril, al abrirlo, en el nombre de su rama.
 
 /**
- * Fase de trabajo de la conversación. El dueño la fija antes de abrirla con «make fase»
- * (scripts/arnes/fijar-fase.ts), que la guarda en el .claude/settings.local.json de su checkout
- * (faseYAreaDelCheckout en checkout.ts).
+ * Fase de trabajo de la conversación, la de su checkout (faseYAreaDelCheckout en checkout.ts): en la
+ * carpeta principal, la que guarda «make fase» (scripts/arnes/fijar-fase.ts) en su
+ * .claude/settings.local.json; en un carril, la del nombre de su rama, que pone «make abrir».
  * - specs: etapa 2, se pueden escribir features/ y config/parametros/.
  * - aceptacion: etapa 3, se pueden escribir los steps de tests/aceptacion/.
  * - impl: resto del tiempo, implementar el área en curso en src/ y tests/unidad/.
@@ -44,8 +45,8 @@ export interface ModeloDeFase {
 }
 
 /**
- * Modelo y esfuerzo con que empiezan las conversaciones de cada fase. «make fase» los escribe en
- * .claude/settings.local.json y el aviso de SessionStart los repite.
+ * Modelo y esfuerzo con que empiezan las conversaciones de cada fase. «make fase» y «make abrir»
+ * los escriben en el .claude/settings.local.json del checkout y el aviso de SessionStart los repite.
  *
  * Opus en la fase impl, donde la conversación principal diseña: el paso «Mecanismo», los
  * comentarios de interfaz y las firmas (los cuerpos van al implementador, que usa Sonnet).

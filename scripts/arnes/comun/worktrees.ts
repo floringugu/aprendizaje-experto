@@ -1,33 +1,26 @@
 // Carriles: worktrees al lado del directorio principal que duran más que sus ramas (docs/plan.md §6).
 // Cada conversación trabaja en un carril, en una rama que acaba en un PR (ramas.ts). Cuando GitHub
-// lo fusiona, la conversación siguiente del carril sigue en la rama siguiente. Cuatro operaciones,
-// que lanzan los objetivos de make (scripts/arnes/worktrees.ts y fijar-fase.ts):
+// lo fusiona, la conversación siguiente del carril sigue en la rama siguiente. Un carril tiene una
+// sola fase y una sola área, las del nombre de sus ramas (faseYAreaDelCheckout en checkout.ts). Tres
+// operaciones, que lanzan los objetivos de make (scripts/arnes/worktrees.ts):
 //   abrir (make abrir, el dueño): crea el carril y su primera rama desde origin/main, con su fase y su área,
 //     que salen de su ticket (docs/tickets/<carril>.md) si lo tiene;
 //   rama (make rama, la conversación): pasa el carril a la rama siguiente, fusionada la actual;
-//   fase (make fase N=, el dueño): cambia la fase y el área del carril, fusionada su rama;
 //   retirar (make retirar, el dueño): al acabar la línea de trabajo, borra el carril y todas sus ramas.
-// Las tres últimas se niegan con cambios sin commitear o con una rama sin fusionar. fase y retirar,
-// también con un relevo pendiente: es de la conversación siguiente del carril.
+//     Para otra fase o área, se retira el carril y se abre otro.
+// Las dos últimas se niegan con cambios sin commitear o con una rama sin fusionar. retirar, también
+// con un relevo pendiente: es de la conversación siguiente del carril.
 // Cada función devuelve lo que hay que decir.
 import { existsSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
-import { fijarFase } from './ajustes-locales.ts';
+import { fijarModeloDeLaFase } from './ajustes-locales.ts';
 import { problemaDeFaseYArea } from './alcance.ts';
-import { faseYAreaDelCheckout, nombreDelCarril } from './checkout.ts';
+import { esNombreDeCarril, faseYAreaDelCheckout, nombreDeRama, nombreDelCarril } from './checkout.ts';
 import { detalle, estadoDelTicket, situacionDelRepositorio } from './estado-tickets.ts';
 import type { Situacion } from './estado-tickets.ts';
 import type { Fase } from './fases.ts';
 import { git, hayCambiosSinCommitear } from './git.ts';
-import {
-  esNombreDeCarril,
-  estaFusionada,
-  nombreDeRama,
-  RAMA_DE_ORIGEN,
-  ramasDelCarril,
-  siguienteRama,
-  traerOrigen,
-} from './ramas.ts';
+import { estaFusionada, RAMA_DE_ORIGEN, ramasDelCarril, siguienteRama, traerOrigen } from './ramas.ts';
 import { rutaDelRelevo } from './relevo.ts';
 import { rutaDelTicket } from './tickets.ts';
 import type { Ticket } from './tickets.ts';
@@ -58,12 +51,6 @@ function ramaActual(directorio: string): string {
   return git(directorio, ['rev-parse', '--abbrev-ref', 'HEAD']).salida.trim();
 }
 
-export interface PeticionDeWorktree {
-  readonly nombre: string;
-  readonly fase: Fase;
-  readonly area: string | undefined;
-}
-
 export interface PeticionDeCarril {
   readonly nombre: string;
   /** Con ticket, salen de él y, si se dan, tienen que coincidir. Sin ticket, hacen falta las dos. */
@@ -74,9 +61,10 @@ export interface PeticionDeCarril {
 }
 
 /**
- * Trae origin, crea el carril y su primera rama desde origin/main, enlaza node_modules y le fija la
- * fase y el área. Si origin/main tiene el ticket del carril (docs/tickets/<nombre>.md), la fase y el
- * área salen de él, y se niega si no está listo. Sus ajustes locales empiezan sin los permisos del
+ * Trae origin, crea el carril y su primera rama desde origin/main, que lleva en el nombre la fase y
+ * el área, y enlaza node_modules. Si origin/main tiene el ticket del carril (docs/tickets/<nombre>.md),
+ * la fase y el área salen de él, y se niega si no está listo. Sus ajustes locales solo llevan el
+ * modelo y el esfuerzo de la fase: ni la fase ni el área, que salen de la rama, ni los permisos del
  * directorio principal.
  */
 export function abrirWorktree(raiz: string, peticion: PeticionDeCarril): Resultado {
@@ -96,7 +84,7 @@ export function abrirWorktree(raiz: string, peticion: PeticionDeCarril): Resulta
   if (existsSync(path.join(raiz, 'node_modules'))) {
     symlinkSync(path.join(raiz, 'node_modules'), path.join(directorio, 'node_modules'));
   }
-  fijarFase(directorio, { fase, area });
+  fijarModeloDeLaFase(directorio, fase);
   return {
     ok: true,
     mensajes: [
@@ -160,37 +148,25 @@ function problemaDeCarrilNuevo(raiz: string, nombre: string): string | undefined
 
 /**
  * make rama: pasa el carril de `checkout` a su rama siguiente, desde origin/main recién traído y con
- * la fase y el área que tiene ahora. Solo si la rama actual ya está fusionada.
+ * la fase y el área de la actual. Solo si la rama actual ya está fusionada.
  */
 export function pasarALaRamaSiguiente(checkout: string): Resultado {
   const carril = nombreDelCarril(checkout);
   if (carril === undefined) return falla(`${checkout} es el directorio principal, que sigue en main.`);
   const { fase, area } = faseYAreaDelCheckout(checkout);
-  if (area === undefined) return falla(`${SIN_AREA} Fíjala con make fase N=${carril}.`);
   const actual = ramaActual(checkout);
+  if (area === undefined) {
+    return falla(
+      `La rama ${actual} no sigue el formato <fase>/<ÁREA>/<carril>, del que salen la fase y el área del ` +
+        'carril: vuelve con git switch a la última rama del carril.',
+    );
+  }
   const problema = problemaParaDejarLasRamas(checkout, checkout, [actual]);
   if (problema !== undefined) return falla(problema);
   const rama = siguienteRama(checkout, { fase, area, carril });
   const cambiar = git(checkout, ['switch', '--quiet', '--no-track', '-c', rama, RAMA_DE_ORIGEN]);
   if (cambiar.codigo !== 0) return falla(`git switch ha fallado:\n${cambiar.errores}`);
   return { ok: true, mensajes: [`El carril ${carril} deja ${actual}, ya fusionada, y sigue en ${rama}.`] };
-}
-
-/**
- * make fase N=<carril>: por qué el carril no puede cambiar de fase y de área, o undefined si puede.
- * Su conversación siguiente empieza con make rama: la rama nueva ya lleva la fase y el área nuevas.
- */
-export function problemaParaCambiarLaFase(raiz: string, peticion: PeticionDeWorktree): string | undefined {
-  const { nombre, fase, area } = peticion;
-  if (area === undefined) return SIN_AREA;
-  const directorio = directorioDeWorktree(raiz, nombre);
-  return (
-    problemaDeNombre(nombre) ??
-    (existsSync(directorio) ? undefined : `No hay un carril ${directorio}.`) ??
-    problemaDeFaseYArea(raiz, fase, area) ??
-    problemaDeRelevo(directorio) ??
-    problemaParaDejarLasRamas(raiz, directorio, [ramaActual(directorio)])
-  );
 }
 
 /** make retirar: borra el carril y todas sus ramas locales, fusionadas en origin/main (no en main: branch -D). */

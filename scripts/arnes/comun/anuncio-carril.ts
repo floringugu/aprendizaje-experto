@@ -44,7 +44,8 @@ export function anuncioDelCarril(raiz: string, entrada: unknown): AnuncioDelCarr
     paraElDueno: `${avisos.join(' · ')}.`,
     paraClaude: [
       `Arnés: la conversación ha entrado en el carril «${nombre}» (${carril}), en la fase «${fase}» ` +
-        `(${PROPOSITO_POR_FASE[fase]}). Área en curso: ${area ?? 'ninguna'}.`,
+        `(${PROPOSITO_POR_FASE[fase]}). Área en curso: ${area ?? 'ninguna'}. La fase y el área salen del nombre ` +
+        'de la rama del carril y valen en vez de las del aviso de inicio, si la conversación empezó en la carpeta principal.',
       `git push y gh pr create exigen «make ${objetivo}» en verde en este carril: el hook exigir-check-push los niega mientras falle.`,
       blanca.length === 0
         ? `El carril no tiene lista blanca (${RUTA_CODEOWNERS}): todo PR espera al visto bueno del dueño.`

@@ -1,6 +1,7 @@
 // Las ramas de un carril (worktrees.ts): «<fase>/<ÁREA>/<carril>» la primera, y «-2», «-3»… las
-// siguientes, una por PR. Llevan la fase y el área que tenía el carril al crearlas, y salen de
-// origin/main.
+// siguientes, una por PR. Todas llevan la fase y el área del carril, y salen de origin/main. El
+// formato del nombre está en checkout.ts (nombreDeRama), porque de él salen la fase y el área del
+// carril (faseYAreaDelCheckout).
 //
 // GitHub fusiona los PR con rebase, que crea commits nuevos: main no contiene los de la rama
 // (merge-base --is-ancestor falla). Una rama cuenta como fusionada cuando cada uno de sus commits
@@ -8,42 +9,11 @@
 // líneas de contexto, y el rebase las cambia si antes entró otro commit que toca las de al lado
 // (pasa con docs/deuda-diseno.md, que escriben casi todos los carriles).
 import { problemaDeAreaEnFase } from './alcance.ts';
-import { esArea } from './checkout.ts';
-import type { FaseYArea } from './checkout.ts';
-import { esFase } from './fases.ts';
-import type { Fase } from './fases.ts';
+import { leerNombreDeRama, nombreDeRama } from './checkout.ts';
+import type { FaseYArea, Rama } from './checkout.ts';
 import { git } from './git.ts';
 
 export const RAMA_DE_ORIGEN = 'origin/main';
-
-export interface Rama {
-  readonly fase: Fase;
-  readonly area: string;
-  readonly carril: string;
-  /** 1 en la primera rama del carril, que no lleva sufijo. */
-  readonly numero: number;
-}
-
-// Cada tramo entre guiones empieza por una letra: así el «-2» del final siempre es el número.
-const CARRIL = '[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*';
-const LARGO_MAXIMO_DE_CARRIL = 31;
-
-/** ¿Vale como nombre de carril? Minúsculas, números y guiones, y cada tramo empieza por una letra. */
-export function esNombreDeCarril(nombre: string): boolean {
-  return nombre.length <= LARGO_MAXIMO_DE_CARRIL && new RegExp(`^${CARRIL}$`).test(nombre);
-}
-
-export function nombreDeRama({ fase, area, carril, numero }: Rama): string {
-  return `${fase}/${area}/${carril}${numero === 1 ? '' : `-${String(numero)}`}`;
-}
-
-/** La rama que nombra `nombre`, o undefined si no sigue el formato de nombreDeRama. */
-export function leerNombreDeRama(nombre: string): Rama | undefined {
-  const partes = new RegExp(`^([a-z]+)/([A-Z]+)/(${CARRIL})(?:-([2-9]|[1-9][0-9]+))?$`).exec(nombre);
-  const [, fase = '', area = '', carril = '', numero = '1'] = partes ?? [];
-  if (!esFase(fase) || !esArea(area) || !esNombreDeCarril(carril)) return undefined;
-  return { fase, area, carril, numero: Number(numero) };
-}
 
 /**
  * La fase y el área que la rama `nombre` lleva en el nombre, o por qué no valen: el nombre no sigue el
