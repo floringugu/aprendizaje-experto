@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [MAST, plan-pasos]
 toca: [src/aplicacion/sesiones.ts, src/aplicacion/estado-respuestas.ts, src/aplicacion/sesion-en-curso.ts, src/aplicacion/respuestas.ts, tests/unidad/estado-respuestas.test.ts, tests/unidad/sesion-en-curso.test.ts, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # Una sola tabla de qué hace cada contexto (D36), y D15 retirada
 

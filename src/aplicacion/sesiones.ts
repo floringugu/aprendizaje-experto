@@ -1,4 +1,5 @@
 import type { FalloNumerico } from '../dominio/correccion.ts';
+import type { ClaseDeRespuesta } from '../dominio/reintentos.ts';
 import type { PeticionDominio } from './peticiones.ts';
 import type { Resultado } from './resultado.ts';
 
@@ -22,6 +23,41 @@ export type ContextoRespuesta =
   | 'reintento'
   | 'experimento_estudio'
   | 'experimento_prueba';
+
+/** Lo que hace un contexto: es lo único que decide cómo cuenta una respuesta registrada con él. */
+interface QueHaceElContexto {
+  /**
+   * Si el intento es del ítem para el dominio. No lo son los de antes de la instrucción (MAST-1.4 a 1.7)
+   * ni los reintentos, porque la persona ya ha visto la respuesta (MAST-1.8, MAST-4.2): no cuentan para
+   * el último intento de cada ítem.
+   */
+  readonly intentoDelItem: boolean;
+  /**
+   * Cómo cuenta para la cola de la sesión en curso; `undefined` si no cuenta y el ítem sigue pendiente de
+   * su primer intento. El de un reservado es siempre `transferencia`, y no vuelve (@RECU-6.8).
+   */
+  readonly clase: ClaseDeRespuesta | undefined;
+}
+
+/**
+ * Qué hace cada contexto, en un solo sitio (D36). Al ser un `Record`, un contexto nuevo no compila hasta
+ * que diga qué hace. Que un reservado se registre como `transferencia` no es del contexto sino del ítem, y
+ * lo decide `respuestas.ts`. Los dos de los experimentos son intentos del ítem y no cuentan para la sesión;
+ * si CALI-12 o CALI-13 deciden otra cosa, se cambia aquí.
+ */
+export const QUE_HACE_CADA_CONTEXTO: Readonly<Record<ContextoRespuesta, QueHaceElContexto>> = {
+  diagnostico: { intentoDelItem: true, clase: 'mide' },
+  practica: { intentoDelItem: true, clase: 'ensena' },
+  repaso: { intentoDelItem: true, clase: 'ensena' },
+  intercalado: { intentoDelItem: true, clase: 'ensena' },
+  retencion: { intentoDelItem: true, clase: 'mide' },
+  transferencia: { intentoDelItem: true, clase: 'mide' },
+  exploracion: { intentoDelItem: false, clase: undefined },
+  prepregunta: { intentoDelItem: false, clase: undefined },
+  reintento: { intentoDelItem: false, clase: 'reintento' },
+  experimento_estudio: { intentoDelItem: true, clase: undefined },
+  experimento_prueba: { intentoDelItem: true, clase: undefined },
+};
 
 type TipoSesion = 'diagnostico' | 'practica' | 'repaso' | 'retencion';
 
