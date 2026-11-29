@@ -14,7 +14,7 @@ export const DOCUMENTO = 'apuntes.pdf';
 export const BYTES_DEL_PDF = new Uint8Array([1, 2, 3, 4]);
 export const RUTA_DEL_APROBADO = `contenido/${DOMINIO}.json`;
 export const RUTA_DEL_BORRADOR = `contenido/borradores/${DOMINIO}.json`;
-/** Una página web que se añade como documento: la compartían los tests de `redactarBorrador` y de `pdfDelDocumento`. */
+/** Una página web que se añade como documento: la comparten los tests de `redactarBorrador` y de `lecturaDelDocumento`. */
 export const URL_TEMA3 = 'https://ejemplo.org/tema3';
 
 /** Da de alta un PDF en el material del dominio, como lo deja `anadirMaterial`. */

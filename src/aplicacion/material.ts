@@ -1,6 +1,6 @@
 import type { Dependencias } from './dependencias.ts';
 import { dominioValido } from './dominio-valido.ts';
-import { documentosDelMaterial, guardarDocumento, pdfDelDocumento } from './material-guardado.ts';
+import { documentosDelMaterial, guardarDocumento, lecturaDelDocumento } from './material-guardado.ts';
 import type { Mesa } from './mesa.ts';
 import { escribirBorrador, leerMesa } from './mesa-guardada.ts';
 import type { PeticionDominio } from './peticiones.ts';
@@ -68,9 +68,9 @@ export interface CasosDeMaterial extends CasosDeRevision {
   listarMaterial(peticion: PeticionDominio): Resultado<readonly string[]>;
   /**
    * La IA configurada redacta piezas a partir de un documento del material, y las válidas se añaden al
-   * borrador (MATE-2). Rechaza con `causa` `sin_ia` (@MATE-2.4), `documento_no_encontrado` o
-   * `documento_sin_pdf` (una página web: por ahora la IA solo lee PDF), y como la revisión si no puede leer
-   * el contenido del dominio.
+   * borrador (MATE-2). Rechaza con `causa` `sin_ia` (@MATE-2.4), `documento_no_encontrado` y,
+   * como la revisión, si no puede leer el contenido del dominio. De una página web la IA recibe su texto en
+   * vez de un PDF (@MATE-2.15 a 2.17): ya no se rechaza con `documento_sin_pdf`.
    */
   redactarBorrador(peticion: DocumentoParaRedactar): Promise<Resultado<BorradorRedactado>>;
   /**
@@ -316,7 +316,8 @@ const MOTIVO_SIN_IA = 'Para redactar borradores hay que configurar una IA en Aju
  * 3. **Mesa.** `leerMesa`, que rechaza como la revisión (`id_repetido`, un contenido que no cumple el formato…).
  * 4. **Objetivo** (solo con `objetivo`). `peticionDeReservados(mesa, objetivo)`; si da `undefined`, rechaza
  *    con `causa` `objetivo_no_encontrado` y el objetivo en el motivo.
- * 5. **Documento.** `pdfDelDocumento`, que rechaza con `documento_no_encontrado` o `documento_sin_pdf`.
+ * 5. **Documento.** `lecturaDelDocumento`, que rechaza con `documento_no_encontrado`: da el PDF o, de una
+ *    página web, su texto (@MATE-2.15 a 2.17); ya no rechaza con `documento_sin_pdf`.
  * 6. **Redacción.** `await ia.redactar({ documento, pdf, aprobado: aprobadoParaLaIa(mesa.aprobado) })`, con
  *    `reservadosDe` si hay objetivo. Si la IA rechaza la promesa, el rechazo se propaga sin capturarlo: qué
  *    ve la persona lo decide PANT (`docs/areas/PANT.md`, «Qué devuelve `leerIa` sin sesión»).
@@ -359,7 +360,7 @@ async function redactarConLaIa(
 
 /**
  * Lo que se le pide a la IA, con los pasos 3 a 5 de `redactarConLaIa`, en ese orden: la mesa, el objetivo (si
- * lo hay) y el PDF del documento. Un rechazo en cualquiera de ellos no llega a la IA.
+ * lo hay) y el PDF o el texto del documento. Un rechazo en cualquiera de ellos no llega a la IA.
  */
 function peticionParaLaIa(
   ficheros: Ficheros,
@@ -375,13 +376,13 @@ function peticionParaLaIa(
   if (!reservados.ok) {
     return reservados;
   }
-  const pdf = pdfDelDocumento(ficheros, peticion.dominio, peticion.documento);
-  if (!pdf.ok) {
-    return pdf;
+  const documento = lecturaDelDocumento(ficheros, peticion.dominio, peticion.documento);
+  if (!documento.ok) {
+    return documento;
   }
   return aceptar({
     documento: peticion.documento,
-    pdf: pdf.valor,
+    ...documento.valor,
     aprobado: aprobadoParaLaIa(mesa.aprobado),
     ...reservados.valor,
   });
