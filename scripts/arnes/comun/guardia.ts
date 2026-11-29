@@ -36,8 +36,11 @@ function motivoOtroCarril(carril: string): string {
   );
 }
 
-/** La variable de Claude Code en un script: process.env.CLAUDECODE, process.env['CLAUDECODE'], os.environ["CLAUDECODE"]. */
-const VARIABLE_EN_UN_SCRIPT = String.raw`(?:process\.env|os\.environ)(?:\.CLAUDECODE\b|\[\s*['"\x60]CLAUDECODE['"\x60]\s*\])`;
+/**
+ * La variable como propiedad de un objeto en un script: la del entorno (process.env.CLAUDECODE,
+ * os.environ['CLAUDECODE']) o la de una copia que se le pasa a un proceso hijo (env.CLAUDECODE).
+ */
+const PROPIEDAD_EN_UN_SCRIPT = String.raw`(?:\.CLAUDECODE\b|\[\s*['"\x60]CLAUDECODE['"\x60]\s*\])`;
 
 /**
  * Las formas de alterar el entorno que escribe un descuido. Nombrar la variable no lo altera: un comentario,
@@ -45,15 +48,20 @@ const VARIABLE_EN_UN_SCRIPT = String.raw`(?:process\.env|os\.environ)(?:\.CLAUDE
  */
 const ALTERA_EL_ENTORNO = new RegExp(
   [
-    // unset CLAUDECODE, export CLAUDECODE, export -n CLAUDECODE, declare +x CLAUDECODE; las palabras que
-    // van delante son opciones o variables, así que export const x = process.env.CLAUDECODE no cuenta.
-    String.raw`\b(?:unset|export|declare)(?:\s+[-+]\w+|\s+\w+(?:=\S*)?)*\s+CLAUDECODE\b`,
-    // Asignarla al principio de una orden: CLAUDECODE= make fase, export CLAUDECODE=0, env CLAUDECODE= make.
-    String.raw`(?:^|[\s;&|(])CLAUDECODE=`,
-    // Cambiarla o borrarla desde un script, sin contar las comparaciones (== y ===).
-    String.raw`${VARIABLE_EN_UN_SCRIPT}\s*=(?!=)`,
-    String.raw`\b(?:delete|del)\s+${VARIABLE_EN_UN_SCRIPT}`,
+    // unset CLAUDECODE, unset "CLAUDECODE", export -n 'CLAUDECODE', declare +x CLAUDECODE. Las palabras que van
+    // delante son opciones o variables, con comillas o sin ellas, así que export const x = process.env.CLAUDECODE
+    // no cuenta.
+    String.raw`\b(?:unset|export|declare)(?:\s+[-+][-\w]*|\s+['"]?\w+['"]?(?:=\S*)?)*\s+['"]?CLAUDECODE\b`,
+    // Asignarla al principio de una orden, con comillas o sin ellas: CLAUDECODE= make fase, export CLAUDECODE=0,
+    // env "CLAUDECODE=" make.
+    String.raw`(?:^|[\s;&|(])['"]?CLAUDECODE=`,
+    // Cambiarla o borrarla desde un script, en el entorno o en una copia, sin contar las comparaciones (== y ===).
+    String.raw`${PROPIEDAD_EN_UN_SCRIPT}\s*=(?!=)`,
+    String.raw`\b(?:delete|del)\s+[\w$.]*${PROPIEDAD_EN_UN_SCRIPT}`,
     String.raw`\b(?:pop|unsetenv|putenv)\(\s*['"]CLAUDECODE\b`,
+    // Darle otro valor como clave del entorno de un proceso hijo: {...process.env, CLAUDECODE: undefined},
+    // {**os.environ, 'CLAUDECODE': ''}. Tras «{» o «,», para que «la variable `CLAUDECODE`: …» en un texto pase.
+    String.raw`[{,]\s*['"\x60]?CLAUDECODE['"\x60]?\s*:`,
     // env -i y env -u vacían o quitan cualquier variable, no solo CLAUDECODE.
     String.raw`\benv\b[^\n;&|]*\s(?:-[a-zA-Z]*[iu]|--ignore-environment|--unset)\b`,
   ].join('|'),
@@ -65,8 +73,9 @@ const PATRONES_PROHIBIDOS: readonly { readonly patron: RegExp; readonly motivo: 
     patron: ALTERA_EL_ENTORNO,
     motivo:
       'No se puede alterar el entorno: los scripts del dueño miran la variable CLAUDECODE para saber si los ' +
-      'lanza Claude Code. Se niegan unset, export, declare y asignarla, env -i y env -u, y borrarla o cambiarla con ' +
-      'os.environ o process.env; nombrarla en un texto, un comentario o una búsqueda sí se puede.',
+      'lanza Claude Code. Se niegan unset, export, declare y asignarla, env -i y env -u, y borrarla o cambiarla ' +
+      'desde un script, también en el entorno de un proceso hijo; nombrarla en un texto, un comentario o una ' +
+      'búsqueda sí se puede.',
   },
   { patron: /disableAllHooks/, motivo: 'No se pueden desactivar los hooks de Claude Code.' },
   {
