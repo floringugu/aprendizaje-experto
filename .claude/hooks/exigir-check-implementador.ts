@@ -1,5 +1,5 @@
 // Hook SubagentStop (implementador): el subagente no puede devolver su encargo mientras falle
-// make check-implementador (tipos, lint, duplicación, capas y tests unitarios).
+// make check-implementador (tipos, lint, formato, duplicación, capas, tests unitarios y tickets).
 //
 // Excepciones:
 //   - si termina su mensaje con [DECISIÓN PENDIENTE], devuelve el encargo sin comprobar y
