@@ -5,7 +5,6 @@
 // El reintento no se comprueba contra la sesión: un ítem se puede responder como `reintento` aunque no
 // le toque volver, y entonces se registra sin cambiar la sesión. Lo hacen así los escenarios de otras
 // áreas que solo necesitan un intento con ese contexto (MAST-1.8, PLAN-1.5).
-import type { ClaseDeRespuesta } from '../dominio/reintentos.ts';
 import { colaInicial, colaTrasResponder } from '../dominio/reintentos.ts';
 import { loQueQuedaDelDiagnostico } from './diagnostico.ts';
 import type { Entorno } from './estado.ts';
@@ -16,28 +15,10 @@ import { parametroNumerico } from './parametros.ts';
 import type { PeticionDominio } from './peticiones.ts';
 import type { Resultado } from './resultado.ts';
 import { aceptar, rechazar } from './resultado.ts';
-import type { ContextoRespuesta, ElementoSesion, ItemPresentado, Sesion } from './sesiones.ts';
+import type { ElementoSesion, ItemPresentado, Sesion } from './sesiones.ts';
+import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 
 const SIN_SESION = 'No hay ninguna sesión en curso.';
-
-/**
- * Cómo cuenta para la sesión en curso un intento, según el contexto con que se registra; el de un
- * reservado es siempre `transferencia`, y no vuelve (@RECU-6.8). Lo que se responde antes de la
- * instrucción o en un experimento no cuenta (`undefined`): el ítem sigue pendiente de su primer intento.
- */
-const CLASE_POR_CONTEXTO: Readonly<Record<ContextoRespuesta, ClaseDeRespuesta | undefined>> = {
-  reintento: 'reintento',
-  practica: 'ensena',
-  repaso: 'ensena',
-  intercalado: 'ensena',
-  diagnostico: 'mide',
-  retencion: 'mide',
-  transferencia: 'mide',
-  exploracion: undefined,
-  prepregunta: undefined,
-  experimento_estudio: undefined,
-  experimento_prueba: undefined,
-};
 
 /** La sesión recién iniciada, con todos sus ítems por presentar y ninguno que vuelva todavía. */
 export function sesionEnCursoDe(sesion: Sesion): SesionEnCurso {
@@ -117,7 +98,7 @@ export function sesionTrasElIntento(
   sesionActual: SesionEnCurso | undefined,
   intento: Pick<IntentoNuevo, 'item' | 'contexto' | 'correcta'>,
 ): SesionEnCurso | undefined {
-  const clase = CLASE_POR_CONTEXTO[intento.contexto];
+  const clase = QUE_HACE_CADA_CONTEXTO[intento.contexto].clase;
   if (sesionActual === undefined || clase === undefined) {
     return sesionActual;
   }

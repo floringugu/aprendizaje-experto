@@ -1,12 +1,6 @@
 import { ultimoIntentoPorItem } from '../dominio/acierto.ts';
 import type { ContextoRespuesta } from './sesiones.ts';
-
-/**
- * Los contextos de las respuestas que no son intentos del ítem: lo que se responde antes de la
- * instrucción (MAST-1.4 a 1.7) y los reintentos de la misma sesión, porque la persona ya ha visto la
- * respuesta (MAST-1.8, MAST-4.2).
- */
-const NO_SON_INTENTOS_DEL_ITEM: ReadonlySet<ContextoRespuesta> = new Set(['exploracion', 'prepregunta', 'reintento']);
+import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 
 /** Respuesta recogida que espera la confianza para corregirse. */
 export interface RespuestaPendiente {
@@ -52,14 +46,14 @@ export class RespuestasDelDominio {
 
   /**
    * Último intento de cada ítem (`true` si lo acertó); con `contexto`, solo entre los de ese contexto.
-   * Sin `contexto` no cuentan la exploración ni las prepreguntas, que se intentan antes de la
-   * instrucción (@MAST-1.4, @MAST-1.5, @MAST-1.6, @MAST-1.7), ni los reintentos. Así el último intento
+   * Sin `contexto` solo cuentan los contextos que son intentos del ítem (`QUE_HACE_CADA_CONTEXTO`): no la
+   * exploración ni las prepreguntas (@MAST-1.4, @MAST-1.5, @MAST-1.6, @MAST-1.7), ni los reintentos. Así el último intento
    * es el primero de la última sesión en que se respondió el ítem (@MAST-1.2, @MAST-1.8, @MAST-4.2):
    * en una sesión, lo que sigue al primer intento de un ítem son sus reintentos (RECU-6).
    */
   ultimoIntentoDeCadaItem(contexto?: ContextoRespuesta): Map<string, boolean> {
     const contados = this.registrados.filter((intento) =>
-      contexto === undefined ? !NO_SON_INTENTOS_DEL_ITEM.has(intento.contexto) : intento.contexto === contexto,
+      contexto === undefined ? QUE_HACE_CADA_CONTEXTO[intento.contexto].intentoDelItem : intento.contexto === contexto,
     );
     return ultimoIntentoPorItem(contados);
   }
