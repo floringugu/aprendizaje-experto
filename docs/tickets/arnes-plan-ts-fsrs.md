@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: []
 toca: [docs/plan.md]
-estado: abierto
+estado: hecho
 ---
 # El plan dice qué versión de `ts-fsrs` eligió el dueño y por qué
 
