@@ -3,7 +3,7 @@ fase: aceptacion
 area: PLAN
 depende: []
 toca: [tests/aceptacion/pasos/planificador.ts, tests/aceptacion/pasos/reintentos.ts]
-estado: abierto
+estado: hecho
 ---
 # Dos pasos de aceptación que fallan en cuanto el planificador programa repasos (PLAN-1.4 y RECU-6.7)
 
