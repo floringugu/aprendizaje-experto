@@ -54,3 +54,21 @@ export function pdfDePrueba(paginas: readonly (readonly string[])[]): Uint8Array
   pdf += `trailer\n<< /Size ${String(posiciones.length + 1)} /Root 1 0 R >>\nstartxref\n${String(inicioDeLaTabla)}\n%%EOF\n`;
   return new Uint8Array(Buffer.from(pdf, 'latin1'));
 }
+
+/**
+ * Las páginas de un documento de `total` páginas (desde la 1) donde las de `sinTexto` dicen solo
+ * `lineasSinTexto`: por defecto nada, como una página escaneada, que no tiene capa de texto (MATE-1.6). Las
+ * demás dicen «Página n.» y una línea de texto.
+ */
+export function paginasConHuecos(
+  total: number,
+  sinTexto: readonly number[],
+  lineasSinTexto: readonly string[] = [],
+): string[][] {
+  return Array.from({ length: total }, (_, posicion) => {
+    const numero = posicion + 1;
+    return sinTexto.includes(numero)
+      ? [...lineasSinTexto]
+      : [`Página ${String(numero)}.`, `Texto de la página ${String(numero)}.`];
+  });
+}
