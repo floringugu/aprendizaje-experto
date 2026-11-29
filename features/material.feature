@@ -25,6 +25,13 @@ Característica: Material del dominio y borradores
     Las fuentes de NotebookLM entran igual, como ficheros o como URL. LibreOffice es un programa
     instalado en el PC, no una dependencia de la aplicación.
 
+    Una página sin texto es la que, quitados los espacios y los saltos de línea, queda vacía: un PDF
+    escaneado, o un PPTX hecho de imágenes, que LibreOffice convierte en un PDF sin capa de texto. La
+    aplicación no hace OCR, así que de esas páginas no sale ninguna cita que se pueda comprobar. Si
+    ninguna página tiene texto, el documento no se añade; si solo faltan algunas, se añade y se avisa
+    de cuáles son. No hay un mínimo de caracteres: un número de página o una cabecera ya cuentan como
+    texto, porque fijarlo sería inventar un número sin evidencia. Es decisión del autor.
+
     @MATE-1.1 @extrapolacion
     Esquema del escenario: Se admiten los cuatro tipos de material
       Dado que LibreOffice está instalado en el PC
@@ -84,10 +91,57 @@ Característica: Material del dominio y borradores
         | ya no dice esa frase |
         | ya no existe         |
 
+    @MATE-1.6 @extrapolacion
+    Esquema del escenario: Un documento sin texto en ninguna página no se añade
+      Dado que LibreOffice está instalado en el PC
+      Y que ninguna de las 3 páginas de «<fichero>» tiene texto
+      Cuando la persona añade «<fichero>» al material de «ficticio»
+      Entonces la aplicación no lo añade e indica que ninguna de sus páginas tiene texto y que no lee texto de imágenes
+      Y «<fichero>» no aparece en la lista de material de «ficticio»
+
+      Ejemplos:
+        | fichero           |
+        | escaneado.pdf     |
+        | diapositivas.pptx |
+
+    @MATE-1.7 @extrapolacion
+    Esquema del escenario: Un PDF con algunas páginas sin texto se añade y avisa de cuáles son
+      Dado que «mixto.pdf» tiene 5 páginas y las que no tienen texto son <páginas>
+      Cuando la persona añade «mixto.pdf» al material de «ficticio»
+      Entonces «mixto.pdf» aparece en la lista de material de «ficticio»
+      Y la aplicación avisa: «<aviso>»
+
+      Ejemplos:
+        | páginas                                                 | aviso                              |
+        | solo la 2                                               | La página 2 no tiene texto         |
+        | la 2 y la 4                                             | Las páginas 2 y 4 no tienen texto  |
+        | solo la 2, que tiene espacios y saltos de línea         | La página 2 no tiene texto         |
+
+    @MATE-1.8 @extrapolacion
+    Escenario: Una página con solo un número cuenta como una página con texto
+      Dado que «mixto.pdf» tiene 5 páginas, que la página 3 solo dice «3» y que las demás tienen texto
+      Cuando la persona añade «mixto.pdf» al material de «ficticio»
+      Entonces «mixto.pdf» aparece en la lista de material de «ficticio»
+      Y la aplicación no avisa de ninguna página sin texto
+
+    @MATE-1.9 @extrapolacion
+    Escenario: Una página web sin texto no se añade
+      Dado que «https://ejemplo.org/solo-imagenes» es una página sin texto, hecha solo de imágenes
+      Cuando la persona añade «https://ejemplo.org/solo-imagenes» al material de «ficticio»
+      Entonces la aplicación no la añade e indica que la página no tiene texto
+      Y «https://ejemplo.org/solo-imagenes» no aparece en la lista de material de «ficticio»
+
   @MATE-2 @extrapolacion
   Regla: La IA redacta borradores en un fichero aparte
     La IA puede ser la API de Claude, la suscripción de Claude Code o un modelo local. Cuál se usa
     por defecto se decide al diseñar el mecanismo del área.
+
+    La IA lee el PDF de un documento que es un PDF, con sus imágenes, y el texto de una página web, el
+    que se sacó al añadirla: es el mismo texto con el que la aplicación comprueba las citas (MATE-3),
+    así que una cita sacada de él se puede comprobar, y un código HTML o una entidad no cambian el
+    fragmento. De un PDF, la IA puede redactar una pieza a partir de una página sin texto, leyendo su
+    imagen; su cita no se puede comprobar, y lleva «Cita no encontrada» (MATE-3.2). Nada la prohíbe: la
+    persona la ve marcada y decide. Es decisión del autor.
 
     La IA nunca marca un ítem para el diagnóstico. Con un solo documento no sabe cuál es el núcleo
     conceptual del dominio, y un ítem trivial marcado haría que un novato diera el objetivo por
@@ -250,7 +304,29 @@ Característica: Material del dominio y borradores
         | un ítem numérico de O1 con la tolerancia 1                      |
         | un ítem numérico de O1 con el valor 0 y sin tolerancia          |
 
-  @MATE-3 @evidencia-3 @extrapolacion
+    @MATE-2.15 @extrapolacion
+    Escenario: De una página web, la IA recibe su texto y no un PDF
+      Dado que el material de «ficticio» incluye «https://ejemplo.org/tema3», cuya página dice «El paso P1 va antes que el paso P2.»
+      Cuando la persona pide un borrador a partir de «https://ejemplo.org/tema3»
+      Entonces la petición a la IA lleva el texto «El paso P1 va antes que el paso P2.» y ningún PDF
+      Y la petición lleva el nombre del documento «https://ejemplo.org/tema3»
+
+    @MATE-2.16 @extrapolacion
+    Escenario: Lo que la IA redacta de una página web entra en el borrador con su fuente
+      Dado que el material de «ficticio» incluye «https://ejemplo.org/tema3», cuya página dice «El paso P1 va antes que el paso P2.»
+      Cuando la IA configurada redacta a partir de «https://ejemplo.org/tema3» un borrador con un ítem de O1, que cita esa frase
+      Entonces contenido/borradores/ficticio.json tiene el ítem de O1 con la fuente «https://ejemplo.org/tema3», página web, «El paso P1 va antes que el paso P2.»
+      Y al abrir la revisión, ese ítem no tiene la marca «Cita no encontrada»
+
+    @MATE-2.17 @extrapolacion
+    Escenario: Pedir más reservados a partir de una página web también le pasa su texto
+      Dado que el material de «ficticio» incluye «https://ejemplo.org/tema3», cuya página dice «El paso P1 va antes que el paso P2.»
+      Y que contenido/ficticio.json tiene los ítems I1 e I2 de O1
+      Cuando la persona pide más problemas reservados de O1 a partir de «https://ejemplo.org/tema3»
+      Entonces la petición a la IA pide solo ítems reservados de O1
+      Y la petición lleva el texto «El paso P1 va antes que el paso P2.» y ningún PDF
+
+  @MATE-3 @extrapolacion
   Regla: Las marcas las pone la aplicación, no la IA
     La aplicación las calcula a partir del borrador y del material. Al comparar una cita con su
     documento, cada tramo seguido de espacios, tabuladores y saltos de línea cuenta como un solo
@@ -353,8 +429,10 @@ Característica: Material del dominio y borradores
     entra ahí; si no dice ninguna, va al final. Que lo diga la IA es decisión del autor.
 
     Al revisar, la persona ve el enunciado, la respuesta y el feedback de cada pieza, también de las
-    reservadas: un reservado es un caso que no practica, no uno que no ha visto. Que siga siendo un
-    caso nuevo para medir la transferencia es decisión del autor.
+    reservadas: un reservado es un caso que no practica, no uno que no ha visto. «Caso nuevo» quiere
+    decir aquí «no practicado», aunque se haya visto en la revisión, y por eso sigue contando para
+    medir la transferencia. El informe dice «casos nuevos no vistos» (sección 4): leerlo así es
+    decisión del autor, como medir la transferencia con ítems del propio contenido.
 
     Antecedentes:
       Dado que contenido/borradores/ficticio.json tiene estos ítems pendientes de O1:
@@ -533,7 +611,7 @@ Característica: Material del dominio y borradores
       Cuando la persona aprueba I9
       Entonces I9 está en la cola de práctica de O1
 
-  @MATE-7 @evidencia-2.2 @evidencia-3 @extrapolacion
+  @MATE-7 @extrapolacion
   Regla: Lo aprobado conserva su fuente, y la fuente no adelanta la respuesta
     El fragmento puede contener la respuesta, y la práctica de recuperación consiste en recordar sin
     mirar (secciones 2.2 y 3). Que «Ver fuente» aparezca junto al feedback, después de responder, es
