@@ -33,20 +33,15 @@ interface Cambio {
   readonly valor: unknown;
 }
 
-// «que se cambia el parámetro «x» a y», o «… «x» a y y «z» a w». La redacción vieja, que nombra el fichero
-// único de antes, queda hasta que las features usen la nueva (tickets arnes-parametros-specs y -pasos).
-const PRINCIPIOS_DEL_CAMBIO = ['que se cambia el parámetro', 'que se cambia en config\\/parametros.json'];
+// «que se cambia el parámetro «x» a y», o «… «x» a y y «z» a w».
+Given('que se cambia el parámetro {cambio}', (cambio: Cambio) => {
+  mundo().establecerParametro(cambio.nombre, cambio.valor);
+});
 
-for (const principio of PRINCIPIOS_DEL_CAMBIO) {
-  Given(`${principio} {cambio}`, (cambio: Cambio) => {
-    mundo().establecerParametro(cambio.nombre, cambio.valor);
-  });
-
-  Given(`${principio} {cambio} y {cambio}`, (primero: Cambio, segundo: Cambio) => {
-    mundo().establecerParametro(primero.nombre, primero.valor);
-    mundo().establecerParametro(segundo.nombre, segundo.valor);
-  });
-}
+Given('que se cambia el parámetro {cambio} y {cambio}', (primero: Cambio, segundo: Cambio) => {
+  mundo().establecerParametro(primero.nombre, primero.valor);
+  mundo().establecerParametro(segundo.nombre, segundo.valor);
+});
 
 Given('que el algoritmo de repetición espaciada configurado es {algoritmo}', (algoritmo: string) => {
   const alternativa = algoritmo === 'fsrs' ? 'sm2' : 'fsrs';

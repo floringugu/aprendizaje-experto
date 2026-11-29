@@ -3,7 +3,7 @@ fase: aceptacion
 area: PLAN
 depende: [arnes-parametros-specs]
 toca: [tests/aceptacion/pasos/configuracion.ts]
-estado: abierto
+estado: hecho
 ---
 # El paso de configuración deja de aceptar la redacción que nombra `config/parametros.json`
 
