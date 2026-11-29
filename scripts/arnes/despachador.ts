@@ -147,7 +147,8 @@ interface Final {
 async function alTerminar({ ticket, fin, relevos, reanudaciones }: Marcha, stream: string): Promise<Final> {
   const directorio = directorioDeWorktree(PRINCIPAL, ticket.id);
   const { sesion, error, reinicioDelLimite } = leerStream(readFileSync(stream, 'utf8'));
-  const paradas = leerRegistro(directorio).filter((parada) => parada.sesion === sesion);
+  // Los hooks del carril son los de la carpeta principal, y anotan en su registro (docs/plan.md §5).
+  const paradas = leerRegistro(PRINCIPAL).filter((parada) => parada.sesion === sesion);
   const parada = paradas.map(({ resultado }) => resultado).findLast(esParadaDeSesion);
   const pr = await prDelCarril(directorio);
   const accion = queHacer({ parada, pr, error, reinicioDelLimite, relevos, reanudaciones, ahora: new Date(), fin });

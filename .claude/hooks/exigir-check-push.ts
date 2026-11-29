@@ -10,8 +10,8 @@
 // La excepción es el PR de un ticket nuevo (pushDeTickets, docs/plan.md §6): si el comando sube una
 // rama que solo añade tickets a origin/main, exige que los tickets de esa rama estén bien escritos, en
 // vez de la comprobación de la fase, que puede fallar con el trabajo a medias del carril.
-// Cada comprobación se anota en .claude/registro-stop.jsonl de RAIZ, en verde o con el paso que falla
-// (tickets, en el PR de un ticket nuevo), y con lo que ha tardado make.
+// Cada comprobación se anota en .claude/registro-stop.jsonl de RAIZ, la carpeta principal, en verde o
+// con el paso que falla (tickets, en el PR de un ticket nuevo), y con lo que ha tardado make.
 import { checkoutDeLaEntrada } from '../../scripts/arnes/comun/checkout.ts';
 import { campo, campoTexto, ejecutarHook, leerEntradaHook, responder } from '../../scripts/arnes/comun/entrada-hook.ts';
 import {

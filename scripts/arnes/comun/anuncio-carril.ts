@@ -4,7 +4,7 @@
 // anunciar-fase.ts hace al empezar la conversación. Separada del hook para probarla con tests.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { checkoutDelRepositorio, faseYAreaDelCheckout, nombreDelCarril } from './checkout.ts';
+import { checkoutDelRepositorio, faseYAreaDelCheckout, nombreDelCarril, rutaDeLaEntrada } from './checkout.ts';
 import { campo, campoTexto } from './entrada-hook.ts';
 import { situacionDelRepositorio, solapesDelCarril, textoDeSolape } from './estado-tickets.ts';
 import { MODELO_POR_FASE, OBJETIVO_POR_FASE, PROPOSITO_POR_FASE } from './fases.ts';
@@ -63,7 +63,7 @@ export function anuncioDelCarril(raiz: string, entrada: unknown): AnuncioDelCarr
 function carrilDeLaEntrada(raiz: string, entrada: unknown): { carril: string; nombre: string } | undefined {
   const ruta = campoTexto(campo(entrada, 'tool_input'), 'path');
   if (ruta === undefined) return undefined;
-  const carril = checkoutDelRepositorio(raiz, path.resolve(campoTexto(entrada, 'cwd') ?? raiz, ruta));
+  const carril = checkoutDelRepositorio(raiz, rutaDeLaEntrada(raiz, entrada, ruta));
   const nombre = carril === undefined ? undefined : nombreDelCarril(carril);
   return carril === undefined || nombre === undefined ? undefined : { carril, nombre };
 }

@@ -10,7 +10,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/anunciar-fase.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/anunciar-fase.ts\"",
             "timeout": 30
           }
         ]
@@ -22,7 +22,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/proteger-rutas.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/proteger-rutas.ts\"",
             "timeout": 30
           }
         ]
@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/bloquear-tras-relevo.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/bloquear-tras-relevo.ts\"",
             "timeout": 30
           }
         ]
@@ -42,7 +42,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/exigir-check-push.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/exigir-check-push.ts\"",
             "timeout": 600
           }
         ]
@@ -52,7 +52,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/enrutar-modelo.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/enrutar-modelo.ts\"",
             "timeout": 30
           }
         ]
@@ -62,7 +62,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/indice-markdown.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/indice-markdown.ts\"",
             "timeout": 30
           }
         ]
@@ -74,7 +74,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/formatear-y-lintear.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/formatear-y-lintear.ts\"",
             "timeout": 120
           }
         ]
@@ -84,7 +84,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/anunciar-carril.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/anunciar-carril.ts\"",
             "timeout": 30
           }
         ]
@@ -94,7 +94,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/vigilar-contexto.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/vigilar-contexto.ts\"",
             "timeout": 30
           }
         ]
@@ -105,7 +105,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/anotar-parada.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/anotar-parada.ts\"",
             "timeout": 30
           }
         ]
@@ -117,7 +117,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/exigir-check-implementador.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/exigir-check-implementador.ts\"",
             "timeout": 600
           }
         ]
@@ -129,7 +129,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/bloquear-config.ts\"",
+            "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/bloquear-config.ts\"",
             "timeout": 30
           }
         ]

@@ -1,6 +1,6 @@
 // Las reglas del Despachador (docs/plan.md §6, «Noche desatendida»): qué hace cuando termina una
 // sesión de «claude -p» en el carril de un ticket. Aquí solo hay funciones puras: lo que se observa
-// (el stream de la sesión, el registro de paradas del carril y GitHub) lo reúne
+// (el stream de la sesión, el registro de paradas de la carpeta principal y GitHub) lo reúne
 // scripts/arnes/despachador.ts, que también ejecuta lo que estas reglas deciden.
 //
 // El código de salida de «claude -p» no dice nada (es 0 también cuando lo cortan), y el «subtype»
