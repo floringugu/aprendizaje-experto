@@ -6,6 +6,7 @@ import { respuestaPara } from '../soporte/contenido.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { filasDelDominio } from '../soporte/csv.ts';
 import { OBJETIVO, avanzarHasta, pedirEtapa, plan, recuperar } from '../soporte/experimento.ts';
+import { comprobarSinDatosDeMas } from '../soporte/experimento-resultado.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { anotarAntesDeAbrir } from '../soporte/pantalla-de-calibracion.ts';
@@ -15,7 +16,6 @@ import { anotarAntesDeAbrir } from '../soporte/pantalla-de-calibracion.ts';
 // dónde está cada ítem y el «Cuando» lo ejecuta.
 
 const MS_POR_SEGUNDO = 1000;
-const CLAVES_DEL_ITEM_PRESENTADO = ['id', 'enunciado', 'opciones', 'objetivo', 'categoria', 'acciones'];
 const MITADES: Readonly<Record<string, Mitad>> = { releída: 'releida', recuperada: 'recuperada' };
 
 /** El ítem queda en esa mitad de un experimento en curso: el soporte lo empieza con la semilla que lo deja ahí. */
@@ -161,11 +161,7 @@ When('se le presenta {item} a la persona en el estudio del experimento', present
 function comprobarSinRespuestas(): void {
   const actual = mundo();
   const visto = presente(actual.presentado, 'el ítem presentado');
-  assert.deepEqual(
-    Object.keys(visto).filter((clave) => !CLAVES_DEL_ITEM_PRESENTADO.includes(clave)),
-    [],
-    'El ítem presentado trae datos de más',
-  );
+  comprobarSinDatosDeMas(visto);
   const item = actual.contenido().item(visto.id);
   const texto = JSON.stringify(visto);
   assert.ok(!texto.includes(item.feedback), 'Se ve el feedback');

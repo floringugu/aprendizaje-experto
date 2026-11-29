@@ -5,7 +5,6 @@ import type { ItemPresentado } from '../../../src/aplicacion/sesiones.ts';
 import { ejecutarBucleSemanal, progresoDe } from '../soporte/acciones.ts';
 import { comoPalabra, repetirLaHistoria } from '../soporte/calibracion.ts';
 import { presente } from '../soporte/comprobar.ts';
-import { respuestaPara } from '../soporte/contenido.ts';
 import {
   OBJETIVO,
   avanzarHasta,
@@ -18,7 +17,13 @@ import {
   seccionAbierta,
 } from '../soporte/experimento.ts';
 import type { Pantalla } from '../soporte/experimento.ts';
-import { cuentaDeTarjetas, estadoDeLaEtiqueta, pilaDe, textosDelResultado } from '../soporte/experimento-resultado.ts';
+import {
+  comprobarTarjetaAbierta,
+  cuentaDeTarjetas,
+  estadoDeLaEtiqueta,
+  pilaDe,
+  textosDelResultado,
+} from '../soporte/experimento-resultado.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { iniciarSesionDePractica, itemsDe } from '../soporte/sesion.ts';
@@ -239,15 +244,7 @@ Then('ningún paso del bucle semanal lo muestra', () => {
 
 Then('ve el enunciado de {item}, su respuesta correcta y la confianza que declaró en la prueba', (item: string) => {
   const actual = mundo();
-  const abierta = presente(actual.ultimoResultado, 'el resultado de abrir la tarjeta');
-  assert.ok(abierta.ok, 'La aplicación no deja abrir la tarjeta');
-  const contenido = actual.contenido().item(item);
-  assert.deepEqual(abierta.valor, {
-    item,
-    enunciado: contenido.enunciado,
-    respuestaCorrecta: respuestaPara(contenido, true),
-    confianza: confianzaEnLaPrueba(actual, item),
-  });
+  comprobarTarjetaAbierta(actual, item, confianzaEnLaPrueba(actual, item));
 });
 
 // --- CALI-12.1 y CALI-12.4: hacer el experimento no cambia el progreso -------------------------------------------

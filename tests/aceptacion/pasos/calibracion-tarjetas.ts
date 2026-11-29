@@ -3,9 +3,9 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import type { EstadoDeTarjeta } from '../../../src/aplicacion/bucle.ts';
 import { calibracionDelBucle, comoPalabra, siluetaConDibujo } from '../soporte/calibracion.ts';
 import { presente } from '../soporte/comprobar.ts';
-import { respuestaPara } from '../soporte/contenido.ts';
 import { filasDelDominio } from '../soporte/csv.ts';
 import { hayResultado, plan } from '../soporte/experimento.ts';
+import { comprobarTarjetaAbierta } from '../soporte/experimento-resultado.ts';
 import { textosPermitidosDelResultado } from '../soporte/experimento-resultado.ts';
 import { mundo } from '../soporte/mundo.ts';
 import {
@@ -282,15 +282,7 @@ Then(
 
 Then('ve el enunciado de {item}, su respuesta correcta y la confianza que declaró', (item: string) => {
   const actual = mundo();
-  const abierta = presente(actual.ultimoResultado, 'el resultado de abrir la tarjeta');
-  assert.ok(abierta.ok, 'La aplicación no deja abrir la tarjeta');
-  const contenido = actual.contenido().item(item);
-  assert.deepEqual(abierta.valor, {
-    item,
-    enunciado: contenido.enunciado,
-    respuestaCorrecta: respuestaPara(contenido, true),
-    confianza: confianzaPrevia(actual, item),
-  });
+  comprobarTarjetaAbierta(actual, item, confianzaPrevia(actual, item));
 });
 
 Then('{fichero} no gana ninguna fila', (fichero: string) => {

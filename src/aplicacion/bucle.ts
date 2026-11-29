@@ -44,7 +44,7 @@ export interface Tarjeta {
 }
 
 /** Lo que ve la persona al abrir una tarjeta (CALI-5.6, CALI-11.9): el ítem, no un intento. */
-export interface TarjetaAbierta {
+interface TarjetaAbierta {
   readonly item: string;
   readonly enunciado: string;
   readonly respuestaCorrecta: string;
