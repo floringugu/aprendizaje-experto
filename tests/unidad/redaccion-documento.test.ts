@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guardarDocumento, pdfDelDocumento } from '../../src/aplicacion/material-guardado.ts';
+import { guardarDocumento, lecturaDelDocumento } from '../../src/aplicacion/material-guardado.ts';
 import { ficherosEnMemoria } from './ficheros-en-memoria.ts';
 import {
   BYTES_DEL_PDF,
@@ -10,7 +10,7 @@ import {
   URL_TEMA3,
 } from './redaccion-fabricas.ts';
 
-// `pdfDelDocumento`: el PDF que leerá la IA de un documento del material (MATE-2).
+// `lecturaDelDocumento`: lo que leerá la IA de un documento (su PDF o, de una página web, su texto) del material (MATE-2).
 
 const BYTES_DEL_CONVERTIDO = new Uint8Array([9, 8, 7]);
 const BYTES_DE_LA_COPIA = new Uint8Array([5, 6]);
@@ -23,12 +23,15 @@ function entorno() {
   return { base: memoria.ficheros, contenidos: memoria.contenidos, ...material };
 }
 
-describe('pdfDelDocumento: lo que acepta', () => {
+describe('lecturaDelDocumento: lo que acepta', () => {
   it('@MATE-1.1 un PDF añadido da los bytes del original', () => {
     const { base, ficheros, escrituras } = entorno();
     conPdfEnElMaterial(base);
 
-    expect(pdfDelDocumento(ficheros, DOMINIO, DOCUMENTO)).toStrictEqual({ ok: true, valor: BYTES_DEL_PDF });
+    expect(lecturaDelDocumento(ficheros, DOMINIO, DOCUMENTO)).toStrictEqual({
+      ok: true,
+      valor: { pdf: BYTES_DEL_PDF },
+    });
     expect(escrituras).toStrictEqual([]);
   });
 
@@ -42,14 +45,46 @@ describe('pdfDelDocumento: lo que acepta', () => {
       paginas: ['d1'],
     });
 
-    expect(pdfDelDocumento(ficheros, DOMINIO, 'clase2.pptx')).toStrictEqual({ ok: true, valor: BYTES_DEL_CONVERTIDO });
+    expect(lecturaDelDocumento(ficheros, DOMINIO, 'clase2.pptx')).toStrictEqual({
+      ok: true,
+      valor: { pdf: BYTES_DEL_CONVERTIDO },
+    });
   });
 
   it('@MATE-1.5 una URL que sirve un PDF se busca por la URL y da la copia descargada', () => {
     const { base, ficheros } = entorno();
     guardarDocumento(base, DOMINIO, { url: URL_TEMA3, copia: BYTES_DE_LA_COPIA, formato: 'pdf', paginas: ['t'] });
 
-    expect(pdfDelDocumento(ficheros, DOMINIO, URL_TEMA3)).toStrictEqual({ ok: true, valor: BYTES_DE_LA_COPIA });
+    expect(lecturaDelDocumento(ficheros, DOMINIO, URL_TEMA3)).toStrictEqual({
+      ok: true,
+      valor: { pdf: BYTES_DE_LA_COPIA },
+    });
+  });
+
+  it('@MATE-2.15 una página web da su texto, las páginas unidas con salto de línea, y ningún PDF', () => {
+    const { base, ficheros, escrituras } = entorno();
+    guardarDocumento(base, DOMINIO, {
+      url: URL_TEMA3,
+      copia: BYTES_DE_LA_COPIA,
+      formato: 'html',
+      paginas: ['El paso P1 va antes que el paso P2.', 'Otra línea.'],
+    });
+
+    const resultado = lecturaDelDocumento(ficheros, DOMINIO, URL_TEMA3);
+
+    expect(resultado).toStrictEqual({ ok: true, valor: { texto: 'El paso P1 va antes que el paso P2.\nOtra línea.' } });
+    expect(resultado.ok && 'pdf' in resultado.valor).toBe(false);
+    expect(escrituras).toStrictEqual([]);
+  });
+
+  it('@MATE-2.15 un PDF da el PDF y no su texto, aunque el texto esté guardado', () => {
+    const { base, ficheros } = entorno();
+    conPdfEnElMaterial(base);
+
+    const resultado = lecturaDelDocumento(ficheros, DOMINIO, DOCUMENTO);
+
+    expect(resultado).toStrictEqual({ ok: true, valor: { pdf: BYTES_DEL_PDF } });
+    expect(resultado.ok && 'texto' in resultado.valor).toBe(false);
   });
 
   it('@MATE-1.1 con varios documentos, da el PDF del que se pide', () => {
@@ -57,16 +92,22 @@ describe('pdfDelDocumento: lo que acepta', () => {
     conPdfEnElMaterial(base, 'otro.pdf', BYTES_DE_LA_COPIA);
     conPdfEnElMaterial(base);
 
-    expect(pdfDelDocumento(ficheros, DOMINIO, DOCUMENTO)).toStrictEqual({ ok: true, valor: BYTES_DEL_PDF });
-    expect(pdfDelDocumento(ficheros, DOMINIO, 'otro.pdf')).toStrictEqual({ ok: true, valor: BYTES_DE_LA_COPIA });
+    expect(lecturaDelDocumento(ficheros, DOMINIO, DOCUMENTO)).toStrictEqual({
+      ok: true,
+      valor: { pdf: BYTES_DEL_PDF },
+    });
+    expect(lecturaDelDocumento(ficheros, DOMINIO, 'otro.pdf')).toStrictEqual({
+      ok: true,
+      valor: { pdf: BYTES_DE_LA_COPIA },
+    });
   });
 });
 
-describe('pdfDelDocumento: lo que rechaza, sin escribir nada', () => {
+describe('lecturaDelDocumento: lo que rechaza, sin escribir nada', () => {
   it('@MATE-1.1 sin material, rechaza con «documento_no_encontrado» y el nombre del documento en el motivo', () => {
     const { ficheros, escrituras } = entorno();
 
-    expect(pdfDelDocumento(ficheros, DOMINIO, 'tema9.pdf')).toStrictEqual({
+    expect(lecturaDelDocumento(ficheros, DOMINIO, 'tema9.pdf')).toStrictEqual({
       ok: false,
       causa: 'documento_no_encontrado',
       motivo: 'No hay ningún documento «tema9.pdf» en el material.',
@@ -78,7 +119,7 @@ describe('pdfDelDocumento: lo que rechaza, sin escribir nada', () => {
     const { base, ficheros, escrituras } = entorno();
     conPdfEnElMaterial(base);
 
-    const resultado = pdfDelDocumento(ficheros, DOMINIO, 'tema9.pdf');
+    const resultado = lecturaDelDocumento(ficheros, DOMINIO, 'tema9.pdf');
 
     expect(resultado).toMatchObject({ ok: false, causa: 'documento_no_encontrado' });
     expect(escrituras).toStrictEqual([]);
@@ -88,7 +129,7 @@ describe('pdfDelDocumento: lo que rechaza, sin escribir nada', () => {
     const { base, ficheros } = entorno();
     conPdfEnElMaterial(base);
 
-    expect(pdfDelDocumento(ficheros, DOMINIO, 'APUNTES.PDF')).toMatchObject({
+    expect(lecturaDelDocumento(ficheros, DOMINIO, 'APUNTES.PDF')).toMatchObject({
       ok: false,
       causa: 'documento_no_encontrado',
     });
@@ -98,7 +139,7 @@ describe('pdfDelDocumento: lo que rechaza, sin escribir nada', () => {
     const { base, ficheros } = entorno();
     conPdfEnElMaterial(base);
 
-    expect(pdfDelDocumento(ficheros, 'otro', DOCUMENTO)).toMatchObject({
+    expect(lecturaDelDocumento(ficheros, 'otro', DOCUMENTO)).toMatchObject({
       ok: false,
       causa: 'documento_no_encontrado',
     });
@@ -109,27 +150,22 @@ describe('pdfDelDocumento: lo que rechaza, sin escribir nada', () => {
     conPdfEnElMaterial(base);
     contenidos.delete(`material/${DOMINIO}/originales/${DOCUMENTO}`);
 
-    const resultado = pdfDelDocumento(ficheros, DOMINIO, DOCUMENTO);
+    const resultado = lecturaDelDocumento(ficheros, DOMINIO, DOCUMENTO);
 
     expect(resultado).toMatchObject({ ok: false, causa: 'documento_no_encontrado' });
     expect(resultado.ok ? '' : resultado.motivo).toContain('«apuntes.pdf»');
     expect(escrituras).toStrictEqual([]);
   });
 
-  it('@MATE-1.5 una URL guardada como página web rechaza con «documento_sin_pdf»: la IA solo lee PDF', () => {
-    const { base, ficheros, escrituras } = entorno();
-    guardarDocumento(base, DOMINIO, {
-      url: URL_TEMA3,
-      copia: BYTES_DE_LA_COPIA,
-      formato: 'html',
-      paginas: ['texto de la página'],
-    });
+  it('@MATE-2.15 una URL guardada como página web rechaza con «documento_no_encontrado» si su texto ya no está', () => {
+    const { base, contenidos, ficheros, escrituras } = entorno();
+    guardarDocumento(base, DOMINIO, { url: URL_TEMA3, copia: BYTES_DE_LA_COPIA, formato: 'html', paginas: ['t'] });
+    contenidos.delete(`material/${DOMINIO}/web-1.texto.json`);
 
-    const resultado = pdfDelDocumento(ficheros, DOMINIO, URL_TEMA3);
+    const resultado = lecturaDelDocumento(ficheros, DOMINIO, URL_TEMA3);
 
-    expect(resultado).toMatchObject({ ok: false, causa: 'documento_sin_pdf' });
+    expect(resultado).toMatchObject({ ok: false, causa: 'documento_no_encontrado' });
     expect(resultado.ok ? '' : resultado.motivo).toContain(`«${URL_TEMA3}»`);
-    expect(resultado.ok ? '' : resultado.motivo).toContain('solo redacta a partir de un PDF');
     expect(escrituras).toStrictEqual([]);
   });
 });

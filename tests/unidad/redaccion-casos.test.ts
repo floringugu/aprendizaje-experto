@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Dependencias } from '../../src/aplicacion/dependencias.ts';
-import { guardarDocumento } from '../../src/aplicacion/material-guardado.ts';
+import { guardarDocumento, textosDelMaterial } from '../../src/aplicacion/material-guardado.ts';
 import { pedirMasReservados, redactarBorrador, type BorradorRedactado } from '../../src/aplicacion/material.ts';
 import type { PeticionDeRedaccion, RedactorIa } from '../../src/aplicacion/puertos.ts';
 import type { Resultado } from '../../src/aplicacion/resultado.ts';
@@ -28,6 +28,8 @@ type Lanzar = (
   peticion: { dominio: string; documento: string },
 ) => Promise<Resultado<BorradorRedactado>>;
 
+// El texto de la página web de los escenarios MATE-2.15 a 2.17.
+const FRASE_DE_LA_PAGINA = 'El paso P1 va antes que el paso P2.';
 const PETICION = { dominio: DOMINIO, documento: DOCUMENTO };
 // Aprobado: el objetivo O1 y su ítem I1. Pendiente: el ítem I2, también de O1.
 const MESA = mesaDe(
@@ -138,13 +140,33 @@ describe.each(CASOS)('$nombre: los rechazos, por orden', ({ lanzar }) => {
     expect([peticiones, escrituras]).toStrictEqual([[], []]);
   });
 
-  it('@MATE-1.5 una URL guardada como página web rechaza con «documento_sin_pdf» y no escribe nada', async () => {
+  it('@MATE-2.15 @MATE-2.17 una URL guardada como página web no se rechaza: la IA recibe su texto y ningún PDF', async () => {
     const { base, externos, peticiones, escrituras } = entorno();
-    guardarDocumento(base.ficheros, DOMINIO, { url: URL_TEMA3, copia: BYTES_DEL_PDF, formato: 'html', paginas: ['t'] });
+    guardarDocumento(base.ficheros, DOMINIO, {
+      url: URL_TEMA3,
+      copia: BYTES_DEL_PDF,
+      formato: 'html',
+      paginas: [FRASE_DE_LA_PAGINA],
+    });
 
     const resultado = await lanzar(externos, { ...PETICION, documento: URL_TEMA3 });
 
-    expect(resultado).toMatchObject({ ok: false, causa: 'documento_sin_pdf' });
+    expect(resultado.ok).toBe(true);
+    expect(peticiones).toHaveLength(1);
+    expect(peticiones[0]).toMatchObject({ documento: URL_TEMA3, texto: FRASE_DE_LA_PAGINA });
+    // «ningún PDF»: ni la clave `pdf` en la petición, no solo un valor vacío.
+    expect(peticiones[0]).not.toHaveProperty('pdf');
+    expect(escrituras).toStrictEqual([RUTA_DEL_BORRADOR]);
+  });
+
+  it('@MATE-2.15 una página web cuyo texto ya no está en los ficheros rechaza con «documento_no_encontrado»', async () => {
+    const { base, contenidos, externos, peticiones, escrituras } = entorno();
+    guardarDocumento(base.ficheros, DOMINIO, { url: URL_TEMA3, copia: BYTES_DEL_PDF, formato: 'html', paginas: ['t'] });
+    contenidos.delete(`material/${DOMINIO}/web-1.texto.json`);
+
+    const resultado = await lanzar(externos, { ...PETICION, documento: URL_TEMA3 });
+
+    expect(resultado).toMatchObject({ ok: false, causa: 'documento_no_encontrado' });
     expect([peticiones, escrituras]).toStrictEqual([[], []]);
   });
 
@@ -215,6 +237,27 @@ describe('lo que recibe la IA', () => {
       {
         documento: DOCUMENTO,
         pdf: BYTES_DEL_PDF,
+        aprobado: APROBADO_PARA_LA_IA,
+        reservadosDe: { objetivo: 'O1', enunciados: ['Enunciado de I1', 'Enunciado de I2'] },
+      },
+    ]);
+  });
+
+  it('@MATE-2.17 con pedirMasReservados de una página web: el texto, ningún PDF y solo ítems reservados de O1', async () => {
+    const { base, externos, peticiones } = entorno();
+    guardarDocumento(base.ficheros, DOMINIO, {
+      url: URL_TEMA3,
+      copia: BYTES_DEL_PDF,
+      formato: 'html',
+      paginas: [FRASE_DE_LA_PAGINA],
+    });
+
+    await pedirMasReservados(externos, { ...PETICION, documento: URL_TEMA3, objetivo: 'O1' });
+
+    expect(peticiones).toStrictEqual([
+      {
+        documento: URL_TEMA3,
+        texto: FRASE_DE_LA_PAGINA,
         aprobado: APROBADO_PARA_LA_IA,
         reservadosDe: { objetivo: 'O1', enunciados: ['Enunciado de I1', 'Enunciado de I2'] },
       },
@@ -298,5 +341,26 @@ describe('la entrega de la IA se incorpora y se escribe', () => {
 
     expect(resultado).toMatchObject({ ok: false, causa: 'id_repetido' });
     expect(escrituras).toStrictEqual([]);
+  });
+});
+
+describe('la entrega de una página web se incorpora con su fuente', () => {
+  it('@MATE-2.16 la pieza que cita la página entra al borrador con su fuente, página web, y la cita se encuentra en el texto', async () => {
+    const fuente = { documento: URL_TEMA3, lugar: 'página web', fragmento: FRASE_DE_LA_PAGINA };
+    const { base, contenidos, externos } = entorno(entregaCon({ items: [item('I3', fuente)] }));
+    guardarDocumento(base.ficheros, DOMINIO, {
+      url: URL_TEMA3,
+      copia: BYTES_DEL_PDF,
+      formato: 'html',
+      paginas: [FRASE_DE_LA_PAGINA],
+    });
+
+    const resultado = await redactarBorrador(externos, { ...PETICION, documento: URL_TEMA3 });
+
+    expect(resultado).toStrictEqual({ ok: true, valor: { apartadas: [] } });
+    const borrador = jsonDe(contenidos.get(RUTA_DEL_BORRADOR)) as { items: { id: string; fuente?: unknown }[] };
+    expect(borrador.items.find((pieza) => pieza.id === 'I3')?.fuente).toStrictEqual(fuente);
+    // Lo que la IA cita es el texto con el que la aplicación comprueba las citas: no saldrá «Cita no encontrada».
+    expect(textosDelMaterial(base.ficheros, DOMINIO).get(URL_TEMA3)?.join('\n')).toContain(fuente.fragmento);
   });
 });

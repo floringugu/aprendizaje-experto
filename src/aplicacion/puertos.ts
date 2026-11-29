@@ -67,15 +67,23 @@ export interface AprobadoParaLaIa {
   readonly tareas: readonly { readonly id: string; readonly enunciado: string }[];
 }
 
-/** Lo que la aplicación le pide a la IA: un documento del material, en PDF, y lo que ya está aprobado. */
-export interface PeticionDeRedaccion {
+/**
+ * Lo que la IA lee del documento: el PDF, si el documento es un PDF (el original, el que sacó LibreOffice o
+ * la copia de una URL que sirve un PDF), con sus imágenes; o el texto, si es una página web, el que se sacó al
+ * añadirla (@MATE-2.15). Uno de los dos, nunca los dos: el texto es el mismo con el que la aplicación
+ * comprueba las citas (MATE-3), así que una cita sacada de él se puede comprobar.
+ */
+export type LecturaDelDocumento =
+  { readonly pdf: Uint8Array; readonly texto?: never } | { readonly texto: string; readonly pdf?: never };
+
+/** Lo que la aplicación le pide a la IA: un documento del material, en PDF o en texto, y lo que ya está aprobado. */
+export type PeticionDeRedaccion = LecturaDelDocumento & {
   /** El nombre o la URL del documento, tal como está en el material: el `documento` de las `fuente`. */
   readonly documento: string;
-  readonly pdf: Uint8Array;
   readonly aprobado: AprobadoParaLaIa;
   /** Solo al pedir más reservados (MATE-2.10). */
   readonly reservadosDe?: ReservadosDe;
-}
+};
 
 /**
  * Qué reservados se piden: solo ítems de `objetivo` con `reservado: true`, y que sean otro caso que los
