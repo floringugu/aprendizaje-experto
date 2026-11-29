@@ -6,10 +6,12 @@ const CODIFICACION_POR_DEFECTO = 'utf-8';
 // `charset=ISO-8859-1`, `CHARSET="utf-8"`, `charset = 'latin1'`: sin distinguir mayúsculas y con comillas o sin ellas.
 const CHARSET = /charset\s*=\s*["']?([^\s;"']+)/i;
 
-// Fuera los comentarios `<!-- … -->` y los elementos `script` y `style` enteros. `\1` repite el nombre que
-// abrió el elemento, así que `<script>` solo se cierra con `</script>`, y la `i` hace lo mismo con `<SCRIPT>`.
+// Fuera los comentarios `<!-- … -->` y los elementos `script`, `style` y `title` enteros: ni el código ni el
+// título de la pestaña son texto de la página, así que una página de solo imágenes queda vacía (@MATE-1.9).
+// `\1` repite el nombre que abrió el elemento, así que `<script>` solo se cierra con `</script>`, y la `i`
+// hace lo mismo con `<SCRIPT>`.
 const COMENTARIOS = /<!--[\s\S]*?-->/g;
-const SCRIPT_Y_STYLE = /<(script|style)(?=[\s/>])[^>]*>[\s\S]*?<\/\1\s*>/gi;
+const SCRIPT_STYLE_Y_TITLE = /<(script|style|title)(?=[\s/>])[^>]*>[\s\S]*?<\/\1\s*>/gi;
 
 // En HTML el espacio en blanco del código es el espacio, el tabulador, el salto de línea, el avance de página
 // y el retorno de carro. No se usa `\s` porque también cubre `\u00A0` (el espacio duro), que el navegador no
@@ -18,7 +20,7 @@ const ESPACIOS_DEL_CODIGO = /[ \t\n\r\f]+/g;
 
 // Los nombres de la regla 4, separados por espacios para que quepan en pocas líneas.
 const ETIQUETAS_DE_BLOQUE =
-  'p div br hr li ul ol dl dt dd h1 h2 h3 h4 h5 h6 table caption tr td th title section article header footer ' +
+  'p div br hr li ul ol dl dt dd h1 h2 h3 h4 h5 h6 table caption tr td th section article header footer ' +
   'nav aside main blockquote pre figure figcaption';
 // Abre o cierra (`<p>`, `</p>`, `<br/>`, `<P class="a">`) una de las etiquetas de bloque. La búsqueda hacia
 // delante `(?=[\s/>])` obliga a que el nombre termine ahí: `<p>` no es `<pre>` ni `<param>`.
@@ -87,7 +89,7 @@ const ENTIDADES_CON_NOMBRE: ReadonlyMap<string, string> = new Map(
  * El texto de una página HTML como lo leería una persona, con una línea por bloque. Por orden:
  * 1. Los bytes se decodifican con el `charset` de `tipoContenido` («text/html; charset=ISO-8859-1»), sin
  *    distinguir mayúsculas y con comillas o sin ellas. Si no lo trae, o `TextDecoder` no lo conoce, en UTF-8.
- * 2. Fuera los comentarios `<!-- … -->` y los elementos `script` y `style`, con lo que llevan dentro.
+ * 2. Fuera los comentarios `<!-- … -->` y los elementos `script`, `style` y `title`, con lo que llevan dentro.
  * 3. Cada tramo de espacios del código (espacios, tabuladores, saltos de línea) es un solo espacio, como
  *    en el navegador.
  * 4. Las etiquetas de bloque (`ETIQUETAS_DE_BLOQUE`), al abrirse y al cerrarse, pasan a un salto de línea;
@@ -100,7 +102,7 @@ const ENTIDADES_CON_NOMBRE: ReadonlyMap<string, string> = new Map(
  */
 export function textoDelHtml(bytes: Uint8Array, tipoContenido: string): string {
   const html = decodificar(bytes, tipoContenido);
-  const sinCodigo = quitarComentariosYCodigo(html);
+  const sinCodigo = quitarLoQueNoSeLee(html);
   const compacto = sinCodigo.replace(ESPACIOS_DEL_CODIGO, ' ');
   // Las entidades van después de quitar las etiquetas: así `&lt;p&gt;` queda como el texto «<p>» y no como
   // una etiqueta que se borraría (@MATE-1.1).
@@ -119,9 +121,9 @@ function decodificar(bytes: Uint8Array, tipoContenido: string): string {
   }
 }
 
-/** Regla 2: fuera los comentarios y los elementos `script` y `style`, con lo que llevan dentro. */
-function quitarComentariosYCodigo(html: string): string {
-  return html.replace(COMENTARIOS, '').replace(SCRIPT_Y_STYLE, '');
+/** Regla 2: fuera los comentarios y los elementos `script`, `style` y `title`, con lo que llevan dentro. */
+function quitarLoQueNoSeLee(html: string): string {
+  return html.replace(COMENTARIOS, '').replace(SCRIPT_STYLE_Y_TITLE, '');
 }
 
 /** Regla 4: las etiquetas de bloque son un salto de línea; las demás desaparecen sin dejar espacio. */

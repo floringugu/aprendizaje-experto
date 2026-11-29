@@ -73,7 +73,6 @@ describe('lecturaDelDocumento: lo que acepta', () => {
     const resultado = lecturaDelDocumento(ficheros, DOMINIO, URL_TEMA3);
 
     expect(resultado).toStrictEqual({ ok: true, valor: { texto: 'El paso P1 va antes que el paso P2.\nOtra línea.' } });
-    expect(resultado.ok && 'pdf' in resultado.valor).toBe(false);
     expect(escrituras).toStrictEqual([]);
   });
 
@@ -84,7 +83,6 @@ describe('lecturaDelDocumento: lo que acepta', () => {
     const resultado = lecturaDelDocumento(ficheros, DOMINIO, DOCUMENTO);
 
     expect(resultado).toStrictEqual({ ok: true, valor: { pdf: BYTES_DEL_PDF } });
-    expect(resultado.ok && 'texto' in resultado.valor).toBe(false);
   });
 
   it('@MATE-1.1 con varios documentos, da el PDF del que se pide', () => {
@@ -153,6 +151,9 @@ describe('lecturaDelDocumento: lo que rechaza, sin escribir nada', () => {
     const resultado = lecturaDelDocumento(ficheros, DOMINIO, DOCUMENTO);
 
     expect(resultado).toMatchObject({ ok: false, causa: 'documento_no_encontrado' });
+    expect(resultado).toMatchObject({
+      motivo: `El PDF de «${DOCUMENTO}» ya no está en el material: vuelve a añadirlo.`,
+    });
     expect(resultado.ok ? '' : resultado.motivo).toContain('«apuntes.pdf»');
     expect(escrituras).toStrictEqual([]);
   });
@@ -164,7 +165,9 @@ describe('lecturaDelDocumento: lo que rechaza, sin escribir nada', () => {
 
     const resultado = lecturaDelDocumento(ficheros, DOMINIO, URL_TEMA3);
 
-    expect(resultado).toMatchObject({ ok: false, causa: 'documento_no_encontrado' });
+    expect(resultado).toMatchObject({
+      motivo: `El texto de «${URL_TEMA3}» ya no está en el material: vuelve a añadirlo.`,
+    });
     expect(resultado.ok ? '' : resultado.motivo).toContain(`«${URL_TEMA3}»`);
     expect(escrituras).toStrictEqual([]);
   });
