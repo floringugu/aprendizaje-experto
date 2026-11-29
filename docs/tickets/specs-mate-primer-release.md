@@ -3,7 +3,7 @@ fase: specs
 area: MATE
 depende: [mate-cierre, mate-reservados]
 toca: [features/material.feature, docs/cobertura-investigacion.md, docs/areas/MATE.md, config/parametros.json, config/en-rojo/MATE-*]
-estado: abierto
+estado: hecho
 ---
 # Lo de MATE que entra antes de las pantallas: páginas sin texto, redactar desde una página web y los hallazgos de evidencia
 
