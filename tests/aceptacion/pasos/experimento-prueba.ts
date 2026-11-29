@@ -14,6 +14,7 @@ import {
   seccionAbierta,
 } from '../soporte/experimento.ts';
 import type { Pantalla } from '../soporte/experimento.ts';
+import { comprobarSinDatosDeMas } from '../soporte/experimento-resultado.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 
@@ -21,7 +22,6 @@ import type { Mundo } from '../soporte/mundo.ts';
 // de CALI-13.3. Los «Dado» anotan en el plan lo que ocurrió (`pedirEtapa`) y los «Cuando» llevan el experimento
 // hasta la etapa que les toca con `avanzarHasta`; el reloj, que solo avanza, se pone en el día de la prueba después.
 
-const CLAVES_DEL_ITEM_PRESENTADO = ['id', 'enunciado', 'opciones', 'objetivo', 'categoria', 'acciones'];
 const ACCION_DE_RESPONDER = 'responder';
 const ACCION_DE_HACER_LA_PRUEBA = 'hacer_la_prueba';
 /** Lo que delataría de qué mitad es un ítem de la prueba. */
@@ -166,11 +166,7 @@ Then('responde eligiendo entre las opciones {textos}, como en la práctica', (op
 Then('no ve cuál es la correcta ni el feedback hasta haber declarado su confianza', () => {
   const actual = mundo();
   const visto = presente(actual.presentado, 'el ítem presentado');
-  assert.deepEqual(
-    Object.keys(visto).filter((clave) => !CLAVES_DEL_ITEM_PRESENTADO.includes(clave)),
-    [],
-    'El ítem presentado trae datos de más',
-  );
+  comprobarSinDatosDeMas(visto);
   const item = actual.contenido().item(visto.id);
   assert.ok(!JSON.stringify(visto).includes(item.feedback), 'Se ve el feedback');
   assert.equal(actual.feedback, undefined, 'La persona no ha respondido y ya hay feedback');

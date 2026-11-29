@@ -17,10 +17,10 @@ export interface ItemDelExperimento {
 }
 
 /** Lo único que la persona puede hacer con el experimento en curso: nunca elegir ni cambiar ítems (CALI-8.5). */
-export type AccionDeExperimento = 'estudiar' | 'hacer_la_prueba' | 'cancelar';
+type AccionDeExperimento = 'estudiar' | 'hacer_la_prueba' | 'cancelar';
 
 /** La opción de «Ajustes» para empezar un experimento (CALI-7.2). */
-export interface OpcionDeExperimento {
+interface OpcionDeExperimento {
   /** «Experimento: releer frente a recuperar». */
   readonly titulo: string;
   /** «Se estudian 10 ítems releyendo y 10 recuperando, y a los 7 días se hace una prueba de los 20.» */
@@ -29,7 +29,7 @@ export interface OpcionDeExperimento {
   readonly objetivos: readonly string[];
 }
 
-export interface ExperimentoEnCurso {
+interface ExperimentoEnCurso {
   readonly objetivo: string;
   /** «Prueba disponible el 2026-03-09» antes de la fecha, «Prueba en curso: 19 de 20 ítems» con la prueba a medias. */
   readonly aviso?: string;
@@ -80,7 +80,7 @@ export interface ResultadoDelExperimento {
 }
 
 /** Una presentación del estudio: de la mitad releída se ve el ítem con su respuesta, de la recuperada se responde. */
-export interface PresentacionDelEstudio extends ItemDelExperimento {
+interface PresentacionDelEstudio extends ItemDelExperimento {
   /** Desde 1. */
   readonly pasada: number;
 }

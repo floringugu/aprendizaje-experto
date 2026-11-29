@@ -6,6 +6,8 @@ import type {
   ResultadoDelExperimento,
 } from '../../../src/aplicacion/experimento.ts';
 import { presente } from './comprobar.ts';
+import { respuestaPara } from './contenido.ts';
+import type { Mundo } from './mundo.ts';
 import { ETIQUETAS } from './tarjetas.ts';
 
 // Soporte de lo que enseña el resultado del experimento (CALI-11): sus pilas, sus tarjetas y sus textos.
@@ -63,4 +65,28 @@ export function textosPermitidosDelResultado(resultado: ResultadoDelExperimento)
 /** Todo lo que el resultado enseña: sus textos y los que salen de unir sus datos. */
 export function textosDelResultado(resultado: ResultadoDelExperimento): ReadonlySet<string> {
   return new Set([...resultado.textos, ...textosPermitidosDelResultado(resultado)]);
+}
+
+const CLAVES_DEL_ITEM_PRESENTADO = ['id', 'enunciado', 'opciones', 'objetivo', 'categoria', 'acciones'];
+
+/** El ítem presentado solo trae lo que ve la persona: ninguna clave de más que delate la respuesta o el feedback. */
+export function comprobarSinDatosDeMas(visto: object): void {
+  assert.deepEqual(
+    Object.keys(visto).filter((clave) => !CLAVES_DEL_ITEM_PRESENTADO.includes(clave)),
+    [],
+    'El ítem presentado trae datos de más',
+  );
+}
+
+/** Abrir una tarjeta devuelve su enunciado, su respuesta correcta y la confianza que se declaró. */
+export function comprobarTarjetaAbierta(actual: Mundo, item: string, confianza: number): void {
+  const abierta = presente(actual.ultimoResultado, 'el resultado de abrir la tarjeta');
+  assert.ok(abierta.ok, 'La aplicación no deja abrir la tarjeta');
+  const contenido = actual.contenido().item(item);
+  assert.deepEqual(abierta.valor, {
+    item,
+    enunciado: contenido.enunciado,
+    respuestaCorrecta: respuestaPara(contenido, true),
+    confianza,
+  });
 }
