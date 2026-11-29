@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: [arnes-guardia-destructiva]
-toca: [scripts/arnes/comun/checkout.ts, scripts/arnes/comun/ajustes-locales.ts, scripts/arnes/fijar-fase.ts, scripts/arnes/worktrees.ts, scripts/arnes/comun/worktrees.ts, scripts/arnes/ci.ts, .claude/hooks/anunciar-fase.ts, .claude/hooks/anunciar-carril.ts, scripts/arnes/comun/anuncio-carril.ts, tests/arnes/, .vscode/tasks.json, Makefile, CLAUDE.md, docs/plan.md]
-estado: abierto
+toca: [scripts/arnes/comun/checkout.ts, scripts/arnes/comun/ajustes-locales.ts, scripts/arnes/comun/ramas.ts, scripts/arnes/comun/tickets.ts, scripts/arnes/comun/fases.ts, scripts/arnes/fijar-fase.ts, scripts/arnes/worktrees.ts, scripts/arnes/comun/worktrees.ts, scripts/arnes/ci.ts, .claude/hooks/anunciar-fase.ts, .claude/hooks/anunciar-carril.ts, scripts/arnes/comun/anuncio-carril.ts, tests/arnes/, .vscode/tasks.json, Makefile, CLAUDE.md, docs/plan.md]
+estado: hecho
 ---
 # La fase y el área de un carril salen de su rama, y `make fase` queda para la carpeta principal
 
