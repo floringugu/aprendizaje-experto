@@ -28,18 +28,18 @@ const FEATURE = fichero(
   '      Entonces la caja de juguetes tiene 2 juguetes',
 );
 
-const PARAMETRO = `${JSON.stringify(
-  {
-    descripcion: 'Juguetes que caben en la caja del área de prueba de make juguete.',
-    valor: 5,
-    seccion: ['4'],
-    nivel_evidencia: 'extrapolación del autor',
-    extrapolacion: true,
-    nota: 'El informe no dice nada de cajas de juguetes: es el parámetro del área de prueba, que nunca llega a main.',
-  },
-  undefined,
-  2,
-)}\n`;
+// Escrito ya con el formato de Prettier, que pide el paso formato de make check: JSON.stringify pondría
+// la sección en varias líneas.
+const PARAMETRO = fichero(
+  '{',
+  '  "descripcion": "Juguetes que caben en la caja del área de prueba de make juguete.",',
+  '  "valor": 5,',
+  '  "seccion": ["4"],',
+  '  "nivel_evidencia": "extrapolación del autor",',
+  '  "extrapolacion": true,',
+  '  "nota": "El informe no dice nada de cajas de juguetes: es el parámetro del área de prueba, que nunca llega a main."',
+  '}',
+);
 
 const PASOS = fichero(
   "import assert from 'node:assert/strict';",
