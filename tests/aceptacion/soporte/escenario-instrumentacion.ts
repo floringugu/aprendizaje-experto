@@ -1,7 +1,13 @@
+import type { ContextoRespuesta } from '../../../src/aplicacion/sesiones.ts';
+
 /** Lo que recuerdan los pasos de INST entre el «Dado», el «Cuando» y el «Entonces». */
 export class EscenarioInstrumentacion {
   /** El último CSV que exportó la persona. */
   csv: string | undefined;
   /** Los ficheros que la persona puede descargar en la pantalla de exportación (INST-2.3). */
   exportaciones: readonly string[] | undefined;
+  /** El contexto con el que se le presentó el ítem que responde (INST-1.2, INST-1.7). */
+  contexto: ContextoRespuesta = 'practica';
+  /** El texto de la autoexplicación que escribió la persona, tal cual (INST-1.6). */
+  autoexplicacion: string | undefined;
 }

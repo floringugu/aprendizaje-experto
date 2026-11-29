@@ -1,22 +1,20 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
-import { dominarObjetivo, problemasIntercalables, responder, retirarPasos } from '../soporte/acciones.ts';
+import type { ContextoRespuesta } from '../../../src/aplicacion/sesiones.ts';
+import { responder, retirarPasos } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { criterioPorDefecto, respuestaPara } from '../soporte/contenido.ts';
-import { exportar, exportarTexto, filasDelDominio, leerCsv, ultimaFila } from '../soporte/csv.ts';
+import { exportar, exportarTexto, filasDelDominio, ultimaFila, ultimoCsv, ultimoCsvTexto } from '../soporte/csv.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import type { Mundo } from '../soporte/mundo.ts';
 import { instanteUtc, soloFecha } from '../soporte/reloj.ts';
 
 // Pasos de la instrumentación y la exportación CSV (INST). Los seis ficheros llevan coma como
 // separador, una fila de cabecera y fechas ISO 8601.
 
 const MS_POR_SEGUNDO = 1000;
-const DIAS_HASTA_EL_REPASO = 8;
 const HORA_DE_RESPONDER = '09:00:00';
 const ITEM_DE_PRUEBA = 'I1';
-const OBJETIVO_DE_PRUEBA = 'O1';
 const FICHEROS_EXPORTABLES = [
   'respuestas.csv',
   'cambios_ayuda.csv',
@@ -36,38 +34,41 @@ When('exporta {fichero}', (fichero: string) => {
   exportarTexto(mundo(), fichero);
 });
 
-function csvExportado(): ReturnType<typeof leerCsv> {
-  return leerCsv(presente(mundo().instrumentacion.csv, 'el CSV exportado'));
-}
-
 Then('su cabecera es {texto}', (columnas: string) => {
-  assert.equal(csvExportado().cabecera.join(','), columnas);
+  assert.equal(ultimoCsv(mundo()).cabecera.join(','), columnas);
 });
 
 // --- Una respuesta con su acierto, su latencia y su confianza (INST-1.2) ---------------------------
 
-// Primero se le presenta el ítem; la latencia se mide desde ese instante hasta que responde.
-Given(
-  'que el {instante} se le presenta a la persona el ítem {item} de {objetivo} en una sesión de práctica',
-  (instante: Date, item: string, objetivo: string) => {
-    const actual = mundo();
-    actual.contenido().asegurarItem(item, objetivo);
-    actual.preparar(() => {
-      actual.reloj.fijar(instante);
-      actual.presentado = aceptado(
-        actual.aplicacion().presentarItem({ dominio: actual.dominio, item, contexto: 'practica' }),
-      );
-    });
-  },
-);
+/** Dónde se le presenta el ítem a la persona y con qué contexto lo responderá (INST-1.2, INST-1.7). */
+const DONDE_SE_PRESENTA: readonly (readonly [string, ContextoRespuesta])[] = [
+  ['en una sesión de práctica', 'practica'],
+  ['en la prueba de un experimento', 'experimento_prueba'],
+];
 
-// Los pasos se retiraron semanas antes de la presentación, así que van al principio de la cola: el
-// reloj solo avanza. Ya en el instante de la presentación, la persona estudia el ejemplo y se le
-// presenta de nuevo el ítem.
+// Primero se le presenta el ítem; la latencia se mide desde ese instante hasta que responde.
+for (const [donde, contexto] of DONDE_SE_PRESENTA) {
+  Given(
+    `que el {instante} se le presenta a la persona el ítem {item} de {objetivo} ${donde}`,
+    (instante: Date, item: string, objetivo: string) => {
+      const actual = mundo();
+      actual.contenido().asegurarItem(item, objetivo);
+      actual.preparar(() => {
+        actual.reloj.fijar(instante);
+        actual.instrumentacion.contexto = contexto;
+        actual.presentado = aceptado(actual.aplicacion().presentarItem({ dominio: actual.dominio, item, contexto }));
+      });
+    },
+  );
+}
+
+// Ya en el instante de la presentación, la persona estudia el ejemplo y se le presenta de nuevo el ítem.
 Given(
   'que {objetivo} tiene {int} paso(s) retirado(s) y la sesión le mostró antes un ejemplo resuelto',
   (objetivo: string, pasos: number) => {
     const actual = mundo();
+    // Los pasos se retiraron semanas antes de la presentación, así que van al principio de la cola: el
+    // reloj solo avanza.
     actual.prepararAntes(() => {
       retirarPasos(actual, objetivo, pasos);
     });
@@ -78,8 +79,9 @@ Given(
         'un ejemplo',
       );
       const app = actual.aplicacion();
+      const contexto = actual.instrumentacion.contexto;
       aceptado(app.estudiarEjemplo({ dominio: actual.dominio, objetivo, ejemplo: ejemplo.id }));
-      actual.presentado = aceptado(app.presentarItem({ dominio: actual.dominio, item, contexto: 'practica' }));
+      actual.presentado = aceptado(app.presentarItem({ dominio: actual.dominio, item, contexto }));
     });
   },
 );
@@ -92,82 +94,51 @@ When(
     const app = actual.listo();
     const item = presente(actual.presentado, 'el ítem presentado').id;
     actual.reloj.avanzarMs(Math.round(segundos * MS_POR_SEGUNDO));
-    const peticion = { dominio: actual.dominio, item, contexto: 'practica' } as const;
+    const peticion = { dominio: actual.dominio, item, contexto: actual.instrumentacion.contexto };
     const respuesta = respuestaPara(actual.contenido().item(item), true);
     aceptado(app.responderItem({ ...peticion, respuesta }));
     actual.feedback = aceptado(app.declararConfianza({ dominio: actual.dominio, item, confianza }));
   },
 );
 
-Then('respuestas.csv tiene la fila {texto}', (fila: string) => {
-  const lineas = exportarTexto(mundo(), 'respuestas.csv').split('\n');
-  assert.ok(lineas.includes(fila), `respuestas.csv no tiene la fila «${fila}»:\n${lineas.join('\n')}`);
-});
-
-// --- El contexto de cada respuesta (INST-1.3) ------------------------------------------------------
-
-/** Cómo se llega a responder un ítem en cada contexto; cada función deja respondido un ítem. */
-const RESPONDER_EN: Readonly<Record<string, (actual: Mundo) => void>> = {
-  diagnostico: (actual) => {
-    actual.contenido().agregarItem({ id: ITEM_DE_PRUEBA, objetivo: OBJETIVO_DE_PRUEBA, diagnostico: true });
-    aceptado(actual.listo().abrirDominio({ dominio: actual.dominio }));
-    responder(actual, { item: ITEM_DE_PRUEBA, correcta: true, contexto: 'diagnostico' });
-  },
-  practica: (actual) => {
-    actual.contenido().asegurarItem(ITEM_DE_PRUEBA);
-    responder(actual, { item: ITEM_DE_PRUEBA, correcta: true, contexto: 'practica' });
-  },
-  repaso: (actual) => {
-    actual.contenido().asegurarItem(ITEM_DE_PRUEBA);
-    responder(actual, { item: ITEM_DE_PRUEBA, correcta: true, contexto: 'practica' });
-    actual.reloj.avanzarDias(DIAS_HASTA_EL_REPASO);
-    responder(actual, { item: ITEM_DE_PRUEBA, correcta: true, contexto: 'repaso' });
-  },
-  intercalado: (actual) => {
-    actual.contenido().asegurarItemsPorObjetivo(1);
-    actual.contenido().hacerIntercalables(1);
-    const problema = presente(problemasIntercalables(actual)[0], 'un problema intercalable');
-    responder(actual, { item: problema.id, correcta: true, contexto: 'intercalado' });
-  },
-  retencion: (actual) => {
-    actual.contenido().asegurarItemsPorObjetivo(1);
-    dominarObjetivo(actual, OBJETIVO_DE_PRUEBA);
-    actual.reloj.avanzarDias(DIAS_HASTA_EL_REPASO);
-    const item = presente(actual.contenido().itemsDe(OBJETIVO_DE_PRUEBA)[0], 'un ítem de O1');
-    responder(actual, { item: item.id, correcta: true, contexto: 'retencion' });
-  },
-};
-
-/** «en una sesión de práctica» → el contexto que le toca, por la frase del escenario. */
-const CONTEXTO_DE_CADA_FRASE: readonly (readonly [string, string])[] = [
-  ['en el diagnóstico', 'diagnostico'],
-  ['en una sesión de práctica', 'practica'],
-  ['en un repaso programado', 'repaso'],
-  ['en una sesión intercalada', 'intercalado'],
-  ['en una prueba de retención', 'retencion'],
-];
-
-When(/^la persona responde un ítem (en .+)$/, (donde: string) => {
-  const actual = mundo();
-  const contexto = presente(
-    CONTEXTO_DE_CADA_FRASE.find(([frase]) => frase === donde)?.[1],
-    `un contexto para «${donde}»`,
-  );
-  // Antes del diagnóstico no hay diagnóstico previo: lo hace el propio escenario.
-  actual.diagnosticoPrevio = contexto !== 'diagnostico';
-  actual.listo();
-  presente(RESPONDER_EN[contexto], `cómo responder ${donde}`)(actual);
-});
-
-function comprobarContexto(contexto: string): void {
-  assert.equal(ultimaFila(mundo(), 'respuestas.csv')['contexto'], contexto);
+function comprobarLaFila(csv: string, fila: string, fichero: string): void {
+  const lineas = csv.split('\n');
+  assert.ok(lineas.includes(fila), `${fichero} no tiene la fila «${fila}»:\n${lineas.join('\n')}`);
 }
 
-Then('su fila en respuestas.csv tiene el contexto {texto}', comprobarContexto);
+Then('respuestas.csv tiene la fila {texto}', (fila: string) => {
+  comprobarLaFila(exportarTexto(mundo(), 'respuestas.csv'), fila, 'respuestas.csv');
+});
 
-Then('el resultado queda registrado en respuestas.csv con el contexto {texto}', comprobarContexto);
+// --- Lo que tiene el último CSV exportado (INST-1.5 a INST-1.15) -----------------------------------
 
-Then('el intento queda registrado en respuestas.csv con el contexto {texto}', comprobarContexto);
+Then('tiene la fila {texto}', (fila: string) => {
+  comprobarLaFila(ultimoCsvTexto(mundo()), fila, 'El fichero');
+});
+
+// Compara las columnas de la tabla con las filas del CSV, todas y en el orden dado.
+Then('tiene estas filas:', (tabla: DataTable) => {
+  const columnas = tabla.raw()[0] ?? [];
+  const filas = ultimoCsv(mundo()).filas.map((fila) =>
+    Object.fromEntries(columnas.map((columna) => [columna, fila[columna] ?? ''])),
+  );
+  assert.deepEqual(filas, tabla.hashes());
+});
+
+Then('tiene una fila de {item} con el contexto {texto}', (item: string, contexto: string) => {
+  const suyas = ultimoCsv(mundo()).filas.filter((fila) => fila['item'] === item);
+  assert.deepEqual(
+    suyas.map((fila) => fila['contexto']),
+    [contexto],
+    `respuestas.csv no tiene una sola fila de ${item} con el contexto «${contexto}»`,
+  );
+});
+
+// «I1» es un ítem y «O2», un objetivo: la fila es suya si lo nombra la columna `item` o la `objetivo`.
+Then('no tiene ninguna fila de {item}', (id: string) => {
+  const suyas = ultimoCsv(mundo()).filas.filter((fila) => fila['item'] === id || fila['objetivo'] === id);
+  assert.deepEqual(suyas, [], `El fichero tiene filas de ${id}`);
+});
 
 // --- Una evaluación externa, una fila por criterio (INST-1.4) --------------------------------------
 
@@ -188,7 +159,7 @@ Given('que la persona no ha registrado ninguna hora', () => {
 });
 
 Then('el fichero tiene solo la fila de cabecera', () => {
-  const csv = csvExportado();
+  const csv = ultimoCsv(mundo());
   assert.ok(csv.cabecera.length > 0, 'El fichero no tiene ni siquiera la cabecera');
   assert.deepEqual(csv.filas, []);
 });
