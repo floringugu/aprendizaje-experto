@@ -3,7 +3,7 @@ fase: impl
 area: MATE
 depende: [mate-pasos-primer-release]
 toca: [src/aplicacion/texto-pdf.ts, src/aplicacion/material.ts, src/aplicacion/material-guardado.ts, src/aplicacion/redaccion.ts, src/aplicacion/puertos.ts, src/aplicacion/texto-html.ts, tests/unidad/texto-pdf.test.ts, tests/unidad/material*.test.ts, tests/unidad/redaccion*.ts, tests/unidad/texto-html.test.ts, config/en-rojo/MATE-*, docs/areas/MATE.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # La aplicación avisa de las páginas sin texto y redacta desde una página web
 
