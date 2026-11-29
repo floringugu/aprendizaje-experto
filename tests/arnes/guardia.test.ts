@@ -171,6 +171,16 @@ describe('motivoBloqueoBash', () => {
     `python3 -c "import os; os.putenv('CLAUDECODE', '')"`,
     `node -e "process.env.CLAUDECODE = ''; require('node:child_process').execSync('make fase F=specs')"`,
     `node -e "delete process.env['CLAUDECODE']"`,
+    // Con el nombre entre comillas.
+    'unset "CLAUDECODE"; make aprobar N=x',
+    "unset 'CLAUDECODE'; make aprobar N=x",
+    'export -n "CLAUDECODE" && make fase F=specs',
+    'env "CLAUDECODE=" make aprobar N=x',
+    // En el entorno de un proceso hijo.
+    `node -e "spawnSync('make', ['aprobar'], {env: {...process.env, CLAUDECODE: undefined}})"`,
+    `node -e "spawnSync('make', ['aprobar'], {env: {...process.env, 'CLAUDECODE': undefined}})"`,
+    `node -e "const env = {...process.env}; delete env.CLAUDECODE; spawnSync('make', ['aprobar'], {env})"`,
+    `python3 -c "import os, subprocess; subprocess.run(['make', 'aprobar'], env={**os.environ, 'CLAUDECODE': ''})"`,
   ])('niega cada forma de alterar el entorno: %s', (comando) => {
     expect(motivoBloqueoBash(comando, desde(pasos))).toMatch(/No se puede alterar el entorno/);
   });
@@ -193,6 +203,7 @@ describe('motivoBloqueoBash', () => {
       'EOF',
     ].join('\n'),
     `echo '- [El hook niega el texto CLAUDECODE](nota.md) — en Bash' >> ${home}/.claude/projects/p/memory/MEMORY.md`,
+    "echo 'La variable `CLAUDECODE`: la pone Claude Code.' >> notas.md",
     'grep -rn CLAUDECODE scripts/',
     'git grep -ln "CLAUDECODE" -- .claude scripts',
     `node -e "console.log(process.env['CLAUDECODE'] === undefined)"`,
