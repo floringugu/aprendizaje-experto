@@ -3,7 +3,7 @@ fase: impl
 area: MAST
 depende: [mast-transferencia, mast-prepreguntas, mast-pasos-fase-avanzada, mast-reintentos]
 toca: [config/en-rojo/MAST-*, docs/areas/MAST.md, docs/deuda-diseno.md, docs/tickets/mast-pasos-prepreguntas.md, docs/tickets/mast-prepreguntas.md, docs/tickets/mast-pasos-fase-avanzada.md]
-estado: abierto
+estado: hecho
 ---
 # Cierre de MAST
 
@@ -23,3 +23,14 @@ estado: abierto
   - Los implementa `mast-reintentos`, que espera a `recu-reintentos`: es quien fija el contexto `reintento` y qué hace `responderItem` con él. No se arreglan aquí porque ese trabajo ya tiene sus dos tickets y toca `src/aplicacion/respuestas.ts` y `sesiones.ts`, que tiene el carril abierto `recu-impl-item-numerico`.
   - Por eso `mast-reintentos` pasa a ser dependencia de este ticket. El carril se retira mientras tanto: abierto, bloquea a `mast-reintentos` por `docs/areas/MAST.md`.
 - **Deuda que espera al cierre:** las partidas que apunta `mast-transferencia` en `docs/areas/MAST.md` («Deuda, para `mast-cierre`»). Más las que dejen los tickets nuevos, si las hay.
+
+## Cierre (29-11-2026)
+
+- **MAST ya estaba cerrada.** La cerró `mast-reintentos` el 15-11-2026: `make cerrar-area A=MAST` en verde, `config/cerradas/MAST` creado y nada de MAST en `config/en-rojo/`. Este ticket no llegó a abrirse después: con MAST cerrada y sin pendientes, el planificador no deja abrir un ticket impl de MAST.
+- **Lo que faltaba:** las notas «Deuda, para `mast-cierre`» de `docs/areas/MAST.md`. Pasan a `docs/deuda-diseno.md`:
+  - D8, D20 y D21 crecen, con sus líneas al día;
+  - D13 se paga en parte;
+  - D19 tiene las líneas al día;
+  - se apunta D-MAST-1.
+
+  D9 no ha cambiado de líneas.
