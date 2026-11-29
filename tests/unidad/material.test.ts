@@ -101,20 +101,20 @@ function seGuardo(mesa: Entorno, bytes: Uint8Array): boolean {
 async function comprobarUrlAnadida(mesa: Entorno, copia: Uint8Array, paginas: readonly string[]): Promise<void> {
   const resultado = await anadirUrl(mesa, URL_TEMA3);
 
-  expect(resultado).toEqual({ ok: true, valor: null });
+  expect(resultado).toEqual({ ok: true, valor: { paginasSinTexto: [] } });
   expect(documentos(mesa)).toEqual([URL_TEMA3]);
   expect(textoDe(mesa, URL_TEMA3)).toEqual(paginas);
   expect(seGuardo(mesa, copia)).toBe(true);
 }
 
-/** Un rechazo no deja nada: ningún fichero escrito y nada en la lista (@MATE-1.3, @MATE-1.4). */
+/** Un rechazo no deja nada: ningún fichero escrito y nada en la lista (@MATE-1.3, @MATE-1.4, @MATE-1.6, @MATE-1.9). */
 function comprobarQueNoSeGuardoNada(mesa: Entorno): void {
   expect(mesa.contenidos.size).toBe(0);
   expect(documentos(mesa)).toEqual([]);
 }
 
 /** Rechazo por `causa`: sin `campo` y con el motivo que verá la persona. */
-function comprobarRechazoPorCausa(resultado: Resultado<null>, causa: string): void {
+function comprobarRechazoPorCausa(resultado: Resultado<unknown>, causa: string): void {
   expect(resultado).toMatchObject({ ok: false, causa });
   expect(resultado).not.toHaveProperty('campo');
   expect(resultado.ok ? '' : resultado.motivo).not.toBe('');
@@ -131,7 +131,7 @@ describe('anadirMaterial: un fichero', () => {
 
     const resultado = await anadirFichero(mesa, 'tema1.pdf', pdf);
 
-    expect(resultado).toEqual({ ok: true, valor: null });
+    expect(resultado).toEqual({ ok: true, valor: { paginasSinTexto: [] } });
     expect(documentos(mesa)).toEqual(['tema1.pdf']);
     expect(textoDe(mesa, 'tema1.pdf')).toEqual(['Texto de la primera página', 'Texto de la segunda']);
     expect(seGuardo(mesa, pdf)).toBe(true);
@@ -146,7 +146,7 @@ describe('anadirMaterial: un fichero', () => {
 
       const resultado = await anadirFichero(mesa, nombre, original);
 
-      expect(resultado).toEqual({ ok: true, valor: null });
+      expect(resultado).toEqual({ ok: true, valor: { paginasSinTexto: [] } });
       expect(llamadas).toEqual([{ nombre, bytes: original }]);
       expect(documentos(mesa)).toEqual([nombre]);
       expect(textoDe(mesa, nombre)).toEqual(['Diapositiva convertida']);
@@ -167,7 +167,7 @@ describe('anadirMaterial: un fichero', () => {
 
       const resultado = await anadirFichero(mesa, nombre, pdfDePrueba([['Texto']]));
 
-      expect(resultado).toEqual({ ok: true, valor: null });
+      expect(resultado).toEqual({ ok: true, valor: { paginasSinTexto: [] } });
       expect(documentos(mesa)).toEqual([nombre]);
       expect(llamadas).toHaveLength(conversiones);
     },
@@ -283,7 +283,7 @@ describe('anadirMaterial: una URL', () => {
     vi.stubEnv('PATH', '/ruta/que/no/existe');
     const mesa = entornoConLaPagina('text/html', bytesDe(HTML_TEMA3));
 
-    expect(await anadirUrl(mesa, URL_TEMA3)).toEqual({ ok: true, valor: null });
+    expect(await anadirUrl(mesa, URL_TEMA3)).toEqual({ ok: true, valor: { paginasSinTexto: [] } });
   });
 
   it.each([

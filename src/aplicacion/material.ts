@@ -10,7 +10,7 @@ import type { Resultado } from './resultado.ts';
 import { aceptar, rechazarElCampo, rechazarPorCausa } from './resultado.ts';
 import type { CasosDeRevision, FuenteAbierta, PeticionPieza } from './revision-del-material.ts';
 import { textoDelHtml } from './texto-html.ts';
-import { textoDelPdf } from './texto-pdf.ts';
+import { paginasSinTexto, textoDelPdf } from './texto-pdf.ts';
 
 // Material del dominio y borradores que redacta una IA (MATE, plan §17.6). Nada de lo que está en el
 // borrador llega a una sesión: las sesiones solo leen `contenido/<dominio>.json` (MATE-6).
@@ -29,6 +29,15 @@ export interface BorradorRedactado {
   readonly apartadas: readonly Apartada[];
 }
 
+/** Lo que da añadir material cuando se añade (@MATE-1.7, @MATE-1.8). */
+export interface MaterialAnadido {
+  /**
+   * Las páginas del documento que no tienen texto, contadas desde 1 y en orden: la persona ve el aviso con esa
+   * lista. Va siempre, vacía si todas tienen texto; una página web, que es una sola página, da `[]`.
+   */
+  readonly paginasSinTexto: readonly number[];
+}
+
 /** Un documento del material del que la IA redacta piezas: su nombre o su URL, tal como se añadió. */
 interface DocumentoParaRedactar {
   readonly dominio: string;
@@ -45,11 +54,13 @@ export interface CasosDeMaterial extends CasosDeRevision {
   /**
    * Añade un fichero o una URL al material. PPTX y DOCX se guardan también en PDF, convertidos con
    * LibreOffice; de una URL se guarda una copia (MATE-1). Rechaza con `causa` `tipo_no_admitido`,
-   * `falta_libreoffice`, `conversion_fallida`, `url_no_disponible`, `falta_poppler` o `pdf_ilegible`, y con
-   * `campo` `nombre` si el nombre del fichero lleva carpetas. Antes de leer o escribir nada, y antes de
+   * `falta_libreoffice`, `conversion_fallida`, `url_no_disponible`, `falta_poppler`, `pdf_ilegible` o
+   * `documento_sin_texto` (ninguna página tiene texto: no se guarda nada, @MATE-1.6, @MATE-1.9), y con
+   * `campo` `nombre` si el nombre del fichero lleva carpetas. Si solo faltan algunas páginas, lo añade y
+   * devuelve cuáles en `paginasSinTexto` (@MATE-1.7). Antes de leer o escribir nada, y antes de
    * cualquier otro rechazo, rechaza con `campo` `dominio` si el dominio no pasa `dominioValido`.
    */
-  anadirMaterial(peticion: PeticionMaterial): Promise<Resultado<null>>;
+  anadirMaterial(peticion: PeticionMaterial): Promise<Resultado<MaterialAnadido>>;
   /**
    * El material del dominio: los nombres de los ficheros y las URL, tal como se añadieron. Rechaza con
    * `campo` `dominio` si el dominio no pasa `dominioValido`.
@@ -95,11 +106,17 @@ export interface CasosDeMaterial extends CasosDeRevision {
  *   descargada, para que las citas no dependan de la página (@MATE-1.5).
  *
  * Los rechazos de `textoDelPdf` (`falta_poppler`, `pdf_ilegible`) se devuelven tal cual.
+ *
+ * Páginas sin texto (`paginasSinTexto` de texto-pdf.ts), de un PDF, de un PPTX o un DOCX convertido y de una
+ * URL, antes de guardar nada: si todas las páginas están sin texto, rechaza con `documento_sin_texto`. El
+ * motivo de un fichero o de una URL que sirve un PDF dice que ninguna de sus páginas tiene texto y que la
+ * aplicación no lee texto de imágenes (@MATE-1.6); el de una página web, que la página no tiene texto
+ * (@MATE-1.9). Si solo faltan algunas, guarda el documento y acepta con esas páginas (@MATE-1.7).
  */
 export function anadirMaterial(
   externos: Pick<Dependencias, 'ficheros' | 'libreOffice' | 'web'>,
   peticion: PeticionMaterial,
-): Promise<Resultado<null>> {
+): Promise<Resultado<MaterialAnadido>> {
   const dominio = dominioValido(peticion.dominio);
   if (!dominio.ok) {
     return Promise.resolve(dominio);
@@ -159,12 +176,31 @@ const MOTIVO_TIPO_NO_ADMITIDO = 'Solo se admiten PDF, PPTX, DOCX y URL.';
 const MOTIVO_FALTA_LIBREOFFICE = 'Para añadir PPTX y DOCX hay que instalar LibreOffice en el PC.';
 const MOTIVO_URL_SIN_TIPO_ADMITIDO =
   'La dirección no lleva a una página web ni a un PDF: solo se admiten PDF, PPTX, DOCX y URL.';
+const MOTIVO_DOCUMENTO_SIN_TEXTO =
+  'Ninguna de las páginas del documento tiene texto y la aplicación no lee texto de imágenes: no se ha añadido.';
+const MOTIVO_PAGINA_WEB_SIN_TEXTO = 'La página no tiene texto: no se ha añadido.';
+
+/**
+ * Las páginas sin texto de un documento, o el rechazo `documento_sin_texto` con `motivo` si ninguna página
+ * tiene texto (@MATE-1.6, @MATE-1.9). Un documento sin páginas tampoco tiene texto en ninguna, y se rechaza
+ * igual: por eso se compara con el número de páginas y no con una lista vacía.
+ */
+function paginasSinTextoOSinNinguna(paginas: readonly string[], motivo: string): Resultado<MaterialAnadido> {
+  const sinTexto = paginasSinTexto(paginas);
+  if (sinTexto.length === paginas.length) {
+    return rechazarPorCausa('documento_sin_texto', motivo);
+  }
+  return aceptar({ paginasSinTexto: sinTexto });
+}
 
 /**
  * Un fichero: primero el nombre, luego el PDF del que sale el texto (el propio fichero o el convertido) y,
  * solo con el texto en la mano, se guarda. Un rechazo en cualquiera de los pasos no escribe nada.
  */
-async function anadirFichero(externos: ExternosDeAlta, peticion: PeticionDeFichero): Promise<Resultado<null>> {
+async function anadirFichero(
+  externos: ExternosDeAlta,
+  peticion: PeticionDeFichero,
+): Promise<Resultado<MaterialAnadido>> {
   const { nombre, bytes } = peticion;
   const rechazo = rechazoDelNombre(nombre);
   if (rechazo !== undefined) {
@@ -179,10 +215,15 @@ async function anadirFichero(externos: ExternosDeAlta, peticion: PeticionDeFiche
   if (!texto.ok) {
     return texto;
   }
+  // Antes de guardar: un documento sin texto en ninguna página no deja ficheros (@MATE-1.6).
+  const avisoDeTexto = paginasSinTextoOSinNinguna(texto.valor, MOTIVO_DOCUMENTO_SIN_TEXTO);
+  if (!avisoDeTexto.ok) {
+    return avisoDeTexto;
+  }
   // Con `exactOptionalPropertyTypes`, `pdfConvertido` no puede valer `undefined`: o está o no se escribe.
   const pdfConvertido = convertido.valor === undefined ? {} : { pdfConvertido: convertido.valor };
   guardarDocumento(externos.ficheros, peticion.dominio, { nombre, bytes, ...pdfConvertido, paginas: texto.valor });
-  return aceptar(null);
+  return avisoDeTexto;
 }
 
 /** El rechazo del nombre, si lo hay: con carpetas (@MATE-1) o de un tipo que no se admite (@MATE-1.4). */
@@ -219,7 +260,7 @@ async function convertirSiHaceFalta(
 }
 
 /** Una URL: se descarga, se lee según su `Content-Type` y se guarda la copia con su texto (@MATE-1.5). */
-async function anadirUrl(externos: ExternosDeAlta, peticion: PeticionDeUrl): Promise<Resultado<null>> {
+async function anadirUrl(externos: ExternosDeAlta, peticion: PeticionDeUrl): Promise<Resultado<MaterialAnadido>> {
   const pagina = await externos.web.descargar(peticion.url);
   if (pagina === undefined) {
     return rechazarPorCausa(
@@ -235,6 +276,12 @@ async function anadirUrl(externos: ExternosDeAlta, peticion: PeticionDeUrl): Pro
   if (!paginas.ok) {
     return paginas;
   }
+  // Sin texto en ninguna página no se guarda nada; el motivo depende de si es un PDF o una página web (@MATE-1.9).
+  const motivo = formato === 'pdf' ? MOTIVO_DOCUMENTO_SIN_TEXTO : MOTIVO_PAGINA_WEB_SIN_TEXTO;
+  const avisoDeTexto = paginasSinTextoOSinNinguna(paginas.valor, motivo);
+  if (!avisoDeTexto.ok) {
+    return avisoDeTexto;
+  }
   // La copia es la que se descargó, tal cual: las citas no dependen de lo que diga la página después (@MATE-1.5).
   guardarDocumento(externos.ficheros, peticion.dominio, {
     url: peticion.url,
@@ -242,7 +289,7 @@ async function anadirUrl(externos: ExternosDeAlta, peticion: PeticionDeUrl): Pro
     formato,
     paginas: paginas.valor,
   });
-  return aceptar(null);
+  return avisoDeTexto;
 }
 
 /** `text/HTML ; charset=utf-8` es `text/html`: lo que va antes del primer `;`, sin espacios y en minúsculas. */

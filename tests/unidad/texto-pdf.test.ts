@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { textoDelPdf } from '../../src/aplicacion/texto-pdf.ts';
+import { paginasSinTexto, textoDelPdf } from '../../src/aplicacion/texto-pdf.ts';
 import { pdfDePrueba } from '../aceptacion/soporte/pdf.ts';
 
 /** Los bytes de un texto cualquiera: pdftotext no los puede leer como PDF. */
@@ -113,5 +113,37 @@ describe('textoDelPdf', () => {
 
     expect(resultado.ok).toBe(false);
     expect(resultado.ok ? '' : resultado.motivo).not.toBe('');
+  });
+});
+
+describe('paginasSinTexto', () => {
+  it('@MATE-1.7 da los números de las páginas vacías, contados desde 1 y en orden', () => {
+    expect(paginasSinTexto(['uno', '', 'tres', '', 'cinco'])).toEqual([2, 4]);
+  });
+
+  it('@MATE-1.7 una página con solo espacios, tabuladores y saltos de línea cuenta como sin texto', () => {
+    expect(paginasSinTexto(['uno', ' \n\t \r\n', '\f', '\u00a0'])).toEqual([2, 3, 4]);
+  });
+
+  it('@MATE-1.8 una página que solo dice «3» tiene texto: no hay mínimo de caracteres', () => {
+    expect(paginasSinTexto(['uno', 'dos', '3', 'cuatro', 'cinco'])).toEqual([]);
+  });
+
+  it('@MATE-1.6 si todas las páginas están vacías, las da todas', () => {
+    expect(paginasSinTexto(['', ' ', '\n'])).toEqual([1, 2, 3]);
+  });
+
+  it('@MATE-1.7 el texto de una página no se recorta al contar: un espacio dentro no la vacía', () => {
+    expect(paginasSinTexto([' hola ', 'a b'])).toEqual([]);
+  });
+
+  it('sin páginas, no da ninguna (regla que la feature no cubre)', () => {
+    expect(paginasSinTexto([])).toEqual([]);
+  });
+
+  it('@MATE-1.7 con un PDF de verdad, da la página que no tiene texto', async () => {
+    const pdf = pdfDePrueba([['Primera'], [], ['Tercera']]);
+
+    expect(paginasSinTexto(await paginasDe(pdf))).toEqual([2]);
   });
 });
