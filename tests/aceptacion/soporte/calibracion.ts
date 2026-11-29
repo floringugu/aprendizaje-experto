@@ -3,8 +3,10 @@ import { defineParameterType } from '@cucumber/cucumber';
 import type { AperturaSesion, Calibracion, GrupoDeItems, Silueta } from '../../../src/aplicacion/bucle.ts';
 import { parametroNumerico } from '../../../src/aplicacion/parametros.ts';
 import type { ContextoRespuesta, Sesion } from '../../../src/aplicacion/sesiones.ts';
-import { cerrarBucleSemanal, reintentar, responder } from './acciones.ts';
+import { cerrarBucleSemanal, ejecutarBucleSemanal, reintentar, responder } from './acciones.ts';
 import { presente } from './comprobar.ts';
+import { leerCsv } from './csv.ts';
+import type { FilaCsv } from './csv.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 import { instanteUtc } from './reloj.ts';
@@ -235,4 +237,26 @@ export function repetirLaHistoria(mundo: Mundo, persona: number, confianza: numb
 /** Una palabra suelta, sin contar las letras con tilde como separador. */
 export function comoPalabra(palabra: string): RegExp {
   return new RegExp(`(?<![\\p{L}])${palabra}(?![\\p{L}])`, 'iu');
+}
+
+/** Las dos personas de los escenarios que comparan una con otra (CALI-3, INST-4.1). */
+export const PERSONAS = [0, 1];
+
+/** La confianza con la que las dos personas responden su historia, alta para que haya tarjetas por abrir. */
+const CONFIANZA_DE_LA_HISTORIA = 90;
+
+/** Las dos responden lo mismo; la primera ve la pantalla de calibración del bucle y abre todas sus tarjetas. */
+export function verLaPantallaYAbrirLasTarjetas(mundo: Mundo): void {
+  PERSONAS.forEach((persona) => {
+    repetirLaHistoria(mundo, persona, CONFIANZA_DE_LA_HISTORIA);
+  });
+  ejecutarBucleSemanal(mundo);
+  for (const tarjeta of calibracionDelBucle(mundo).tarjetas) {
+    aceptado(mundo.aplicacion().abrirTarjeta({ dominio: mundo.dominio, item: tarjeta.item }));
+  }
+}
+
+/** Las filas de un CSV que exporta cada una de las dos personas, la primera con la primera. */
+export function filasDeLasDos(mundo: Mundo, fichero: string): readonly (readonly FilaCsv[])[] {
+  return PERSONAS.map((persona) => leerCsv(aceptado(mundo.aplicacion(persona).exportarCsv({ fichero }))).filas);
 }

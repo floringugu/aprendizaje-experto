@@ -2,21 +2,26 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
 import type { Progreso } from '../../../src/aplicacion/dominio.ts';
-import { ejecutarBucleSemanal, responder } from '../soporte/acciones.ts';
-import { calibracionDelBucle, repetirLaHistoria, responderFilas } from '../soporte/calibracion.ts';
+import { responder } from '../soporte/acciones.ts';
+import {
+  PERSONAS,
+  calibracionDelBucle,
+  filasDeLasDos,
+  repetirLaHistoria,
+  responderFilas,
+  verLaPantallaYAbrirLasTarjetas,
+} from '../soporte/calibracion.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import { respuestaPara } from '../soporte/contenido.ts';
-import { filasDelDominio, leerCsv, ultimaFila } from '../soporte/csv.ts';
+import { filasDelDominio, ultimaFila } from '../soporte/csv.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import { llegarAlReintento, responderReintento } from '../soporte/reintentos.ts';
-import { tarjetasDelBucle } from '../soporte/pantalla-de-calibracion.ts';
 
 // Pasos de la calibración de la confianza (CALI). La confianza va de 0 a 100, igual que los puntos
 // de la calibración del bucle semanal.
 
 const PORCENTAJE = 100;
 const ITEMS_POR_OBJETIVO = 2;
-const PERSONAS = [0, 1];
 
 /** Filas de respuestas.csv de un ítem. */
 function filasDe(item: string): number {
@@ -212,25 +217,16 @@ Then('las mismas fechas de repaso', () => {
   assert.deepEqual(repasos[0], repasos[1]);
 });
 
-const CONFIANZA_DE_LA_HISTORIA = 90;
-
 // La primera persona ve la pantalla de calibración y abre todas sus tarjetas; la segunda no las ve.
 Given('una abrió todas las tarjetas de las pantallas de calibración y la otra no las vio', () => {
   const actual = mundo();
   actual.preparar(() => {
-    PERSONAS.forEach((persona) => {
-      repetirLaHistoria(actual, persona, CONFIANZA_DE_LA_HISTORIA);
-    });
-    ejecutarBucleSemanal(actual);
-    for (const tarjeta of tarjetasDelBucle(actual)) {
-      aceptado(actual.aplicacion().abrirTarjeta({ dominio: actual.dominio, item: tarjeta.item }));
-    }
+    verLaPantallaYAbrirLasTarjetas(actual);
   });
 });
 
 Then('{fichero} de las dos tiene las mismas filas', (fichero: string) => {
-  const actual = mundo();
-  const filas = PERSONAS.map((persona) => leerCsv(aceptado(actual.aplicacion(persona).exportarCsv({ fichero }))).filas);
+  const filas = filasDeLasDos(mundo(), fichero);
   assert.ok((filas[0]?.length ?? 0) > 0, `${fichero} no tiene ninguna fila`);
   assert.deepEqual(filas[0], filas[1]);
 });
