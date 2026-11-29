@@ -248,7 +248,7 @@ Característica: Calibración de la confianza
 
     @CALI-4.8 @extrapolacion
     Escenario: El mínimo de ítems se lee de la configuración
-      Dado que se cambia en config/parametros.json «minimo_items_calibracion_visual» a 3
+      Dado que se cambia el parámetro «minimo_items_calibracion_visual» a 3
       Y que en O1 la persona respondió 3 ítems no reservados, con una confianza media del 80 % en su último intento, y acertó 2
       Cuando se ejecuta el bucle semanal
       Entonces el paso de calibración muestra la silueta de los ítems practicados de O1 con el contorno al 80 % y el relleno al 67 %, «2 de 3»
@@ -320,7 +320,7 @@ Característica: Calibración de la confianza
 
     @CALI-5.3 @extrapolacion
     Escenario: La confianza alta se lee de la configuración
-      Dado que se cambia en config/parametros.json «confianza_alta_minima» a 90
+      Dado que se cambia el parámetro «confianza_alta_minima» a 90
       Y que el mínimo de ítems de las pantallas de calibración configurado es 1
       Y que la persona hizo desde el último bucle la prueba de retención de O1 de la semana 4
       Y que I1 tenía una confianza del 85 % y I2, del 90 % en su último intento antes de esa prueba
@@ -665,7 +665,7 @@ Característica: Calibración de la confianza
 
     @CALI-10.2 @extrapolacion
     Escenario: El plazo de la prueba se lee de la configuración
-      Dado que se cambia en config/parametros.json «experimento_plazo_prueba_dias» a 14
+      Dado que se cambia el parámetro «experimento_plazo_prueba_dias» a 14
       Cuando termina el estudio
       Entonces la prueba del experimento queda programada para el 2026-03-16
 

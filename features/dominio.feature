@@ -173,8 +173,8 @@ Característica: Criterio de dominio
   Regla: El umbral de dominio se lee de la configuración
 
     @MAST-5.1 @extrapolacion
-    Esquema del escenario: Cambiar el umbral en config/parametros.json cambia el criterio
-      Dado que se cambia en config/parametros.json «umbral_dominio» a <umbral>
+    Esquema del escenario: Cambiar el parámetro del umbral cambia el criterio
+      Dado que se cambia el parámetro «umbral_dominio» a <umbral>
       Y que la persona ha respondido los 20 ítems de O1
       Y que en su último intento acertó 16 de ellos
       Cuando la aplicación evalúa O1
@@ -238,7 +238,7 @@ Característica: Criterio de dominio
 
     @MAST-6.4 @extrapolacion
     Escenario: El umbral de paso a la fase avanzada se lee de la configuración
-      Dado que se cambia en config/parametros.json «umbral_paso_a_avanzado» a 0,75
+      Dado que se cambia el parámetro «umbral_paso_a_avanzado» a 0,75
       Y que la persona está en la fase «intermedio»
       Y que el dominio tiene 20 ítems de tipo «problema» en categorías intercalables
       Y que en su último intento intercalado acertó 16 de ellos
@@ -306,7 +306,7 @@ Característica: Criterio de dominio
 
     @MAST-6.10 @extrapolacion
     Escenario: El umbral de transferencia se lee de la configuración
-      Dado que se cambia en config/parametros.json «umbral_transferencia» a 0,75
+      Dado que se cambia el parámetro «umbral_transferencia» a 0,75
       Y que la persona está en la fase «intermedio»
       Y que el dominio tiene 20 ítems de tipo «problema» en categorías intercalables
       Y que cada uno tiene al menos un intento en sesiones intercaladas
@@ -357,7 +357,7 @@ Característica: Criterio de dominio
 
     @MAST-6.14 @extrapolacion
     Escenario: El mínimo de problemas reservados se lee de la configuración
-      Dado que se cambia en config/parametros.json «minimo_problemas_reservados» a 3
+      Dado que se cambia el parámetro «minimo_problemas_reservados» a 3
       Y que la persona está en la fase «intermedio»
       Y que el dominio tiene 20 ítems de tipo «problema» en categorías intercalables
       Y que cada uno tiene al menos un intento en sesiones intercaladas
@@ -388,7 +388,7 @@ Característica: Criterio de dominio
 
     @MAST-7.3 @extrapolacion
     Escenario: Las semanas de retención diferida se leen de la configuración
-      Dado que se cambia en config/parametros.json «retencion_diferida_semanas» a 2 y 8
+      Dado que se cambia el parámetro «retencion_diferida_semanas» a 2 y 8
       Cuando O1 queda dominado el 2026-03-02
       Entonces se programa una prueba de retención de O1 para el 2026-03-16
       Y otra para el 2026-04-27

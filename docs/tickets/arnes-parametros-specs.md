@@ -3,7 +3,7 @@ fase: specs
 area: PLAN
 depende: [arnes-parametros-ficheros]
 toca: [features/ayuda.feature, features/bucle.feature, features/calibracion.feature, features/dominio.feature, features/intercalado.feature, features/planificador.feature, features/recuperacion.feature, features/tareas.feature]
-estado: abierto
+estado: hecho
 ---
 # Las features cambian un parámetro por su nombre, sin nombrar `config/parametros.json`
 

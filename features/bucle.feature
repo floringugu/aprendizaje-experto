@@ -39,7 +39,7 @@ Característica: Bucle semanal de retroalimentación
 
     @BUCL-1.4 @extrapolacion
     Escenario: La periodicidad se lee de la configuración
-      Dado que se cambia en config/parametros.json «periodicidad_bucle_dias» a 3
+      Dado que se cambia el parámetro «periodicidad_bucle_dias» a 3
       Y que el último bucle semanal se ejecutó el 2026-03-02
       Cuando la persona abre una sesión el 2026-03-05
       Entonces el bucle semanal se ejecuta una vez

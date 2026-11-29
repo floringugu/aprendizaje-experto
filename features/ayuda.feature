@@ -120,7 +120,7 @@ Característica: Ayuda adaptativa con retirada progresiva
 
     @AYUD-2.7 @extrapolacion
     Esquema del escenario: El umbral y el tamaño del ajuste se leen de la configuración
-      Dado que se cambia en config/parametros.json «umbral_retirada_ayuda» a <umbral> y «pasos_retirados_por_ajuste» a <pasos>
+      Dado que se cambia el parámetro «umbral_retirada_ayuda» a <umbral> y «pasos_retirados_por_ajuste» a <pasos>
       Y que O1 tiene 1 paso retirado
       Y que en la última semana la persona acertó 15 de 20 problemas de O1
       Cuando se ejecuta el bucle semanal
