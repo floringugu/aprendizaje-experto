@@ -18,16 +18,22 @@ import {
   itemAprobado,
   itemDePrueba,
   listaDeMaterial,
+  marcasEnLaRevision,
   objetivoDePrueba,
+  prepararPaginaAnadida,
   redactar,
   sinPropiedad,
   tareaDePrueba,
+  unEspacio,
 } from '../soporte/escenario-material.ts';
 import type { Pieza } from '../soporte/escenario-material.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import { pdfDePrueba } from '../soporte/pdf.ts';
 
 // Pasos de los borradores que redacta la IA a partir del material (MATE-2).
+
+/** Lo que dice la pantalla → la marca que devuelve la aplicación (MATE-3.2). */
+const MARCAS: Readonly<Record<string, string>> = { 'Cita no encontrada': 'cita_no_encontrada' };
 
 // --- MATE-2: la IA redacta borradores en un fichero aparte ----------------------------------------
 
@@ -146,6 +152,62 @@ Then('el ítem {item} de contenido\\/ficticio.json no cambia', (item: string) =>
 
 Then('contenido\\/borradores\\/ficticio.json tiene ese ítem de O1 y ninguna otra pieza', () => {
   assert.deepEqual(idsDe(borradorEnDisco(mundo())), ['I8']);
+});
+
+// --- MATE-2.15 a 2.17: redactar desde una página web -----------------------------------------------
+
+Given(
+  'que el material de {texto} incluye {texto}, cuya página dice {texto}',
+  (dominio: string, url: string, frase: string) => {
+    prepararPaginaAnadida(mundo(), { dominio, url, frase });
+  },
+);
+
+/** La petición que recibió la IA la última vez, con el texto que le dieron a leer y sin ningún PDF (MATE-2.15). */
+Then(/^la petición (?:a la IA )?lleva el texto «([^»]*)» y ningún PDF$/, (frase: string) => {
+  const peticion = presente(mundo().externos.ia.peticiones.at(-1), 'ninguna petición a la IA');
+  assert.equal(peticion.pdf, undefined, 'La petición lleva un PDF');
+  assert.ok(unEspacio(peticion.texto ?? '').includes(frase), 'La petición no lleva el texto de la página');
+});
+
+Then('la petición lleva el nombre del documento {texto}', (documento: string) => {
+  const peticion = presente(mundo().externos.ia.peticiones.at(-1), 'ninguna petición a la IA');
+  assert.equal(peticion.documento, documento);
+});
+
+When(
+  'la IA configurada redacta a partir de {texto} un borrador con un ítem de O1, que cita esa frase',
+  async (url: string) => {
+    const actual = mundo();
+    const fuente = { documento: url, lugar: 'página web', fragmento: actual.material.fraseWeb };
+    const entrega = entregaDeLaIa(actual, { items: [itemDePrueba('I7', 'O1', fuente)] });
+    // La IA solo puede citar una página web si la petición le da su texto: de un PDF no lo saca.
+    actual.externos.ia.respuestaSegun = (peticion) =>
+      peticion.texto === undefined ? entregaDeLaIa(actual, {}) : entrega;
+    actual.material.itemRedactado = 'I7';
+    await redactar(actual, url);
+  },
+);
+
+Then(
+  /^contenido\/borradores\/ficticio\.json tiene el ítem de O1 con la fuente «([^»]+)», página web, «([^»]*)»$/,
+  (documento: string, fragmento: string) => {
+    const actual = mundo();
+    aceptado(presente(actual.material.redaccion, 'ningún borrador redactado'));
+    const esperada = { documento, lugar: 'página web', fragmento };
+    const items = borradorEnDisco(actual).items.filter((item) => item.objetivo === 'O1');
+    assert.ok(
+      items.some((item) => isDeepStrictEqual(item.fuente, esperada)),
+      'El borrador no tiene un ítem de O1 con esa fuente',
+    );
+  },
+);
+
+Then('al abrir la revisión, ese ítem no tiene la marca {texto}', (marca: string) => {
+  const actual = mundo();
+  const revision = aceptado(actual.aplicacion().abrirRevision({ dominio: actual.dominio }));
+  const marcas = marcasEnLaRevision(revision, actual.material.itemRedactado);
+  assert.ok(!marcas.includes(MARCAS[marca] ?? marca), `${actual.material.itemRedactado} tiene la marca «${marca}»`);
 });
 
 Given('que no hay ninguna IA configurada', () => {

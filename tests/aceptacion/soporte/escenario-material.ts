@@ -45,6 +45,7 @@ interface Escenario {
   readonly material: EscenarioMaterial;
   aplicacion(): Aplicacion;
   preparar(accion: () => void): void;
+  prepararAsincrono(accion: () => Promise<void>): void;
 }
 
 export const APUNTES = 'apuntes.pdf';
@@ -65,6 +66,10 @@ export class EscenarioMaterial {
   fraseWeb = '';
   /** El último material que intentó añadir la persona, aceptado o no. */
   ultimoMaterial = '';
+  /** Las páginas de un PDF, PPTX o DOCX cuando el escenario dice cuáles tienen texto (MATE-1.6 a 1.8). */
+  readonly paginasDe = new Map<string, readonly (readonly string[])[]>();
+  /** El ítem que redactó la IA a partir de una página web (MATE-2.16). */
+  itemRedactado = '';
   /** Lo que respondió la aplicación al pedirle un borrador (MATE-2). */
   redaccion: Resultado<BorradorRedactado> | undefined;
   /** El objetivo del que la persona pidió más problemas reservados antes de que la IA entregara nada (MATE-2.11). */
@@ -271,6 +276,29 @@ export async function pedirMasReservados(actual: Escenario, objetivo: string, do
   actual.material.redaccion = await actual
     .aplicacion()
     .pedirMasReservados({ dominio: actual.dominio, objetivo, documento });
+}
+
+/** Deja una página web con esa frase y la añade al material antes de que la persona haga nada (MATE-1.5, MATE-2.15). */
+export function prepararPaginaAnadida(
+  actual: Escenario,
+  pagina: { readonly dominio: string; readonly url: string; readonly frase: string },
+): void {
+  const { dominio, url, frase } = pagina;
+  actual.material.ultimoMaterial = url;
+  actual.material.fraseWeb = frase;
+  actual.prepararAsincrono(async () => {
+    actual.externos.web.publicar(url, frase);
+    const resultado = await actual.aplicacion().anadirMaterial({ dominio, url });
+    assert.ok(resultado.ok, `La aplicación no añadió ${url}`);
+  });
+}
+
+/** Las marcas que la revisión le pone a la pieza (MATE-3). */
+export function marcasEnLaRevision(revision: Revision, id: string): readonly string[] {
+  const piezas = revision.grupos.flatMap((grupo) => grupo.piezas);
+  const encontrada = piezas.find((candidata) => candidata.id === id);
+  assert.ok(encontrada !== undefined, `${id} no está en la revisión`);
+  return encontrada.marcas;
 }
 
 /** Si la revisión dice que la pieza es reservada (MATE-4.12). */

@@ -72,9 +72,13 @@ export class FicherosDePrueba implements Ficheros {
   }
 }
 
-/** LibreOffice: convierte cualquier PPTX o DOCX en un PDF de una página que dice de qué fichero sale. */
+/**
+ * LibreOffice: convierte cualquier PPTX o DOCX en un PDF de una página que dice de qué fichero sale, o
+ * en uno con las `paginas` que haya puesto el escenario (un PPTX de imágenes: MATE-1.6).
+ */
 export class LibreOfficeDePrueba implements LibreOffice {
   estaInstalado = true;
+  paginas: readonly (readonly string[])[] | undefined;
   readonly conversiones: { readonly nombre: string; readonly pdf: Uint8Array }[] = [];
 
   instalado(): Promise<boolean> {
@@ -85,7 +89,7 @@ export class LibreOfficeDePrueba implements LibreOffice {
     if (!this.estaInstalado) {
       return Promise.reject(new Error('LibreOffice no está instalado'));
     }
-    const pdf = pdfDePrueba([[`Contenido de ${nombre}`]]);
+    const pdf = pdfDePrueba(this.paginas ?? [[`Contenido de ${nombre}`]]);
     this.conversiones.push({ nombre, pdf });
     return Promise.resolve(pdf);
   }
@@ -98,6 +102,12 @@ export class WebDePrueba implements Web {
   /** Publica en la URL una página HTML con un único párrafo. */
   publicar(url: string, parrafo: string): void {
     const html = `<html><head><title>Tema 3</title></head><body><p>${parrafo}</p></body></html>`;
+    this.paginas.set(url, { tipoContenido: 'text/html; charset=utf-8', bytes: aBytes(html) });
+  }
+
+  /** Publica en la URL una página HTML hecha solo de imágenes: no hay texto que sacar (MATE-1.9). */
+  publicarSoloImagenes(url: string): void {
+    const html = '<html><head><title>Tema 3</title></head><body><img src="a.png"><img src="b.png"></body></html>';
     this.paginas.set(url, { tipoContenido: 'text/html; charset=utf-8', bytes: aBytes(html) });
   }
 
@@ -115,25 +125,31 @@ export class WebDePrueba implements Web {
 }
 
 /**
- * Lo que la aplicación le pide a la IA. `reservadosDe` solo viene al pedir más reservados de un objetivo
- * (MATE-2.10): el objetivo y los enunciados de los ítems que ya tiene.
+ * Lo que la aplicación le pide a la IA: el PDF del documento o, si es una página web, su texto (MATE-2.15),
+ * y nunca los dos. `reservadosDe` solo viene al pedir más reservados de un objetivo (MATE-2.10): el
+ * objetivo y los enunciados de los ítems que ya tiene.
  */
 export interface PeticionALaIa {
   readonly documento: string;
-  readonly pdf: Uint8Array;
+  readonly pdf?: Uint8Array;
+  readonly texto?: string;
   readonly reservadosDe?: { readonly objetivo: string; readonly enunciados: readonly string[] };
 }
 
-/** La IA: entrega el borrador que haya preparado el escenario y anota qué le pidieron. */
+/**
+ * La IA: entrega el borrador que haya preparado el escenario y anota qué le pidieron. Si el escenario
+ * pone `respuestaSegun`, la IA solo cita lo que la petición le dio a leer (MATE-2.16).
+ */
 export class IaDePrueba implements RedactorIa {
   respuesta: unknown = {};
+  respuestaSegun: ((peticion: PeticionALaIa) => unknown) | undefined;
   readonly documentosPedidos: string[] = [];
   readonly peticiones: PeticionALaIa[] = [];
 
   redactar(peticion: PeticionALaIa): Promise<unknown> {
     this.documentosPedidos.push(peticion.documento);
     this.peticiones.push(peticion);
-    return Promise.resolve(this.respuesta);
+    return Promise.resolve(this.respuestaSegun === undefined ? this.respuesta : this.respuestaSegun(peticion));
   }
 }
 
