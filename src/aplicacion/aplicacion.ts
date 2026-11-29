@@ -1,4 +1,6 @@
+import type { CasosDeAutoexplicaciones } from './autoexplicaciones.ts';
 import type { CasosDeBucle } from './bucle.ts';
+import { crearCasosDeAutoexplicaciones } from './casos-de-autoexplicaciones.ts';
 import { crearCasosDeBucle } from './casos-de-bucle.ts';
 import { crearCasosDeDominio } from './casos-de-dominio.ts';
 import { crearCasosDeEmparejamiento } from './casos-de-emparejamiento.ts';
@@ -39,6 +41,7 @@ export type Aplicacion = Interseccion<GruposDeCasos>;
  * `&`, un grupo nuevo al principio o al final cambia también la línea del `=` o la del `;`.
  */
 type GruposDeCasos = [
+  CasosDeAutoexplicaciones,
   CasosDeBucle,
   CasosDeClaudeCode,
   CasosDeDominio,
@@ -68,6 +71,7 @@ type Interseccion<Tipos extends unknown[]> = Tipos extends [infer Primero, ...in
 export function crearAplicacion(dependencias: Dependencias): Aplicacion {
   const entorno: Entorno = { dependencias, persona: new EstadoPersona() };
   return {
+    ...crearCasosDeAutoexplicaciones(entorno),
     ...crearCasosDeBucle(entorno),
     ...crearInicioSesion(dependencias.claudeCode, dependencias.temporizador),
     ...crearCasosDeDominio(entorno),
