@@ -4,7 +4,7 @@
 
 ## Comandos para el dueño (regla dura)
 
-Cuando el dueño tenga que hacer algo que Claude no puede hacer, dale los comandos exactos en un único bloque `sh`. Esto incluye elegir la fase y el área, abrir y retirar un carril, aprobar un ticket para la noche, fusionar con bypass un PR que espera su visto bueno y actualizar la carpeta principal.
+Cuando el dueño tenga que hacer algo que Claude no puede hacer, dale los comandos exactos en un único bloque `sh`. Esto incluye elegir la fase y el área, abrir y retirar un carril, aprobar un ticket para la noche, fusionar con bypass un PR que espera su visto bueno, actualizar la carpeta principal y revertir un hook roto en `main`.
 
 - El bloque se copia y se pega tal cual: empieza con `cd <ruta absoluta>`, lleva las rutas y los números de PR ya rellenos y sigue el orden en que se ejecuta.
 - Tras cada fusión, el bloque actualiza la carpeta principal: `cd /home/florin/aprendizaje-experto && git pull --ff-only`, y `npm ci` si el PR cambió `package-lock.json`.
@@ -23,6 +23,7 @@ Cuando el dueño tenga que hacer algo que Claude no puede hacer, dale los comand
   - En la carpeta principal, cuando el dueño pregunte qué sigue, ejecuta `make tickets` y dale los `make abrir N=<id>` de los tickets listos en un bloque `sh`. Si dos o más son de la misma fase, ejecuta antes `make juguete` (plan §6): si no acaba con ✓, dale solo uno de esa fase y dile por qué.
 - **Noche desatendida** (plan §6): está parada. `make despachar` se niega con un aviso y no lanza el Despachador hasta que un ticket posterior al paso 5 del rediseño del arnés la rehaga. `make aprobar N=<ticket>` es del dueño: no lo lances, y no escribas la lista de aprobados (`~/.config/aprendizaje-experto/aprobados`). `make manana` sí puedes lanzarlo: dice qué fusionó la última noche y qué dejó en la cola, con su motivo. Un ticket de la cola conserva su carril.
 - En un carril, los enlaces a ficheros llevan la ruta absoluta del carril: VS Code los resuelve desde la carpeta principal.
+- **Hooks** (plan §5): todos los checkouts, también un carril `ARNES`, cargan los hooks de la carpeta principal (`/home/florin/aprendizaje-experto/.claude/hooks/`), que escriben en sus registros con el carril de la conversación. Un cambio de hook no corre en el carril que lo hace: se prueba con `tests/arnes` y la CI, y vale para todos tras la fusión y el `git pull` de la carpeta principal. Si un hook se rompe en `main` y niega las herramientas, no lo rodees: dale al dueño el bloque `sh` del plan §5 que revierte el commit desde su terminal.
 - No toques los otros carriles. Si te hace falta algo de allí, dilo y para con `[DECISIÓN PENDIENTE]`.
 - Lo que tenga que llegar a `main` se hace en un carril: la carpeta principal no tiene rama para el PR. Si tienes que commitear desde ella, para y dale al dueño el `make abrir`.
 - Al empezar en un carril, mira con `gh pr view` si el PR de su rama ya está fusionado. Si lo está, ejecuta `make rama`, que pasa el carril a `<fase>/<ÁREA>/<carril>-2` (y después `-3`…) desde `origin/main`. Si no, sigue en la misma rama.
