@@ -132,12 +132,13 @@ function mismaForma(una: string, otra: string): boolean {
 }
 
 /**
- * ¿Bastan para el paso 4 del rediseño del arnés, y para abrir varios carriles de la misma fase?
- * Ningún fichero existente editado, o solo ediciones de tipo 1, una por fichero.
+ * ¿Bastan para el paso 4 del rediseño del arnés, y para abrir varios carriles de la misma fase? Sí si
+ * todas son de tipo 1, en cualquier número, o de tipo 3 en un fichero que git une al fusionar en vez de
+ * marcar conflicto (`seUne`: merge=union en .gitattributes). Dos áreas chocan en una lista ordenada
+ * solo si sus nombres quedan seguidos, tenga el fichero una línea suya o varias (dueño, 29-11-2026).
  */
-export function bastanParaElPaso4(ediciones: readonly Edicion[]): boolean {
-  const ficheros = new Set(ediciones.map(({ fichero }) => fichero));
-  return ediciones.every(({ tipo }) => tipo === 1) && ficheros.size === ediciones.length;
+export function bastanParaElPaso4(ediciones: readonly Edicion[], seUne: (fichero: string) => boolean): boolean {
+  return ediciones.every(({ fichero, tipo }) => tipo === 1 || (tipo === 3 && seUne(fichero)));
 }
 
 /** Una línea por fichero, en orden: «src/a.ts: 2 de tipo 1 (líneas 3 y 9); 1 de tipo 2 (línea 20)». */

@@ -133,24 +133,23 @@ describe('edicionesDelDiff', () => {
 });
 
 describe('bastanParaElPaso4', () => {
-  it('sí, sin ediciones o con una sola de tipo 1 en cada fichero', () => {
-    expect(bastanParaElPaso4([])).toBe(true);
-    expect(
-      bastanParaElPaso4([
-        { fichero: 'a.ts', linea: 3, tipo: 1 },
-        { fichero: 'b.ts', linea: 9, tipo: 1 },
-      ]),
-    ).toBe(true);
-  });
+  const seUneLaDeuda = (fichero: string): boolean => fichero === 'deuda.md';
 
-  it('no, con dos ediciones en un fichero o con una de tipo 2 o 3', () => {
-    const dosEnUno: Edicion[] = [
+  it('sí, sin ediciones, con las de tipo 1 aunque haya varias en un fichero, y con las de tipo 3 en un fichero que git une', () => {
+    expect(bastanParaElPaso4([], seUneLaDeuda)).toBe(true);
+    const ediciones: Edicion[] = [
       { fichero: 'a.ts', linea: 3, tipo: 1 },
       { fichero: 'a.ts', linea: 9, tipo: 1 },
+      { fichero: 'deuda.md', linea: 40, tipo: 3 },
+      { fichero: 'deuda.md', linea: 52, tipo: 3 },
     ];
-    expect(bastanParaElPaso4(dosEnUno)).toBe(false);
-    expect(bastanParaElPaso4([{ fichero: 'a.ts', linea: 3, tipo: 2 }])).toBe(false);
-    expect(bastanParaElPaso4([{ fichero: 'd.md', linea: 3, tipo: 3 }])).toBe(false);
+    expect(bastanParaElPaso4(ediciones, seUneLaDeuda)).toBe(true);
+  });
+
+  it('no, con una de tipo 2, aunque git una el fichero, o con una de tipo 3 en un fichero que git no une', () => {
+    expect(bastanParaElPaso4([{ fichero: 'a.ts', linea: 3, tipo: 2 }], seUneLaDeuda)).toBe(false);
+    expect(bastanParaElPaso4([{ fichero: 'deuda.md', linea: 3, tipo: 2 }], seUneLaDeuda)).toBe(false);
+    expect(bastanParaElPaso4([{ fichero: 'plan.md', linea: 3, tipo: 3 }], seUneLaDeuda)).toBe(false);
   });
 });
 

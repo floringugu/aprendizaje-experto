@@ -70,8 +70,13 @@ function medirEnElWorktree(
   }
   const problema = anadirArea(directorio, area);
   if (problema !== undefined) return falla(problema);
-  const ediciones = edicionesHechas(directorio);
-  return informe(Object.keys(area.ficheros).length, comprobar(directorio), ediciones);
+  return informe(Object.keys(area.ficheros).length, comprobar(directorio), edicionesHechas(directorio));
+}
+
+/** ¿Git une `fichero` al fusionar, en vez de marcar conflicto? Lo dice su atributo merge=union. */
+function seUne(directorio: string, fichero: string): boolean {
+  // Con -z, la salida es «<fichero>\0merge\0<valor>\0».
+  return git(directorio, ['check-attr', '-z', 'merge', '--', fichero]).salida.split('\0')[2] === 'union';
 }
 
 /** Escribe los ficheros y aplica las inserciones. Devuelve el motivo si una inserción no encuentra su sitio. */
@@ -92,15 +97,24 @@ function anadirArea(directorio: string, area: AreaDePrueba): string | undefined 
   return undefined;
 }
 
-/** Las ediciones en ficheros que ya estaban en el commit del worktree: los nuevos no cuentan. */
-function edicionesHechas(directorio: string): Edicion[] {
-  const argumentos = ['-c', 'core.quotePath=false', 'diff', '-U0', '--no-color', '--no-ext-diff', '--diff-filter=M'];
-  const { salida } = git(directorio, [...argumentos, 'HEAD']);
-  return edicionesDelDiff(salida, (fichero) => readFileSync(path.join(directorio, fichero), 'utf8').split('\n'));
+interface EdicionesHechas {
+  readonly ediciones: readonly Edicion[];
+  /** bastanParaElPaso4, con los ficheros que git une según el .gitattributes del worktree. */
+  readonly bastan: boolean;
 }
 
-function informe(nuevos: number, comprobacion: ResultadoDeMake, ediciones: readonly Edicion[]): Medida {
-  const bastan = bastanParaElPaso4(ediciones);
+/** Las ediciones en ficheros que ya estaban en el commit del worktree: los nuevos no cuentan. */
+function edicionesHechas(directorio: string): EdicionesHechas {
+  const argumentos = ['-c', 'core.quotePath=false', 'diff', '-U0', '--no-color', '--no-ext-diff', '--diff-filter=M'];
+  const { salida } = git(directorio, [...argumentos, 'HEAD']);
+  const lineasDe = (fichero: string): string[] => readFileSync(path.join(directorio, fichero), 'utf8').split('\n');
+  const ediciones = edicionesDelDiff(salida, lineasDe);
+  return { ediciones, bastan: bastanParaElPaso4(ediciones, (fichero) => seUne(directorio, fichero)) };
+}
+
+const LO_QUE_BASTA = 'solo líneas de tipo 1, en cualquier número, y de tipo 3 en ficheros que git une (merge=union)';
+
+function informe(nuevos: number, comprobacion: ResultadoDeMake, { ediciones, bastan }: EdicionesHechas): Medida {
   const editados = resumenPorFichero(ediciones);
   return {
     ok: comprobacion.verde && bastan,
@@ -111,8 +125,8 @@ function informe(nuevos: number, comprobacion: ResultadoDeMake, ediciones: reado
       ...editados.map((linea) => `  ${linea}`),
       TIPOS_DE_EDICION,
       bastan
-        ? '✓ Bastan para el paso 4 del rediseño del arnés: ningún fichero existente, o solo una línea de tipo 1 en cada uno.'
-        : '✗ No bastan para el paso 4 del rediseño del arnés: hace falta ningún fichero existente, o solo una línea de tipo 1 en cada uno.',
+        ? `✓ Bastan para el paso 4 del rediseño del arnés: ${LO_QUE_BASTA}.`
+        : `✗ No bastan para el paso 4 del rediseño del arnés: hacen falta ${LO_QUE_BASTA}.`,
     ],
   };
 }
