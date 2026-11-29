@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: []
 toca: [scripts/arnes/comun/guardia.ts, tests/arnes/guardia.test.ts, docs/plan.md]
-estado: abierto
+estado: hecho
 ---
 # La guardia de Bash no niega un comando solo porque su texto nombre CLAUDECODE
 
