@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
-import type { Calibracion } from '../../../src/aplicacion/bucle.ts';
 import type { Progreso } from '../../../src/aplicacion/dominio.ts';
 import { responder } from '../soporte/acciones.ts';
+import { calibracionDelBucle, responderFilas } from '../soporte/calibracion.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import { respuestaPara } from '../soporte/contenido.ts';
 import { filasDelDominio, ultimaFila } from '../soporte/csv.ts';
@@ -15,10 +15,6 @@ import { aceptado, mundo } from '../soporte/mundo.ts';
 const PORCENTAJE = 100;
 const ITEMS_POR_OBJETIVO = 2;
 const PERSONAS = [0, 1];
-
-function calibracionDelBucle(): Calibracion {
-  return presente(mundo().bucle.resultado, 'el resultado del bucle semanal').calibracion;
-}
 
 /** Filas de respuestas.csv de un ítem. */
 function filasDe(item: string): number {
@@ -99,16 +95,8 @@ Then('respuestas.csv registra ese intento con la confianza {int}', (confianza: n
 
 Given('que en la última semana la persona respondió estos ítems:', (tabla: DataTable) => {
   const actual = mundo();
-  const filas = tabla.hashes();
-  filas.forEach((fila) => actual.contenido().asegurarItem(fila['ítem'] ?? ''));
   actual.preparar(() => {
-    filas.forEach((fila) => {
-      responder(actual, {
-        item: fila['ítem'] ?? '',
-        correcta: fila['correcta'] === 'sí',
-        confianza: Number(fila['confianza']),
-      });
-    });
+    responderFilas(actual, tabla.hashes(), 'O1');
   });
 });
 
@@ -117,20 +105,20 @@ Given('que en la última semana la persona no respondió ningún ítem', () => {
 });
 
 Then('el paso de calibración muestra una confianza media del {fraccion}', (fraccion: number) => {
-  esperarCasiIgual(calibracionDelBucle().confianzaMedia, fraccion * PORCENTAJE, 'confianza media');
+  esperarCasiIgual(calibracionDelBucle(mundo()).confianzaMedia, fraccion * PORCENTAJE, 'confianza media');
 });
 
 Then('un acierto del {fraccion}', (fraccion: number) => {
-  esperarCasiIgual(calibracionDelBucle().acierto, fraccion * PORCENTAJE, 'acierto de la semana');
+  esperarCasiIgual(calibracionDelBucle(mundo()).acierto, fraccion * PORCENTAJE, 'acierto de la semana');
 });
 
 // El signo va en el texto («+25»): `{word}` lo deja pasar y `Number` lo entiende.
 Then('una diferencia de {word} puntos entre confianza y acierto', (puntos: string) => {
-  esperarCasiIgual(calibracionDelBucle().diferencia, Number(puntos), 'diferencia entre confianza y acierto');
+  esperarCasiIgual(calibracionDelBucle(mundo()).diferencia, Number(puntos), 'diferencia entre confianza y acierto');
 });
 
 Then('el paso de calibración indica que no hay respuestas para calibrar', () => {
-  const calibracion = calibracionDelBucle();
+  const calibracion = calibracionDelBucle(mundo());
   assert.equal(calibracion.hayRespuestas, false);
   assert.deepEqual(
     [calibracion.confianzaMedia, calibracion.acierto, calibracion.diferencia],
