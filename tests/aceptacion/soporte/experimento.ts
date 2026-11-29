@@ -238,15 +238,12 @@ function estudiar(mundo: Mundo, datos: PlanDeExperimento): void {
   const app = mundo.aplicacion();
   const estudio = aceptado(app.consultarEstudio({ dominio: mundo.dominio }));
   datos.estudio = estudio;
-  const tiempos = Object.fromEntries(
-    (['releida', 'recuperada'] as const).map((mitad) => [
-      mitad,
-      repartir(
-        datos.segundosDeEstudio[mitad] * MS_POR_SEGUNDO,
-        estudio.presentaciones.filter((presentacion) => presentacion.mitad === mitad).length,
-      ),
-    ]),
-  ) as PorMitad<number[]>;
+  const repartoDe = (mitad: Mitad): number[] =>
+    repartir(
+      datos.segundosDeEstudio[mitad] * MS_POR_SEGUNDO,
+      estudio.presentaciones.filter((presentacion) => presentacion.mitad === mitad).length,
+    );
+  const tiempos: PorMitad<number[]> = { releida: repartoDe('releida'), recuperada: repartoDe('recuperada') };
   for (const presentacion of estudio.presentaciones) {
     const ms = tiempos[presentacion.mitad].shift() ?? 0;
     if (presentacion.mitad === 'recuperada') {
