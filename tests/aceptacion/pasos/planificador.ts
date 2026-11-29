@@ -239,6 +239,7 @@ Then('FSRS nunca recibe las calificaciones {texto} ni {texto}', (primera: string
 });
 
 Then('las dos veces el siguiente repaso de {item} cae en la misma fecha', (item: string) => {
+  mundo().listo();
   const primera = siguienteRepaso(mundo(), item, 0);
   const segunda = siguienteRepaso(mundo(), item, 1);
   assert.equal(primera.getTime(), segunda.getTime());

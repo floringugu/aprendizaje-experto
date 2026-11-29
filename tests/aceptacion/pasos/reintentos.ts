@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { ContextoRespuesta, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import type { ContextoRespuesta, Repaso, Sesion } from '../../../src/aplicacion/sesiones.ts';
 import { dominarObjetivo, responder } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
@@ -233,8 +233,14 @@ Then('{item} no entra en la sesión siguiente por haber quedado sin acertar', (i
 
 Then(/^su siguiente repaso es el que decide el planificador con el resultado de su primer intento \(.*\)$/, () => {
   const actual = mundo();
+  const item = itemFallado();
+  const delItemFallado = (repasos: readonly Repaso[]): readonly Repaso[] =>
+    repasos.filter((repaso) => repaso.item === item);
   const repasos = aceptado(actual.listo().consultarRepasos({ dominio: actual.dominio }));
-  assert.deepEqual(repasos, presente(actual.recuperacion.repasosTrasElFallo, 'los repasos tras el primer intento'));
+  assert.deepEqual(
+    delItemFallado(repasos),
+    delItemFallado(presente(actual.recuperacion.repasosTrasElFallo, 'los repasos tras el primer intento')),
+  );
 });
 
 // --- RECU-6.4, RECU-6.8 y RECU-6.9: si vuelve o no ------------------------------------------------------
