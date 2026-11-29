@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: [arnes-area-juguete]
-toca: [.claude/settings.json, scripts/arnes/comun/raiz.ts, scripts/arnes/comun/checkout.ts, .claude/hooks/, tests/arnes/, CLAUDE.md, docs/plan.md]
-estado: abierto
+toca: [.claude/settings.json, scripts/arnes/comun/raiz.ts, scripts/arnes/comun/checkout.ts, scripts/arnes/comun/anuncio-carril.ts, scripts/arnes/despachador.ts, scripts/arnes/comun/despachador.ts, .claude/hooks/, tests/arnes/, CLAUDE.md, docs/plan.md]
+estado: hecho
 ---
 # Los hooks de un carril se cargan desde la carpeta principal: solo hay una copia del arnés en marcha
 

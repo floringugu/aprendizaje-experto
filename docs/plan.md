@@ -137,14 +137,15 @@ tests/
   arnes/                 tests del propio arnés (con dueño)
 scripts/arnes/           scripts de make check y de la CI (con dueño)
 .claude/
-  settings.json          hooks de Claude Code
+  settings.json          hooks de Claude Code, cargados desde la carpeta principal (§5)
   settings.local.json    fase y área del checkout, con su modelo y esfuerzo (make fase, make abrir; fuera de git)
   hooks/                 código de los hooks
   agents/                subagentes revisor-evidencia, revisor-codigo e implementador
   registro-stop.jsonl    una línea por parada, por comprobación del push y por bloqueo del implementador, con
                          su carril; también dice si una conversación ya pasó el relevo (solo en la carpeta
                          principal; fuera de git)
-  registro-contexto.jsonl   una línea por cada tramo de contexto avisado, con su carril (relevo; fuera de git)
+  registro-contexto.jsonl   una línea por cada tramo de contexto avisado, con su carril (relevo; solo en la
+                            carpeta principal; fuera de git)
 .github/
   CODEOWNERS             qué rutas esperan al visto bueno del dueño y cuáles son la lista blanca (§6)
   workflows/puerta.yml   la CI: los checks rama, rutas y check (§14, decisión 16)
@@ -251,60 +252,60 @@ Están en `.claude/settings.json`:
   "hooks": {
     "SessionStart": [
       {
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/anunciar-fase.ts\"", "timeout": 30 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/anunciar-fase.ts\"", "timeout": 30 }]
       }
     ],
     "PreToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/proteger-rutas.ts\"", "timeout": 30 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/proteger-rutas.ts\"", "timeout": 30 }]
       },
       {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/bloquear-tras-relevo.ts\"", "timeout": 30 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/bloquear-tras-relevo.ts\"", "timeout": 30 }]
       },
       {
         "matcher": "Bash",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/exigir-check-push.ts\"", "timeout": 600 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/exigir-check-push.ts\"", "timeout": 600 }]
       },
       {
         "matcher": "Agent",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/enrutar-modelo.ts\"", "timeout": 30 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/enrutar-modelo.ts\"", "timeout": 30 }]
       },
       {
         "matcher": "Read",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/indice-markdown.ts\"", "timeout": 30 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/indice-markdown.ts\"", "timeout": 30 }]
       }
     ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/formatear-y-lintear.ts\"", "timeout": 120 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/formatear-y-lintear.ts\"", "timeout": 120 }]
       },
       {
         "matcher": "EnterWorktree",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/anunciar-carril.ts\"", "timeout": 30 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/anunciar-carril.ts\"", "timeout": 30 }]
       },
       {
         "matcher": "*",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/vigilar-contexto.ts\"", "timeout": 30 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/vigilar-contexto.ts\"", "timeout": 30 }]
       }
     ],
     "Stop": [
       {
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/anotar-parada.ts\"", "timeout": 30 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/anotar-parada.ts\"", "timeout": 30 }]
       }
     ],
     "SubagentStop": [
       {
         "matcher": "implementador",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/exigir-check-implementador.ts\"", "timeout": 600 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/exigir-check-implementador.ts\"", "timeout": 600 }]
       }
     ],
     "ConfigChange": [
       {
         "matcher": "user_settings|project_settings|local_settings",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/bloquear-config.ts\"", "timeout": 30 }]
+        "hooks": [{ "type": "command", "command": "node \"/home/florin/aprendizaje-experto/.claude/hooks/bloquear-config.ts\"", "timeout": 30 }]
       }
     ]
   }
@@ -315,16 +316,23 @@ Están en `.claude/settings.json`:
 
 `permissions.deny` tampoco es un hook. Niega seis herramientas de Claude Code que el proyecto no usa: Artifact, Workflow, ScheduleWakeup, ShareOnboardingGuide, ReportFindings y ListAgents (cambio 5, dato D7: el contexto se llena pronto). Una herramienta negada no entra en la lista de herramientas, y con Artifact se va también un párrafo del system prompt. Medido con `claude -p` en un directorio vacío (sesión `87539ab7`), la primera llamada baja 17 165 tokens, y el margen hasta el relevo de 145 k pasa de unos 55 k a unos 72 k. En los 91 transcripts del proyecto (31-10-2026), Artifact se usó 4 veces, el 22-10, para leer el diseño `Revision.dc.html` de claude.ai; ScheduleWakeup, 2, para esperar a un subagente, que ya avisa al terminar; ListAgents, 1, y las otras tres, ninguna. Tiene un precio: un diseño de claude.ai tiene que entrar como fichero del repositorio, y el skill `/code-review` se queda sin ReportFindings, con el que da sus hallazgos. Las skills no se pueden sacar así: negarlas con `Skill(nombre)` no las quita de la lista que recibe Claude.
 
+**De dónde se cargan los hooks** (29-11-2026; paso 5a del rediseño del arnés, Q26). Cada orden lleva la ruta absoluta de la carpeta principal, `/home/florin/aprendizaje-experto/.claude/hooks/`, en vez de `$CLAUDE_PROJECT_DIR`, que en una sesión abierta dentro de un carril es el carril. Hasta entonces cada carril ejecutaba su copia del arnés, la de la base de su rama, y un arreglo del arnés no llegaba a los carriles abiertos: el arnés viajaba en las mismas ramas que el producto (causa 4 de la auditoría del 28-11-2026), y 13 de los 52 PR fusionados con `--admin` hasta ese día tocaron el arnés. Ahora solo hay una copia en marcha, la de la carpeta principal tras su último `git pull`:
+
+- **`RAIZ`** (`scripts/arnes/comun/raiz.ts`), en un hook, es la carpeta principal. Los registros (`.claude/registro-*.jsonl`) son los suyos, uno para todos los checkouts, y cada línea lleva el carril de la conversación.
+- **El checkout de la conversación** sale del `cwd` de la entrada del hook (`checkoutDeLaEntrada`, en `scripts/arnes/comun/checkout.ts`): de él salen la fase, el área, los cambios del árbol de trabajo, el objetivo de make del push y el relevo. Una ruta relativa de la entrada se resuelve contra ese `cwd` (`rutaDeLaEntrada`), no contra `RAIZ`.
+- **Prettier y ESLint** son los del `node_modules` de la carpeta principal, con la configuración del checkout del fichero editado.
+- **Un carril `ARNES` no ejecuta sus hooks nuevos,** sino los de `main`, como todos. Un cambio de hook se prueba con `tests/arnes` (`tests/arnes/hooks.test.ts` ejecuta una copia de los hooks desde una carpeta principal temporal con el `cwd` de un carril) y con la CI, y llega a todas las conversaciones con la fusión y el `git pull` de la carpeta principal (§6, paso 6 de los carriles). Si llega roto, «Si un hook se rompe en `main`», al final de esta sección.
+
 **Los hooks en una sesión sin nadie delante** (`claude -p`; medido el 13 y el 14-11-2026 con Claude Code 2.1.316, para la noche desatendida de §6). Los hooks corren igual que en una conversación de VS Code, y el hook del push también: en el ticket `mast-prepreguntas` (PR #40) pasó `make check` antes del `git push`. Lo que cambia:
 
-- **El registro de paradas es el del carril.** Una sesión lanzada dentro del carril anota en su `.claude/registro-stop.jsonl`, no en el de la carpeta principal.
+- **El registro de paradas era el del carril.** Una sesión lanzada dentro del carril anotaba en su `.claude/registro-stop.jsonl`, no en el de la carpeta principal, porque cargaba los hooks del carril. Desde el 29-11-2026 anota en el de la carpeta principal, como todas («De dónde se cargan los hooks», arriba).
 - **El código de salida no dice nada.** Es 0 con Ctrl+C y también cuando el tope de espera mata a un subagente, y `result` es solo el último turno. Para saber cómo acabó hay que leer el stream (`--output-format stream-json --verbose`, que se escribe sobre la marcha), el registro de paradas y GitHub.
 - **Tope de espera de 10 minutos.** A los 10 minutos exactos del último turno, `claude -p` mata lo que siga en segundo plano, aunque sea un subagente trabajando, y sale con 0 y `success`. Una parada `espera` del Stop puede acabar así. Se cambia con la variable `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` (0 lo quita).
 - **Un subagente no puede dejar un comando propio en segundo plano:** la conversación principal recibe un resultado «provisional» y el comando muere al salir.
 - **El límite de uso se ve venir.** El stream trae eventos `rate_limit_event` con `status`, `utilization` y `resetsAt` de las ventanas de 5 horas y de 7 días. Sin red (medido el 14-11-2026 con una sesión de prueba): con la red cortada 60 s la sesión sigue sola, sin eventos de reintento, y sale con 0; con un corte de 600 s, tras 70 s de silencio y 10 eventos `system`/`api_retry`, a los 4 min 11 s sale con código 1, con `is_error: true` en el `result` (el `subtype` sigue en `success`) y un `assistant` con `api_error` `connection_failed`. Sin medir: qué sale cuando el límite se agota, y si `--resume` reanuda una sesión que acabó por un corte de red.
 - **El coste del stream solo vale para los modelos que Claude Code reconoce** (`costBasis: list`), y el total de tokens bueno es el de `modelUsage` del evento `result`: los `output_tokens` de cada evento `assistant` son parciales.
 
-El Despachador (§6, `scripts/arnes/despachador.ts`) está hecho con estas medidas. Lanza cada sesión con `--output-format stream-json --verbose` y con `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, y guarda el stream sobre la marcha, cada evento con su hora. No mira el código de salida ni el `subtype`: decide con la última parada que el hook Stop anotó para esa sesión (`session_id`) en el registro del carril, con el PR de la rama según GitHub y con `is_error` del evento `result`. Lo que sigue sin medir lo supone, y lo dice §11: que con el límite agotado el último `rate_limit_event` trae una ventana con `status: rejected`, y que `--resume` reanuda, tras el reinicio, la sesión que el límite cortó.
+El Despachador (§6, `scripts/arnes/despachador.ts`) está hecho con estas medidas. Lanza cada sesión con `--output-format stream-json --verbose` y con `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, y guarda el stream sobre la marcha, cada evento con su hora. No mira el código de salida ni el `subtype`: decide con la última parada que el hook Stop anotó para esa sesión (`session_id`) en el registro de la carpeta principal, con el PR de la rama según GitHub y con `is_error` del evento `result`. Lo que sigue sin medir lo supone, y lo dice §11: que con el límite agotado el último `rate_limit_event` trae una ventana con `status: rejected`, y que `--resume` reanuda, tras el reinicio, la sesión que el límite cortó.
 
 La primera pasada real (§6, 14-11-2026) midió una cosa más. La sesión terminó su turno con un comando en segundo plano que esperaba a que el PR dejara de estar abierto, y escribió un `result`. El proceso no salió. A los 33 segundos el comando terminó, despertó a la sesión y esta escribió un segundo `result` con el mismo `session_id`. El Despachador lee el último `result`, así que la espera no necesitó ninguna regla.
 
@@ -445,6 +453,26 @@ Impide que se cambie la configuración de Claude Code (la del usuario, la del pr
 
 **Si un hook falla** por un error propio, lo trata como un bloqueo (código de salida 2); nunca deja pasar.
 
+**Si un hook se rompe en `main`** (29-11-2026, Q26). Con el `git pull` de la carpeta principal llega a todas las conversaciones a la vez, también a la que lo escribió. Si niega por error, como un fallo de `proteger-rutas.ts`, que se trata como un bloqueo, ninguna conversación puede editar ni ejecutar Bash, y Claude no lo puede arreglar: solo escribir texto. No lo rodea. Te da este bloque, que revierte el último commit de `main` que tocó el arnés desde tu terminal, donde no corren los hooks de Claude Code; si sabe qué commit lo rompió, lo pone en vez del `git log`:
+
+```sh
+cd /home/florin/aprendizaje-experto
+git fetch origin main
+git worktree add -b impl/ARNES/arreglo-hook /home/florin/aprendizaje-experto-arreglo-hook origin/main
+cd /home/florin/aprendizaje-experto-arreglo-hook
+git revert --no-edit "$(git log -1 --format=%H origin/main -- .claude/ scripts/arnes/)"
+git push -u origin HEAD
+gh pr create --fill
+gh pr checks --watch
+gh pr merge --rebase --admin
+cd /home/florin/aprendizaje-experto
+git worktree remove /home/florin/aprendizaje-experto-arreglo-hook
+git branch -D impl/ARNES/arreglo-hook
+git pull --ff-only
+```
+
+No usa `make abrir` ni `make retirar`, porque sus scripts están en `scripts/arnes/` y pueden ser lo que se rompió. La rama `impl/ARNES/<carril>` pasa los jobs `rama` y `rutas` de la CI. Tras el `git pull`, las conversaciones vuelven a tener los hooks anteriores, y el arreglo de verdad va en un carril `ARNES`, con su test.
+
 ---
 
 ## 6. Visto bueno, fases y carriles
@@ -506,7 +534,7 @@ Además, specs escribe rutas con dueño, así que sus PR siempre te esperan. Los
 - **Pendientes de un área cerrada** (02-11-2026): un área cerrada se cambia sin reabrirla. Sigue en `config/cerradas/`, y specs crea un fichero en `config/en-rojo/` por cada escenario que le añade o le cambia (§8). Son una mini área: pasan por specs, aceptación e impl, y la regresión y la tabla de cobertura se los saltan, salvo donde el área es la en curso, hasta que impl borra sus ficheros y pasa `make cerrar-area A=<ÁREA>`. `make abrir` y `make fase` dejan entrar en un área cerrada a specs siempre, y a aceptacion e impl solo si tiene pendientes. Cada área tiene una sola mini área a la vez, porque `estado-aceptacion` exige que fallen todos sus escenarios en rojo. Un ticket specs que cambia varias áreas crea los ficheros de los IDs de cada una y crea un ticket de aceptación y otro de impl por área.
 - **En curso** (`ARNES_AREA`): la de la conversación. En la fase `impl`, `make check` no le exige la aceptación, porque mientras se implementa está a medias; `make cerrar-area A=<ÁREA>` sí, y es lo último que se ejecuta al cerrarla. En la fase `aceptacion`, `estado-aceptacion` le exige rojo, y verde a las cerradas.
 - El resto de las áreas no se comprueba. Cuando una área se cierra, Claude crea `config/cerradas/<ÁREA>` en el PR del cierre, que espera a tu visto bueno.
-- **El área del arnés, `ARNES`** (28-11-2026): la de los carriles que cambian el arnés (`scripts/`, `.claude/`, la CI y sus documentos). No tiene feature ni escenarios, así que solo vale en la fase impl, nunca se cierra y no sirve de dependencia en un ticket (`problemaDeAreaEnFase` en `scripts/arnes/comun/alcance.ts`, con `AREA_DEL_ARNES` de `scripts/arnes/rutas-fase.ts`). `make abrir`, `make fase`, el job `rama` de la CI y `make tickets` la aceptan en impl, y `make check` no le pide nada propio, porque no comprueba el área en curso. Sus rutas (respuesta a la duda de `arnes-area`, 28-11-2026): todo salvo `features/` (tabla de arriba). Así caben en impl los pasos del rediseño que reestructuran el alcance (`config/cerradas/` y `config/en-rojo/`) y `config/parametros/` y lo que los lee, también `tests/aceptacion/`. A cambio, su push exige `make check` completo, que es el objetivo de impl, y lo que tiene dueño en CODEOWNERS espera tu visto bueno (Q18). La regla está en `rutas-fase.ts`, así que la aplican la guardia y el job `rutas`; como ese job ejecuta el script de la base, vale desde el PR siguiente al que la trajo. Hasta entonces, los tickets del arnés iban en impl/PLAN, el área del planificador; los de specs y aceptación del arnés siguen en un área con features.
+- **El área del arnés, `ARNES`** (28-11-2026): la de los carriles que cambian el arnés (`scripts/`, `.claude/`, la CI y sus documentos). No tiene feature ni escenarios, así que solo vale en la fase impl, nunca se cierra y no sirve de dependencia en un ticket (`problemaDeAreaEnFase` en `scripts/arnes/comun/alcance.ts`, con `AREA_DEL_ARNES` de `scripts/arnes/rutas-fase.ts`). `make abrir`, `make fase`, el job `rama` de la CI y `make tickets` la aceptan en impl, y `make check` no le pide nada propio, porque no comprueba el área en curso. Sus rutas (respuesta a la duda de `arnes-area`, 28-11-2026): todo salvo `features/` (tabla de arriba). Así caben en impl los pasos del rediseño que reestructuran el alcance (`config/cerradas/` y `config/en-rojo/`) y `config/parametros/` y lo que los lee, también `tests/aceptacion/`. A cambio, su push exige `make check` completo, que es el objetivo de impl, y lo que tiene dueño en CODEOWNERS espera tu visto bueno (Q18). La regla está en `rutas-fase.ts`, así que la aplican la guardia y el job `rutas`; como ese job ejecuta el script de la base, vale desde el PR siguiente al que la trajo. Hasta entonces, los tickets del arnés iban en impl/PLAN, el área del planificador; los de specs y aceptación del arnés siguen en un área con features. Un carril `ARNES` carga los hooks de la carpeta principal, como todos, y no los suyos (§5, «De dónde se cargan los hooks»; Q26).
 
 **Carriles: un carril = un worktree = una fase y un área.** Para trabajar en varias áreas a la vez, cada línea de trabajo tiene su carril: un directorio hermano de la carpeta principal, con su rama y sus propios ajustes locales. El flujo:
 
@@ -515,7 +543,7 @@ Además, specs escribe rutas con dueño, así que sus PR siempre te esperan. Los
 3. **Trabajar.** Antes de `git push` y `gh pr create`, el hook del push ejecuta en el carril el objetivo de su fase. La guardia niega las ediciones y los Bash sobre otros carriles y las ediciones de las rutas de otra fase (§5); la carpeta principal solo se frena por la fase.
 4. **Terminar.** Claude hace los commits y después `git push -u origin HEAD` y `gh pr create --fill`. Después, `gh pr merge --auto --rebase` solo si el PR toca únicamente la lista blanca (lo mira con `gh pr diff --name-only`), y `gh pr checks --watch`. Nunca hace push a mitad de la conversación, salvo el PR de un ticket nuevo («Tickets», abajo). Si hay relevo, lo escribe en `<carril>/reports/relevo.md` y termina con `[RELEVO]`.
 5. **Fusión.** El PR de la lista blanca se fusiona solo; el resto lo fusionas tú con bypass.
-6. **Después de cada fusión,** tú: `git pull --ff-only` en la carpeta principal, y `npm ci` si cambió `package-lock.json`.
+6. **Después de cada fusión,** tú: `git pull --ff-only` en la carpeta principal, y `npm ci` si cambió `package-lock.json`. Así llegan los hooks nuevos a todas las conversaciones, que los cargan de la carpeta principal (§5).
 7. **Conversación siguiente del carril.** Si el PR está fusionado, Claude ejecuta `make rama`, que pasa el carril a la rama `<fase>/<ÁREA>/<carril>-2` (y después `-3`…) sacada de `origin/main`. Si no lo está, sigue en la misma rama.
 8. **Cambiar de fase:** `make fase N=<carril> F=… A=…`.
 9. **Retirar,** al acabar la línea de trabajo: `make retirar N=<carril>`. Borra el worktree y todas las ramas locales del carril (`git branch -D`).
