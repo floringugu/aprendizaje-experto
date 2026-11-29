@@ -2,6 +2,7 @@ import type { CasosDeBucle } from './bucle.ts';
 import { crearCasosDeBucle } from './casos-de-bucle.ts';
 import { crearCasosDeDominio } from './casos-de-dominio.ts';
 import { crearCasosDeEmparejamiento } from './casos-de-emparejamiento.ts';
+import { crearCasosDeExperimento } from './casos-de-experimento.ts';
 import { crearCasosDeExportacion } from './casos-de-exportacion.ts';
 import { crearCasosDeHoras } from './casos-de-horas.ts';
 import { crearCasosDeMaterial } from './casos-de-material.ts';
@@ -15,6 +16,7 @@ import type { CasosDeDominio } from './dominio.ts';
 import type { CasosDeEmparejamiento } from './emparejamiento.ts';
 import type { Entorno } from './estado.ts';
 import { EstadoPersona } from './estado.ts';
+import type { CasosDeExperimento } from './experimento.ts';
 import type { CasosDeExportacion } from './exportacion.ts';
 import type { CasosDeHoras } from './horas.ts';
 import { crearInicioSesion } from './inicio-sesion.ts';
@@ -41,6 +43,7 @@ type GruposDeCasos = [
   CasosDeClaudeCode,
   CasosDeDominio,
   CasosDeEmparejamiento,
+  CasosDeExperimento,
   CasosDeExportacion,
   CasosDeHoras,
   CasosDeMaterial,
@@ -69,6 +72,7 @@ export function crearAplicacion(dependencias: Dependencias): Aplicacion {
     ...crearInicioSesion(dependencias.claudeCode, dependencias.temporizador),
     ...crearCasosDeDominio(entorno),
     ...crearCasosDeEmparejamiento(entorno),
+    ...crearCasosDeExperimento(entorno),
     ...crearCasosDeExportacion(entorno),
     ...crearCasosDeHoras(entorno),
     ...crearCasosDeMaterial(entorno),
