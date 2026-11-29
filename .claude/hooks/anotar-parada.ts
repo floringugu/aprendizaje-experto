@@ -16,7 +16,8 @@
 //     difiera o no del último commit.
 //
 // Checkout: la fase, el área en curso y los cambios son los del checkout del cwd de la conversación
-// (comun/checkout.ts). El registro es siempre el de RAIZ, con el carril de cada parada.
+// (comun/checkout.ts). El registro es el de RAIZ, la carpeta principal (comun/raiz.ts), con el carril
+// de cada parada.
 import { checkoutDeLaEntrada } from '../../scripts/arnes/comun/checkout.ts';
 import {
   campo,

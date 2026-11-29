@@ -12,6 +12,7 @@ import {
   faseYAreaDelCheckout,
   nombreDelCarril,
   raizDelCheckout,
+  rutaDeLaEntrada,
 } from '../../scripts/arnes/comun/checkout.ts';
 import {
   directorioTemporal,
@@ -68,6 +69,17 @@ describe('checkoutDeLaEntrada', () => {
     expect(checkoutDeLaEntrada(principal, { cwd: path.join(worktree, 'src') })).toBe(worktree);
     expect(checkoutDeLaEntrada(principal, { cwd: repositorioConCommit({ 'src/a.ts': '' }) })).toBe(principal);
     expect(checkoutDeLaEntrada(principal, {})).toBe(principal);
+  });
+});
+
+describe('rutaDeLaEntrada', () => {
+  it('resuelve una ruta relativa contra el cwd de la entrada y, sin cwd, contra la raíz', () => {
+    expect(rutaDeLaEntrada('/repo', { cwd: '/repo-pasos/src' }, 'a.ts')).toBe('/repo-pasos/src/a.ts');
+    expect(rutaDeLaEntrada('/repo', {}, 'src/a.ts')).toBe('/repo/src/a.ts');
+  });
+
+  it('deja como está una ruta absoluta', () => {
+    expect(rutaDeLaEntrada('/repo', { cwd: '/repo-pasos' }, '/otra/b.ts')).toBe('/otra/b.ts');
   });
 });
 

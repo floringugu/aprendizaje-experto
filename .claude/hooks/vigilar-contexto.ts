@@ -3,8 +3,9 @@
 // avisar cada 20 k tokens más. La regla está en scripts/arnes/comun/relevo.ts.
 //
 // El tamaño sale del transcript de Claude Code. El último tramo avisado de cada conversación se
-// anota en .claude/registro-contexto.jsonl, para no repetir el aviso en cada herramienta. También
-// se anota la bajada (al compactar, por ejemplo), para volver a avisar si el contexto sube otra vez.
+// anota en .claude/registro-contexto.jsonl de RAIZ, la carpeta principal, para no repetir el aviso en
+// cada herramienta. También se anota la bajada (al compactar, por ejemplo), para volver a avisar si el
+// contexto sube otra vez.
 import { checkoutDeLaEntrada, nombreDelCarril } from '../../scripts/arnes/comun/checkout.ts';
 import { campo, campoTexto, ejecutarHook, leerEntradaHook, responder } from '../../scripts/arnes/comun/entrada-hook.ts';
 import { RAIZ } from '../../scripts/arnes/comun/raiz.ts';

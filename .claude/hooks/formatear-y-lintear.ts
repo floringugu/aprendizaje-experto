@@ -4,7 +4,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as prettier from 'prettier';
-import { checkoutDelRepositorio } from '../../scripts/arnes/comun/checkout.ts';
+import { checkoutDelRepositorio, rutaDeLaEntrada } from '../../scripts/arnes/comun/checkout.ts';
 import { campo, campoTexto, ejecutarHook, leerEntradaHook, responder } from '../../scripts/arnes/comun/entrada-hook.ts';
 import { lintear } from '../../scripts/arnes/comun/lint.ts';
 import { RAIZ } from '../../scripts/arnes/comun/raiz.ts';
@@ -24,7 +24,7 @@ ejecutarHook('formatear-y-lintear', async () => {
   const entrada = await leerEntradaHook();
   const ruta = campoTexto(campo(entrada, 'tool_input'), 'file_path');
   if (ruta === undefined) return;
-  const absoluta = path.resolve(RAIZ, ruta);
+  const absoluta = rutaDeLaEntrada(RAIZ, entrada, ruta);
   const checkout = checkoutDelRepositorio(RAIZ, absoluta);
   if (checkout === undefined) return;
   const relativa = path.relative(checkout, absoluta);

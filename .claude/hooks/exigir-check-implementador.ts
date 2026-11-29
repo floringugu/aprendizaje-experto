@@ -8,7 +8,8 @@
 //     y la conversación principal lo arregla ella o lo reencarga. Un solo bloqueo por encargo: no
 //     hace falta leer el registro, porque Claude Code ya dice si es la segunda vez.
 // El mensaje está en comun/exigir-check.ts. Comprueba el checkout del cwd del subagente (comun/checkout.ts).
-// Cada bloqueo se anota en .claude/registro-stop.jsonl de RAIZ, con el paso que falla.
+// Cada bloqueo se anota en .claude/registro-stop.jsonl de RAIZ, la carpeta principal, con el paso que
+// falla.
 import { checkoutDeLaEntrada } from '../../scripts/arnes/comun/checkout.ts';
 import { campo, campoTexto, ejecutarHook, leerEntradaHook, responder } from '../../scripts/arnes/comun/entrada-hook.ts';
 import {

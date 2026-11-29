@@ -1,7 +1,8 @@
 // El checkout: el directorio principal del repositorio o uno de sus worktrees («make abrir»), los
 // carriles. Cada uno lleva su fase y su área en curso (en su .claude/settings.local.json), su
 // reports/ y su árbol de trabajo. Los hooks trabajan sobre el checkout del cwd de la conversación o
-// sobre el del fichero que se toca; los scripts, sobre el suyo.
+// sobre el del fichero que se toca; los scripts, sobre el suyo. Los hooks se cargan siempre desde la
+// carpeta principal (raiz.ts), así que el carril de la conversación solo sale de su entrada.
 import { realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { entornoDeAjustesLocales, RUTA_AJUSTES_LOCALES } from './ajustes-locales.ts';
@@ -42,6 +43,14 @@ export function checkoutDelRepositorio(raiz: string, ruta: string): string | und
 export function checkoutDeLaEntrada(raiz: string, entrada: unknown): string {
   const cwd = campoTexto(entrada, 'cwd');
   return (cwd === undefined ? undefined : checkoutDelRepositorio(raiz, cwd)) ?? raiz;
+}
+
+/**
+ * `ruta`, de la entrada de un hook, como la ve la conversación: si es relativa, contra el cwd de la
+ * entrada, que en un carril es el carril; sin cwd, contra `raiz`.
+ */
+export function rutaDeLaEntrada(raiz: string, entrada: unknown, ruta: string): string {
+  return path.resolve(campoTexto(entrada, 'cwd') ?? raiz, ruta);
 }
 
 function directorioComun(checkout: string): string {
