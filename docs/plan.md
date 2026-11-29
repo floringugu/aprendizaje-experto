@@ -99,7 +99,7 @@ He mantenido el stack por defecto que pediste, así que no hay desviaciones que 
 | Interfaz web local | **Propuesta:** `node:http` y HTML, CSS y JS sin framework. | No añade dependencias. Si la interfaz crece, lo replanteamos contigo. |
 | Tests | Cucumber.js 13.3 (Gherkin en español), Vitest 5.0.5 y Stryker 10. | Es lo que pediste. |
 | Sensores | ESLint 10.13 con typescript-eslint 8.71.2 (`strictTypeChecked`), jscpd 5.4.1, knip 6.42 y dependency-cruiser 18.6. | Es lo que pediste. |
-| Formato | Prettier 3.9.10. | Lo usa el hook PostToolUse («formatea el fichero editado»). |
+| Formato | Prettier 3.9.10. | Lo usan el hook PostToolUse («formatea el fichero editado») y el paso `formato` de `make check` (§4). |
 | Lectura de `.feature` | `@cucumber/gherkin` y `@cucumber/messages`, que ya venían con Cucumber. | Los usa el script de cobertura de IDs. Están declarados de forma explícita porque los scripts los importan directamente, y knip lo exige. |
 
 Todas son dependencias de desarrollo. La aplicación todavía no tiene dependencias de ejecución.
@@ -171,14 +171,15 @@ Los pasos se ejecutan en este orden. La ejecución se para en el primero que fal
 |---|---|---|---|---|
 | 1 | `tipos` | `tsc --noEmit` | hay cualquier error de tipos | `strict` y las opciones del §2 |
 | 2 | `lint` | ESLint, a través de `scripts/arnes/lint.ts`, que añade a cada error una pista de cómo arreglarlo | hay cualquier error | Ver la tabla de abajo |
-| 3 | `duplicacion` | jscpd | hay cualquier bloque duplicado | Umbral 0; bloques de al menos 50 tokens y 5 líneas |
-| 4 | `codigo-muerto` | knip | hay ficheros, exports o dependencias sin usar | — |
-| 5 | `capas` | dependency-cruiser | se rompe una regla de capas (ver abajo) | — |
-| 6 | `unidad` | Vitest con cobertura v8 (`vitest run --coverage`; `tests/unidad/` y `tests/arnes/`) | falla un test o un fichero de `src/dominio/` no llega al 100 % de cobertura | 100 % por fichero en `src/dominio/`; el resto de `src/` se mide sin umbral (informe en `reports/cobertura/`) |
-| 7 | `tickets` | `scripts/arnes/tickets.ts comprobar` | un ticket de `docs/tickets/` está mal escrito, su área no tiene feature, una dependencia no existe, una duda no dice «Respuesta:» o hay un ciclo (§6, «Tickets») | — |
-| 8 | `specs` | `scripts/arnes/cobertura-ids.ts --solo-specs` | `features/`, sus frases vagas o los parámetros no son válidos (§8) | — |
-| 9 | `aceptacion` | Cucumber, en modo `strict` | un escenario falla, está pendiente o tiene pasos sin definir | Solo las áreas cerradas de `config/cerradas/` (regresión), no el área en curso de la conversación (§6) |
-| 10 | `cobertura-ids` | `scripts/arnes/cobertura-ids.ts` | Ver el §8 | — |
+| 3 | `formato` | `prettier --check .` | un fichero no tiene el formato de Prettier: el hook PostToolUse (§5) solo formatea lo que se edita con Edit, Write o MultiEdit, no lo que se escribe con Bash. Se arregla con `make formatear` | Fuera, lo de `.gitignore` y `.prettierignore` (`docs/`, `features/`…) |
+| 4 | `duplicacion` | jscpd | hay cualquier bloque duplicado | Umbral 0; bloques de al menos 50 tokens y 5 líneas |
+| 5 | `codigo-muerto` | knip | hay ficheros, exports o dependencias sin usar | — |
+| 6 | `capas` | dependency-cruiser | se rompe una regla de capas (ver abajo) | — |
+| 7 | `unidad` | Vitest con cobertura v8 (`vitest run --coverage`; `tests/unidad/` y `tests/arnes/`) | falla un test o un fichero de `src/dominio/` no llega al 100 % de cobertura | 100 % por fichero en `src/dominio/`; el resto de `src/` se mide sin umbral (informe en `reports/cobertura/`) |
+| 8 | `tickets` | `scripts/arnes/tickets.ts comprobar` | un ticket de `docs/tickets/` está mal escrito, su área no tiene feature, una dependencia no existe, una duda no dice «Respuesta:» o hay un ciclo (§6, «Tickets») | — |
+| 9 | `specs` | `scripts/arnes/cobertura-ids.ts --solo-specs` | `features/`, sus frases vagas o los parámetros no son válidos (§8) | — |
+| 10 | `aceptacion` | Cucumber, en modo `strict` | un escenario falla, está pendiente o tiene pasos sin definir | Solo las áreas cerradas de `config/cerradas/` (regresión), no el área en curso de la conversación (§6) |
+| 11 | `cobertura-ids` | `scripts/arnes/cobertura-ids.ts` | Ver el §8 | — |
 
 **Reglas de ESLint**
 
@@ -217,15 +218,15 @@ En `tests/` no se aplica el límite de longitud por función, porque un `describ
 
 | Objetivo | Fase | Pasos |
 |---|---|---|
-| `make check` | impl (por defecto) | Los 10 de la tabla |
-| `make check-specs` | specs (etapa 2) | Del 1 al 8 |
-| `make check-aceptacion` | aceptacion (etapa 3) | Del 1 al 8 y `estado-aceptacion` (los escenarios del área en curso deben fallar en rojo: ni pasar, ni quedar pendientes, ni tener pasos sin definir; los de las áreas cerradas deben seguir en verde) |
-| `make check-implementador` | impl, la del subagente `implementador` (§7) | Del 1 al 7 salvo `codigo-muerto`: cuando devuelve su encargo, la aplicación aún no usa las funciones nuevas del dominio. El resto lo exige después el hook del push a la conversación principal |
+| `make check` | impl (por defecto) | Los 11 de la tabla |
+| `make check-specs` | specs (etapa 2) | Del 1 al 9 |
+| `make check-aceptacion` | aceptacion (etapa 3) | Del 1 al 9 y `estado-aceptacion` (los escenarios del área en curso deben fallar en rojo: ni pasar, ni quedar pendientes, ni tener pasos sin definir; los de las áreas cerradas deben seguir en verde) |
+| `make check-implementador` | impl, la del subagente `implementador` (§7) | Del 1 al 8 salvo `codigo-muerto`: cuando devuelve su encargo, la aplicación aún no usa las funciones nuevas del dominio. El resto lo exige después el hook del push a la conversación principal |
 
 Fuera de `make check` hay catorce objetivos más:
 
 - `make mutacion` (§9);
-- `make cerrar-area A=<ÁREA>` (§6): los pasos del 1 al 7, y la aceptación y la cobertura de los IDs con el área en curso incluida, que es lo último antes de cerrar el área;
+- `make cerrar-area A=<ÁREA>` (§6): los pasos del 1 al 8, y la aceptación y la cobertura de los IDs con el área en curso incluida, que es lo último antes de cerrar el área;
 - `make fase F=<fase> [A=<ÁREA>]` (§6), que es solo tuyo: fija la fase y el área de la carpeta principal; con `N=<carril>` se niega, porque un carril lleva las suyas en el nombre de su rama;
 - `make abrir` y `make retirar` (§6), también solo tuyos: crean y borran un carril (un worktree con su rama);
 - `make rama` (§6), que lanza la conversación de un carril cuando GitHub ha fusionado el PR de su rama: pasa el carril a su rama siguiente;
@@ -233,7 +234,7 @@ Fuera de `make check` hay catorce objetivos más:
 - `make tickets` y `make tablero` (§6, «Tickets»): los tickets de `docs/tickets/` con su estado, en texto y en una página web;
 - `make juguete` (§6, «Carriles»): añade un área de juguete en un worktree temporal, pasa `make check` y enumera las ediciones que tuvo que hacer en ficheros existentes;
 - `make aprobar`, `make despachar` y `make manana` (§6, «Noche desatendida»): los dos primeros son solo tuyos; el primero aprueba un ticket para la noche, y el segundo se niega mientras la noche está parada; el tercero dice qué hizo el Despachador en su última noche;
-- `make formatear`.
+- `make formatear`: formatea con Prettier todo el repositorio, que es como se arregla el paso `formato`.
 
 `make fase`, `make abrir`, `make retirar` y `make tablero` también se lanzan desde VS Code, con las tareas de `.vscode/tasks.json` (Ctrl+Shift+P → «Tasks: Run Task»).
 
@@ -401,7 +402,7 @@ Un Markdown largo leído entero llena el contexto de golpe, y cada llamada sigui
 
 ### PostToolUse: `formatear-y-lintear.ts`
 
-Formatea con Prettier el fichero que se acaba de editar y le pasa ESLint. Si hay errores, se los devuelve a Claude con la pista de cómo arreglarlos.
+Formatea con Prettier el fichero que se acaba de editar y le pasa ESLint. Si hay errores, se los devuelve a Claude con la pista de cómo arreglarlos. Lo que se escribe con Bash no pasa por aquí: el paso `formato` de `make check` (§4) lo frena.
 
 ### PostToolUse en todas las herramientas: `vigilar-contexto.ts` (relevo)
 
