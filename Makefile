@@ -22,7 +22,8 @@
 #   make rama                  pasa el carril a su rama siguiente, desde origin/main
 # Y de consulta: make bloqueos A=<ÁREA> resume lo que anotaron los hooks mientras el área estaba en curso;
 # make tickets lista los tickets de docs/tickets/ con su estado, y make tablero los muestra en una página web;
-# make manana dice qué hizo el Despachador en su última noche.
+# make manana dice qué hizo el Despachador en su última noche; make juguete mide cuánto chocarían dos áreas
+# nuevas, antes de abrir varios carriles de la misma fase.
 
 ESTATICOS := tipos lint duplicacion codigo-muerto capas unidad tickets
 
@@ -35,7 +36,7 @@ define ejecutar_pasos
 	printf '\n✓ Todo en verde.\n'
 endef
 
-.PHONY: check check-specs check-aceptacion cerrar-area check-implementador mutacion fase abrir retirar rama aprobar despachar manana bloqueos tickets tablero instalar formatear
+.PHONY: check check-specs check-aceptacion cerrar-area check-implementador mutacion fase abrir retirar rama aprobar despachar manana bloqueos tickets tablero juguete instalar formatear
 
 check:
 	$(call ejecutar_pasos,$(ESTATICOS) specs aceptacion cobertura-ids)
@@ -112,6 +113,12 @@ tickets:
 
 tablero:
 	@node scripts/arnes/tickets.ts tablero
+
+# Añade el área de juguete en un worktree temporal desde origin/main, pasa make check en él, enumera las
+# ediciones que tuvo que hacer en ficheros existentes y lo borra (scripts/arnes/area-juguete.ts). Fuera de
+# la CI: se ejecuta antes de abrir varios carriles de la misma fase (docs/plan.md §6). Tarda como make check.
+juguete:
+	@node scripts/arnes/area-juguete.ts
 
 instalar:
 	npm ci
