@@ -126,7 +126,10 @@ function planDe(mundo: Mundo, objetivo: string): PlanDePrueba {
 
 /** Todas las pruebas incluyen `seguros` ítems dados por seguros y `otros` con menos confianza. */
 export function incluirItems(mundo: Mundo, cantidad: { seguros: number; otros: number; desde: number }): void {
-  assert.ok(CONFIANZA_SEGURA >= cantidad.desde && CONFIANZA_BAJA < cantidad.desde, 'La confianza de los ítems no encaja');
+  assert.ok(
+    CONFIANZA_SEGURA >= cantidad.desde && CONFIANZA_BAJA < cantidad.desde,
+    'La confianza de los ítems no encaja',
+  );
   for (const plan of escenario(mundo).planes) {
     for (let numero = 0; numero < cantidad.seguros; numero += 1) {
       plan.items.push(itemCualquiera(true));
@@ -181,7 +184,8 @@ export function acertar(mundo: Mundo, grupo: { aciertos: number; total?: number 
     const items = plan.items.filter((item) => !item.reservado);
     const seguros = items.filter((item) => item.seguro);
     const otros = items.filter((item) => !item.seguro);
-    const delGrupo = grupo.total === undefined ? seguros : [seguros, otros].find((lista) => lista.length === grupo.total);
+    const delGrupo =
+      grupo.total === undefined ? seguros : [seguros, otros].find((lista) => lista.length === grupo.total);
     presente(delGrupo, `un grupo de ${String(grupo.total)} ítems en la prueba de ${plan.objetivo}`).forEach(
       (item, posicion) => {
         item.acierta = posicion < grupo.aciertos;

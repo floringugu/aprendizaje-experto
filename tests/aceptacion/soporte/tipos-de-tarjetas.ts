@@ -39,7 +39,6 @@ export function enPuntos(fraccion: number): number {
   return Math.round(fraccion * PORCENTAJE);
 }
 
-
 /** «6 «sigue en pie»»: cuántas tarjetas hay con esa etiqueta. */
 export interface CuentaDeEtiqueta {
   readonly cantidad: number;
