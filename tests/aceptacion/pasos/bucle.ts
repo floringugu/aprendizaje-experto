@@ -5,7 +5,6 @@ import type { ClavePaso } from '../../../src/aplicacion/bucle.ts';
 import {
   cerrarBucleSemanal,
   ejecutarBucleSemanal,
-  progresoCompleto,
   responder,
   responderProblemasDeLaSemana,
   siguienteRepaso,
@@ -18,6 +17,7 @@ import {
 } from '../soporte/bucle.ts';
 import { abrirSesionDePracticaAntesDelBucle, prepararSiluetaYTarjetas } from '../soporte/calibracion.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
+import { fotoDelProgreso } from '../soporte/pantalla-de-calibracion.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { fechaDeRepasoDePrueba } from '../soporte/planificador.ts';
@@ -63,12 +63,6 @@ function abrirSesionEl(fecha: string): void {
 
 function comprobarBuclesEjecutados(esperados: number): void {
   assert.equal(presente(mundo().bucle.apertura, 'la apertura de la sesión').bucles, esperados);
-}
-
-/** Progreso y repasos de la persona en un texto, para comparar antes y después (BUCL-3.4). */
-function fotoDelProgreso(actual: Mundo): string {
-  const repasos = aceptado(actual.aplicacion().consultarRepasos({ dominio: actual.dominio }));
-  return JSON.stringify({ progreso: progresoCompleto(actual), repasos });
 }
 
 /** Una persona que deja escrita su intención de implementación en un bucle y espera al siguiente. */

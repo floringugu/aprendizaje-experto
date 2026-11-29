@@ -2,8 +2,8 @@
 fase: aceptacion
 area: CALI
 depende: []
-toca: [tests/aceptacion/pasos/calibracion.ts, tests/aceptacion/pasos/calibracion-siluetas.ts, tests/aceptacion/pasos/calibracion-tarjetas.ts, tests/aceptacion/pasos/experimento*.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/soporte/calibracion.ts, tests/aceptacion/soporte/experimento.ts, src/aplicacion/bucle.ts, src/aplicacion/experimento.ts, src/aplicacion/casos-de-experimento.ts, src/aplicacion/aplicacion.ts, config/en-rojo/CALI-*]
-estado: abierto
+toca: [tests/aceptacion/pasos/calibracion.ts, tests/aceptacion/pasos/calibracion-siluetas.ts, tests/aceptacion/pasos/calibracion-tarjetas.ts, tests/aceptacion/pasos/experimento*.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/soporte/calibracion.ts, tests/aceptacion/soporte/experimento.ts, src/aplicacion/bucle.ts, src/aplicacion/experimento.ts, src/aplicacion/casos-de-experimento.ts, src/aplicacion/aplicacion.ts, config/en-rojo/CALI-*, tests/aceptacion/soporte/experimento*.ts, tests/aceptacion/soporte/tarjetas.ts, tests/aceptacion/soporte/pantalla-de-calibracion.ts, tests/aceptacion/soporte/tipos-de-tarjetas.ts, tests/aceptacion/pasos/bucle.ts, tests/aceptacion/pasos/transferencia.ts, src/aplicacion/casos-de-bucle.ts]
+estado: hecho
 ---
 # Pasos de las siluetas, las tarjetas y el experimento de releer en CALI
 
