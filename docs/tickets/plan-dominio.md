@@ -1,9 +1,9 @@
 ---
 fase: impl
 area: PLAN
-depende: [MAST, plan-pasos, plan-deuda]
-toca: [src/dominio/planificador.ts, src/aplicacion/planificador.ts, src/aplicacion/estado-repasos.ts, src/aplicacion/estado-partes.ts, src/aplicacion/repasos.ts, src/aplicacion/casos-de-sesiones.ts, src/aplicacion/respuestas.ts, src/aplicacion/sesiones.ts, src/aplicacion/parametros.ts, tests/unidad/planificador.test.ts, tests/unidad/repasos*.test.ts, tests/unidad/estado-repasos.test.ts, tests/unidad/dependencias-de-prueba.ts, docs/deuda-diseno.md]
-estado: abierto
+depende: [MAST, plan-pasos, plan-deuda, plan-pasos-repasos]
+toca: [src/dominio/planificador.ts, src/aplicacion/planificador.ts, src/aplicacion/estado-repasos.ts, src/aplicacion/estado-partes.ts, src/aplicacion/repasos.ts, src/aplicacion/casos-de-sesiones.ts, src/aplicacion/respuestas.ts, src/aplicacion/sesiones.ts, src/aplicacion/parametros.ts, tests/unidad/planificador.test.ts, tests/unidad/repasos*.test.ts, tests/unidad/estado-repasos.test.ts, tests/unidad/dependencias-de-prueba.ts, tests/unidad/ver-fuente.test.ts, tests/unidad/parametros.test.ts, tests/unidad/planificador-aplicacion.test.ts, src/dominio/unidades.ts, docs/deuda-diseno.md]
+estado: hecho
 ---
 # El planificador programa cada repaso al responder (PLAN-1 a PLAN-4)
 
@@ -36,3 +36,7 @@ Es la parte 2 del «Reparto en tickets» de `docs/areas/PLAN.md`. Espera a `plan
 ## Interfaces descartadas
 
 Por cada fichero nuevo de `src/`, se apunta aquí la otra interfaz que se esbozó y por qué se descartó (plan §16, etapa 4). `plan` las pasa a `docs/areas/PLAN.md` al cerrar el área.
+
+- `src/aplicacion/planificador.ts`: `repasoTrasElIntento` con 4 parámetros, como en el esbozo (`entorno`, `situacion`, `intento` e `item`). Descartada por `max-params` (3): `intento` e `item` van agrupados en `IntentoDelItem`.
+- `src/dominio/planificador.ts`: una función única `siguienteRepaso(item, …)` que mezclara SM-2 y horizonte. Descartada porque son dos reglas sin estado común: `siguienteSm2` y `siguientePorHorizonte` son independientes y cada una se prueba sola.
+- `src/aplicacion/estado-repasos.ts`: guardar solo la fecha del siguiente repaso. Descartada porque FSRS y SM-2 necesitan su memoria (la tarjeta, o el factor y las repeticiones) para el repaso siguiente.
