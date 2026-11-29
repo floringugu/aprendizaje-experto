@@ -163,7 +163,8 @@ function responderReintentos(resultados: readonly boolean[], nombrado?: string):
   const actual = mundo();
   actual.listo();
   const item = itemFallado();
-  if (nombrado !== undefined) assert.equal(nombrado, item, 'El ítem que el escenario nombra no es el que falló la persona');
+  if (nombrado !== undefined)
+    assert.equal(nombrado, item, 'El ítem que el escenario nombra no es el que falló la persona');
   resultados.forEach((correcta) => {
     llegarAlReintento(actual, item);
     responderReintento(actual, { item, correcta });

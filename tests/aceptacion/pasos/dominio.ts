@@ -223,7 +223,9 @@ Given('que en su último intento intercalado acertó {int} de ellos', (aciertos:
 // --- Lo que hace la persona ----------------------------------------------------------------------
 
 When('la aplicación evalúa {objetivo}', (objetivo: string) => {
-  mundo().maestria.evaluacionObjetivo = aceptado(mundo().listo().evaluarObjetivo({ dominio: mundo().dominio, objetivo }));
+  mundo().maestria.evaluacionObjetivo = aceptado(
+    mundo().listo().evaluarObjetivo({ dominio: mundo().dominio, objetivo }),
+  );
 });
 
 When('la aplicación evalúa la fase', () => {
