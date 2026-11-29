@@ -1,20 +1,19 @@
-// Lógica del hook PreToolUse proteger-rutas.ts: decide si una edición o un comando Bash toca algo que
-// la conversación no puede tocar. Separada del hook para probarla con tests.
+// Lógica del hook PreToolUse proteger-rutas.ts: decide si una edición o un comando Bash escribe donde
+// la conversación no puede escribir o se sale del arnés. Separada del hook para probarla con tests.
 //
-// Cada conversación trabaja en su checkout (checkout.ts), la carpeta principal o un carril, y puede
-// tocar el suyo y la carpeta principal, que no se frena aquí porque main la protege GitHub. Los demás
-// carriles son de otras conversaciones. En los dos que puede tocar, su fase le niega las rutas de las
-// otras, y el área ARNES, solo features/ (rutas-fase.ts, la tabla que aplica también la CI). Además
-// se niegan el .git/ de cada checkout, ~/.claude/ y unos pocos comandos que se salen del arnés.
+// Cada conversación trabaja en su checkout (checkout.ts), la carpeta principal o un carril, y escribe
+// en el suyo y en la carpeta principal, que no se frena aquí porque main la protege GitHub. Los demás
+// carriles son de otras conversaciones: se leen, pero no se escriben. Además se niegan el .git/ de cada
+// checkout, ~/.claude/ y unos pocos comandos que se salen del arnés. Las rutas de cada fase no se miran
+// aquí: en Bash se escaparían, y el job rutas de la CI (rutas-fase.ts) las aplica a todo lo que cambia el PR.
 import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { motivoRutaDeOtraFase, nombreDeLasReglas } from '../rutas-fase.ts';
-import type { CheckoutsDelRepositorio, FaseYArea } from './checkout.ts';
+import type { CheckoutsDelRepositorio } from './checkout.ts';
 import { campo, campoTexto } from './entrada-hook.ts';
 import { MARCA_DECISION_PENDIENTE } from './exigir-check.ts';
 
-/** Los checkouts del repositorio, y la fase y el área del de la conversación (faseYAreaDelCheckout). */
-export interface ContextoGuardia extends CheckoutsDelRepositorio, FaseYArea {
+/** Los checkouts del repositorio y el de la conversación. */
+export interface ContextoGuardia extends CheckoutsDelRepositorio {
   /** El checkout de la conversación: la carpeta principal o uno de los carriles. */
   readonly checkout: string;
   readonly home: string;
@@ -31,20 +30,9 @@ const MOTIVO_HOME_CLAUDE =
 
 function motivoOtroCarril(carril: string): string {
   return (
-    `No se puede tocar ${carril}: es otro carril, el de otra conversación. Cada conversación toca solo ` +
-    `su carril y la carpeta principal. Si te hace falta algo de allí, dilo en tu mensaje y para con ` +
-    `${MARCA_DECISION_PENDIENTE}.`
-  );
-}
-
-/** Por qué la fase y el área de la conversación le niegan `relativa` (relativa al checkout), o undefined si no. */
-function motivoDeFase(carril: FaseYArea, relativa: string): string | undefined {
-  const motivo = motivoRutaDeOtraFase(carril, relativa);
-  if (motivo === undefined) return undefined;
-  return (
-    `La ${nombreDeLasReglas(carril)} no puede tocar ${relativa}: ${motivo}. Si crees que hace falta ` +
-    `cambiarlo (una spec mal escrita, por ejemplo), no lo cambies: explica por qué en tu mensaje y para con ` +
-    `${MARCA_DECISION_PENDIENTE}.`
+    `No se puede escribir en ${carril}: es otro carril, el de otra conversación. Cada conversación escribe ` +
+    `solo en su carril y en la carpeta principal; leer los demás sí se puede. Si te hace falta cambiar algo ` +
+    `de allí, dilo en tu mensaje y para con ${MARCA_DECISION_PENDIENTE}.`
   );
 }
 
@@ -65,7 +53,7 @@ const PATRONES_PROHIBIDOS: readonly { readonly patron: RegExp; readonly motivo: 
 
 /**
  * Por qué se niega la herramienta de la entrada del hook PreToolUse, o undefined si pasa. La entrada
- * de un subagente (con agent_type) se mira igual: el implementador tampoco toca las rutas de otra fase.
+ * de un subagente (con agent_type) se mira igual: el implementador tampoco escribe en otro carril.
  */
 export function motivoBloqueoDeLaEntrada(entrada: unknown, contexto: ContextoGuardia): string | undefined {
   const herramienta = campoTexto(entrada, 'tool_name') ?? '';
@@ -90,8 +78,7 @@ export function motivoBloqueoFichero(rutaAbsoluta: string, contexto: ContextoGua
     const relativa = relativaSiDentro(real, checkout);
     if (relativa === undefined) continue;
     if (relativa === '.git' || relativa.startsWith('.git/')) return MOTIVO_GIT;
-    if (carrilesAjenos(contexto).includes(checkout)) return motivoOtroCarril(checkout);
-    return motivoDeFase(contexto, relativa);
+    return carrilesAjenos(contexto).includes(checkout) ? motivoOtroCarril(checkout) : undefined;
   }
   return motivoFueraDelRepositorio(real, contexto.home);
 }
@@ -141,8 +128,8 @@ function motivoFueraDelRepositorio(rutaReal: string, home: string): string | und
 // ---------------------------------------------------------------------------
 
 /**
- * Un comando se mira por lo que nombra: los patrones prohibidos, ~/.claude/ y los otros carriles.
- * Una ruta que el comando construya (con variables, por ejemplo) se escapa.
+ * Un comando se mira por lo que nombra: los patrones prohibidos, ~/.claude/ y los otros carriles, que
+ * puede nombrar si solo lee (soloLee). Una ruta que el comando construya (con variables, por ejemplo) se escapa.
  */
 export function motivoBloqueoBash(comando: string, contexto: ContextoGuardia): string | undefined {
   const prohibido = PATRONES_PROHIBIDOS.find(({ patron }) => patron.test(comando));
@@ -151,7 +138,89 @@ export function motivoBloqueoBash(comando: string, contexto: ContextoGuardia): s
   const nombrado = carrilesAjenos(contexto).find((carril) =>
     formasDeNombrar(carril, contexto).some((forma) => mencionaRuta(comando, forma)),
   );
-  return nombrado === undefined ? undefined : motivoOtroCarril(nombrado);
+  if (nombrado === undefined || soloLee(comando)) return undefined;
+  return `${motivoOtroCarril(nombrado)} ${COMO_LEER_OTRO_CARRIL}`;
+}
+
+/** Las órdenes que solo leen, sean cuales sean sus argumentos. */
+const ORDENES_DE_LECTURA: readonly string[] = [
+  'cat',
+  'head',
+  'tail',
+  'wc',
+  'ls',
+  'stat',
+  'du',
+  'realpath',
+  'readlink',
+  'pwd',
+  'cd',
+  'grep',
+  'diff',
+  'cmp',
+];
+
+/** Las órdenes que leen salvo con los argumentos que les hacen escribir o ejecutar otra orden. */
+const ARGUMENTOS_QUE_ESCRIBEN: ReadonlyMap<string, RegExp> = new Map([
+  ['find', /^-(delete|exec|execdir|ok|okdir|fprint|fprint0|fprintf|fls)$/],
+  // --output escribe la salida en un fichero; -O (--open-files-in-pager) de git grep ejecuta un programa.
+  ['git', /^(--output|-O|--open-files-in-pager)/],
+]);
+
+/** Los subcomandos de git que solo leen. */
+const SUBCOMANDOS_GIT_DE_LECTURA: ReadonlySet<string> = new Set([
+  'log',
+  'show',
+  'diff',
+  'status',
+  'blame',
+  'grep',
+  'ls-files',
+  'ls-tree',
+  'cat-file',
+  'rev-parse',
+  'rev-list',
+  'shortlog',
+  'describe',
+]);
+
+const COMO_LEER_OTRO_CARRIL =
+  `Un comando que nombra otro carril pasa si solo lee: cada una de sus órdenes es ${ORDENES_DE_LECTURA.join(', ')}, ` +
+  'find sin -exec, -ok, -delete ni -fprint, o git (con -C <ruta>) ' +
+  `${[...SUBCOMANDOS_GIT_DE_LECTURA].join(', ')}; y no lleva $( ), comillas invertidas ni redirecciones ` +
+  'a un fichero (2>&1 y >/dev/null sí valen).';
+
+/**
+ * ¿Solo lee el comando? Se mira entero, no solo las órdenes que nombran el carril: tras un «cd» al
+ * carril, una ruta relativa de las órdenes siguientes cae dentro de él. Las órdenes se separan por
+ * ;, &&, ||, |, & y los saltos de línea; las comillas no se interpretan, así que un «>» o un «;» entre
+ * comillas cuentan como si no lo estuvieran, y el comando no pasa.
+ */
+function soloLee(comando: string): boolean {
+  // $( ), `…`, <( ) y >( ) ejecutan otra orden dentro de esta.
+  if (/\$\(|`|[<>]\(/.test(comando)) return false;
+  // 2>&1, >&2 y >/dev/null no escriben en un fichero; cualquier otra redirección de salida, sí.
+  const sinRedireccionesInocuas = comando.replace(/\d*>&(\d+|-)|[\d&]?>>?\s*\/dev\/null(?![\w./-])/g, ' ');
+  if (sinRedireccionesInocuas.includes('>')) return false;
+  return sinRedireccionesInocuas
+    .split(/&&|\|\||[;|&\n]/)
+    .map((orden) => orden.trim().replace(/^\(\s*|\s*\)$/g, ''))
+    .every((orden) => orden === '' || ordenSoloLee(orden.split(/\s+/)));
+}
+
+function ordenSoloLee([programa = '', ...argumentos]: readonly string[]): boolean {
+  if (ORDENES_DE_LECTURA.includes(programa)) return true;
+  const queEscribe = ARGUMENTOS_QUE_ESCRIBEN.get(programa);
+  if (queEscribe === undefined || argumentos.some((argumento) => queEscribe.test(argumento))) return false;
+  return programa !== 'git' || SUBCOMANDOS_GIT_DE_LECTURA.has(subcomandoGit(argumentos));
+}
+
+/** El subcomando de git tras sus opciones -C <ruta>, --no-pager y -P; las demás (-c, por ejemplo) no son de lectura. */
+function subcomandoGit(argumentos: readonly string[]): string {
+  const [primero = '', segundo = '', ...resto] = argumentos;
+  if (primero === '-C') return subcomandoGit(resto);
+  if (primero === '--no-pager' || primero === '-P') return subcomandoGit([segundo, ...resto]);
+  return primero;
 }
 
 /**
