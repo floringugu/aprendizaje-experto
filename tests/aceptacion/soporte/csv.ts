@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
@@ -36,6 +37,12 @@ export function leerCsv(texto: string): CsvLeido {
     Object.fromEntries(cabecera.map((columna, posicion) => [columna, valores[posicion] ?? ''])),
   );
   return { cabecera, filas };
+}
+
+/** El CSV tiene su fila de cabecera y ninguna de datos. */
+export function comprobarSoloLaCabecera(csv: CsvLeido): void {
+  assert.ok(csv.cabecera.length > 0, 'El fichero no tiene ni siquiera la cabecera');
+  assert.deepEqual(csv.filas, []);
 }
 
 /** Exporta el CSV como lo haría la persona y devuelve su texto tal cual. */

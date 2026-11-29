@@ -4,6 +4,8 @@ import type { ContextoRespuesta } from '../../../src/aplicacion/sesiones.ts';
 export class EscenarioInstrumentacion {
   /** El último CSV que exportó la persona. */
   csv: string | undefined;
+  /** Los textos de los dos CSV que exportó la persona de una vez (INST-1.15). */
+  csvs: readonly string[] = [];
   /** Los ficheros que la persona puede descargar en la pantalla de exportación (INST-2.3). */
   exportaciones: readonly string[] | undefined;
   /** El contexto con el que se le presentó el ítem que responde (INST-1.2, INST-1.7). */

@@ -5,7 +5,15 @@ import type { ContextoRespuesta } from '../../../src/aplicacion/sesiones.ts';
 import { responder, retirarPasos } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { criterioPorDefecto, respuestaPara } from '../soporte/contenido.ts';
-import { exportar, exportarTexto, filasDelDominio, ultimaFila, ultimoCsv, ultimoCsvTexto } from '../soporte/csv.ts';
+import {
+  comprobarSoloLaCabecera,
+  exportar,
+  exportarTexto,
+  filasDelDominio,
+  ultimaFila,
+  ultimoCsv,
+  ultimoCsvTexto,
+} from '../soporte/csv.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import { instanteUtc, soloFecha } from '../soporte/reloj.ts';
 
@@ -159,9 +167,7 @@ Given('que la persona no ha registrado ninguna hora', () => {
 });
 
 Then('el fichero tiene solo la fila de cabecera', () => {
-  const csv = ultimoCsv(mundo());
-  assert.ok(csv.cabecera.length > 0, 'El fichero no tiene ni siquiera la cabecera');
-  assert.deepEqual(csv.filas, []);
+  comprobarSoloLaCabecera(ultimoCsv(mundo()));
 });
 
 function responderEnElDominio(dominio: string, fecha: string): void {
