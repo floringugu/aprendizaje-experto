@@ -23,9 +23,9 @@ afterEach(() => {
   for (const directorio of temporales.splice(0)) rmSync(directorio, { recursive: true, force: true });
 });
 
-/** La carpeta principal de un repositorio con origin, con lista.ts y notas.md ya subidos. */
-function principal(): string {
-  const raiz = principalConOrigen({ 'lista.ts': LISTA, 'docs/notas.md': NOTAS });
+/** La carpeta principal de un repositorio con origin, con lista.ts, notas.md y `otros` ya subidos. */
+function principal(otros: Readonly<Record<string, string>> = {}): string {
+  const raiz = principalConOrigen({ 'lista.ts': LISTA, 'docs/notas.md': NOTAS, ...otros });
   temporales.push(path.dirname(raiz));
   return raiz;
 }
@@ -87,22 +87,30 @@ describe('medirAreaDePrueba', () => {
     expect(medida.mensajes.at(-1)).toMatch(/^✓ Bastan/);
   });
 
-  it('dos líneas en un fichero, o una en un .md, no bastan aunque make check esté en verde', () => {
-    const raiz = principal();
-    const area: AreaDePrueba = {
-      ficheros: { 'src/b.ts': '', 'src/d.ts': '' },
-      inserciones: [
-        { fichero: 'lista.ts', linea: "export { b } from './b.ts';", enLaLista: /^export / },
-        { fichero: 'lista.ts', linea: "export { d } from './d.ts';", enLaLista: /^export / },
-        { fichero: 'docs/notas.md', linea: '- JUGU: ninguna.', trasLaUltima: /^- [A-Z]+: / },
-      ],
-    };
-    const medida = medirAreaDePrueba(raiz, area, comprobacion().comprobar);
+  /** Dos líneas en la lista de lista.ts y una al final de notas.md. */
+  const AREA_CON_NOTA: AreaDePrueba = {
+    ficheros: { 'src/b.ts': '', 'src/d.ts': '' },
+    inserciones: [
+      { fichero: 'lista.ts', linea: "export { b } from './b.ts';", enLaLista: /^export / },
+      { fichero: 'lista.ts', linea: "export { d } from './d.ts';", enLaLista: /^export / },
+      { fichero: 'docs/notas.md', linea: '- JUGU: ninguna.', trasLaUltima: /^- [A-Z]+: / },
+    ],
+  };
+
+  it('dos líneas de tipo 1 en un fichero bastan, pero una en un .md que git no une no basta', () => {
+    const medida = medirAreaDePrueba(principal(), AREA_CON_NOTA, comprobacion().comprobar);
     expect(medida.ok).toBe(false);
     expect(medida.mensajes).toContain('Ficheros existentes editados: 2.');
     expect(medida.mensajes).toContain('  docs/notas.md: 1 de tipo 3 (línea 4)');
     expect(medida.mensajes).toContain('  lista.ts: 2 de tipo 1 (líneas 2 y 4)');
     expect(medida.mensajes.at(-1)).toMatch(/^✗ No bastan/);
+  });
+
+  it('una línea en un .md basta si el .gitattributes de origin/main le pone merge=union', () => {
+    const raiz = principal({ '.gitattributes': 'docs/notas.md merge=union\n' });
+    const medida = medirAreaDePrueba(raiz, AREA_CON_NOTA, comprobacion().comprobar);
+    expect(medida.ok).toBe(true);
+    expect(medida.mensajes.at(-1)).toMatch(/^✓ Bastan/);
   });
 
   it('el worktree usa el node_modules de la carpeta principal, y borrarlo no lo toca', () => {
