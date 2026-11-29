@@ -38,7 +38,7 @@ Se apunta aquí la otra interfaz que se esbozó para `src/infraestructura/planif
 
 ## Dudas
 
-**¿Quién instala `ts-fsrs` 5.4.2, si el hook niega la instalación con npm en un carril?** Respuesta: pendiente.
+**¿Quién instala `ts-fsrs` 5.4.2, si el hook niega la instalación con npm en un carril?** Respuesta (dueño, 2026-11-29): la instaló el dueño desde su terminal, dentro del carril.
 - **Hallazgo.** Instalarla con `--save-exact` en este carril lo niega el hook: «Las dependencias las cambia el dueño: los carriles comparten el node_modules de la carpeta principal». `node_modules` de este carril es un enlace a `/home/florin/aprendizaje-experto/node_modules`. Sin la librería no se pueden comprobar ni los tipos ni los tests del adaptador, así que el carril no ha escrito nada de `src/infraestructura/`. `npm view ts-fsrs@5.4.2 license dependencies` da `MIT` y ninguna dependencia, como dice el ticket.
 - **Propuesta (recomendada).** El dueño la instala desde su terminal, dentro de este carril (los hooks solo frenan a Claude): cambia `package.json` y `package-lock.json` del carril y deja la librería en el `node_modules` compartido. Después se retoma el ticket y se escriben el adaptador y sus tests.
 - **Alternativa.** Instalarla en la carpeta principal: no sirve, porque allí no hay rama para el PR y el `package.json` de este carril no cambiaría.
