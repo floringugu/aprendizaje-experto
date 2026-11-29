@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: []
-toca: [Makefile, package.json, .prettierignore, docs/plan.md, .claude/agents/revisor-codigo.md, src/aplicacion/sesiones.ts, tests/aceptacion/pasos/dominio.ts, tests/aceptacion/pasos/prepreguntas.ts, tests/aceptacion/pasos/reintentos.ts, tests/aceptacion/pasos/tareas.ts, tests/arnes/tablero.test.ts]
-estado: abierto
+toca: [Makefile, package.json, .prettierignore, docs/plan.md, .claude/agents/revisor-codigo.md, .claude/agents/implementador.md, .claude/hooks/exigir-check-implementador.ts, scripts/arnes/comun/juguete.ts, tests/arnes/juguete.test.ts, src/aplicacion/sesiones.ts, tests/aceptacion/pasos/dominio.ts, tests/aceptacion/pasos/prepreguntas.ts, tests/aceptacion/pasos/reintentos.ts, tests/aceptacion/pasos/tareas.ts, tests/arnes/tablero.test.ts]
+estado: hecho
 ---
 # make check comprueba el formato de Prettier
 
@@ -22,3 +22,6 @@ estado: abierto
 
 - Formatear los ficheros de `src/` y de `tests/aceptacion/` no cambia su comportamiento. Hay que hacerlo en un commit aparte, para que el diff del paso nuevo se lea solo.
 - `check-implementador` usa `ESTATICOS` sin `codigo-muerto` (`Makefile:62-63`), así que también heredaría el paso. Hay que decidir si el implementador debe pasarlo, porque formatea con el mismo hook.
+- **Hecho** (29-11-2026). La tabla de pasos está en el plan §4 (`make check`), no en el §5. `formato` es el paso 3, detrás de `lint`: tarda unos 2 s, como `tipos`, y así un fichero sin formatear se ve antes que `unidad`, que es lento. Por eso se corren los números del 3 al 10 y cambian las referencias: «Los 11», «Del 1 al 9» (`check-specs` y `check-aceptacion`) y «Del 1 al 8» (`check-implementador` y `cerrar-area`). `prettier --check .` deja fuera lo de `.gitignore` y `.prettierignore`, así que `.prettierignore` no cambia.
+- **El implementador sí pasa `formato`** (decisión del carril). El hook PostToolUse le formatea lo que escribe con Edit y Write, pero tiene Bash, como la conversación principal, y lo que escriba con él llegaría sin formatear al push de la conversación principal. El paso tarda 2 s y, si falla, `implementador.md` le dice cómo arreglarlo. Ya pasa así con `tipos` y `lint`, que miran todo el repositorio.
+- **El área de juguete** escribía `config/parametros/capacidad_caja_juguetes.json` con `JSON.stringify`, que pone `"seccion"` en varias líneas, y Prettier lo señalaba: con el paso nuevo, `make juguete` habría fallado en `formato`. Medido el 29-11-2026, con la receta aplicada sobre una copia del carril: era el único fichero del área sin formato. `juguete.ts` lo escribe ya formateado, y `tests/arnes/juguete.test.ts` comprueba que lo que escribe la receta, nuevo o editado, tiene el formato de Prettier.
