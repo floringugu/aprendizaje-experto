@@ -2,8 +2,8 @@
 fase: aceptacion
 area: INST
 depende: []
-toca: [tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/pasos/instrumentacion-registros.ts, tests/aceptacion/pasos/instrumentacion-semanas.ts, tests/aceptacion/pasos/calibracion.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/soporte/calibracion.ts, tests/aceptacion/soporte/instrumentacion.ts, config/en-rojo/INST-*]
-estado: abierto
+toca: [tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/pasos/instrumentacion-registros.ts, tests/aceptacion/pasos/instrumentacion-semanas.ts, tests/aceptacion/pasos/instrumentacion-contextos.ts, tests/aceptacion/pasos/instrumentacion-autoexplicaciones.ts, tests/aceptacion/pasos/instrumentacion-experimento.ts, tests/aceptacion/pasos/instrumentacion-personas.ts, tests/aceptacion/pasos/calibracion.ts, tests/aceptacion/pasos/calibracion-tarjetas.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/soporte/calibracion.ts, tests/aceptacion/soporte/instrumentacion.ts, tests/aceptacion/soporte/instrumentacion-bucles.ts, tests/aceptacion/soporte/instrumentacion-semanas.ts, tests/aceptacion/soporte/escenario-instrumentacion.ts, tests/aceptacion/soporte/csv.ts, tests/aceptacion/soporte/experimento.ts, src/aplicacion/autoexplicaciones.ts, src/aplicacion/casos-de-autoexplicaciones.ts, src/aplicacion/aplicacion.ts, config/en-rojo/INST-*]
+estado: hecho
 ---
 # Pasos de los registros nuevos y de la comparación por semanas en INST
 
@@ -17,3 +17,10 @@ estado: abierto
 
 - Comparte 7 pasos con las siluetas y las tarjetas de CALI: «que el mínimo de ítems de las pantallas de calibración configurado es N», «que la persona hizo desde el último bucle la prueba de retención de X de la semana N», «que el ítem X de X tiene una tarjeta «…»», «la persona abre la tarjeta de X», «respuestas.csv no gana ninguna fila», «que esa prueba incluye N ítems con una confianza de al menos el N % en su último intento anterior» y «que X tiene datos suficientes para su silueta». Van en `tests/aceptacion/pasos/calibracion.ts`, `configuracion.ts` y `tests/aceptacion/soporte/calibracion.ts`, que `cali-pasos` también tiene en `toca`: el que llegue segundo los encuentra definidos y no los repite (dos definiciones del mismo paso dejan el escenario ambiguo).
 - Conviene abrirlo después de `cali-pasos`: reutiliza su soporte de siluetas, tarjetas y experimento en vez de escribir una versión mínima.
+
+## Dudas
+
+**¿Pueden las cifras de INST-1.9 cumplirse con un estudio real del experimento?** Respuesta: pendiente.
+- **Hallazgo.** `features/instrumentacion.feature:112-121` pide que el ítem releído (I1) se vea 18,4 s y el recuperado (I2), 21 s. CALI-9.5 (`features/calibracion.feature:609`) dice que el ítem releído no se puede pasar antes de lo que tardó el recuperado anterior: si I1 va detrás de I2 en la pasada, su `estudio_ms` no baja de 21 000. Los pasos de INST-1.9 (`tests/aceptacion/pasos/instrumentacion-experimento.ts`) siguen el escenario tal cual; si la contradicción es real, el escenario no podría ponerse en verde.
+- **Propuesta (recomendada).** Un ticket specs que cambie las cifras de INST-1.9 (la releída, 21 s o más, y la recuperada, menos) o diga que `estudio_ms` no cuenta la espera mínima. Se confirma al implementar CALI-9, cuando el experimento deje de estar «Sin implementar».
+- **Alternativa.** Dejarlo hasta la etapa 4 de INST: si entonces el escenario no pasa, el carril impl crea el ticket specs.
