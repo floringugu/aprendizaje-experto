@@ -28,21 +28,23 @@ export interface Silueta {
     /** «La confianza supera al acierto en 30 puntos», calculada con los enteros mostrados. */
     readonly frase: string;
   };
-  /** El texto que ve la persona, que empieza por el objetivo y el grupo de ítems (CALI-6.4). */
+  /** Lo que encabeza la silueta: empieza por el objetivo y el grupo de ítems, «O1, ítems practicados» (CALI-6.4). */
+  readonly titulo: string;
+  /** El texto que ve la persona bajo el título; con datos insuficientes, el aviso y nada más. */
   readonly texto: string;
 }
 
-type EstadoDeTarjeta = 'sigue_en_pie' | 'fallada_en_la_prueba';
+export type EstadoDeTarjeta = 'sigue_en_pie' | 'fallada_en_la_prueba';
 
 /** Una tarjeta de la prueba de retención (pantalla 2, CALI-5): un ítem dado por seguro. */
-interface Tarjeta {
+export interface Tarjeta {
   readonly objetivo: string;
   readonly item: string;
   readonly estado: EstadoDeTarjeta;
 }
 
 /** Lo que ve la persona al abrir una tarjeta (CALI-5.6, CALI-11.9): el ítem, no un intento. */
-interface TarjetaAbierta {
+export interface TarjetaAbierta {
   readonly item: string;
   readonly enunciado: string;
   readonly respuestaCorrecta: string;
@@ -63,7 +65,10 @@ export interface Calibracion {
   readonly tarjetas: readonly Tarjeta[];
   /** «Siguen en pie 6 de 12»; solo si hay tarjetas. */
   readonly recuento?: string;
-  /** Todos los textos de la pantalla enseñada, en el orden en que salen (CALI-6.2 a CALI-6.4). */
+  /**
+   * Todos los textos de la pantalla enseñada, en el orden en que salen: los títulos, los textos y las frases de
+   * las siluetas, o el recuento y las etiquetas de las tarjetas (CALI-6.2 a CALI-6.4).
+   */
   readonly textos: readonly string[];
 }
 

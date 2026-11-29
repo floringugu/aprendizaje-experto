@@ -6,6 +6,7 @@ import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import type { ItemDePrueba } from '../soporte/contenido.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
+import { acertar, hayPruebasDeRetencion } from '../soporte/tarjetas.ts';
 
 // Pasos de la transferencia a casos nuevos (MAST-6.7 a 6.14): los problemas reservados del paso a
 // la fase avanzada. Un reservado (`reservado: true`) es un caso que la persona no practica: se le
@@ -93,8 +94,13 @@ Given('que el dominio no tiene ningún problema reservado en categorías con gru
   assert.deepEqual(actual.contenido().reservados(), [], 'El contenido ya tiene reservados');
 });
 
+// «de ellos» son los ítems de las pruebas de retención de CALI-6.3 o, si no hay ninguna, los reservados.
 Given('que la persona acertó {int} de ellos', (aciertos: number) => {
   const actual = mundo();
+  if (hayPruebasDeRetencion(actual)) {
+    acertar(actual, { aciertos });
+    return;
+  }
   actual.preparar(() => {
     responderReservados(actual, { items: reservadosSinIntento(actual), aciertos });
   });
