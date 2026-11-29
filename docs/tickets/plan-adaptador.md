@@ -3,7 +3,7 @@ fase: impl
 area: PLAN
 depende: [MAST, plan-pasos]
 toca: [package.json, package-lock.json, src/infraestructura/, tests/unidad/planificador-fsrs.test.ts]
-estado: abierto
+estado: hecho
 ---
 # El adaptador de `ts-fsrs` 5.4.2 implementa `PlanificadorFsrs`
 
@@ -35,6 +35,9 @@ PLAN-1 necesita FSRS detrás de un puerto (plan §0 y §14, decisión 13: `ts-fs
 ## Interfaces descartadas
 
 Se apunta aquí la otra interfaz que se esbozó para `src/infraestructura/planificador-fsrs.ts` y por qué se descartó (plan §16, etapa 4). `plan` la pasa a `docs/areas/PLAN.md` al cerrar el área.
+
+- **Una clase `PlanificadorFsrsDeTsFsrs` con la retención en el constructor y un solo `fsrs(...)` reutilizado.** Descartada: el puerto trae `retencionObjetivo` en cada llamada y la aplicación lee los parámetros en cada evaluación (`src/aplicacion/puertos.ts:8-12`), así que la retención puede cambiar entre dos llamadas, y una instancia fija habría que reconstruirla igual. Crear `fsrs(...)` en cada llamada cuesta unos pocos cálculos y deja el adaptador sin estado: `crearPlanificadorFsrs()` devuelve las dos funciones tal cual.
+- **Deuda para el cierre del área.** `recalcularConFsrs` lee `entrada.tarjeta as TarjetaFsrsJson` sin comprobarla, y `programarConFsrs` la pasa a la librería con otro `as` (allí valida la librería). Un valor guardado que no tenga la forma de `TarjetaFsrsJson` daría un `NaN` o un error poco claro en `recalcular`. Hoy la guarda y la lee la misma aplicación, así que no se ha añadido una validación; `plan` decide al cerrar si pasa a `D-PLAN-n`.
 
 ## Dudas
 
