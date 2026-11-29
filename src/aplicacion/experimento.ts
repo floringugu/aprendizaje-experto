@@ -1,4 +1,3 @@
-import type { EstadoDeTarjeta } from './bucle.ts';
 import type { Resultado } from './resultado.ts';
 
 // El experimento de releer frente a recuperar (CALI-7 a CALI-13): la persona estudia 20 ítems de un objetivo
@@ -8,6 +7,9 @@ import type { Resultado } from './resultado.ts';
 // `presentarItem`, `responderItem` y `declararConfianza` de `CasosDeSesiones`; la releída, con `verItemReleido`.
 
 export type Mitad = 'releida' | 'recuperada';
+
+/** Lo que dice la tarjeta de un ítem del resultado (CALI-11.1): «acertada» o «fallada en la prueba». */
+export type EstadoDeTarjetaDelResultado = 'acertada' | 'fallada_en_la_prueba';
 
 export interface ItemDelExperimento {
   readonly item: string;
@@ -58,7 +60,7 @@ export interface PilaDelResultado {
   readonly confianzaMedia: number;
   /** Con la misma frase que la silueta: «La confianza supera al acierto en 30 puntos». */
   readonly frase: string;
-  readonly tarjetas: readonly { readonly item: string; readonly estado: EstadoDeTarjeta }[];
+  readonly tarjetas: readonly { readonly item: string; readonly estado: EstadoDeTarjetaDelResultado }[];
 }
 
 /** El resultado: datos y plantillas rellenas, ningún texto sobre cómo estudiar (CALI-11). */
