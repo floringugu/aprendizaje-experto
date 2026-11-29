@@ -1,4 +1,5 @@
 import type { Entorno } from './estado.ts';
+import { consultarHorizontes, elegirHorizonte } from './planificador.ts';
 import { iniciarSesion } from './practica.ts';
 import { consultarRepasos } from './repasos.ts';
 import { declararConfianza, presentarItem, responderItem } from './respuestas.ts';
@@ -8,7 +9,7 @@ import { sinImplementar } from './sin-implementar.ts';
 
 /**
  * Los casos de las sesiones de práctica: iniciarlas, presentar y responder los ítems, la sesión en curso
- * con los ítems que vuelven (RECU) y los repasos. Faltan los ejemplos resueltos (AYUD) y los horizontes (PLAN).
+ * con los ítems que vuelven (RECU), los repasos y los horizontes (PLAN). Faltan los ejemplos resueltos (AYUD).
  */
 export function crearCasosDeSesiones(entorno: Entorno): CasosDeSesiones {
   return {
@@ -20,7 +21,7 @@ export function crearCasosDeSesiones(entorno: Entorno): CasosDeSesiones {
     responderItem: (peticion) => responderItem(entorno, peticion),
     declararConfianza: (peticion) => declararConfianza(entorno, peticion),
     consultarRepasos: (peticion) => consultarRepasos(entorno, peticion),
-    consultarHorizontes: sinImplementar,
-    elegirHorizonte: sinImplementar,
+    consultarHorizontes: (peticion) => consultarHorizontes(entorno, peticion),
+    elegirHorizonte: (peticion) => elegirHorizonte(entorno, peticion),
   };
 }

@@ -12,6 +12,7 @@ import {
 } from './estado.ts';
 import type { IntentoNuevo, RespuestaPendiente } from './estado-respuestas.ts';
 import { parametroNumerico } from './parametros.ts';
+import { repasoTrasElIntento } from './planificador.ts';
 import { presentar } from './presentacion.ts';
 import type { Resultado } from './resultado.ts';
 import { aceptar, rechazar } from './resultado.ts';
@@ -138,8 +139,9 @@ interface RespuestaACorregir extends RespuestaPendiente {
  * explicación es el `feedback` del autor tal cual (@RECU-2.2); en un ítem numérico fallado dice además
  * qué parte falla (@RECU-5.11); en un reintento es el mismo (@RECU-6.3).
  * El intento de un reservado se registra como `transferencia`, sea cual sea el contexto en que se
- * respondió (@MAST-8.4, @INTE-5.4). La sesión que queda se calcula antes de tocar el estado, para que
- * un parámetro que falte no deje el intento registrado y la sesión sin cambiar.
+ * respondió (@MAST-8.4, @INTE-5.4). La sesión que queda y el repaso que deja el intento (PLAN) se
+ * calculan antes de tocar el estado, para que un parámetro que falte no deje el intento registrado y la
+ * sesión o el repaso sin cambiar.
  */
 function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: RespuestaACorregir): Feedback {
   const { item } = respuesta;
@@ -153,8 +155,12 @@ function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: R
     ...(respuesta.confianza === undefined ? {} : { confianza: respuesta.confianza }),
   };
   const sesion = sesionTrasElIntento(entorno, situacion.estado.sesion.enCurso, intento);
+  const repaso = repasoTrasElIntento(entorno, situacion, { intento, item });
   registrarIntentoYReevaluar(entorno, situacion, intento);
   situacion.estado.sesion.cambiar(sesion);
+  if (repaso !== undefined) {
+    situacion.estado.repasos.programar(item.id, repaso);
+  }
   return { ...correccion, respuestaCorrecta: respuestaMostrada(item.respuesta), explicacion: item.feedback };
 }
 

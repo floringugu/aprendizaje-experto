@@ -37,26 +37,32 @@ interface QueHaceElContexto {
    * su primer intento. El de un reservado es siempre `transferencia`, y no vuelve (@RECU-6.8).
    */
   readonly clase: ClaseDeRespuesta | undefined;
+  /**
+   * Si el intento programa el siguiente repaso del ítem (PLAN). Solo lo programa el primer intento de cada
+   * sesión: el reintento no (@PLAN-1.5, @PLAN-2.3, @PLAN-3.4). Tampoco lo que no es intento del ítem, ni un
+   * reservado, que nunca se repasa (@MAST-8.1), ni los experimentos.
+   */
+  readonly programaRepaso: boolean;
 }
 
 /**
  * Qué hace cada contexto, en un solo sitio (D36). Al ser un `Record`, un contexto nuevo no compila hasta
  * que diga qué hace. Que un reservado se registre como `transferencia` no es del contexto sino del ítem, y
- * lo decide `respuestas.ts`. Los dos de los experimentos son intentos del ítem y no cuentan para la sesión;
+ * lo decide `respuestas.ts`. Los dos de los experimentos son intentos del ítem, no cuentan para la sesión ni programan repasos;
  * si CALI-12 o CALI-13 deciden otra cosa, se cambia aquí.
  */
 export const QUE_HACE_CADA_CONTEXTO: Readonly<Record<ContextoRespuesta, QueHaceElContexto>> = {
-  diagnostico: { intentoDelItem: true, clase: 'mide' },
-  practica: { intentoDelItem: true, clase: 'ensena' },
-  repaso: { intentoDelItem: true, clase: 'ensena' },
-  intercalado: { intentoDelItem: true, clase: 'ensena' },
-  retencion: { intentoDelItem: true, clase: 'mide' },
-  transferencia: { intentoDelItem: true, clase: 'mide' },
-  exploracion: { intentoDelItem: false, clase: undefined },
-  prepregunta: { intentoDelItem: false, clase: undefined },
-  reintento: { intentoDelItem: false, clase: 'reintento' },
-  experimento_estudio: { intentoDelItem: true, clase: undefined },
-  experimento_prueba: { intentoDelItem: true, clase: undefined },
+  diagnostico: { intentoDelItem: true, clase: 'mide', programaRepaso: true },
+  practica: { intentoDelItem: true, clase: 'ensena', programaRepaso: true },
+  repaso: { intentoDelItem: true, clase: 'ensena', programaRepaso: true },
+  intercalado: { intentoDelItem: true, clase: 'ensena', programaRepaso: true },
+  retencion: { intentoDelItem: true, clase: 'mide', programaRepaso: true },
+  transferencia: { intentoDelItem: true, clase: 'mide', programaRepaso: false },
+  exploracion: { intentoDelItem: false, clase: undefined, programaRepaso: false },
+  prepregunta: { intentoDelItem: false, clase: undefined, programaRepaso: false },
+  reintento: { intentoDelItem: false, clase: 'reintento', programaRepaso: false },
+  experimento_estudio: { intentoDelItem: true, clase: undefined, programaRepaso: false },
+  experimento_prueba: { intentoDelItem: true, clase: undefined, programaRepaso: false },
 };
 
 type TipoSesion = 'diagnostico' | 'practica' | 'repaso' | 'retencion';
