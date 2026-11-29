@@ -69,3 +69,13 @@ export function textoDelPdf(pdf: Uint8Array): Promise<Resultado<readonly string[
     proceso.stdin.end(pdf);
   });
 }
+
+/**
+ * Los números de las páginas sin texto, contados desde 1 y en orden (@MATE-1.6 a 1.8). Una página sin texto es
+ * la que, quitados los espacios y los saltos de línea (cualquier espacio en blanco), queda vacía: no hay un
+ * mínimo de caracteres, así que una página que solo dice «3» tiene texto. Sin páginas, no da ninguna.
+ */
+export function paginasSinTexto(paginas: readonly string[]): readonly number[] {
+  // `trim` quita cualquier espacio en blanco (también `\f`, tabuladores y el espacio duro); el número es la posición más 1.
+  return paginas.flatMap((pagina, posicion) => (pagina.trim() === '' ? [posicion + 1] : []));
+}
