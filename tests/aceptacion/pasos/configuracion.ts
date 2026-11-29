@@ -19,6 +19,7 @@ const PARAMETROS_DE_UN_VALOR: readonly (readonly [string, string])[] = [
     'separacion_minima_evaluaciones_experto_meses',
   ],
   ['que las semanas de retención diferida configuradas son {numeros}', 'retencion_diferida_semanas'],
+  ['que el número de prepreguntas configurado es {int}', 'numero_prepreguntas'],
   ['que la fase de intercalado configurada es {texto}', 'fase_intercalado'],
 ];
 
