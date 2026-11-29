@@ -14,11 +14,7 @@ import { evaluacionValida, practicarTarea, registrarEvaluacion } from '../soport
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { MS_POR_DIA, soloFecha } from '../soporte/reloj.ts';
-import {
-  partirDeTextoProfesional,
-  practicarEnOrden,
-  textoProfesionalPresentado,
-} from '../soporte/tareas.ts';
+import { partirDeTextoProfesional, practicarEnOrden, textoProfesionalPresentado } from '../soporte/tareas.ts';
 import type { EvaluadaExterna } from '../soporte/tipos-de-parametro.ts';
 
 // Pasos de las tareas representativas y de la evaluación externa (TARE-1 y TARE-2). La aplicación

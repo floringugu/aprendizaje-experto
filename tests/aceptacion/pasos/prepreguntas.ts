@@ -32,24 +32,18 @@ Given(
   },
 );
 
-Given(
-  'que la persona acierta el ítem {item} de {objetivo} como prepregunta',
-  (item: string, objetivo: string) => {
-    const actual = mundo();
-    actual.preparar(() => {
-      responderPrepregunta(actual, item, objetivo);
-    });
-  },
-);
+Given('que la persona acierta el ítem {item} de {objetivo} como prepregunta', (item: string, objetivo: string) => {
+  const actual = mundo();
+  actual.preparar(() => {
+    responderPrepregunta(actual, item, objetivo);
+  });
+});
 
-Given(
-  'que la persona acierta los ítems {ids} de {objetivo} como prepreguntas',
-  (items: string[], objetivo: string) => {
-    const actual = mundo();
-    actual.preparar(() => {
-      for (const item of items) {
-        responderPrepregunta(actual, item, objetivo);
-      }
-    });
-  },
-);
+Given('que la persona acierta los ítems {ids} de {objetivo} como prepreguntas', (items: string[], objetivo: string) => {
+  const actual = mundo();
+  actual.preparar(() => {
+    for (const item of items) {
+      responderPrepregunta(actual, item, objetivo);
+    }
+  });
+});

@@ -81,8 +81,7 @@ export interface Feedback {
 
 /** Lo que sigue a una respuesta: declarar la confianza o, en un reintento, el feedback (RECU-6.3). */
 export type RespuestaRecogida =
-  | { readonly esperandoConfianza: true }
-  | { readonly esperandoConfianza: false; readonly feedback: Feedback };
+  { readonly esperandoConfianza: true } | { readonly esperandoConfianza: false; readonly feedback: Feedback };
 
 export interface Repaso {
   /** «repaso» de un ítem, o «retencion»: prueba diferida de un objetivo dominado (MAST-7). */

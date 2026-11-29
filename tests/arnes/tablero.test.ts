@@ -41,7 +41,11 @@ describe('tableroEnTexto', () => {
 describe('las dudas sin responder', () => {
   const CON_DUDAS = situacion({
     tickets: [
-      ticket('dudoso', {}, conDudas('**¿A o B?** Respuesta: pendiente.', '**¿C o D?** Respuesta (dueño, 28-11-2026): C.')),
+      ticket(
+        'dudoso',
+        {},
+        conDudas('**¿A o B?** Respuesta: pendiente.', '**¿C o D?** Respuesta (dueño, 28-11-2026): C.'),
+      ),
       ticket('espera', { depende: '[dudoso]' }, conDudas('**¿<E> o F?** Respuesta: pendiente.')),
       ticket('claro', {}, conDudas('**¿G o H?** Respuesta (dueño, 28-11-2026): G.')),
     ],
@@ -49,7 +53,9 @@ describe('las dudas sin responder', () => {
 
   it('en texto, cada pregunta sin respuesta debajo de su ticket, después de lo que ya decía', () => {
     const texto = tableroEnTexto(CON_DUDAS);
-    expect(texto).toContain('  dudoso (impl/MATE): Título\n      make abrir N=dudoso\n      Duda sin responder: ¿A o B?\n');
+    expect(texto).toContain(
+      '  dudoso (impl/MATE): Título\n      make abrir N=dudoso\n      Duda sin responder: ¿A o B?\n',
+    );
     expect(texto).toContain('  espera (impl/MATE): Título\n      falta dudoso\n      Duda sin responder: ¿<E> o F?');
     expect(texto).toContain('  claro (impl/MATE): Título\n      make abrir N=claro');
     expect(texto).not.toMatch(/¿C o D\?|¿G o H\?/);
