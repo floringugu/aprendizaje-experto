@@ -233,10 +233,21 @@ function repartir(total: number, partes: number): number[] {
   );
 }
 
+/** La persona estudia una presentación del estudio, en la que pasa `ms`: recuperada, la responde; releída, la lee. */
+export function estudiarPresentacion(mundo: Mundo, peticion: { item: string; mitad: Mitad; ms: number }): void {
+  if (peticion.mitad === 'recuperada') {
+    recuperar(mundo, { item: peticion.item, ms: peticion.ms });
+    return;
+  }
+  const app = mundo.aplicacion();
+  const visto = aceptado(app.verItemReleido({ dominio: mundo.dominio, item: peticion.item }));
+  mundo.reloj.avanzarMs(Math.max(peticion.ms, visto.esperaMinima * MS_POR_SEGUNDO));
+  aceptado(app.pasarAlSiguiente({ dominio: mundo.dominio }));
+}
+
 /** La persona estudia las dos mitades, presentación a presentación, en una sola sesión. */
 function estudiar(mundo: Mundo, datos: PlanDeExperimento): void {
-  const app = mundo.aplicacion();
-  const estudio = aceptado(app.consultarEstudio({ dominio: mundo.dominio }));
+  const estudio = aceptado(mundo.aplicacion().consultarEstudio({ dominio: mundo.dominio }));
   datos.estudio = estudio;
   const repartoDe = (mitad: Mitad): number[] =>
     repartir(
@@ -244,15 +255,8 @@ function estudiar(mundo: Mundo, datos: PlanDeExperimento): void {
       estudio.presentaciones.filter((presentacion) => presentacion.mitad === mitad).length,
     );
   const tiempos: PorMitad<number[]> = { releida: repartoDe('releida'), recuperada: repartoDe('recuperada') };
-  for (const presentacion of estudio.presentaciones) {
-    const ms = tiempos[presentacion.mitad].shift() ?? 0;
-    if (presentacion.mitad === 'recuperada') {
-      recuperar(mundo, { item: presentacion.item, ms });
-    } else {
-      const visto = aceptado(app.verItemReleido({ dominio: mundo.dominio, item: presentacion.item }));
-      mundo.reloj.avanzarMs(Math.max(ms, visto.esperaMinima * MS_POR_SEGUNDO));
-      aceptado(app.pasarAlSiguiente({ dominio: mundo.dominio }));
-    }
+  for (const { item, mitad } of estudio.presentaciones) {
+    estudiarPresentacion(mundo, { item, mitad, ms: tiempos[mitad].shift() ?? 0 });
   }
   datos.finDelEstudio = soloFecha(mundo.reloj.ahora());
 }

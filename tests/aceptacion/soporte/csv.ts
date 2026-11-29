@@ -1,3 +1,4 @@
+import { presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 
@@ -8,14 +9,32 @@ export interface CsvLeido {
   readonly filas: readonly FilaCsv[];
 }
 
-/** Lee un CSV de la exportación: coma como separador, una fila de cabecera y nada más (INST). */
+/** Un campo (entre comillas dobles o sin ellas) y lo que lo cierra: una coma, el fin de la fila o el del texto. */
+const CAMPO = /("(?:[^"]|"")*"|[^,\r\n"]*)(,|\r?\n|$)/g;
+
+/** Parte el texto en filas de campos (RFC 4180): una coma o un salto dentro de comillas dobles no separa. */
+function partirEnFilas(texto: string): readonly (readonly string[])[] {
+  const filas: string[][] = [];
+  let fila: string[] = [];
+  for (const [, crudo = '', fin = ''] of texto.matchAll(CAMPO)) {
+    fila.push(crudo.startsWith('"') ? crudo.slice(1, -1).replaceAll('""', '"') : crudo);
+    if (fin !== ',') {
+      filas.push(fila);
+      fila = [];
+    }
+  }
+  return filas.filter((campos) => campos.length > 1 || campos[0] !== '');
+}
+
+/**
+ * Lee un CSV de la exportación: coma como separador, una fila de cabecera y los campos con coma o salto de
+ * línea entre comillas dobles (INST-1.6).
+ */
 export function leerCsv(texto: string): CsvLeido {
-  const lineas = texto.split('\n').filter((linea) => linea !== '');
-  const cabecera = (lineas[0] ?? '').split(',');
-  const filas = lineas.slice(1).map((linea) => {
-    const valores = linea.split(',');
-    return Object.fromEntries(cabecera.map((columna, posicion) => [columna, valores[posicion] ?? '']));
-  });
+  const [cabecera = [], ...datos] = partirEnFilas(texto);
+  const filas = datos.map((valores) =>
+    Object.fromEntries(cabecera.map((columna, posicion) => [columna, valores[posicion] ?? ''])),
+  );
   return { cabecera, filas };
 }
 
@@ -23,6 +42,16 @@ export function leerCsv(texto: string): CsvLeido {
 export function exportarTexto(mundo: Mundo, fichero: string): string {
   mundo.instrumentacion.csv = aceptado(mundo.listo().exportarCsv({ fichero }));
   return mundo.instrumentacion.csv;
+}
+
+/** El texto del último CSV que exportó la persona; falla el paso si todavía no exportó ninguno. */
+export function ultimoCsvTexto(mundo: Mundo): string {
+  return presente(mundo.instrumentacion.csv, 'el CSV exportado');
+}
+
+/** El último CSV que exportó la persona, leído. */
+export function ultimoCsv(mundo: Mundo): CsvLeido {
+  return leerCsv(ultimoCsvTexto(mundo));
 }
 
 export function exportar(mundo: Mundo, fichero: string): CsvLeido {
