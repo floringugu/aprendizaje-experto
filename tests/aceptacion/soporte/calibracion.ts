@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import type { AperturaSesion, Calibracion } from '../../../src/aplicacion/bucle.ts';
+import { defineParameterType } from '@cucumber/cucumber';
+import type { AperturaSesion, Calibracion, GrupoDeItems, Silueta } from '../../../src/aplicacion/bucle.ts';
 import { parametroNumerico } from '../../../src/aplicacion/parametros.ts';
-import type { Sesion } from '../../../src/aplicacion/sesiones.ts';
-import { cerrarBucleSemanal, responder } from './acciones.ts';
+import type { ContextoRespuesta, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import { cerrarBucleSemanal, reintentar, responder } from './acciones.ts';
+import { presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 import { instanteUtc } from './reloj.ts';
@@ -24,19 +26,154 @@ function a(fecha: string): Date {
   return instanteUtc(fecha, HORA);
 }
 
-/**
- * Lo que enseña la pantalla de calibración del bucle. `Calibracion` aún no lo tiene (lo añade `cali-pasos`
- * con las firmas de CALI-4 a 6): cuando esté, este tipo se sustituye por el de `src/`.
- */
-interface PantallaDeCalibracion {
-  readonly siluetas?: readonly { readonly objetivo: string }[];
-  readonly tarjetas?: readonly { readonly objetivo: string; readonly item: string }[];
+/** La calibración que devolvió el último bucle semanal. */
+export function calibracionDelBucle(mundo: Mundo): Calibracion {
+  return presente(mundo.bucle.resultado, 'el resultado del bucle semanal').calibracion;
 }
 
-/** Las siluetas y las tarjetas que enseña el paso de calibración, vacías si el bucle no las devuelve. */
-export function pantallaDe(calibracion: Calibracion): Required<PantallaDeCalibracion> {
-  const { siluetas = [], tarjetas = [] } = calibracion as Calibracion & PantallaDeCalibracion;
-  return { siluetas, tarjetas };
+/** Lo que recuerdan los pasos de la calibración entre el «Entonces» que comprueba una silueta y el que sigue. */
+class EscenarioCalibracion {
+  /** La última silueta comprobada: «su frase es…» y «el relleno llega justo…» hablan de ella. */
+  ultimaSilueta: Silueta | undefined;
+}
+
+const escenarios = new WeakMap<Mundo, EscenarioCalibracion>();
+
+/** Estado de calibración del escenario, sin tocar `Mundo`: se crea al pedirlo por primera vez. */
+export function escenarioCalibracion(mundo: Mundo): EscenarioCalibracion {
+  const existente = escenarios.get(mundo);
+  if (existente !== undefined) {
+    return existente;
+  }
+  const nuevo = new EscenarioCalibracion();
+  escenarios.set(mundo, nuevo);
+  return nuevo;
+}
+
+// «los ítems practicados» o «los casos nuevos» (los reservados): los dos grupos que tienen silueta (CALI-4.4).
+defineParameterType({
+  name: 'grupo_de_items',
+  regexp: /los (?:ítems practicados|casos nuevos)/,
+  transformer: (texto: string): GrupoDeItems => (texto.endsWith('practicados') ? 'practicados' : 'reservados'),
+});
+
+/** Lo que dice un escenario del relleno y del contorno de una silueta, con su frecuencia si la da: «el contorno al 80 % y…». */
+export interface Trazo {
+  readonly contorno: number;
+  readonly relleno: number;
+  readonly frecuencia?: string;
+}
+
+defineParameterType({
+  name: 'trazo',
+  regexp: /el contorno al (\d+) % y el relleno al (\d+) %(?:, «([^»]*)»)?/,
+  transformer: (contorno: string, relleno: string, frecuencia: string | undefined): Trazo => ({
+    contorno: Number(contorno),
+    relleno: Number(relleno),
+    ...(frecuencia === undefined ? {} : { frecuencia }),
+  }),
+});
+
+/** Lo que dice un escenario de los ítems que respondió: «con una confianza media del 80 % …, y acertó 6». */
+export interface ConfianzaYAciertos {
+  readonly confianza: number;
+  readonly aciertos: number;
+}
+
+defineParameterType({
+  name: 'confianza_y_aciertos',
+  regexp: /con una confianza media del (\d+) %(?: en su último intento)?, y acertó (\d+)/,
+  transformer: (confianza: string, aciertos: string): ConfianzaYAciertos => ({
+    confianza: Number(confianza),
+    aciertos: Number(aciertos),
+  }),
+});
+
+/** La silueta del grupo en el objetivo, si el paso de calibración la enseña. */
+export function siluetaDe(mundo: Mundo, grupo: GrupoDeItems, objetivo: string): Silueta | undefined {
+  return calibracionDelBucle(mundo).siluetas.find(
+    (silueta) => silueta.objetivo === objetivo && silueta.grupo === grupo,
+  );
+}
+
+/** La silueta con su dibujo, y la recuerda para los pasos que hablan de «su» frase o forma. */
+export function siluetaConDibujo(mundo: Mundo, grupo: GrupoDeItems, objetivo: string): NonNullable<Silueta['dibujo']> {
+  const silueta = presente(siluetaDe(mundo, grupo, objetivo), `la silueta de ${grupo} de ${objetivo}`);
+  escenarioCalibracion(mundo).ultimaSilueta = silueta;
+  return presente(silueta.dibujo, `el dibujo de la silueta de ${grupo} de ${objetivo}`);
+}
+
+/** Contexto con el que se responden los ítems reservados que no dicen otro: son los casos nuevos de la transferencia. */
+const CONTEXTO_DE_RESERVADOS: ContextoRespuesta = 'transferencia';
+
+/**
+ * La persona responde `total` ítems del grupo de `objetivo` que aún no ha respondido, todos con la misma
+ * confianza (así es la media), y acierta los `aciertos` primeros. Crea los ítems que falten; los reservados, con
+ * el contexto de la transferencia.
+ */
+export function responderGrupo(
+  mundo: Mundo,
+  respuestas: ConfianzaYAciertos & { readonly objetivo: string; readonly grupo: GrupoDeItems; readonly total: number },
+): void {
+  const contenido = mundo.contenido();
+  const reservado = respuestas.grupo === 'reservados';
+  const sinResponder = (): string[] =>
+    (reservado ? contenido.reservados(respuestas.objetivo) : contenido.itemsDe(respuestas.objetivo))
+      .filter((item) => !mundo.intentos.has(item.id))
+      .map((item) => item.id);
+  const faltan = respuestas.total - sinResponder().length;
+  if (faltan > 0) {
+    const existentes = new Set(
+      [...contenido.itemsDe(respuestas.objetivo), ...contenido.reservados(respuestas.objetivo)].map((item) => item.id),
+    );
+    contenido.agregarItems(respuestas.objetivo, faltan);
+    contenido
+      .itemsDe(respuestas.objetivo)
+      .filter((item) => reservado && !existentes.has(item.id))
+      .forEach((item) => {
+        contenido.reservar(item.id);
+      });
+  }
+  sinResponder()
+    .slice(0, respuestas.total)
+    .forEach((item, posicion) => {
+      responder(mundo, {
+        item,
+        correcta: posicion < respuestas.aciertos,
+        confianza: respuestas.confianza,
+        contexto: reservado ? CONTEXTO_DE_RESERVADOS : undefined,
+      });
+    });
+}
+
+/**
+ * La persona responde los ítems de una tabla («ítem», «confianza», «correcta» y, si lo dice, «contexto»), en
+ * el objetivo indicado. Un reintento no declara confianza. La exploración es de problemas.
+ */
+export function responderFilas(
+  mundo: Mundo,
+  filas: readonly Readonly<Record<string, string>>[],
+  objetivo: string,
+): void {
+  for (const fila of filas) {
+    const id = fila['ítem'] ?? '';
+    const contexto = fila['contexto'] ?? 'practica';
+    const correcta = fila['correcta'] === 'sí';
+    mundo.contenido().asegurarItem(id, objetivo);
+    if (contexto === 'reintento') {
+      reintentar(mundo, { item: id, correcta });
+      continue;
+    }
+    if (contexto === 'exploracion') {
+      mundo.contenido().cambiarItem(id, { tipo: 'problema' });
+    }
+    responder(mundo, {
+      item: id,
+      correcta,
+      confianza: Number(fila['confianza']),
+      contexto: contexto === 'practica' ? undefined : (contexto as ContextoRespuesta),
+    });
+  }
 }
 
 /**

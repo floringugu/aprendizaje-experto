@@ -4,6 +4,8 @@ import { mundo } from '../soporte/mundo.ts';
 // Pasos «que X configurado es …»: cambian en memoria el valor de un parámetro de
 // config/parametros/. La aplicación lo lee en cada uso, sin guardarlo.
 
+const PUNTOS_DE_CONFIANZA = 100;
+
 /** Expresión del paso y parámetro que cambia; el valor es lo que lleva el paso. */
 const PARAMETROS_DE_UN_VALOR: readonly (readonly [string, string])[] = [
   ['que el umbral de dominio configurado es del {fraccion}', 'umbral_dominio'],
@@ -21,6 +23,10 @@ const PARAMETROS_DE_UN_VALOR: readonly (readonly [string, string])[] = [
   ['que las semanas de retención diferida configuradas son {numeros}', 'retencion_diferida_semanas'],
   ['que el número de prepreguntas configurado es {int}', 'numero_prepreguntas'],
   ['que la fase de intercalado configurada es {texto}', 'fase_intercalado'],
+  ['que el mínimo de ítems de las pantallas de calibración configurado es {int}', 'minimo_items_calibracion_visual'],
+  ['que los ítems por mitad configurados son {int}', 'experimento_items_por_mitad'],
+  ['que las pasadas de estudio configuradas son {int}', 'experimento_pasadas_de_estudio'],
+  ['que el plazo de la prueba configurado es de {int} días', 'experimento_plazo_prueba_dias'],
 ];
 
 for (const [expresion, parametro] of PARAMETROS_DE_UN_VALOR) {
@@ -42,6 +48,11 @@ Given('que se cambia el parámetro {cambio}', (cambio: Cambio) => {
 Given('que se cambia el parámetro {cambio} y {cambio}', (primero: Cambio, segundo: Cambio) => {
   mundo().establecerParametro(primero.nombre, primero.valor);
   mundo().establecerParametro(segundo.nombre, segundo.valor);
+});
+
+// La confianza alta se guarda en puntos de la escala (80), no como fracción.
+Given('que la confianza alta configurada es del {fraccion}', (fraccion: number) => {
+  mundo().establecerParametro('confianza_alta_minima', Math.round(fraccion * PUNTOS_DE_CONFIANZA));
 });
 
 Given('que el algoritmo de repetición espaciada configurado es {algoritmo}', (algoritmo: string) => {

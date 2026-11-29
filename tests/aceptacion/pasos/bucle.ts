@@ -16,7 +16,7 @@ import {
   fallarPrepreguntas,
   responderIntentosNuevos,
 } from '../soporte/bucle.ts';
-import { abrirSesionDePracticaAntesDelBucle, pantallaDe, prepararSiluetaYTarjetas } from '../soporte/calibracion.ts';
+import { abrirSesionDePracticaAntesDelBucle, prepararSiluetaYTarjetas } from '../soporte/calibracion.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
@@ -301,7 +301,7 @@ Then('el paso 2 muestra la confianza media, el acierto y la diferencia \\(CALI-2
 });
 
 Then('las tarjetas de {objetivo} y ninguna silueta \\(CALI-6.1)', (objetivo: string) => {
-  const { siluetas, tarjetas } = pantallaDe(bucleActual().calibracion);
+  const { siluetas, tarjetas } = bucleActual().calibracion;
   assert.notEqual(tarjetas.length, 0, `No hay tarjetas de ${objetivo}`);
   assert.deepEqual([...new Set(tarjetas.map((tarjeta) => tarjeta.objetivo))], [objetivo]);
   assert.equal(siluetas.length, 0, 'El paso de calibración muestra una silueta');

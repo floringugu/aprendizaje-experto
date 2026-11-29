@@ -7,4 +7,5 @@ export const crearCasosDeBucle: (entorno: Entorno) => CasosDeBucle = () => ({
   abrirSesion: sinImplementar,
   ejecutarBucle: sinImplementar,
   terminarBucle: sinImplementar,
+  abrirTarjeta: sinImplementar,
 });
