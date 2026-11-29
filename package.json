@@ -10,6 +10,7 @@
   "scripts": {
     "tipos": "tsc --noEmit",
     "lint": "node scripts/arnes/lint.ts",
+    "formato": "prettier --check .",
     "duplicacion": "jscpd .",
     "codigo-muerto": "knip",
     "capas": "depcruise --config .dependency-cruiser.cjs .",

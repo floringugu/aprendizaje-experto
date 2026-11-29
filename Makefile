@@ -26,7 +26,7 @@
 # make manana dice qué hizo el Despachador en su última noche; make juguete mide cuánto chocarían dos áreas
 # nuevas, antes de abrir varios carriles de la misma fase.
 
-ESTATICOS := tipos lint duplicacion codigo-muerto capas unidad tickets
+ESTATICOS := tipos lint formato duplicacion codigo-muerto capas unidad tickets
 
 # Ejecuta los pasos en orden y dice cuál falla.
 define ejecutar_pasos

@@ -25,7 +25,7 @@ Eres el implementador. La conversación principal ya ha decidido el diseño: ha 
 
 ## Antes de devolver el encargo
 
-Ejecuta `make check-implementador` (tipos, lint, duplicación, capas y tests unitarios) y déjalo en verde. Mientras falle, el hook SubagentStop no te deja terminar. Arregla la causa en tus ficheros, nunca la comprobación ni los tests que no son tuyos.
+Ejecuta `make check-implementador` (tipos, lint, formato, duplicación, capas, tests unitarios y tickets) y déjalo en verde. Mientras falle, el hook SubagentStop no te deja terminar. Arregla la causa en tus ficheros, nunca la comprobación ni los tests que no son tuyos. Si `formato` señala uno de tus ficheros, lo has escrito con Bash, que no pasa por el hook que formatea: formatéalo con `npx --no-install prettier --write <fichero>`.
 
 ## Cómo devuelves el encargo
 
