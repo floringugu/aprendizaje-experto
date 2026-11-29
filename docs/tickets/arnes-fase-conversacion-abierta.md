@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: []
 toca: [docs/plan.md]
-estado: abierto
+estado: hecho
 ---
 # El plan dice bien qué le pasa a una conversación abierta cuando cambia la fase
 
