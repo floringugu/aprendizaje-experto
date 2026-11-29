@@ -1,9 +1,11 @@
 import type { ContextoRespuesta } from '../../../src/aplicacion/sesiones.ts';
 import { dominarObjetivo, problemasIntercalables, responder } from './acciones.ts';
 import { presente } from './comprobar.ts';
-import { recuperar, responderEnLaPrueba } from './experimento.ts';
+import { hayResultado, pedirEtapa, plan, recuperar, responderEnLaPrueba } from './experimento.ts';
+import { estadoDeLaEtiqueta } from './experimento-resultado.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
+import { anotarAntesDeAbrir, verLaPantalla } from './pantalla-de-calibracion.ts';
 import { responderReintento } from './reintentos.ts';
 
 // Cómo se llega a responder un ítem en cada contexto de respuestas.csv (INST-1.3).
@@ -118,3 +120,31 @@ export const DONDE_SE_RESPONDE: readonly DondeResponde[] = [
   },
   { frase: 'en la prueba de un experimento', diagnosticoPrevio: true, responder: enLaPruebaDeUnExperimento },
 ];
+
+// Las tarjetas que la persona abre y su registro (INST-1.12 a INST-1.14).
+
+/**
+ * La persona abre la tarjeta de un ítem, en el instante dicho si lo hay. Con un resultado de experimento que
+ * enseñar (CALI-11.9), la tarjeta es la de ese resultado y no la del bucle; si no, antes ve la pantalla del bucle.
+ */
+export function abrirLaTarjeta(actual: Mundo, peticion: { readonly item: string; readonly en?: Date }): void {
+  actual.listo();
+  if (peticion.en !== undefined) {
+    actual.reloj.fijar(peticion.en);
+  }
+  if (actual.bucle.resultado === undefined && !hayResultado(actual)) {
+    verLaPantalla(actual, false);
+  }
+  anotarAntesDeAbrir(actual);
+  actual.ultimoResultado = actual.aplicacion().abrirTarjeta({ dominio: actual.dominio, item: peticion.item });
+}
+
+/** El experimento terminado de O2 enseña una tarjeta de ese ítem y estado, que no es la de un bucle. */
+export function conTarjetaEnElResultado(actual: Mundo, peticion: { item: string; etiqueta: string }): void {
+  const datos = plan(actual);
+  datos.lugares.set(peticion.item, 'cualquiera');
+  if (estadoDeLaEtiqueta(peticion.etiqueta) === 'fallada_en_la_prueba') {
+    datos.fallan.add(peticion.item);
+  }
+  pedirEtapa(actual, 'terminado');
+}

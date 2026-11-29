@@ -4,12 +4,12 @@ import type { EstadoDeTarjeta } from '../../../src/aplicacion/bucle.ts';
 import { calibracionDelBucle, comoPalabra, siluetaConDibujo } from '../soporte/calibracion.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { filasDelDominio } from '../soporte/csv.ts';
-import { hayResultado, plan } from '../soporte/experimento.ts';
+import { abrirLaTarjeta } from '../soporte/instrumentacion.ts';
+import { plan } from '../soporte/experimento.ts';
 import { comprobarTarjetaAbierta } from '../soporte/experimento-resultado.ts';
 import { textosPermitidosDelResultado } from '../soporte/experimento-resultado.ts';
 import { mundo } from '../soporte/mundo.ts';
 import {
-  anotarAntesDeAbrir,
   filasAntesDeAbrir,
   fotoAntesDeAbrir,
   fotoDelProgreso,
@@ -172,14 +172,7 @@ Given('que la persona tiene siluetas y tarjetas por enseñar', () => {
 // --- El bucle y lo que la persona hace con la pantalla ---------------------------------------------------
 
 When('la persona abre la tarjeta de {item}', (item: string) => {
-  const actual = mundo();
-  actual.listo();
-  // Con un resultado de experimento que enseñar (CALI-11.9), la tarjeta es la de ese resultado y no la del bucle.
-  if (actual.bucle.resultado === undefined && !hayResultado(actual)) {
-    verLaPantalla(actual, false);
-  }
-  anotarAntesDeAbrir(actual);
-  actual.ultimoResultado = actual.aplicacion().abrirTarjeta({ dominio: actual.dominio, item });
+  abrirLaTarjeta(mundo(), { item });
 });
 
 When('ve las dos pantallas de calibración, una en cada bucle', () => {
