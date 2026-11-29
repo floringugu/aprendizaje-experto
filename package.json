@@ -41,5 +41,8 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.71.2",
     "vitest": "4.1.10"
+  },
+  "dependencies": {
+    "ts-fsrs": "5.4.2"
   }
 }
