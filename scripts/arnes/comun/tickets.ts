@@ -8,11 +8,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { areaCumplida, problemaDeArea, problemaDeAreaEnFase } from './alcance.ts';
 import type { AreasCerradas } from './alcance.ts';
-import { esArea } from './checkout.ts';
+import { esArea, esNombreDeCarril } from './checkout.ts';
 import { esFase, FASES } from './fases.ts';
 import type { Fase } from './fases.ts';
 import { git } from './git.ts';
-import { esNombreDeCarril } from './ramas.ts';
 
 export const CARPETA_DE_TICKETS = 'docs/tickets';
 

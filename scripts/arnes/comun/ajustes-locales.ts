@@ -1,12 +1,13 @@
 // .claude/settings.local.json: ajustes de Claude Code de esta máquina, fuera de git.
 //
-// La fase y el área en curso del checkout se guardan ahí, en env.ARNES_FASE y env.ARNES_AREA. Los
-// hooks y los scripts del arnés las leen del fichero en cada llamada (faseYAreaDelCheckout en
-// checkout.ts), no del entorno del proceso: así cada checkout (el directorio principal y cada
-// worktree de «make abrir») lleva su fase y su área.
+// La fase y el área en curso de la carpeta principal se guardan ahí, en env.ARNES_FASE y
+// env.ARNES_AREA (fijarFase, con «make fase»; en la CI, «ci.ts ajustes»). Los hooks y los scripts del
+// arnés las leen del fichero en cada llamada, no del entorno del proceso (faseYAreaDelCheckout en
+// checkout.ts). Un carril no las guarda: salen del nombre de su rama.
 //
-// Con la fase se guardan el modelo y el esfuerzo con que empieza la conversación («model» y
-// «effortLevel»), que dependen de ella (MODELO_POR_FASE en fases.ts).
+// Con ellas se guardan el modelo y el esfuerzo con que empieza la conversación («model» y
+// «effortLevel»), que dependen de la fase (MODELO_POR_FASE en fases.ts). Un carril solo guarda estos
+// (fijarModeloDeLaFase, con «make abrir»), para las conversaciones que empiezan en él.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { MODELO_POR_FASE } from './fases.ts';
@@ -22,24 +23,40 @@ export const RUTA_AJUSTES_LOCALES = '.claude/settings.local.json';
 export function ajustesConFase(textoAnterior: string | undefined, fase: Fase, area: string | undefined): string {
   const ajustes = objetoJson(textoAnterior);
   const env = Object.entries(objetoOVacio(ajustes['env'], '«env»')).filter(([nombre]) => nombre !== 'ARNES_AREA');
-  const { modelo, esfuerzo } = MODELO_POR_FASE[fase];
   const nuevoEnv = {
     ...Object.fromEntries(env),
     ARNES_FASE: fase,
     ...(area === undefined ? {} : { ARNES_AREA: area }),
   };
-  const nuevos = { ...ajustes, env: nuevoEnv, model: modelo, effortLevel: esfuerzo };
-  return `${JSON.stringify(nuevos, null, 2)}\n`;
+  return conModelo({ ...ajustes, env: nuevoEnv }, fase);
 }
 
-/** Guarda la fase y el área en los ajustes de `raiz`. */
+/** Texto de `ajustes` con el modelo y el esfuerzo de `fase`. */
+function conModelo(ajustes: Record<string, unknown>, fase: Fase): string {
+  const { modelo, esfuerzo } = MODELO_POR_FASE[fase];
+  return `${JSON.stringify({ ...ajustes, model: modelo, effortLevel: esfuerzo }, null, 2)}\n`;
+}
+
+/** Guarda la fase y el área, con su modelo y su esfuerzo, en los ajustes de `raiz`: la carpeta principal o la CI. */
 export function fijarFase(
   raiz: string,
   { fase, area }: { readonly fase: Fase; readonly area: string | undefined },
 ): void {
+  reescribir(raiz, (anterior) => ajustesConFase(anterior, fase, area));
+}
+
+/**
+ * Guarda en los ajustes de `raiz` el modelo y el esfuerzo de `fase`, sin la fase ni el área, y
+ * conserva lo demás: los de un carril, cuya fase sale del nombre de su rama.
+ */
+export function fijarModeloDeLaFase(raiz: string, fase: Fase): void {
+  reescribir(raiz, (anterior) => conModelo(objetoJson(anterior), fase));
+}
+
+function reescribir(raiz: string, ajustes: (textoAnterior: string | undefined) => string): void {
   const ruta = path.join(raiz, RUTA_AJUSTES_LOCALES);
   mkdirSync(path.dirname(ruta), { recursive: true });
-  writeFileSync(ruta, ajustesConFase(textoSiExiste(ruta), fase, area));
+  writeFileSync(ruta, ajustes(textoSiExiste(ruta)));
 }
 
 /** El objeto «env» de los ajustes de `raiz`: vacío si no hay fichero o no tiene «env». */

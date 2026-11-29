@@ -2,7 +2,7 @@
 //   node scripts/arnes/ci.ts rama <rama>       el job «rama»: el nombre de la rama del PR sigue el
 //                                              formato de los carriles (comun/ramas.ts) y su área vale para su fase
 //   node scripts/arnes/ci.ts ajustes [<rama>]  guarda la fase y el área de la rama en los ajustes locales
-//                                              (comun/ajustes-locales.ts), como «make abrir» en un carril
+//                                              (comun/ajustes-locales.ts), como «make fase» en la carpeta principal
 //   node scripts/arnes/ci.ts objetivo          el objetivo de make de esa fase, si no es make check
 //
 // En un push a main no hay rama de PR: «ajustes» no guarda nada y el checkout queda en impl sin área

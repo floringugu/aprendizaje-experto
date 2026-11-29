@@ -3,13 +3,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fijarFase } from '../../scripts/arnes/comun/ajustes-locales.ts';
 import { faseYAreaDelCheckout } from '../../scripts/arnes/comun/checkout.ts';
+import { MODELO_POR_FASE } from '../../scripts/arnes/comun/fases.ts';
 import { RAMA_DE_ORIGEN, ramasDelCarril } from '../../scripts/arnes/comun/ramas.ts';
 import { rutaDelRelevo } from '../../scripts/arnes/comun/relevo.ts';
 import {
   abrirWorktree,
   directorioDeWorktree,
   pasarALaRamaSiguiente,
-  problemaParaCambiarLaFase,
   retirarWorktree,
 } from '../../scripts/arnes/comun/worktrees.ts';
 import { asunto, conTickets, negativa, PASOS, principal, ramaDe, SOLO_NOMBRE } from './carriles-de-prueba.ts';
@@ -50,7 +50,7 @@ describe('abrirWorktree', () => {
     expect(gitBien(carril, ['for-each-ref', '--format=%(upstream)', 'refs/heads/impl/MATE/pasos']).trim()).toBe('');
   });
 
-  it('enlaza el node_modules de la carpeta principal y fija la fase y el área, sin sus permisos', () => {
+  it('enlaza el node_modules de la carpeta principal y fija el modelo y el esfuerzo, sin fase, área ni permisos', () => {
     const raiz = principal();
     const carril = abierto(raiz);
     const enlace = path.join(carril, 'node_modules');
@@ -58,7 +58,8 @@ describe('abrirWorktree', () => {
     expect(readlinkSync(enlace)).toBe(path.join(raiz, 'node_modules'));
     expect(faseYAreaDelCheckout(carril)).toEqual({ fase: 'impl', area: 'MATE' });
     const ajustes = JSON.parse(readFileSync(path.join(carril, '.claude/settings.local.json'), 'utf8')) as object;
-    expect(ajustes).not.toHaveProperty('permissions');
+    const { modelo, esfuerzo } = MODELO_POR_FASE.impl;
+    expect(ajustes).toEqual({ model: modelo, effortLevel: esfuerzo });
   });
 
   it('se niega sin área, con un nombre que no vale o con un área cerrada, y no crea nada', () => {
@@ -163,11 +164,11 @@ describe('pasarALaRamaSiguiente', () => {
     expect(asunto(carril, 'HEAD')).toBe('mi PR');
   });
 
-  it('una rama sin commits propios cuenta como fusionada; la siguiente lleva la fase que tiene ahora el carril', () => {
+  it('una rama sin commits propios cuenta como fusionada; la siguiente lleva la fase y el área de la actual', () => {
     const carril = abierto(principal());
-    fijarFase(carril, { fase: 'specs', area: 'MATE' });
+    fijarFase(carril, { fase: 'specs', area: 'DIAG' });
     expect(pasarALaRamaSiguiente(carril).ok).toBe(true);
-    expect(ramaDe(carril)).toBe('specs/MATE/pasos-2');
+    expect(ramaDe(carril)).toBe('impl/MATE/pasos-2');
   });
 
   it('se niega con la rama sin fusionar o con cambios sin commitear, y sigue en la misma rama', () => {
@@ -180,41 +181,13 @@ describe('pasarALaRamaSiguiente', () => {
     expect([ramaDe(sinFusionar), ramaDe(conCambios)]).toEqual(['impl/MATE/pasos', 'impl/MATE/pasos']);
   });
 
-  it('se niega en la carpeta principal y en un carril sin área', () => {
+  it('se niega en la carpeta principal y en un carril cuya rama no sigue el formato', () => {
     const raiz = principal();
     expect(negativa(pasarALaRamaSiguiente(raiz))).toMatch(/es el directorio principal, que sigue en main/);
     const carril = abierto(raiz);
-    fijarFase(carril, { fase: 'impl', area: undefined });
-    expect(negativa(pasarALaRamaSiguiente(carril))).toMatch(/necesita área.*make fase N=pasos/);
-  });
-});
-
-describe('problemaParaCambiarLaFase', () => {
-  it('ninguno si la rama del carril está fusionada', () => {
-    const raiz = principal();
-    conPrFusionado(raiz);
-    expect(problemaParaCambiarLaFase(raiz, { ...PASOS, fase: 'specs' })).toBeUndefined();
-  });
-
-  it('se niega sin área, con un área cerrada, con un nombre que no vale o con un carril que no existe', () => {
-    const raiz = principal();
-    abierto(raiz);
-    expect(problemaParaCambiarLaFase(raiz, { ...PASOS, area: undefined })).toMatch(/necesita área/);
-    expect(problemaParaCambiarLaFase(raiz, { ...PASOS, area: 'DIAG' })).toMatch(/DIAG ya está cerrada/);
-    expect(problemaParaCambiarLaFase(raiz, { ...PASOS, nombre: 'Pasos' })).toMatch(/no vale como nombre de carril/);
-    expect(problemaParaCambiarLaFase(raiz, { ...PASOS, nombre: 'otro' })).toMatch(/No hay un carril .*-otro\./);
-  });
-
-  it('se niega con un relevo pendiente, con cambios sin commitear y con un commit sin PR fusionado', () => {
-    const raiz = principal();
-    const carril = abierto(raiz);
-    dejarRelevo(carril);
-    expect(problemaParaCambiarLaFase(raiz, PASOS)).toMatch(/Relevo pendiente en .*relevo\.md/);
-    rmSync(rutaDelRelevo(carril));
-    escribirFicheros(carril, { 'a.txt': 'a\n' });
-    expect(problemaParaCambiarLaFase(raiz, PASOS)).toMatch(/tiene cambios sin commitear/);
-    commit(carril, 'mi PR', {});
-    expect(problemaParaCambiarLaFase(raiz, PASOS)).toMatch(/Sin fusionar en origin\/main: impl\/MATE\/pasos\./);
+    gitBien(carril, ['switch', '--quiet', '-c', 'otra']);
+    expect(negativa(pasarALaRamaSiguiente(carril))).toMatch(/La rama otra no sigue el formato .*git switch/);
+    expect(ramaDe(carril)).toBe('otra');
   });
 });
 

@@ -2,13 +2,13 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from 'vitest';
-import type { PeticionDeWorktree, Resultado } from '../../scripts/arnes/comun/worktrees.ts';
+import type { PeticionDeCarril, Resultado } from '../../scripts/arnes/comun/worktrees.ts';
 import { commit, gitBien, principalConOrigen } from './origen.ts';
 import { escribirFicheros, ficherosDeAlcance } from './temporal.ts';
 import { texto } from './tickets-de-prueba.ts';
 import type { Frontmatter } from './tickets-de-prueba.ts';
 
-export const PASOS: PeticionDeWorktree = { nombre: 'pasos', fase: 'impl', area: 'MATE' };
+export const PASOS: PeticionDeCarril = { nombre: 'pasos', fase: 'impl', area: 'MATE' };
 
 /**
  * Carpeta principal con origin, el área MATE y el área DIAG, ya cerrada. Tiene node_modules y unos
