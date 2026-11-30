@@ -2,8 +2,8 @@
 fase: aceptacion
 area: AYUD
 depende: []
-toca: [tests/aceptacion/pasos/ayuda.ts, tests/aceptacion/pasos/ayuda-instruccion.ts, tests/aceptacion/pasos/ayuda-exploracion.ts, tests/aceptacion/pasos/ayuda-prepreguntas.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/soporte/ayuda.ts, src/aplicacion/sesiones.ts, config/en-rojo/AYUD-*]
-estado: abierto
+toca: [tests/aceptacion/pasos/ayuda.ts, tests/aceptacion/pasos/ayuda-instruccion.ts, tests/aceptacion/pasos/ayuda-exploracion.ts, tests/aceptacion/pasos/ayuda-prepreguntas.ts, tests/aceptacion/pasos/ayuda-autoexplicacion.ts, tests/aceptacion/soporte/ayuda.ts, tests/aceptacion/soporte/ayuda-orden.ts, tests/aceptacion/soporte/escenario-ayuda.ts, tests/unidad/sesion-en-curso.test.ts, src/aplicacion/sesiones.ts, config/en-rojo/AYUD-*]
+estado: hecho
 ---
 # Pasos de la alternancia, la instrucción, la exploración, la autoexplicación, el diagrama y las prepreguntas en AYUD
 

@@ -7,7 +7,7 @@ import { ejemploPorDefecto, respuestaPara } from './contenido.ts';
 import { filasDelDominio } from './csv.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
-import { iniciarSesionDePractica } from './sesion.ts';
+import { iniciarSesionDePractica, itemsDe } from './sesion.ts';
 
 // Soporte de los pasos de la instrucción, la exploración, la autoexplicación y las prepreguntas (AYUD-4 a 8).
 
@@ -177,4 +177,10 @@ export function comprobarFeedbackVisto(actual: Mundo): void {
     [visto.correcta, visto.respuestaCorrecta, visto.explicacion],
     [true, respuestaPara(item, true), item.feedback],
   );
+}
+
+/** Lo que ve la persona al presentarse el primer problema de la sesión (AYUD-3, AYUD-4: nada de lo oculto). */
+export function presentarPrimerProblema(actual: Mundo, sesion: Sesion): unknown {
+  const problema = presente(itemsDe(sesion)[0], 'ningún problema en la sesión');
+  return aceptado(actual.listo().presentarItem({ dominio: actual.dominio, item: problema.id, contexto: 'practica' }));
 }

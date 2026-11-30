@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { Sesion } from '../../../src/aplicacion/sesiones.ts';
-import { asegurarObjetivo, darProblemas } from '../soporte/ayuda.ts';
+import { asegurarObjetivo, darProblemas, presentarPrimerProblema } from '../soporte/ayuda.ts';
 import {
   comprobarAlternancia,
   comprobarSoloProblemasDe,
@@ -124,10 +124,7 @@ Then('mientras responde un problema no ve la instrucción de {objetivo}', (objet
   const actual = mundo();
   const sesion = sesionDelEscenario();
   assert.equal(instruccionesDe(sesion).length, 1, 'La sesión no muestra la instrucción: no hay nada que ocultar');
-  const problema = presente(itemsDe(sesion)[0], 'ningún problema en la sesión');
-  const visto = aceptado(
-    actual.listo().presentarItem({ dominio: actual.dominio, item: problema.id, contexto: 'practica' }),
-  );
+  const visto = presentarPrimerProblema(actual, sesion);
   assert.ok(!JSON.stringify(visto).includes(textoDeLaInstruccion(actual, objetivo)));
 });
 
