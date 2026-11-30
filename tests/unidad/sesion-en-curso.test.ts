@@ -55,7 +55,7 @@ const respuestas = (entorno: Entorno) => entorno.persona.estadoDe(DOMINIO).respu
 /** Lo que queda por presentar, en orden: el ítem que vuelve lleva ↺ detrás. */
 function pendientes(entorno: Entorno): string[] {
   return aceptado(consultar(entorno)).elementos.flatMap((elemento) => {
-    if (elemento.tipo === 'ejemplo') return [];
+    if (elemento.tipo !== 'item') return [];
     return [elemento.reintento === true ? `${elemento.item.id}↺` : elemento.item.id];
   });
 }

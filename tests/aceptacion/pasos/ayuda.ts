@@ -1,42 +1,26 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { Sesion } from '../../../src/aplicacion/sesiones.ts';
+import type { EjemploPresentado, Sesion } from '../../../src/aplicacion/sesiones.ts';
 import { progresoDe, responderItems, responderProblemasDeLaSemana, retirarPasos } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import { ejemplosDe, iniciarSesionDePractica, itemsDe } from '../soporte/sesion.ts';
+import { asegurarObjetivo, darProblemas, empezarPractica, practicarEnUnaSesionAnterior } from '../soporte/ayuda.ts';
+import { comprobarAlternancia, comprobarSoloProblemasDe } from '../soporte/ayuda-orden.ts';
+import { ejemplosDe, itemsDe } from '../soporte/sesion.ts';
 
 // Pasos de la ayuda adaptativa con retirada progresiva (AYUD). La ayuda son los pasos de los ejemplos
 // resueltos; «sin ejemplos» quiere decir que se han retirado todos sus pasos.
 
-const PROBLEMAS_EN_LA_SESION = 3;
 const DIAS_SIN_RESPONDER = 1;
 
-/** La persona empieza una sesión de práctica del objetivo, que tiene problemas de sobra. */
 function practicar(objetivo: string): Sesion {
-  const actual = mundo();
-  actual.contenido().asegurarProblemas(objetivo, PROBLEMAS_EN_LA_SESION);
-  actual.objetivoEnCurso = objetivo;
-  return iniciarSesionDePractica(actual, { objetivo });
+  return empezarPractica(mundo(), objetivo);
 }
 
-/** Hay ejemplos y problemas, y nunca dos ejemplos ni dos problemas seguidos (AYUD-1.1). */
-function comprobarAlternancia(sesion: Sesion): void {
-  const tipos = sesion.elementos.map((elemento) => elemento.tipo);
-  assert.ok(tipos.includes('ejemplo') && tipos.includes('item'), 'La sesión no tiene ejemplos y problemas');
-  tipos.forEach((tipo, posicion) => {
-    assert.notEqual(tipo, tipos[posicion - 1], `Dos elementos seguidos de tipo «${tipo}»`);
-  });
-}
-
-/** Los problemas de la sesión son de tipo «problema» y del objetivo indicado. */
-function comprobarSoloProblemasDe(sesion: Sesion, objetivo: string): void {
-  const items = itemsDe(sesion);
-  assert.ok(items.length > 0, 'La sesión no tiene ningún problema');
-  items.forEach((visto) => {
-    const contenido = mundo().contenido().item(visto.id);
-    assert.deepEqual([contenido.tipo, contenido.objetivo], ['problema', objetivo]);
-  });
+/** El ejemplo que estudió la persona; si no estudió ninguno, los de la sesión que empezó. */
+function ejemplosVistos(): readonly EjemploPresentado[] {
+  const estudiado = mundo().ayuda.ejemplo;
+  return estudiado === undefined ? ejemplosDe(presente(mundo().sesion, 'la sesión')) : [estudiado];
 }
 
 function pasosRetirados(objetivo: string): number {
@@ -59,8 +43,36 @@ Given(
 Given('que {objetivo} tiene la ayuda completa', (objetivo: string) => {
   const actual = mundo();
   actual.preparar(() => {
+    asegurarObjetivo(actual, objetivo);
     assert.equal(pasosRetirados(objetivo), 0, 'Al empezar, la ayuda es completa');
   });
+});
+
+Given('que {objetivo} tiene la ayuda completa y problemas', (objetivo: string) => {
+  const actual = mundo();
+  actual.preparar(() => {
+    assert.equal(pasosRetirados(objetivo), 0, 'Al empezar, la ayuda es completa');
+    darProblemas(actual, objetivo);
+  });
+});
+
+Given('que {objetivo} tiene problemas', (objetivo: string) => {
+  const actual = mundo();
+  actual.preparar(() => {
+    darProblemas(actual, objetivo);
+  });
+});
+
+Given('que la persona practicó {objetivo} en una sesión anterior', (objetivo: string) => {
+  const actual = mundo();
+  actual.preparar(() => {
+    practicarEnUnaSesionAnterior(actual, objetivo);
+  });
+});
+
+// La persona nunca ha practicado nada si el escenario no dice lo contrario: no hay nada que preparar.
+Given('que la persona nunca ha practicado {objetivo}', () => {
+  // Sin cuerpo a propósito.
 });
 
 // Los pasos se retiran por el camino de verdad: bucles semanales con todos los problemas acertados.
@@ -93,6 +105,8 @@ Given('que en la última semana la persona no respondió ningún problema de {ob
 
 When('la persona practica {objetivo}', practicar);
 
+When('la persona practica {objetivo} por primera vez', practicar);
+
 When(
   'la persona acierta {int} problemas seguidos de {objetivo} a mitad de semana',
   (cantidad: number, objetivo: string) => {
@@ -109,6 +123,8 @@ When(
 
 When('la persona estudia el ejemplo resuelto {item}', (ejemplo: string) => {
   const actual = mundo();
+  actual.listo();
+  asegurarObjetivo(actual, actual.ayuda.objetivoNuevo?.id ?? '');
   const objetivo = actual
     .contenido()
     .objetivos.find((candidato) => candidato.ejemplos_resueltos.some((existente) => existente.id === ejemplo));
@@ -150,13 +166,13 @@ Then('mientras responde un problema no ve el ejemplo resuelto', () => {
 });
 
 Then('el ejemplo resuelto {item} muestra los pasos {ids}', (ejemplo: string, pasos: string[]) => {
-  const visto = ejemplosDe(presente(mundo().sesion, 'la sesión')).find((candidato) => candidato.id === ejemplo);
+  const visto = ejemplosVistos().find((candidato) => candidato.id === ejemplo);
   assert.deepEqual(presente(visto, `el ejemplo ${ejemplo}`).pasos, pasos);
 });
 
 Then('no muestra el paso {item}', (paso: string) => {
-  const pasos = ejemplosDe(presente(mundo().sesion, 'la sesión')).flatMap((ejemplo) => ejemplo.pasos);
-  assert.ok(pasos.length > 0, 'La sesión no muestra ningún paso');
+  const pasos = ejemplosVistos().flatMap((ejemplo) => ejemplo.pasos);
+  assert.ok(pasos.length > 0, 'No se muestra ningún paso');
   assert.ok(!pasos.includes(paso), `Se muestra el paso ${paso}`);
 });
 

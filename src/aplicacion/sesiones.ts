@@ -94,12 +94,48 @@ export interface EjemploPresentado {
   readonly pasos: readonly string[];
   /** Instrucciones de autoexplicación que se le muestran; vacío por defecto (AYUD-3.1). */
   readonly instruccionesAutoexplicacion: readonly string[];
+  /**
+   * El SVG del ejemplo, para mostrarlo junto a sus pasos (AYUD-7.2). Ausente si el ejemplo no tiene
+   * diagrama y también si tiene pasos retirados: daría el paso retirado (AYUD-7.3).
+   */
+  readonly diagrama?: string;
 }
 
+/** La instrucción de un objetivo, que se muestra en su primera sesión y no mientras se responde (AYUD-4). */
+export interface InstruccionPresentada {
+  readonly objetivo: string;
+  readonly texto: string;
+  /** El SVG del objetivo, para mostrarlo junto a su texto (AYUD-7.1); ausente si no tiene diagrama. */
+  readonly diagrama?: string;
+}
+
+/**
+ * Qué es un ítem antes de la instrucción de un objetivo nuevo: `exploracion` es su problema de
+ * exploración (AYUD-5) y `prepregunta`, cada uno de sus hechos con opciones (AYUD-8). Se responden con
+ * el contexto del mismo nombre.
+ */
+export type PapelPrevioALaInstruccion = 'exploracion' | 'prepregunta';
+
 export type ElementoSesion =
-  /** `reintento`: el ítem vuelve en esta sesión y se presenta y se responde con el contexto `reintento` (RECU-6). */
-  | { readonly tipo: 'item'; readonly item: ItemPresentado; readonly reintento?: true }
-  | { readonly tipo: 'ejemplo'; readonly ejemplo: EjemploPresentado };
+  /**
+   * `reintento`: el ítem vuelve en esta sesión y se presenta y se responde con el contexto `reintento` (RECU-6).
+   * `previo`: es la exploración o una prepregunta de la primera sesión de un objetivo nuevo (AYUD-5, AYUD-8).
+   */
+  | {
+      readonly tipo: 'item';
+      readonly item: ItemPresentado;
+      readonly reintento?: true;
+      readonly previo?: PapelPrevioALaInstruccion;
+    }
+  | { readonly tipo: 'ejemplo'; readonly ejemplo: EjemploPresentado }
+  /** Va en la primera sesión de un objetivo no dominado, antes de cualquier ejemplo (AYUD-4). */
+  | { readonly tipo: 'instruccion'; readonly instruccion: InstruccionPresentada }
+  /**
+   * La petición de explicar con sus palabras el porqué de la instrucción, justo detrás de ella en las fases
+   * intermedia y avanzada (AYUD-6.2). Sigue pendiente en `consultarSesion` hasta que la persona escribe una
+   * autoexplicación que se acepta (`escribirAutoexplicacion`): hasta entonces la sesión no pasa al ejemplo (AYUD-6.8).
+   */
+  | { readonly tipo: 'autoexplicacion'; readonly objetivo: string };
 
 export interface Sesion {
   readonly tipo: TipoSesion;
