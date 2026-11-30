@@ -1,3 +1,5 @@
+import { sinIndefinidos } from './sin-indefinidos.ts';
+
 /** Un intento corregido: de qué ítem es y si lo acertó. */
 interface IntentoCorregido {
   readonly item: string;
@@ -40,9 +42,7 @@ export interface MedidaAcierto {
 /** El acierto sin ayuda, si ya se puede medir, y cuántos ítems faltan por responder para medirlo. */
 export function medirAcierto(items: readonly string[], ultimoIntento: ReadonlyMap<string, boolean>): MedidaAcierto {
   const itemsSinIntento = items.filter((item) => !ultimoIntento.has(item)).length;
-  const acierto = aciertoSinAyuda(items, ultimoIntento);
-  // Con `exactOptionalPropertyTypes`, un campo opcional sin valor se omite: no se pone a `undefined`.
-  return acierto === undefined ? { itemsSinIntento } : { aciertoSinAyuda: acierto, itemsSinIntento };
+  return sinIndefinidos({ aciertoSinAyuda: aciertoSinAyuda(items, ultimoIntento), itemsSinIntento });
 }
 
 /** Un acierto igual al umbral ya lo supera (@DIAG-2.2); sin acierto medido, nunca. */

@@ -4,9 +4,10 @@ import { esReservado, reservadosDeRetencion, sinReservados } from '../dominio/tr
 import type { ContenidoDominio, ItemContenido, ObjetivoContenido } from './contenido.ts';
 import { itemsDelObjetivo } from './contenido.ts';
 import type { Entorno, Situacion } from './estado.ts';
-import { diagnosticoPendiente, enDominio, MOTIVO_DIAGNOSTICO_PENDIENTE, recorridoDeRuta } from './estado.ts';
+import { recorridoDeRuta } from './estado.ts';
 import { parametroListaNumerica } from './parametros.ts';
 import { presentar } from './presentacion.ts';
+import { enDominioSegunLaRegla } from './regla-del-diagnostico.ts';
 import type { Resultado } from './resultado.ts';
 import { aceptar, rechazar } from './resultado.ts';
 import type { CasosDeSesiones, EjemploPresentado, ElementoSesion, Sesion } from './sesiones.ts';
@@ -163,10 +164,7 @@ export function iniciarSesion(entorno: Entorno, peticion: PeticionSesion): Resul
   if (tipo === 'diagnostico') {
     return sinImplementar();
   }
-  return enDominio(entorno, peticion.dominio, (situacion) => {
-    if (diagnosticoPendiente(situacion.estado)) {
-      return rechazar(MOTIVO_DIAGNOSTICO_PENDIENTE);
-    }
+  return enDominioSegunLaRegla(entorno, { dominio: peticion.dominio, lado: 'tras_el_diagnostico' }, (situacion) => {
     const sesion = sesionDelTipo(entorno, situacion, { ...peticion, tipo });
     if (sesion.ok) {
       situacion.estado.sesion.cambiar(sesionEnCursoDe(sesion.valor));

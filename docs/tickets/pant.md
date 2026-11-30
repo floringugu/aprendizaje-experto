@@ -2,17 +2,37 @@
 fase: impl
 area: PANT
 depende: [pant-pasos, MAST, plan, mate-num-borrador, mate-primer-release]
-toca: [src/, tests/unidad/, tsconfig.json, knip.json, .dependency-cruiser.cjs, eslint.config.js, stryker.config.json, package.json, package-lock.json, config/cerradas/PANT, config/en-rojo/PANT-*, docs/areas/PANT.md, docs/deuda-diseno.md]
-estado: abierto
+toca: [src/dominio/sin-indefinidos.ts, src/dominio/acierto.ts, src/dominio/ruta.ts, src/dominio/diagnostico.ts, src/dominio/transferencia.ts, src/aplicacion/regla-del-diagnostico.ts, src/aplicacion/estado.ts, src/aplicacion/respuestas.ts, src/aplicacion/practica.ts, src/aplicacion/diagnostico.ts, src/aplicacion/criterio-dominio.ts, src/aplicacion/sesion-en-curso.ts, src/aplicacion/progreso.ts, src/aplicacion/inicio-sesion.ts, src/aplicacion/material.ts, src/aplicacion/material-guardado.ts, src/aplicacion/revision.ts, src/aplicacion/redaccion.ts, src/aplicacion/orden-de-las-tareas.ts, src/infraestructura/planificador-fsrs.ts, tests/unidad/sin-indefinidos.test.ts, tests/unidad/regla-del-diagnostico.test.ts, docs/tickets/pant.md, docs/deuda-diseno.md]
+estado: hecho
 ---
-# PANT: servidor y pantallas
+# PANT: pagar D21 y D9 antes del área
 
-**Qué:** grueso: la primera conversación lo divide en tickets (plan §6, «Tickets») y este se estrecha o pasa a `descartado`. Es el servidor (`src/interfaz/servidor.ts`, con `node:http`), la persistencia del estado, el emparejamiento por QR (§17.5), los adaptadores de MATE y las pantallas de DIAG, RECU, MAST, MATE y PLAN, más Ajustes, según el «Mecanismo» de `docs/areas/PANT.md`. De MATE le queda una defensa (ticket `mate-mesa-y-dominio`, «Las opciones descartadas»): que el adaptador de `Ficheros` rechace las rutas fuera de la carpeta de datos. La otra, un solo lector del aprobado sin `leerContenido`, ya la hizo aaaef10. Depende de los tickets `plan`, `mate-num-borrador` y `mate-primer-release` en vez de las áreas PLAN y MATE: con las áreas, los specs aparcados de PLAN y de MATE, que esperan a `PANT`, cerrarían un ciclo. `mate-primer-release` es lo de MATE que entra antes de las pantallas (páginas sin texto y redactar desde una página web).
+**Qué:** las partidas de deuda que el dueño eligió para PANT el 31-10-2026 («Partidas de deuda que se pagan con PANT» en `docs/areas/PANT.md`), en un cambio que solo refactoriza. D21: una función del dominio, `sinIndefinidos`, omite los campos opcionales sin valor y sustituye los ternarios repetidos, con su porqué escrito una vez. D9: `src/aplicacion/regla-del-diagnostico.ts` es el único sitio que comprueba la regla del diagnóstico (DIAG-1.1) y que dice por qué rechaza, y `estado.ts` deja de guardar frases de rechazo. D18, la tercera elegida, ya la pagó RECU el 14-11-2026. Hasta el 30-11-2026 este ticket era todo PANT; la primera conversación lo dividió en `pant-adaptadores`, `pant-persistencia`, `pant-emparejamiento`, `pant-cliente`, `pant-servidor`, `pant-pantallas`, `pant-pantallas-material` y `pant-cierre`, que heredan sus dependencias.
 
-**Hecho cuando:** `make cerrar-area A=PANT` da verde y el área está cerrada (plan §16, pasos 3 a 8), con `make check` en verde. Cada pantalla queda en su fichero de `src/interfaz/`, para que los tickets de las áreas siguientes declaren en `toca` su fichero y no la carpeta entera.
+**Hecho cuando:** ya no queda en `src/` ningún ternario que omita un campo sin valor fuera de `sinIndefinidos`, ni ningún caso de uso que compruebe la regla del diagnóstico por su cuenta; D21 y D9 salen de la tabla de `docs/deuda-diseno.md` y la línea de PANT de «Por área» lo dice; los escenarios dan el mismo resultado que antes, y `make check` da verde.
 
-**Leer primero:** `docs/areas/PANT.md`; la fila «Área `PANT`» del plan §0 (`docs/plan.md:50`); el plan §17; `docs/tickets/mate-mesa-y-dominio.md`; `src/aplicacion/dependencias.ts` y `puertos.ts`.
+**Leer primero:** las filas D9 y D21 de `docs/deuda-diseno.md`; «Partidas de deuda que se pagan con PANT» en `docs/areas/PANT.md`; `src/aplicacion/estado.ts`.
+
+## Por qué
+
+El ticket era grueso: su «Qué» pedía que la primera conversación lo dividiera. La deuda va primero porque `pant-persistencia` reescribe `estado.ts` y `pant-pantallas` sería otro sitio que tendría que acordarse de la regla del diagnóstico (D9).
 
 ## Una pantalla por fichero (15-11-2026)
 
-`src/interfaz/` aún no existe, y 7 tickets abiertos llevan la carpeta entera en `toca`: `ayud`, `inte`, `hora`, `tare`, `bucl`, `cali` e `inst`. Mientras sea así, las áreas que van después de PANT no pueden tener carril a la vez, aunque no compartan nada más. Al dividir este ticket, el «Mecanismo» de `docs/areas/PANT.md` fija un fichero por pantalla y un sitio donde se registran que no haya que editar línea a línea (como `src/aplicacion/casos-de-<grupo>.ts`, que pagó D39 en `src/aplicacion/aplicacion.ts`), y los tickets de las áreas siguientes cambian `src/interfaz/` por su fichero.
+`src/interfaz/` aún no existe, y 7 tickets abiertos llevan la carpeta entera en `toca`: `ayud`, `inte`, `hora`, `tare`, `bucl`, `cali` e `inst`. Lo resuelve `pant-pantallas`: fija en el «Mecanismo» de `docs/areas/PANT.md` un fichero por pantalla y un sitio donde se registran sin editar línea a línea, y cambia `src/interfaz/` por el fichero de cada uno en esos tickets.
+
+## Cómo se dividió (30-11-2026)
+
+| Ticket | Qué | Depende de (además de lo heredado) |
+|---|---|---|
+| `pant` | Pagar D21 y D9. | — |
+| `pant-adaptadores` | Los adaptadores de `src/infraestructura/` y qué devuelve `leerIa` sin sesión. | — |
+| `pant-emparejamiento` | PANT-1 y PANT-3: el emparejamiento, las preferencias y la puerta `abrirPantalla`. | — |
+| `pant-cliente` | La decisión 2: el cliente en TypeScript con su configuración. | — |
+| `pant-persistencia` | PANT-2: `abrirAplicacion` y `progreso.json`. | `pant` |
+| `pant-servidor` | `node:http`, el QR, la seguridad y la composición. | `pant-adaptadores`, `pant-persistencia`, `pant-emparejamiento`, `pant-cliente` |
+| `pant-pantallas` | El registro de pantallas, Hoy, Sesión de práctica y Ajustes. | `pant`, `pant-servidor` |
+| `pant-pantallas-material` | Las pantallas de MATE y el inicio de sesión de Claude Code. | `pant-pantallas`, `pant-adaptadores` |
+| `pant-cierre` | Cerrar el área (el «Hecho cuando» de antes de dividirlo). | todos los anteriores |
+
+Los cuatro primeros pueden tener carril a la vez: sus `toca` no se solapan. `D21` y `D9` se pagan con `sinIndefinidos` y no declarando los campos como `?: T | undefined`, porque eso cambiaría los objetos que devuelven los casos de uso, y los pasos de aceptación que los comparan con `toStrictEqual` no se tocan en impl.

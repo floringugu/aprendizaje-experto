@@ -1,3 +1,4 @@
+import { sinIndefinidos } from '../dominio/sin-indefinidos.ts';
 import { MS_PARA_INICIAR_SESION } from '../dominio/unidades.ts';
 import type { CasosDeClaudeCode, InicioSesionEnCurso } from './claude-code.ts';
 import type { ClaudeCode, EventoInicioSesion, ProcesoInicioSesion, Temporizador } from './puertos.ts';
@@ -148,8 +149,7 @@ function vistaDe(inicio: Inicio | undefined): InicioSesionEnCurso {
   if (inicio === undefined) {
     return { enMarcha: false, pideCodigo: false };
   }
-  const conEnlace = inicio.enlace === undefined ? {} : { enlace: inicio.enlace };
-  return { enMarcha: true, ...conEnlace, pideCodigo: inicio.pideCodigo };
+  return sinIndefinidos({ enMarcha: true, enlace: inicio.enlace, pideCodigo: inicio.pideCodigo });
 }
 
 function anotar(inicio: Inicio, evento: Exclude<EventoInicioSesion, { tipo: 'terminado' }>): void {

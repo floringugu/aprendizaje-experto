@@ -1,19 +1,16 @@
 import type { FalloNumerico } from '../dominio/correccion.ts';
 import { esCorrecta, falloNumerico, respuestaMostrada } from '../dominio/correccion.ts';
+import { sinIndefinidos } from '../dominio/sin-indefinidos.ts';
 import { esReservado } from '../dominio/transferencia.ts';
 import type { ItemContenido, ItemValidado } from './contenido.ts';
 import { registrarIntentoYReevaluar } from './criterio-dominio.ts';
 import type { Entorno, Situacion } from './estado.ts';
-import {
-  diagnosticoPendiente,
-  enDominio,
-  MOTIVO_DIAGNOSTICO_PENDIENTE,
-  MOTIVO_DIAGNOSTICO_TERMINADO,
-} from './estado.ts';
+import { enDominio } from './estado.ts';
 import type { IntentoNuevo, RespuestaPendiente } from './estado-respuestas.ts';
 import { parametroNumerico } from './parametros.ts';
 import { repasoTrasElIntento } from './planificador.ts';
 import { presentar } from './presentacion.ts';
+import { motivoDeLaRegla } from './regla-del-diagnostico.ts';
 import type { Resultado } from './resultado.ts';
 import { aceptar, rechazar } from './resultado.ts';
 import { sesionTrasElIntento } from './sesion-en-curso.ts';
@@ -38,12 +35,12 @@ function motivoParaNoResponder(
   item: ItemContenido,
   contexto: ContextoRespuesta,
 ): string | undefined {
-  const enDiagnostico = diagnosticoPendiente(situacion.estado);
-  if (enDiagnostico && contexto !== 'diagnostico') {
-    return MOTIVO_DIAGNOSTICO_PENDIENTE;
-  }
-  if (!enDiagnostico && contexto === 'diagnostico') {
-    return MOTIVO_DIAGNOSTICO_TERMINADO;
+  const motivoDelDiagnostico = motivoDeLaRegla(
+    situacion.estado,
+    contexto === 'diagnostico' ? 'en_el_diagnostico' : 'tras_el_diagnostico',
+  );
+  if (motivoDelDiagnostico !== undefined) {
+    return motivoDelDiagnostico;
   }
   if (contexto === 'diagnostico' && (!item.diagnostico || esReservado(item))) {
     return `El ítem ${item.id} no forma parte del diagnóstico.`;
@@ -146,14 +143,14 @@ interface RespuestaACorregir extends RespuestaPendiente {
 function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: RespuestaACorregir): Feedback {
   const { item } = respuesta;
   const correccion = corregir(entorno, respuesta.respuesta, item.respuesta);
-  const intento: IntentoNuevo = {
+  const intento: IntentoNuevo = sinIndefinidos({
     fecha: respuesta.fecha,
     contexto: esReservado(item) ? 'transferencia' : respuesta.contexto,
     item: item.id,
     objetivo: item.objetivo,
     correcta: correccion.correcta,
-    ...(respuesta.confianza === undefined ? {} : { confianza: respuesta.confianza }),
-  };
+    confianza: respuesta.confianza,
+  });
   const sesion = sesionTrasElIntento(entorno, situacion.estado.sesion.enCurso, intento);
   const repaso = repasoTrasElIntento(entorno, situacion, { intento, item });
   registrarIntentoYReevaluar(entorno, situacion, intento);

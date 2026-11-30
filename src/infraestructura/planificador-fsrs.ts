@@ -1,5 +1,6 @@
 import { createEmptyCard, date_scheduler, fsrs, Rating, type Card, type CardInput, type FSRS } from 'ts-fsrs';
 import type { EntradaFsrs, PlanificadorFsrs, RecalculoFsrs, SalidaFsrs } from '../aplicacion/puertos.ts';
+import { sinIndefinidos } from '../dominio/sin-indefinidos.ts';
 
 // Adaptador de `ts-fsrs` 5.4.2 al puerto `PlanificadorFsrs` (PLAN, docs/areas/PLAN.md, «El adaptador de `ts-fsrs`»).
 // Traducción fina a la librería: sin lógica de repasos propia.
@@ -41,7 +42,7 @@ function crearFsrs(retencionObjetivo: number): FSRS {
 function aJson(tarjeta: Card): TarjetaFsrsJson {
   const { due, last_review: ultimoRepaso, ...resto } = tarjeta;
   const base = { ...resto, due: due.toISOString() };
-  return ultimoRepaso === undefined ? base : { ...base, last_review: ultimoRepaso.toISOString() };
+  return { ...base, ...sinIndefinidos({ last_review: ultimoRepaso?.toISOString() }) };
 }
 
 /**

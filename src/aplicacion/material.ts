@@ -1,10 +1,11 @@
+import { sinIndefinidos } from '../dominio/sin-indefinidos.ts';
 import type { Dependencias } from './dependencias.ts';
 import { dominioValido } from './dominio-valido.ts';
 import { documentosDelMaterial, guardarDocumento, lecturaDelDocumento } from './material-guardado.ts';
 import type { Mesa } from './mesa.ts';
 import { escribirBorrador, leerMesa } from './mesa-guardada.ts';
 import type { PeticionDominio } from './peticiones.ts';
-import type { Ficheros, LibreOffice, PaginaDescargada, PeticionDeRedaccion } from './puertos.ts';
+import type { Ficheros, LibreOffice, PaginaDescargada, PeticionDeRedaccion, ReservadosDe } from './puertos.ts';
 import { aprobadoParaLaIa, incorporarEntrega, peticionDeReservados, type Apartada } from './redaccion.ts';
 import type { Resultado } from './resultado.ts';
 import { aceptar, rechazarElCampo, rechazarPorCausa } from './resultado.ts';
@@ -220,9 +221,11 @@ async function anadirFichero(
   if (!anadido.ok) {
     return anadido;
   }
-  // Con `exactOptionalPropertyTypes`, `pdfConvertido` no puede valer `undefined`: o está o no se escribe.
-  const pdfConvertido = convertido.valor === undefined ? {} : { pdfConvertido: convertido.valor };
-  guardarDocumento(externos.ficheros, peticion.dominio, { nombre, bytes, ...pdfConvertido, paginas: texto.valor });
+  guardarDocumento(
+    externos.ficheros,
+    peticion.dominio,
+    sinIndefinidos({ nombre, bytes, pdfConvertido: convertido.valor, paginas: texto.valor }),
+  );
   return anadido;
 }
 
@@ -372,9 +375,9 @@ function peticionParaLaIa(
     return lectura;
   }
   const { mesa } = lectura.valor;
-  const reservados = reservadosDeLaPeticion(mesa, objetivo);
-  if (!reservados.ok) {
-    return reservados;
+  const reservadosDe = reservadosDeLaPeticion(mesa, objetivo);
+  if (!reservadosDe.ok) {
+    return reservadosDe;
   }
   const documento = lecturaDelDocumento(ficheros, peticion.dominio, peticion.documento);
   if (!documento.ok) {
@@ -384,20 +387,18 @@ function peticionParaLaIa(
     documento: peticion.documento,
     ...documento.valor,
     aprobado: aprobadoParaLaIa(mesa.aprobado),
-    ...reservados.valor,
+    ...sinIndefinidos({ reservadosDe: reservadosDe.valor }),
   });
 }
 
-/** `reservadosDe` solo existe al pedir más reservados de un objetivo (MATE-2.10); sin objetivo, la petición no lo lleva. */
-type ConReservados = Pick<PeticionDeRedaccion, 'reservadosDe'>;
-
 /**
- * Los enunciados de los ítems del objetivo, para que la IA proponga otro caso (@MATE-2.10). Con
- * `exactOptionalPropertyTypes`, `reservadosDe` no puede valer `undefined`: o está o no se escribe.
+ * Los enunciados de los ítems del objetivo, para que la IA proponga otro caso (@MATE-2.10). Solo se piden
+ * al pedir más reservados de un objetivo: sin objetivo acepta con `undefined`, y la petición no lleva
+ * `reservadosDe`.
  */
-function reservadosDeLaPeticion(mesa: Mesa, objetivo: string | undefined): Resultado<ConReservados> {
+function reservadosDeLaPeticion(mesa: Mesa, objetivo: string | undefined): Resultado<ReservadosDe | undefined> {
   if (objetivo === undefined) {
-    return aceptar({});
+    return aceptar(undefined);
   }
   const reservadosDe = peticionDeReservados(mesa, objetivo);
   if (reservadosDe === undefined) {
@@ -406,5 +407,5 @@ function reservadosDeLaPeticion(mesa: Mesa, objetivo: string | undefined): Resul
       `No existe el objetivo «${objetivo}»: no está ni en el contenido aprobado ni en el borrador.`,
     );
   }
-  return aceptar({ reservadosDe });
+  return aceptar(reservadosDe);
 }

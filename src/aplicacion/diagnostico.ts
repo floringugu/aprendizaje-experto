@@ -6,13 +6,14 @@ import type { ContenidoDominio, ItemContenido } from './contenido.ts';
 import { itemsDelObjetivo } from './contenido.ts';
 import type { AperturaDominio, ResultadoDiagnostico } from './dominio.ts';
 import type { Entorno, Situacion } from './estado.ts';
-import { diagnosticoPendiente, enDominio, MOTIVO_DIAGNOSTICO_TERMINADO } from './estado.ts';
+import { enDominio } from './estado.ts';
 import { parametroNumerico } from './parametros.ts';
 import type { PeticionDominio } from './peticiones.ts';
 import { presentar } from './presentacion.ts';
 import type { ParametrosJson } from './puertos.ts';
+import { diagnosticoPendiente, enDominioSegunLaRegla } from './regla-del-diagnostico.ts';
 import type { Resultado } from './resultado.ts';
-import { aceptar, rechazar } from './resultado.ts';
+import { aceptar } from './resultado.ts';
 import type { Sesion } from './sesiones.ts';
 
 /**
@@ -116,10 +117,7 @@ function cerrarDiagnostico(situacion: Situacion, resultado: ResultadoDiagnostico
  * cualquier otro cambio, así que las pruebas de retención de esos objetivos se cuentan desde hoy.
  */
 export function terminarDiagnostico(entorno: Entorno, peticion: PeticionDominio): Resultado<ResultadoDiagnostico> {
-  return enDominio(entorno, peticion.dominio, (situacion) => {
-    if (!diagnosticoPendiente(situacion.estado)) {
-      return rechazar(MOTIVO_DIAGNOSTICO_TERMINADO);
-    }
+  return enDominioSegunLaRegla(entorno, { dominio: peticion.dominio, lado: 'en_el_diagnostico' }, (situacion) => {
     const resultado = evaluarDiagnostico(entradaDelDiagnostico(situacion, entorno.dependencias.leerParametros()));
     cerrarDiagnostico(situacion, resultado, entorno.dependencias.reloj.ahora());
     return aceptar(resultado);

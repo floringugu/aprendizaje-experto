@@ -1,3 +1,4 @@
+import { sinIndefinidos } from '../dominio/sin-indefinidos.ts';
 import type { TareaContenido } from './contenido.ts';
 import type { TareaDelBorrador } from './mesa.ts';
 
@@ -58,7 +59,7 @@ function primeraAprobadaDelante(
 /** La tarea tal como entra en el aprobado: `antes_de` es solo del borrador. Se conserva la fuente, si la tiene. */
 function sinElAntesDe(tarea: TareaDelBorrador): TareaContenido {
   const { id, enunciado, rubrica, fuente } = tarea;
-  return fuente === undefined ? { id, enunciado, rubrica } : { id, enunciado, rubrica, fuente };
+  return sinIndefinidos({ id, enunciado, rubrica, fuente });
 }
 
 /**
@@ -80,7 +81,7 @@ export function sinLaTareaDescartada(
     });
 }
 
-/** La tarea con ese `antes_de`, o sin la propiedad si no hay: `antes_de: undefined` no vale con `exactOptionalPropertyTypes`. */
+/** La tarea con ese `antes_de`, o sin la propiedad si no hay. */
 function conElAntesDe(tarea: TareaDelBorrador, antesDe: string | undefined): TareaDelBorrador {
-  return antesDe === undefined ? sinElAntesDe(tarea) : { ...sinElAntesDe(tarea), antes_de: antesDe };
+  return sinIndefinidos({ ...sinElAntesDe(tarea), antes_de: antesDe });
 }

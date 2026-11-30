@@ -2,6 +2,7 @@ import { aciertoSinAyuda, llegaAlUmbral } from './acierto.ts';
 import type { Fase } from './fases.ts';
 import { faseTrasDominio } from './fases.ts';
 import { objetivosPendientes } from './ruta.ts';
+import { sinIndefinidos } from './sin-indefinidos.ts';
 
 interface ObjetivoDiagnosticado {
   readonly id: string;
@@ -85,14 +86,13 @@ export function evaluarDiagnostico(entrada: EntradaDiagnostico): ConclusionDiagn
   const ids = entrada.objetivos.map((objetivo) => objetivo.id);
   const pendientes = objetivosPendientes(ids, dominados);
   const aciertoProblemas = aciertoSinAyuda(entrada.problemasIntercalables, entrada.respuestas);
-  const conclusion: ConclusionDiagnostico = {
+  return sinIndefinidos({
     fase: faseTrasDominio('novato', pendientes.length === 0),
     ruta: pendientes,
     objetivosDominados: ids.filter((id) => dominados.has(id)),
     aciertoPorObjetivo,
-  };
-  // Con `exactOptionalPropertyTypes`, un campo opcional sin valor se omite: no se pone a `undefined`.
-  return aciertoProblemas === undefined ? conclusion : { ...conclusion, aciertoProblemasSinPista: aciertoProblemas };
+    aciertoProblemasSinPista: aciertoProblemas,
+  });
 }
 
 /**

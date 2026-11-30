@@ -1,4 +1,5 @@
 import type { MarcaDeCita, Marcador } from '../dominio/citas.ts';
+import { sinIndefinidos } from '../dominio/sin-indefinidos.ts';
 import type { AvisoDeReservados } from './avisos-de-reservados.ts';
 import type { ContenidoDominio, ItemContenido, ObjetivoContenido } from './contenido.ts';
 import {
@@ -177,9 +178,7 @@ function agruparPorObjetivo(
   for (const { objetivo, pieza } of piezas) {
     porObjetivo.set(objetivo, [...(porObjetivo.get(objetivo) ?? []), pieza]);
   }
-  return [...porObjetivo].map(([objetivo, grupo]) =>
-    objetivo === undefined ? { piezas: grupo } : { objetivo, piezas: grupo },
-  );
+  return [...porObjetivo].map(([objetivo, grupo]) => sinIndefinidos({ objetivo, piezas: grupo }));
 }
 
 // --- Rechazos ---
@@ -267,11 +266,13 @@ function descartarPieza(mesa: Mesa, pendiente: Pendiente): Mesa {
 function sinLoQueCuelga(mesa: Mesa, objetivo: string): Mesa {
   const { borrador } = mesa;
   const cuelga = (pieza: { readonly objetivo: string }): boolean => pieza.objetivo === objetivo;
-  const sinEjemplos =
-    borrador.ejemplos_resueltos === undefined
-      ? {}
-      : { ejemplos_resueltos: borrador.ejemplos_resueltos.filter((ejemplo) => !cuelga(ejemplo)) };
-  return conBorrador(mesa, { ...sinEjemplos, items: borrador.items.filter((item) => !cuelga(item)) });
+  return conBorrador(
+    mesa,
+    sinIndefinidos({
+      ejemplos_resueltos: borrador.ejemplos_resueltos?.filter((ejemplo) => !cuelga(ejemplo)),
+      items: borrador.items.filter((item) => !cuelga(item)),
+    }),
+  );
 }
 
 /**

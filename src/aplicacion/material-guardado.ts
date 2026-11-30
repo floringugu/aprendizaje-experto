@@ -1,4 +1,5 @@
 import type { TextosDelMaterial } from '../dominio/citas.ts';
+import { sinIndefinidos } from '../dominio/sin-indefinidos.ts';
 import { codificarJson, leerJson } from './mesa-guardada.ts';
 import type { Ficheros, LecturaDelDocumento } from './puertos.ts';
 import { aceptar, rechazarPorCausa, type Resultado } from './resultado.ts';
@@ -166,9 +167,9 @@ function guardadoDeUrl(dominio: string, documento: DocumentoDeUrl, indice: reado
   const numero = numeroDeLaUrl(documento.url, indice);
   const original = `${carpeta}/web-${String(numero)}.${documento.formato}`;
   const texto = `${carpeta}/web-${String(numero)}.texto.json`;
-  const pdf = documento.formato === 'pdf' ? { pdf: original } : {};
+  const pdf = documento.formato === 'pdf' ? original : undefined;
   return {
-    entrada: { documento: documento.url, original, texto, ...pdf },
+    entrada: sinIndefinidos({ documento: documento.url, original, texto, pdf }),
     escrituras: new Map([[original, documento.copia]]),
   };
 }

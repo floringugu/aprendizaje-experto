@@ -5,6 +5,7 @@
 
 import { llegaAlUmbral } from './acierto.ts';
 import { problemasIntercalables } from './diagnostico.ts';
+import { sinIndefinidos } from './sin-indefinidos.ts';
 
 // Lo que `problemasIntercalables` necesita saber de un ítem y de una categoría.
 type ItemClasificado = Parameters<typeof problemasIntercalables>[0][number];
@@ -118,6 +119,5 @@ export function evaluarTransferencia(entrada: EntradaTransferencia): EvaluacionT
   const superada = hayMinimo && todosRespondidos && llegaAlNivel;
   // Con alguno sin responder no faltan casos nuevos: aún se puede llegar al umbral con los que hay.
   const faltanCasosNuevos = !hayMinimo || (todosRespondidos && !llegaAlNivel);
-  // Con `exactOptionalPropertyTypes`, un campo opcional sin valor se omite: no se pone a `undefined`.
-  return acierto === undefined ? { superada, faltanCasosNuevos } : { acierto, superada, faltanCasosNuevos };
+  return sinIndefinidos({ acierto, superada, faltanCasosNuevos });
 }
