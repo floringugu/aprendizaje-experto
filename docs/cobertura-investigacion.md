@@ -67,7 +67,7 @@ Filas: cada técnica de la tabla del §3, cada técnica y cada métrica de las f
 | 48 | Bucle 1: medir con pruebas y tareas, no con autoevaluación | §4 bucle | §2.5 | BUCL-2.2 | hueco 4 | Mide con pruebas de recuperación. Las tareas no tienen medida entre evaluaciones externas: lo decide el hueco 4. |
 | 49 | Bucle 2: comparar la confianza con el acierto | §4 bucle | §2.5 | BUCL-2.1, CALI-2, CALI-4, CALI-5, CALI-6, BUCL-2.5, BUCL-2.6, CALI-12 | cubierto | Los intentos del experimento de releer frente a recuperar no cuentan para esta comparación (CALI-12, CALI-13): se ven solo en el resultado del experimento. |
 | 50 | Bucle 3: retirar o reintroducir la ayuda | §4 bucle | Como la fila 4 | AYUD-2 | cubierto | Plan §15.2. |
-| 51 | Bucle 4: reprogramar los repasos | §4 bucle | Como la fila 26 | BUCL-2.3, PLAN-1 | cubierto | |
+| 51 | Bucle 4: reprogramar los repasos | §4 bucle | Como la fila 26 | BUCL-2.3, PLAN-1 | cubierto | BUCL-2.3 solo recalcula las fechas con FSRS: ningún escenario dice qué pasa en el paso 4 con los repasos de SM-2 ni con los de los problemas (PLAN-3, fracción × horizonte). |
 | 52 | Bucle 5: revisar el plan con intenciones de implementación | §4 bucle | Como la fila 11 | BUCL-3 | cubierto | |
 | 53 | Bucle 5: proteger el sueño | §4 bucle | Como la fila 16 | BUCL-3.3 | cubierto | Lo que falta, la siesta del §3, está en la fila 16. |
 | 54 | Instrumento: banco de preguntas con registro de acierto y latencia | §4 instr. | Sin nivel | INST-1 | cubierto | |

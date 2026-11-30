@@ -3,7 +3,7 @@ fase: specs
 area: PLAN
 depende: [plan]
 toca: [features/planificador.feature, config/parametros/intervalo_repaso_por_horizonte.json, docs/cobertura-investigacion.md]
-estado: abierto
+estado: hecho
 ---
 # La especificación dice qué horizonte usa un problema sin horizonte elegido y qué parte de «bien establecido» vale para problemas
 
