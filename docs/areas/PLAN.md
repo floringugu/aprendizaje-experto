@@ -144,23 +144,44 @@ Aprobadas por el dueño el 29-11-2026, todas con la recomendación.
 
 - **B, sin estado: los repasos se derivan del historial de intentos al consultarlos** (descartada el 29-11-2026, al aprobar el «Mecanismo»). FSRS se llamaría al consultar y no al responder, y eso rompe PLAN-1.1 y 1.5, que miran las llamadas justo después de responder. Además, deja sin sentido el `recalcular` del paso 4 de BUCL, cada consulta repite todo el historial y el horizonte elegido habría que guardarlo de todos modos. El esbozo está arriba, en «Dos interfaces para el planificador».
 
-Las de los ficheros nuevos de `src/` las apuntan `plan-deuda`, `plan-dominio` y `plan-adaptador` en su ticket, y llegan aquí al cerrar el área.
+Las de los ficheros nuevos de `src/`, que apuntaron `plan-dominio` y `plan-adaptador` en su ticket (`plan-deuda` no creó ninguno):
+
+- **`src/aplicacion/planificador.ts`: `repasoTrasElIntento` con 4 parámetros** (`entorno`, `situacion`, `intento` e `item`), como en el esbozo. Descartada por `max-params` (3): `intento` e `item` van agrupados en `IntentoDelItem`.
+- **`src/dominio/planificador.ts`: una función única `siguienteRepaso(item, …)` que mezclara SM-2 y el horizonte.** Descartada porque son dos reglas sin estado común: `siguienteSm2` y `siguientePorHorizonte` son independientes y cada una se prueba sola.
+- **`src/aplicacion/estado-repasos.ts`: guardar solo la fecha del siguiente repaso.** Descartada porque FSRS y SM-2 necesitan su memoria (la tarjeta, o el factor y las repeticiones) para calcular el repaso siguiente.
+- **`src/infraestructura/planificador-fsrs.ts`: una clase `PlanificadorFsrsDeTsFsrs` con la retención en el constructor y un solo `fsrs(...)` reutilizado.** Descartada: el puerto trae `retencionObjetivo` en cada llamada y la aplicación lee los parámetros en cada evaluación (`src/aplicacion/puertos.ts:8-12`), así que la retención puede cambiar entre dos llamadas y una instancia fija habría que reconstruirla igual. Crear `fsrs(...)` en cada llamada cuesta unos pocos cálculos y deja el adaptador sin estado: `crearPlanificadorFsrs()` devuelve las dos funciones tal cual.
 
 ## Deuda pagada
 
-Elegida por el dueño el 29-11-2026 (decisión 4): D36 se paga antes del área y D15 se retira, las dos en `plan-deuda`; D5 queda apuntada como agravada (`plan-dominio`). Se completa al cerrar el área.
+Elegida por el dueño el 29-11-2026 (decisión 4) y hecha en `plan-deuda`, antes del área:
+
+- **D36 pagada.** «Qué hace cada contexto» pasó de tres sitios a `QUE_HACE_CADA_CONTEXTO` (`src/aplicacion/sesiones.ts:54`), con si es intento del ítem, su clase en la sesión y, con PLAN, si programa un repaso. La usan `estado-respuestas.ts`, `sesion-en-curso.ts` y `planificador.ts`.
+- **D15 retirada.** Lo que la motivó ya no existe: `responderItem` devuelve desde RECU-6 una unión que informa (`RespuestaRecogida`), y `elegirHorizonte`, una orden sin nada que contar, se queda con `Resultado<null>`.
+- **D5 agravada,** no pagada: no se puede pagar en impl, porque el puerto lo construye `tests/aceptacion/soporte/mundo.ts`. PLAN añade dos lectores de `parametros.ts` (`parametroTexto` y `parametroListaDeObjetos`).
+- **Agravadas al cerrar:** D4 (`PeticionHorizonte`), D8 (frases en español en el rechazo de `elegirHorizonte` y en los errores de configuración) y D14 (`corregirYRegistrar` calcula y guarda también el repaso).
+
+**Partidas nuevas de los revisores (30-11-2026), D-PLAN-1 a D-PLAN-9,** todas pequeñas y sin bug: la regla «un reservado nunca se repasa» escrita en tres sitios (1), las dos horas de un mismo intento (2), los horizontes sin lista (3), `planificador.ts` con dos responsabilidades (4), el nombre `programar` de `RepasosDelDominio` (5), comentarios que repiten el código (6), las constantes de SM-2 repartidas (7), tests del adaptador sin `@ID` (8) y `recalcular`, que nada llama hasta BUCL, con la tarjeta sin validar (9). El detalle está en `docs/deuda-diseno.md`.
+
+**Hallazgos del revisor de evidencia** (sin partida de deuda, porque son de la especificación): el horizonte por defecto de los problemas no se ve en la nota del parámetro ni en ningún escenario, el nivel «bien establecido» de `intervalo_repaso_por_horizonte` vale para hechos, y la fila de cobertura del bucle 4 dice «cubierto» aunque BUCL-2.3 solo recalcula con FSRS. Van al ticket `specs-plan-horizonte-defecto` (PR #119). Las constantes de SM-2 y la equivalencia acierto = calidad 4 y fallo = calidad 0 (decisión 3) quedan como definición del algoritmo, sin parámetro.
 
 ## Mutación
 
-Se rellena al cerrar el área.
+Puntuación de `npx stryker run --force` al cerrar el área (30-11-2026).
 
-- **Puntuación:** … %
-- **Supervivientes aceptados:** …
+- **Puntuación:** 96,74 % en total (2593 mutantes eliminados, 17 por tiempo, 83 supervivientes y 5 sin cobertura), por encima del umbral de 95. Los siete ficheros de PLAN que entran en Stryker (`src/dominio/planificador.ts` y `unidades.ts`, y en `src/aplicacion/`, `planificador.ts`, `estado-repasos.ts`, `estado-respuestas.ts`, `sesion-en-curso.ts` y `sesiones.ts`) están al 100 %, sin supervivientes. Antes del cierre eran 96,48 % y `sesiones.ts` tenía cinco supervivientes en `QUE_HACE_CADA_CONTEXTO` (la `clase` de `diagnostico`, `retencion` y `transferencia`, y las filas de `exploracion` y `prepregunta`): el test nuevo `tests/unidad/que-hace-cada-contexto.test.ts` prueba cada columna de la tabla y los mató.
+- **Sin mutar:** `src/aplicacion/repasos.ts` está excluido de `stryker.config.json` desde antes de PLAN, y `src/infraestructura/` no entra en Stryker, así que `planificador-fsrs.ts` no se muta (el «Mecanismo» ya lo decía: «sin mutarlo»).
+- **Supervivientes aceptados:** ninguno de PLAN. Los 83 que quedan son de otras áreas: los once de `casos-de-sesiones.ts` y los de los demás `casos-de-*.ts` (D39, ya aceptados en MATE) y los de MATE, DIAG y RECU ya aceptados en sus archivos.
 
 ## Bloqueos de los hooks
 
-Se rellena al cerrar el área con la salida de `make bloqueos A=PLAN`.
+Salida de `make bloqueos A=PLAN` al cerrar el área (30-11-2026), ejecutada desde la carpeta principal:
 
 ```text
-…
+PLAN: 77 anotaciones en 26 conversaciones, desde 2026-11-02T12:02:02.451Z.
+  - Carriles: arnes-medir, arnes-retirar-rebase, fabrica-diagrama, fabrica-fase-a, noche-despachador, noche-lote, pendientes-cerradas, plan, plan-adaptador, plan-deuda, plan-dominio.
+  - Push: 28 en verde y 2 bloqueos (lint 1, aceptacion 1); la comprobación tarda 24 s de mediana.
+  - Implementador: 0 bloqueos.
+  - Paradas del hook Stop: 8 con [DECISIÓN PENDIENTE], 10 con [RELEVO], 4 esperando a subagentes, 25 sin cambios y 0 con cambios sin commitear.
 ```
+
+El hook del push bloqueó dos veces, una por `lint` y otra por `aceptacion`. Además, el paso `tickets` bloqueó dos veces la subida del ticket `specs-plan-horizonte-defecto` (nombre de carril de más de 31 caracteres y una dependencia cíclica: `depende: [PLAN]` en un ticket del área PLAN), que aún no están en la salida de arriba.
