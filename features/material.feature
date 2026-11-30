@@ -153,8 +153,10 @@ Característica: Material del dominio y borradores
     forma si las lleva y una `tolerancia` entre 0 y 1 si la lleva. Un valor 0 no lleva tolerancia: el
     margen es relativo y sobre 0 no deja nada. Si la IA entrega uno que no lo cumple, la corrección
     no podría leerlo, así que la aplicación lo aparta como a cualquier pieza incompleta. Lo mismo
-    pasa con una unidad que, sin espacios, empieza por un dígito, una coma o un punto («1/s», «.5 m»):
-    detrás del número, la corrección la tomaría por parte del número y nadie podría acertar el ítem.
+    pasa con una unidad que, detrás del número, la corrección no podría leer como unidad y nadie
+    podría acertar el ítem: la que, sin espacios, empieza por un dígito, una coma o un punto («1/s»,
+    «.5 m»); la que empieza como un exponente, que la corrección tomaría por parte del número
+    («×10³ m», «· 10^-3 m»), y la que son solo espacios, que no deja nada detrás del número.
 
     Un objetivo o un ejemplo resuelto puede traer un diagrama, que acompaña a su texto (codificación
     dual, sección 3: «Prometedor», sin metaanálisis verificado; el campo es extrapolación). Es un SVG
@@ -288,6 +290,9 @@ Característica: Material del dominio y borradores
         | «.5 m»         |
         | «,5 m»         |
         | «m/s» y «1/s»  |
+        | «×10³ m»       |
+        | «· 10^-3 m»    |
+        | «   »          |
 
     @MATE-2.13 @extrapolacion
     Esquema del escenario: Un ítem numérico bien formado entra en el borrador con su fuente

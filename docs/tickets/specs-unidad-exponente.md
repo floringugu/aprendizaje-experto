@@ -3,7 +3,7 @@ fase: specs
 area: MATE
 depende: [mate-unidad-que-se-lee]
 toca: [features/material.feature]
-estado: abierto
+estado: hecho
 ---
 # La regla de MATE-2 dice todas las unidades que la corrección no puede leer
 
