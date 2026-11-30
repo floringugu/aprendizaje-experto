@@ -77,11 +77,3 @@ export function enDominio<T>(
   const contenido = contenidoValidado(dominio, contenidoDeFicheros(entorno.dependencias.ficheros)(dominio));
   return contenido.ok ? caso({ contenido: contenido.valor, estado: entorno.persona.estadoDe(dominio) }) : contenido;
 }
-
-/** Hasta que la persona termina el diagnóstico de un dominio, no hace nada más en él (@DIAG-1.1). */
-export function diagnosticoPendiente(estado: EstadoDominio): boolean {
-  return estado.avance.fase === 'diagnostico';
-}
-
-export const MOTIVO_DIAGNOSTICO_PENDIENTE = 'Primero hay que terminar el diagnóstico.';
-export const MOTIVO_DIAGNOSTICO_TERMINADO = 'El diagnóstico de este dominio ya está terminado.';

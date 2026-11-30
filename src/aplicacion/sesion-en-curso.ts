@@ -8,11 +8,12 @@
 import { colaInicial, colaTrasResponder } from '../dominio/reintentos.ts';
 import { loQueQuedaDelDiagnostico } from './diagnostico.ts';
 import type { Entorno } from './estado.ts';
-import { diagnosticoPendiente, enDominio, MOTIVO_DIAGNOSTICO_PENDIENTE } from './estado.ts';
+import { enDominio } from './estado.ts';
 import type { IntentoNuevo } from './estado-respuestas.ts';
 import type { SesionEnCurso } from './estado-sesion.ts';
 import { parametroNumerico } from './parametros.ts';
 import type { PeticionDominio } from './peticiones.ts';
+import { diagnosticoPendiente, enDominioSegunLaRegla } from './regla-del-diagnostico.ts';
 import type { Resultado } from './resultado.ts';
 import { aceptar, rechazar } from './resultado.ts';
 import type { ElementoSesion, ItemPresentado, Sesion } from './sesiones.ts';
@@ -74,10 +75,7 @@ export function consultarSesion(entorno: Entorno, peticion: PeticionDominio): Re
  * diagnóstico está pendiente, que no se deja así, y si no hay ninguna sesión en curso.
  */
 export function terminarSesion(entorno: Entorno, peticion: PeticionDominio): Resultado<null> {
-  return enDominio(entorno, peticion.dominio, ({ estado }) => {
-    if (diagnosticoPendiente(estado)) {
-      return rechazar(MOTIVO_DIAGNOSTICO_PENDIENTE);
-    }
+  return enDominioSegunLaRegla(entorno, { dominio: peticion.dominio, lado: 'tras_el_diagnostico' }, ({ estado }) => {
     if (estado.sesion.enCurso === undefined) {
       return rechazar(SIN_SESION);
     }

@@ -10,15 +10,17 @@ import type { EvaluacionDominio } from '../dominio/criterio-dominio.ts';
 import { evaluarDominio } from '../dominio/criterio-dominio.ts';
 import { problemasIntercalables } from '../dominio/diagnostico.ts';
 import { faseTrasDominio, faseTrasProblemas } from '../dominio/fases.ts';
-import { evaluarTransferencia, sinReservados } from '../dominio/transferencia.ts';
 import { objetivosPendientes } from '../dominio/ruta.ts';
+import { sinIndefinidos } from '../dominio/sin-indefinidos.ts';
+import { evaluarTransferencia, sinReservados } from '../dominio/transferencia.ts';
 import { itemsDelObjetivo } from './contenido.ts';
 import type { CasosDeDominio, EvaluacionFase, EvaluacionObjetivo, ObjetivoConsultado } from './dominio.ts';
 import type { Entorno, Situacion } from './estado.ts';
-import { diagnosticoPendiente, enDominio, MOTIVO_DIAGNOSTICO_PENDIENTE, recorridoDeRuta } from './estado.ts';
+import { enDominio, recorridoDeRuta } from './estado.ts';
 import type { IntentoNuevo } from './estado-respuestas.ts';
 import { parametroNumerico } from './parametros.ts';
 import type { PeticionDominio } from './peticiones.ts';
+import { diagnosticoPendiente, enDominioSegunLaRegla } from './regla-del-diagnostico.ts';
 import type { Resultado } from './resultado.ts';
 import { aceptar, rechazar } from './resultado.ts';
 
@@ -83,10 +85,7 @@ export function registrarIntentoYReevaluar(entorno: Entorno, situacion: Situacio
 
 /** Recalcula si el objetivo está dominado y dice cuántos ítems le faltan por responder (@MAST-1.3). */
 export function evaluarObjetivo(entorno: Entorno, peticion: PeticionObjetivo): Resultado<EvaluacionObjetivo> {
-  return enDominio(entorno, peticion.dominio, (situacion) => {
-    if (diagnosticoPendiente(situacion.estado)) {
-      return rechazar(MOTIVO_DIAGNOSTICO_PENDIENTE);
-    }
+  return enDominioSegunLaRegla(entorno, { dominio: peticion.dominio, lado: 'tras_el_diagnostico' }, (situacion) => {
     if (!situacion.contenido.objetivos.some((candidato) => candidato.id === peticion.objetivo)) {
       return rechazar(`No existe el objetivo ${peticion.objetivo}.`);
     }
@@ -102,34 +101,37 @@ export function evaluarObjetivo(entorno: Entorno, peticion: PeticionObjetivo): R
  * (@MAST-6.9, @MAST-6.11, @MAST-6.13).
  */
 export function evaluarFase(entorno: Entorno, peticion: PeticionDominio): Resultado<EvaluacionFase> {
-  return enDominio(entorno, peticion.dominio, ({ contenido, estado }) => {
-    if (diagnosticoPendiente(estado)) {
-      return rechazar(MOTIVO_DIAGNOSTICO_PENDIENTE);
-    }
-    const parametros = entorno.dependencias.leerParametros();
-    const problemas = problemasIntercalables(sinReservados(contenido.items), contenido.categorias);
-    const acierto = aciertoSinAyuda(problemas, estado.respuestas.ultimoIntentoDeCadaItem('intercalado'));
-    const transferencia = evaluarTransferencia({
-      items: contenido.items,
-      categorias: contenido.categorias,
-      ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(),
-      umbral: parametroNumerico(parametros, 'umbral_transferencia'),
-      minimo: parametroNumerico(parametros, 'minimo_problemas_reservados'),
-    });
-    const fase = faseTrasProblemas(estado.avance.fase, {
-      aciertoProblemas: acierto,
-      umbralPasoAAvanzado: parametroNumerico(parametros, 'umbral_paso_a_avanzado'),
-      transferenciaSuperada: transferencia.superada,
-    });
-    estado.avance.cambiarFase(entorno.dependencias.reloj.ahora(), fase);
-    const faltan = fase === 'intermedio' && transferencia.faltanCasosNuevos;
-    return aceptar({
-      fase,
-      ...(acierto === undefined ? {} : { aciertoProblemasSinPista: acierto }),
-      ...(transferencia.acierto === undefined ? {} : { aciertoProblemasReservados: transferencia.acierto }),
-      ...(faltan ? { faltanCasosNuevos: true, ofrecePedirMasReservados: true } : {}),
-    });
-  });
+  return enDominioSegunLaRegla(
+    entorno,
+    { dominio: peticion.dominio, lado: 'tras_el_diagnostico' },
+    ({ contenido, estado }) => {
+      const parametros = entorno.dependencias.leerParametros();
+      const problemas = problemasIntercalables(sinReservados(contenido.items), contenido.categorias);
+      const acierto = aciertoSinAyuda(problemas, estado.respuestas.ultimoIntentoDeCadaItem('intercalado'));
+      const transferencia = evaluarTransferencia({
+        items: contenido.items,
+        categorias: contenido.categorias,
+        ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(),
+        umbral: parametroNumerico(parametros, 'umbral_transferencia'),
+        minimo: parametroNumerico(parametros, 'minimo_problemas_reservados'),
+      });
+      const fase = faseTrasProblemas(estado.avance.fase, {
+        aciertoProblemas: acierto,
+        umbralPasoAAvanzado: parametroNumerico(parametros, 'umbral_paso_a_avanzado'),
+        transferenciaSuperada: transferencia.superada,
+      });
+      estado.avance.cambiarFase(entorno.dependencias.reloj.ahora(), fase);
+      const faltan = fase === 'intermedio' && transferencia.faltanCasosNuevos;
+      return aceptar(
+        sinIndefinidos({
+          fase,
+          aciertoProblemasSinPista: acierto,
+          aciertoProblemasReservados: transferencia.acierto,
+          ...(faltan ? { faltanCasosNuevos: true, ofrecePedirMasReservados: true } : {}),
+        }),
+      );
+    },
+  );
 }
 
 /**

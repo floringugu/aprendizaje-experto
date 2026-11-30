@@ -1,3 +1,4 @@
+import { sinIndefinidos } from '../dominio/sin-indefinidos.ts';
 import {
   itemsDelObjetivo,
   type CategoriaContenido,
@@ -36,7 +37,7 @@ export function aprobadoParaLaIa(aprobado: ContenidoDominio): AprobadoParaLaIa {
   return {
     objetivos: aprobado.objetivos.map(({ id, instruccion }) => ({ id, instruccion })),
     categorias: aprobado.categorias.map(({ id, descripcion, grupo_parecidas }) =>
-      grupo_parecidas === undefined ? { id, descripcion } : { id, descripcion, grupo_parecidas },
+      sinIndefinidos({ id, descripcion, grupo_parecidas }),
     ),
     tareas: aprobado.tareas.map(({ id, enunciado }) => ({ id, enunciado })),
   };
@@ -223,7 +224,7 @@ function conReferenciasSeguidas(item: ItemContenido, objetivos: MapaDeIds, categ
   return {
     ...item,
     objetivo: objetivos.get(item.objetivo) ?? item.objetivo,
-    ...(categoria === undefined ? {} : { categoria: categorias.get(categoria) ?? categoria }),
+    ...sinIndefinidos({ categoria: categoria === undefined ? undefined : (categorias.get(categoria) ?? categoria) }),
   };
 }
 
@@ -240,20 +241,21 @@ function conElAntesDeResuelto(
   const { antes_de: citada, ...resto } = tarea;
   const destino = typeof citada === 'string' ? (tareas.get(citada) ?? citada) : undefined;
   const valido = destino !== undefined && destino !== resto.id && existentes.has(destino);
-  return valido ? { ...resto, antes_de: destino } : resto;
+  return { ...resto, ...sinIndefinidos({ antes_de: valido ? destino : undefined }) };
 }
 
 /** Cada pieza al final de su lista del borrador, que no se toca: en la raíz solo hay `ejemplos_resueltos` si hay alguno. */
 function conLasPiezas(borrador: BorradorDominio, nuevas: PiezasNuevas): BorradorDominio {
   const hayEjemplosAparte = borrador.ejemplos_resueltos !== undefined || nuevas.ejemplosAparte.length > 0;
+  const ejemplosAparte = hayEjemplosAparte
+    ? [...(borrador.ejemplos_resueltos ?? []), ...nuevas.ejemplosAparte]
+    : undefined;
   return {
     ...borrador,
     objetivos: [...borrador.objetivos, ...nuevas.objetivos],
     items: [...borrador.items, ...nuevas.items],
     categorias: [...borrador.categorias, ...nuevas.categorias],
     tareas: [...borrador.tareas, ...nuevas.tareas],
-    ...(hayEjemplosAparte
-      ? { ejemplos_resueltos: [...(borrador.ejemplos_resueltos ?? []), ...nuevas.ejemplosAparte] }
-      : {}),
+    ...sinIndefinidos({ ejemplos_resueltos: ejemplosAparte }),
   };
 }

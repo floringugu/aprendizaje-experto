@@ -1,5 +1,6 @@
 import { medirAcierto } from '../dominio/acierto.ts';
 import { objetivosPendientes } from '../dominio/ruta.ts';
+import { sinIndefinidos } from '../dominio/sin-indefinidos.ts';
 import { sinReservados } from '../dominio/transferencia.ts';
 import { itemsDelObjetivo } from './contenido.ts';
 import type { Progreso, ProgresoObjetivo } from './dominio.ts';
@@ -32,11 +33,13 @@ export function consultarProgreso(entorno: Entorno, peticion: PeticionDominio): 
       // Un objetivo abierto es uno que toca practicar, también si perdió el dominio (@MAST-4.1).
       enColaDePractica: estadoEnRuta === 'abierto',
     }));
-    const progreso: Progreso = {
-      fase: estado.avance.fase,
-      objetivos,
-      ruta: objetivosPendientes(ids, estado.avance.dominados),
-    };
-    return aceptar(recorrido.actual === undefined ? progreso : { ...progreso, objetivoActual: recorrido.actual });
+    return aceptar(
+      sinIndefinidos({
+        fase: estado.avance.fase,
+        objetivos,
+        ruta: objetivosPendientes(ids, estado.avance.dominados),
+        objetivoActual: recorrido.actual,
+      }),
+    );
   });
 }
