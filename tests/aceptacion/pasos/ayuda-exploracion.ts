@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { Sesion } from '../../../src/aplicacion/sesiones.ts';
-import { comprobarFeedbackVisto, darProblemas, empezarPractica, responderPrevios, sesionPendiente } from '../soporte/ayuda.ts';
+import {
+  comprobarFeedbackVisto,
+  darProblemas,
+  empezarPractica,
+  responderPrevios,
+  sesionPendiente,
+} from '../soporte/ayuda.ts';
 import { elementoDe, esInstruccion, esPrevio, posicionDe, sesionConElementos } from '../soporte/ayuda-orden.ts';
 import { mundo } from '../soporte/mundo.ts';
 import { iniciarSesionDePractica } from '../soporte/sesion.ts';
@@ -71,13 +77,10 @@ Then('la sesión empieza con un problema de {objetivo}', comprobarEmpiezaConExpl
 
 Then('empieza con el problema de exploración de {objetivo}', comprobarEmpiezaConExploracion);
 
-Then(
-  'antes de ese problema no se le ha mostrado la instrucción de {objetivo} ni el ejemplo resuelto {item}',
-  () => {
-    const sesion = sesionDelEscenario();
-    assert.equal(sesion.elementos[0]?.tipo, 'item', 'Antes del primer problema se le muestra algo');
-  },
-);
+Then('antes de ese problema no se le ha mostrado la instrucción de {objetivo} ni el ejemplo resuelto {item}', () => {
+  const sesion = sesionDelEscenario();
+  assert.equal(sesion.elementos[0]?.tipo, 'item', 'Antes del primer problema se le muestra algo');
+});
 
 Then(
   'tras el feedback del problema, lo siguiente que presenta la sesión es la instrucción {texto}',
@@ -94,9 +97,6 @@ Then('no ve si ha acertado ni el feedback del problema hasta declarar su confian
   assert.deepEqual(mundo().ayuda.recogida, { esperandoConfianza: true });
 });
 
-Then(
-  'después de declararla ve si su respuesta es correcta, la respuesta correcta y el feedback del problema',
-  () => {
-    comprobarFeedbackVisto(mundo());
-  },
-);
+Then('después de declararla ve si su respuesta es correcta, la respuesta correcta y el feedback del problema', () => {
+  comprobarFeedbackVisto(mundo());
+});

@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
 import type { Sesion } from '../../../src/aplicacion/sesiones.ts';
-import { empezarPractica, explicarInstruccion, practicarEnUnaSesionAnterior, responderPrevios, sesionPendiente } from '../soporte/ayuda.ts';
+import {
+  empezarPractica,
+  explicarInstruccion,
+  practicarEnUnaSesionAnterior,
+  responderPrevios,
+  sesionPendiente,
+} from '../soporte/ayuda.ts';
 import { comprobarOrden, elementoDe, esInstruccion, posicionDe, sesionConElementos } from '../soporte/ayuda-orden.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { filasDelDominio, ultimaFila } from '../soporte/csv.ts';
@@ -30,14 +36,14 @@ function practicarYExplicar(objetivo: string, texto: string): void {
   explicarInstruccion(actual, { objetivo, texto });
 }
 
-When(
-  'la persona practica {objetivo} por primera vez y escribe la autoexplicación {texto}',
-  practicarYExplicar,
-);
+When('la persona practica {objetivo} por primera vez y escribe la autoexplicación {texto}', practicarYExplicar);
 
-When('la persona practica {objetivo} por primera vez y envía como autoexplicación un texto vacío', (objetivo: string) => {
-  practicarYExplicar(objetivo, '');
-});
+When(
+  'la persona practica {objetivo} por primera vez y envía como autoexplicación un texto vacío',
+  (objetivo: string) => {
+    practicarYExplicar(objetivo, '');
+  },
+);
 
 When(
   'la persona practica {objetivo} por primera vez y envía como autoexplicación solo tres espacios',
@@ -78,10 +84,7 @@ Then('la autoexplicación queda registrada en autoexplicaciones.csv', () => {
   const actual = mundo();
   assert.equal(presente(actual.ayuda.autoexplicacion, 'la respuesta a la autoexplicación').ok, true);
   const fila = ultimaFila(actual, 'autoexplicaciones.csv');
-  assert.deepEqual(
-    [fila['objetivo'], fila['texto']],
-    [actual.objetivoEnCurso, actual.ayuda.textoAutoexplicado],
-  );
+  assert.deepEqual([fila['objetivo'], fila['texto']], [actual.objetivoEnCurso, actual.ayuda.textoAutoexplicado]);
 });
 
 Then('la aplicación no le dice si es correcta ni le muestra ningún feedback sobre ella', () => {
@@ -115,15 +118,12 @@ Then('la sesión presenta, en este orden:', (tabla: DataTable) => {
 });
 
 // Una autoexplicación en blanco se rechaza, y la sesión sigue pidiéndola antes de pasar a ningún ejemplo.
-Then(
-  'la aplicación no la acepta y vuelve a pedirle que explique con sus palabras el porqué de la instrucción',
-  () => {
-    const actual = mundo();
-    assert.equal(presente(actual.ayuda.autoexplicacion, 'la respuesta a la autoexplicación').ok, false);
-    const sesion = sesionPendiente(actual);
-    assert.ok(posicionDe(sesion, esLaPeticion) >= 0, 'La sesión ya no pide la autoexplicación');
-  },
-);
+Then('la aplicación no la acepta y vuelve a pedirle que explique con sus palabras el porqué de la instrucción', () => {
+  const actual = mundo();
+  assert.equal(presente(actual.ayuda.autoexplicacion, 'la respuesta a la autoexplicación').ok, false);
+  const sesion = sesionPendiente(actual);
+  assert.ok(posicionDe(sesion, esLaPeticion) >= 0, 'La sesión ya no pide la autoexplicación');
+});
 
 Then('la sesión no pasa al ejemplo resuelto {item}', (ejemplo: string) => {
   const sesion = sesionPendiente(mundo());

@@ -4,7 +4,13 @@ import type { EjemploPresentado, Sesion } from '../../../src/aplicacion/sesiones
 import { progresoDe, responderItems, responderProblemasDeLaSemana, retirarPasos } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import { asegurarObjetivo, darProblemas, empezarPractica, practicarEnUnaSesionAnterior } from '../soporte/ayuda.ts';
+import {
+  asegurarObjetivo,
+  darProblemas,
+  empezarPractica,
+  practicarEnUnaSesionAnterior,
+  presentarPrimerProblema,
+} from '../soporte/ayuda.ts';
 import { comprobarAlternancia, comprobarSoloProblemasDe } from '../soporte/ayuda-orden.ts';
 import { ejemplosDe, itemsDe } from '../soporte/sesion.ts';
 
@@ -153,10 +159,7 @@ Then(
 Then('mientras responde un problema no ve el ejemplo resuelto', () => {
   const actual = mundo();
   const sesion = presente(actual.sesion, 'la sesión');
-  const problema = presente(itemsDe(sesion)[0], 'ningún problema en la sesión');
-  const visto = aceptado(
-    actual.listo().presentarItem({ dominio: actual.dominio, item: problema.id, contexto: 'practica' }),
-  );
+  const visto = presentarPrimerProblema(actual, sesion);
   const pasos = ejemplosDe(sesion).flatMap((ejemplo) => ejemplo.pasos);
   assert.ok(pasos.length > 0, 'La sesión no tiene ejemplo cuyos pasos buscar');
   assert.deepEqual(
