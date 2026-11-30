@@ -2,8 +2,8 @@
 fase: impl
 area: PLAN
 depende: [MAST, plan-pasos, plan-deuda, plan-dominio, plan-adaptador]
-toca: [config/cerradas/PLAN, docs/areas/PLAN.md, docs/deuda-diseno.md]
-estado: abierto
+toca: [config/cerradas/PLAN, docs/areas/PLAN.md, docs/deuda-diseno.md, tests/unidad/que-hace-cada-contexto.test.ts]
+estado: hecho
 ---
 # Cierre de PLAN
 
