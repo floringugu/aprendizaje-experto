@@ -17,7 +17,7 @@
     }
   ],
   "seccion": ["2.2", "3"],
-  "nivel_evidencia": "bien establecido",
+  "nivel_evidencia": "extrapolación del autor",
   "extrapolacion": true,
-  "nota": "Cepeda et al. (2008, sección 2.2): el intervalo óptimo fue el 20–40 % de una retención de 1 semana y el 5–10 % para 1 año; «la regla del ratio es empírica y no lineal» y el material eran hechos triviales. Son decisiones del autor: usar el punto medio de cada rango, aplicarlo a problemas, repetir el mismo intervalo en cada repaso, contar 1 año como 365 días y no interpolar otros horizontes. Se aparta del ≈10–20 % de la tabla de la sección 3, que no coincide con las cifras de Cepeda et al. de la sección 2.2."
+  "nota": "Cepeda et al. (2008, sección 2.2): el intervalo óptimo fue el 20–40 % de una retención de 1 semana y el 5–10 % para 1 año; «la regla del ratio es empírica y no lineal» y el material eran hechos triviales. El espaciado de hechos está bien establecido, pero aplicarlo a problemas es una extrapolación del autor, y por eso el nivel es «extrapolación del autor». Son decisiones del autor: usar el punto medio de cada rango, aplicarlo a problemas, repetir el mismo intervalo en cada repaso, contar 1 año como 365 días y no interpolar otros horizontes. También lo es el horizonte por defecto: la persona que no ha elegido horizonte, o cuyo horizonte elegido ya no está en la lista, usa el primero de la lista (hoy «1 semana»), el de intervalo más corto; el informe no da fracción para ningún horizonte por defecto. Se aparta del ≈10–20 % de la tabla de la sección 3, que no coincide con las cifras de Cepeda et al. de la sección 2.2."
 }
