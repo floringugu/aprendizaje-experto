@@ -1,16 +1,21 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import * as prettier from 'prettier';
 import { describe, expect, it } from 'vitest';
 import { insertar } from '../../scripts/arnes/comun/ediciones.ts';
 import { AREA_DE_JUGUETE } from '../../scripts/arnes/comun/juguete.ts';
+import { git } from '../../scripts/arnes/comun/git.ts';
 import { RAIZ } from '../../scripts/arnes/comun/raiz.ts';
 
 // make juguete pasa make check con la receta, y tarda como él; esto solo mira, en el checkout, que la
 // receta aún encaja con la forma de un área. Si falla, el cambio que lo rompe actualiza juguete.ts.
 describe('AREA_DE_JUGUETE', () => {
-  it('ninguno de sus ficheros existe ya', () => {
-    expect(Object.keys(AREA_DE_JUGUETE.ficheros).filter((fichero) => existsSync(path.join(RAIZ, fichero)))).toEqual([]);
+  // Mira lo que git sigue, no el árbol de trabajo: make juguete escribe los ficheros de la receta sin
+  // commitearlos ni añadirlos, y pasa make check (con este test) en ese worktree.
+  it('ninguno de sus ficheros lo sigue ya git', () => {
+    const { codigo, salida } = git(RAIZ, ['ls-files', '-z', '--', ...Object.keys(AREA_DE_JUGUETE.ficheros)]);
+    expect(codigo).toBe(0);
+    expect(salida.split('\0').filter((fichero) => fichero !== '')).toEqual([]);
   });
 
   it('cada línea que añade encuentra su sitio en su fichero', () => {
