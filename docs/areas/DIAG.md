@@ -17,11 +17,11 @@ Dominio puro: sin paso de mecanismo.
 
 ## Deuda pagada
 
-Ninguna. El cambio es de comportamiento y de pocas líneas. D19 y D20, las partidas que tocan `src/dominio/diagnostico.ts`, siguen pendientes; solo se han corregido sus números de línea. D20 pesa ahora más: `problemasIntercalables` ya solo decide fase en la práctica (`evaluarFase`), aunque siga en el módulo del diagnóstico.
+Ninguna. El cambio es de comportamiento y de pocas líneas. D19 y D20, las partidas que tocan `src/dominio/diag/diagnostico.ts`, siguen pendientes; solo se han corregido sus números de línea. D20 pesa ahora más: `problemasIntercalables` ya solo decide fase en la práctica (`evaluarFase`), aunque siga en el módulo del diagnóstico.
 
 ## Mutación
 
-- **Puntuación:** 97,73 % en `src/dominio/diagnostico.ts` (43 mutantes muertos, 1 superviviente); 97,19 % en todo `src/dominio/`.
+- **Puntuación:** 97,73 % en `src/dominio/diag/diagnostico.ts` (43 mutantes muertos, 1 superviviente); 97,19 % en todo `src/dominio/`.
 - **Supervivientes aceptados:** `diagnostico.ts:60`, `item.categoria !== undefined` → `true`. Es equivalente: `intercalables.has(undefined)` ya da `false`. La guarda está por los tipos, no por el comportamiento.
 
 ## Bloqueos del hook Stop
@@ -37,4 +37,4 @@ DIAG: 9 paradas del hook Stop en 3 conversaciones, desde 2026-10-22T23:07:13.581
   - Paradas con [RELEVO]: 0.
 ```
 
-En la reapertura, `cobertura-ids` y `cobertura-ids-area` estaban en rojo desde antes (c542a89) por @MATE-5.1, @MATE-5.2 y @MATE-5.4. e20d15e los quitó de `features/material.feature`, pero `src/aplicacion/revision.ts` y sus tests aún los citan. Se arreglan en la fase impl de MATE (ver su relevo), no en DIAG.
+En la reapertura, `cobertura-ids` y `cobertura-ids-area` estaban en rojo desde antes (c542a89) por @MATE-5.1, @MATE-5.2 y @MATE-5.4. e20d15e los quitó de `features/material.feature`, pero `src/aplicacion/mate/revision.ts` y sus tests aún los citan. Se arreglan en la fase impl de MATE (ver su relevo), no en DIAG.

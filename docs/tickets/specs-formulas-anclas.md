@@ -11,7 +11,7 @@ estado: abierto
 
 **Hecho cuando:** los escenarios fijan el formato del LaTeX en el contenido, la forma del ancla, cuándo un ancla es válida, qué marca lleva la pieza si no lo es, qué ve la persona en la revisión y en «Ver fuente», y que el texto normal sigue con la comprobación literal de G1; y `make check-specs` está en verde.
 
-**Leer primero:** config/peticion-ia.md (G1, fuente literal); features/material.feature (MATE-3, marcas y «Cita no encontrada»; revisión una a una; «Ver fuente» tras responder); src/aplicacion/texto-pdf.ts (`-raw`, páginas por `\f`).
+**Leer primero:** config/peticion-ia.md (G1, fuente literal); features/material.feature (MATE-3, marcas y «Cita no encontrada»; revisión una a una; «Ver fuente» tras responder); src/aplicacion/mate/texto-pdf.ts (`-raw`, páginas por `\f`).
 
 ## Decisiones del dueño (01-11-2026; extrapolación del autor)
 

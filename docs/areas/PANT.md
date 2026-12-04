@@ -51,7 +51,7 @@ Cuando llegue `PLAN`, sus tarjetas FSRS (`tarjeta: unknown`) entran en el mismo 
    - `src/interfaz/cliente/tsconfig.json` propio, con la biblioteca `dom`, y `tsconfig.json` lo excluye; el script `tipos` de `package.json` pasa los dos;
    - `knip.json`: `src/interfaz/cliente/principal.ts` como entrada, porque solo la nombra el HTML;
    - `.dependency-cruiser.cjs`: la regla `cliente-aislado`, que deja al cliente importar solo del cliente y no a `node:` ni a otras capas;
-   - `eslint.config.js`: hoy prohíbe los números sueltos en `src/`, salvo en `src/dominio/unidades.ts`, y el cliente no puede importar el dominio. Las constantes de §17.3 y §17.4 (10 px, 0,55, 100 ms, 0,998, 0,8, 0,3 s, 0,35 s, 15 ms) van en `src/interfaz/cliente/constantes.ts`, con la misma excepción que `unidades.ts`. Salen del plan y no del informe, así que no van a `config/parametros/`, que además el navegador no puede leer;
+   - `eslint.config.js`: hoy prohíbe los números sueltos en `src/`, salvo en `src/dominio/comun/unidades.ts`, y el cliente no puede importar el dominio. Las constantes de §17.3 y §17.4 (10 px, 0,55, 100 ms, 0,998, 0,8, 0,3 s, 0,35 s, 15 ms) van en `src/interfaz/cliente/constantes.ts`, con la misma excepción que `unidades.ts`. Salen del plan y no del informe, así que no van a `config/parametros/`, que además el navegador no puede leer;
    - `stryker.config.json`: hoy solo muta `src/dominio` y `src/aplicacion`. Se añade `src/interfaz`, salvo `servidor.ts`, que solo compone, y `principal.ts`, que solo une el DOM;
    - lo que lleva lógica (la proyección del gesto de la hoja, §17.3; la elección de tema) va en funciones puras sin DOM, que prueba Vitest; el pegamento con el DOM es mínimo.
    - *Riesgo:* `stripTypeScriptTypes` es experimental en Node 26.9 y saca un aviso al arrancar. Una prueba del servidor pide el módulo y comprueba que sale JavaScript, así que un cambio de la API la rompería en `make check`.
@@ -81,8 +81,8 @@ Quedan dos cosas por resolver en el ticket que lo implemente:
 **Quién toca qué.**
 
 - **`pant-pasos`** (fase aceptacion). Cambiar `Dependencias` (los campos nuevos, `listar`, quitar `leerContenido`) y añadir los casos de uso nuevos de `Aplicacion` obliga a tocar `tests/aceptacion/soporte/mundo.ts`, que es de esa fase. Lo hace `pant-pasos`, como hizo MATE: añade las firmas con `sinImplementar` y adapta todo lo que usa `leerContenido`. A su `toca` hay que añadirle:
-  - `src/aplicacion/dependencias.ts`, `src/aplicacion/aplicacion.ts` y `src/aplicacion/estado.ts` (`enDominio` lee `leerContenido`);
-  - `tests/unidad/ver-fuente.test.ts` y `tests/unidad/formato-contenido-piezas.ts`, que construyen `Dependencias` con `leerContenido`;
+  - `src/aplicacion/comun/dependencias.ts`, `src/aplicacion/comun/aplicacion.ts` y `src/aplicacion/comun/estado.ts` (`enDominio` lee `leerContenido`);
+  - `tests/unidad/aplicacion/diag/ver-fuente.test.ts` y `tests/unidad/aplicacion/comun/formato-contenido-piezas.ts`, que construyen `Dependencias` con `leerContenido`;
   - `tests/aceptacion/soporte/contenido.ts`, que ya está en `tests/aceptacion/soporte/`.
 - **`pant`** (fase impl). A su `toca` hay que añadirle:
   - `src/` y `tests/unidad/` enteros: los módulos nuevos de `src/aplicacion/`, `src/infraestructura/` y los ficheros que tocan D21, D9 y D18 (también `src/dominio/`);

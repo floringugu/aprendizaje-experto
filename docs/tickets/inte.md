@@ -2,7 +2,7 @@
 fase: impl
 area: INTE
 depende: [PANT, mast-pasos-fase-avanzada, inte-pasos]
-toca: [src/aplicacion/sesiones.ts, src/aplicacion/respuestas.ts, src/aplicacion/practica.ts, src/aplicacion/intercalado.ts, src/dominio/intercalado.ts, src/interfaz/, tests/unidad/intercalado*.test.ts, config/cerradas/INTE, config/en-rojo/INTE-*, docs/areas/INTE.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/comun/sesiones.ts, src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/practica.ts, src/aplicacion/inte/intercalado.ts, src/dominio/inte/intercalado.ts, src/interfaz/, tests/unidad/aplicacion/inte/intercalado*.test.ts, tests/unidad/dominio/inte/intercalado*.test.ts, config/cerradas/INTE, config/en-rojo/INTE-*, docs/areas/INTE.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # INTE: intercalado
@@ -11,4 +11,4 @@ estado: abierto
 
 **Hecho cuando:** `make cerrar-area A=INTE` da verde y el área está cerrada (plan §16), con `make check` en verde.
 
-**Leer primero:** `features/intercalado.feature`; la fila «Lo que entra del informe» del plan §0 (`docs/plan.md:70`, «Intercalado de un objetivo nuevo»); `tests/aceptacion/pasos/intercalado.ts`; `src/dominio/turnos.ts`; `docs/areas/PANT.md`.
+**Leer primero:** `features/intercalado.feature`; la fila «Lo que entra del informe» del plan §0 (`docs/plan.md:70`, «Intercalado de un objetivo nuevo»); `tests/aceptacion/pasos/intercalado.ts`; `src/dominio/comun/turnos.ts`; `docs/areas/PANT.md`.
