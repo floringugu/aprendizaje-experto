@@ -1,9 +1,0 @@
-// Las partes del estado de un dominio (`EstadoDominio`, en estado.ts), una por línea y en orden alfabético
-// de su nombre, que es el que ven los casos de uso (`estado.avance`, `estado.respuestas`…). Cada línea trae
-// la clase del módulo de un área. Un área nueva con estado propio escribe su `estado-<parte>.ts` y añade
-// aquí su línea, y nada más: estado.ts no cambia.
-export { AvanceDelDominio as avance } from './estado-avance.ts';
-export { PasosRetirados as ayuda } from './estado-ayuda.ts';
-export { RepasosDelDominio as repasos } from './estado-repasos.ts';
-export { RespuestasDelDominio as respuestas } from './estado-respuestas.ts';
-export { SesionDelDominio as sesion } from './estado-sesion.ts';

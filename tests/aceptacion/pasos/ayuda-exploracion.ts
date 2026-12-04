@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { Sesion } from '../../../src/aplicacion/sesiones.ts';
+import type { Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import {
   comprobarFeedbackVisto,
   darProblemas,

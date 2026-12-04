@@ -1,4 +1,4 @@
-import type { AperturaSesion, IntencionDelPlan, ResultadoBucle } from '../../../src/aplicacion/bucle.ts';
+import type { AperturaSesion, IntencionDelPlan, ResultadoBucle } from '../../../src/aplicacion/bucl/bucle.ts';
 
 /** Lo que recuerdan los pasos de BUCL entre el «Dado», el «Cuando» y el «Entonces». */
 export class EscenarioBucle {

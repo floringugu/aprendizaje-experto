@@ -4,7 +4,7 @@ import type {
   PlanificadorFsrs,
   RecalculoFsrs,
   SalidaFsrs,
-} from '../../../src/aplicacion/puertos.ts';
+} from '../../../src/aplicacion/comun/puertos.ts';
 import { MS_POR_DIA } from './reloj.ts';
 
 /**

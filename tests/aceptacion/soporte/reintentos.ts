@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { Feedback } from '../../../src/aplicacion/sesiones.ts';
+import type { Feedback } from '../../../src/aplicacion/comun/sesiones.ts';
 import { responder } from './acciones.ts';
 import { presente } from './comprobar.ts';
 import { respuestaPara } from './contenido.ts';

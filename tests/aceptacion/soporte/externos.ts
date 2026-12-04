@@ -1,4 +1,4 @@
-import type { ContenidoDominio } from '../../../src/aplicacion/contenido.ts';
+import type { ContenidoDominio } from '../../../src/aplicacion/comun/contenido.ts';
 import type {
   Ficheros,
   LibreOffice,
@@ -6,7 +6,7 @@ import type {
   RedactorIa,
   Temporizador,
   Web,
-} from '../../../src/aplicacion/puertos.ts';
+} from '../../../src/aplicacion/comun/puertos.ts';
 import { ClaudeCodeDePrueba } from './claude-code.ts';
 import { pdfDePrueba } from './pdf.ts';
 import type { RelojDePrueba } from './reloj.ts';

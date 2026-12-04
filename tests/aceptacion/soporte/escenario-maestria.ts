@@ -1,4 +1,4 @@
-import type { EvaluacionFase, EvaluacionObjetivo, ObjetivoConsultado } from '../../../src/aplicacion/dominio.ts';
+import type { EvaluacionFase, EvaluacionObjetivo, ObjetivoConsultado } from '../../../src/aplicacion/mast/dominio.ts';
 
 /** Lo que recuerdan los pasos de MAST entre el «Dado», el «Cuando» y el «Entonces». */
 export class EscenarioMaestria {

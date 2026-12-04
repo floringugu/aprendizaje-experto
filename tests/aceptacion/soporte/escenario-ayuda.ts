@@ -1,5 +1,5 @@
-import type { EjemploPresentado, Feedback, RespuestaRecogida } from '../../../src/aplicacion/sesiones.ts';
-import type { Resultado } from '../../../src/aplicacion/resultado.ts';
+import type { EjemploPresentado, Feedback, RespuestaRecogida } from '../../../src/aplicacion/comun/sesiones.ts';
+import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
 
 /** El objetivo que se aprueba con MATE cuando la persona ya está en su fase (el Antecedentes de AYUD-5, 6 y 8). */
 export interface ObjetivoNuevo {

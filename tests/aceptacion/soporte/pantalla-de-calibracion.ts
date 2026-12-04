@@ -1,4 +1,4 @@
-import type { Calibracion, Tarjeta } from '../../../src/aplicacion/bucle.ts';
+import type { Calibracion, Tarjeta } from '../../../src/aplicacion/bucl/bucle.ts';
 import { ejecutarBucleSemanal, progresoCompleto } from './acciones.ts';
 import { calibracionDelBucle } from './calibracion.ts';
 import { presente } from './comprobar.ts';

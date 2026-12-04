@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
-import { validarContenido } from '../../../src/aplicacion/formato-contenido.ts';
-import type { ItemPresentado, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import { validarContenido } from '../../../src/aplicacion/comun/formato-contenido.ts';
+import type { ItemPresentado, Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { aFase, dominarObjetivo, llegarAFase, responder, responderItems } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { filasDelDominio } from '../soporte/csv.ts';

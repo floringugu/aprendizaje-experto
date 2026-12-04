@@ -1,6 +1,6 @@
 import { Given } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
-import type { CategoriaContenido } from '../../../src/aplicacion/contenido.ts';
+import type { CategoriaContenido } from '../../../src/aplicacion/comun/contenido.ts';
 import { aFase, llegarAFase } from '../soporte/acciones.ts';
 import { mundo } from '../soporte/mundo.ts';
 import { instanteUtc } from '../soporte/reloj.ts';

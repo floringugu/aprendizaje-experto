@@ -7,8 +7,8 @@ import type {
   PruebaDelExperimento,
   ResultadoDelExperimento,
   SeccionDeExperimento,
-} from '../../../src/aplicacion/experimento.ts';
-import { parametroNumerico } from '../../../src/aplicacion/parametros.ts';
+} from '../../../src/aplicacion/cali/experimento.ts';
+import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 import { responder } from './acciones.ts';
 import { respuestaPara } from './contenido.ts';
 import { aceptado } from './mundo.ts';

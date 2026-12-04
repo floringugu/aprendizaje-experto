@@ -4,7 +4,7 @@ import type {
   Mitad,
   PilaDelResultado,
   ResultadoDelExperimento,
-} from '../../../src/aplicacion/experimento.ts';
+} from '../../../src/aplicacion/cali/experimento.ts';
 import { presente } from './comprobar.ts';
 import { respuestaPara } from './contenido.ts';
 import type { Mundo } from './mundo.ts';

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { ElementoSesion, InstruccionPresentada, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import type { ElementoSesion, InstruccionPresentada, Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { mundo } from './mundo.ts';
 import { itemsDe } from './sesion.ts';
 

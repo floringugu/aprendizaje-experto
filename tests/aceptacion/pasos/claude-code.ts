@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { EventoInicioSesion } from '../../../src/aplicacion/puertos.ts';
+import type { EventoInicioSesion } from '../../../src/aplicacion/comun/puertos.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { ENLACE_DE_ACCESO } from '../soporte/claude-code.ts';
 import { aTexto } from '../soporte/externos.ts';

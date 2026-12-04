@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
-import type { ContextoRespuesta } from '../../../src/aplicacion/sesiones.ts';
+import type { ContextoRespuesta } from '../../../src/aplicacion/comun/sesiones.ts';
 import { responder, retirarPasos } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { criterioPorDefecto, respuestaPara } from '../soporte/contenido.ts';

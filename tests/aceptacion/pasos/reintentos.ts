@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { ContextoRespuesta, Repaso, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import type { ContextoRespuesta, Repaso, Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { dominarObjetivo, responder } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';

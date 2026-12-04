@@ -1,4 +1,4 @@
-import type { ContextoRespuesta } from '../../../src/aplicacion/sesiones.ts';
+import type { ContextoRespuesta } from '../../../src/aplicacion/comun/sesiones.ts';
 
 /** Lo que recuerdan los pasos de INST entre el «Dado», el «Cuando» y el «Entonces». */
 export class EscenarioInstrumentacion {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { Mitad, ResultadoDelExperimento } from '../../../src/aplicacion/experimento.ts';
-import type { ItemPresentado } from '../../../src/aplicacion/sesiones.ts';
+import type { Mitad, ResultadoDelExperimento } from '../../../src/aplicacion/cali/experimento.ts';
+import type { ItemPresentado } from '../../../src/aplicacion/comun/sesiones.ts';
 import { ejecutarBucleSemanal, progresoDe } from '../soporte/acciones.ts';
 import { comoPalabra, repetirLaHistoria } from '../soporte/calibracion.ts';
 import { presente } from '../soporte/comprobar.ts';

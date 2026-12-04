@@ -1,10 +1,10 @@
 import { Before, BeforeStep, setWorldConstructor } from '@cucumber/cucumber';
-import { abrirAplicacion, crearAplicacion } from '../../../src/aplicacion/aplicacion.ts';
-import type { Aplicacion } from '../../../src/aplicacion/aplicacion.ts';
-import type { Dependencias } from '../../../src/aplicacion/dependencias.ts';
-import type { ParametrosJson } from '../../../src/aplicacion/puertos.ts';
-import type { Resultado } from '../../../src/aplicacion/resultado.ts';
-import type { Feedback, ItemPresentado, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import { abrirAplicacion, crearAplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
+import type { Aplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
+import type { Dependencias } from '../../../src/aplicacion/comun/dependencias.ts';
+import type { ParametrosJson } from '../../../src/aplicacion/comun/puertos.ts';
+import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
+import type { Feedback, ItemPresentado, Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { leerParametros } from '../../../scripts/arnes/comun/parametros.ts';
 import { BorradorContenido } from './contenido.ts';
 import { EscenarioAyuda } from './escenario-ayuda.ts';

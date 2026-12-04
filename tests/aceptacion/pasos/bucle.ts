@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
-import type { ClavePaso } from '../../../src/aplicacion/bucle.ts';
+import type { ClavePaso } from '../../../src/aplicacion/bucl/bucle.ts';
 import {
   cerrarBucleSemanal,
   ejecutarBucleSemanal,

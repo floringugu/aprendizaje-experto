@@ -1,6 +1,6 @@
-import type { DispositivoEmparejado } from '../../../src/aplicacion/emparejamiento.ts';
-import type { ModeloDePantalla } from '../../../src/aplicacion/pantallas.ts';
-import type { Resultado } from '../../../src/aplicacion/resultado.ts';
+import type { DispositivoEmparejado } from '../../../src/aplicacion/pant/emparejamiento.ts';
+import type { ModeloDePantalla } from '../../../src/aplicacion/pant/pantallas.ts';
+import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
 
 /** La dirección con la que el servidor de prueba dice que lo ve el móvil (PANT-1.1). */
 export const DIRECCION_DE_PRUEBA = 'http://192.168.1.20:3000';

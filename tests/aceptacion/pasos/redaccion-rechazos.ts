@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { Then, When } from '@cucumber/cucumber';
-import type { ItemContenido } from '../../../src/aplicacion/contenido.ts';
+import type { ItemContenido } from '../../../src/aplicacion/comun/contenido.ts';
 import { presente } from '../soporte/comprobar.ts';
 import type { RespuestaNumerica } from '../soporte/contenido.ts';
 import {

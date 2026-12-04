@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { ItemContenido } from '../../../src/aplicacion/contenido.ts';
-import type { Sesion } from '../../../src/aplicacion/sesiones.ts';
+import type { ItemContenido } from '../../../src/aplicacion/comun/contenido.ts';
+import type { Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import {
   agregarConOpciones,
   asegurarObjetivo,

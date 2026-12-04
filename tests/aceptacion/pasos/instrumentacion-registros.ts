@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { GrupoDeItems } from '../../../src/aplicacion/bucle.ts';
+import type { GrupoDeItems } from '../../../src/aplicacion/bucl/bucle.ts';
 import { ejecutarBucleSemanal } from '../soporte/acciones.ts';
 import { responderGrupo } from '../soporte/calibracion.ts';
 import { comprobarSoloLaCabecera, exportarTexto, leerCsv, ultimoCsv } from '../soporte/csv.ts';

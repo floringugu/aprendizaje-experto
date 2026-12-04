@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import type { ItemContenido } from '../../../src/aplicacion/contenido.ts';
-import type { ContextoRespuesta, PapelPrevioALaInstruccion, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import type { ItemContenido } from '../../../src/aplicacion/comun/contenido.ts';
+import type { ContextoRespuesta, PapelPrevioALaInstruccion, Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { responder } from './acciones.ts';
 import { presente } from './comprobar.ts';
 import { ejemploPorDefecto, respuestaPara } from './contenido.ts';

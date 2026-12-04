@@ -18,6 +18,20 @@ describe('AREA_DE_JUGUETE', () => {
     expect(salida.split('\0').filter((fichero) => fichero !== '')).toEqual([]);
   });
 
+  // Un área nueva solo crea su carpeta en cada capa y añade una línea en la composición y otra en el estado
+  // (docs/tickets/arnes-src-por-area.md): lo demás de src/ lo comparten todas las áreas y no se toca.
+  it('en src/ solo crea la carpeta de su área y edita aplicacion/comun/aplicacion.ts y estado-partes.ts', () => {
+    const creados = Object.keys(AREA_DE_JUGUETE.ficheros).filter((fichero) => /^(src|tests\/unidad)\//.test(fichero));
+    for (const fichero of creados)
+      expect(fichero).toMatch(/^(src|tests\/unidad)\/(dominio|aplicacion|infraestructura)\/jugu\//);
+    const editados = AREA_DE_JUGUETE.inserciones
+      .map((insercion) => insercion.fichero)
+      .filter((f) => f.startsWith('src/'));
+    expect(new Set(editados)).toEqual(
+      new Set(['src/aplicacion/comun/aplicacion.ts', 'src/aplicacion/comun/estado-partes.ts']),
+    );
+  });
+
   it('cada línea que añade encuentra su sitio en su fichero', () => {
     for (const insercion of AREA_DE_JUGUETE.inserciones) {
       const contenido = readFileSync(path.join(RAIZ, insercion.fichero), 'utf8');

@@ -68,9 +68,9 @@ export default defineConfig(
   },
   {
     // Código de la aplicación: sin números sueltos. Los umbrales pedagógicos se leen de
-    // config/parametros/; las constantes técnicas (unidades) viven en src/dominio/unidades.ts.
+    // config/parametros/; las constantes técnicas (unidades) viven en src/dominio/comun/unidades.ts.
     files: ['src/**/*.ts'],
-    ignores: ['src/dominio/unidades.ts'],
+    ignores: ['src/dominio/comun/unidades.ts'],
     rules: {
       'no-console': 'error',
       'no-restricted-syntax': [
@@ -79,13 +79,13 @@ export default defineConfig(
           selector: 'Literal[raw=/^[0-9.]/]:not([raw=/^[01]$/])',
           message:
             'Número suelto en src/. Un umbral o intervalo pedagógico va en config/parametros/<clave>.json con su ' +
-            'sección del informe; una constante técnica (ms por día…) va en src/dominio/unidades.ts.',
+            'sección del informe; una constante técnica (ms por día…) va en src/dominio/comun/unidades.ts.',
         },
       ],
     },
   },
   {
-    files: ['src/dominio/unidades.ts'],
+    files: ['src/dominio/comun/unidades.ts'],
     rules: { 'no-console': 'error' },
   },
   {

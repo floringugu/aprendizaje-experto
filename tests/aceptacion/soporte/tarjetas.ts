@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import type { EstadoDeTarjeta } from '../../../src/aplicacion/bucle.ts';
-import { parametroNumerico } from '../../../src/aplicacion/parametros.ts';
-import type { ContextoRespuesta } from '../../../src/aplicacion/sesiones.ts';
+import type { EstadoDeTarjeta } from '../../../src/aplicacion/bucl/bucle.ts';
+import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
+import type { ContextoRespuesta } from '../../../src/aplicacion/comun/sesiones.ts';
 import { cerrarBucleSemanal, responder } from './acciones.ts';
 import { presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';

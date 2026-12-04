@@ -1,4 +1,4 @@
-import type { ContextoRespuesta } from '../../../src/aplicacion/sesiones.ts';
+import type { ContextoRespuesta } from '../../../src/aplicacion/comun/sesiones.ts';
 import { dominarObjetivo, problemasIntercalables, responder } from './acciones.ts';
 import { presente } from './comprobar.ts';
 import { hayResultado, pedirEtapa, plan, recuperar, responderEnLaPrueba } from './experimento.ts';

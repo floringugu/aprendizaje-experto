@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
-import type { CodigoAviso, MotivoDescarte, NivelExperto } from '../../../src/aplicacion/tareas.ts';
+import type { CodigoAviso, MotivoDescarte, NivelExperto } from '../../../src/aplicacion/tare/tareas.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { evaluacionValida, practicarTarea, registrarEvaluacion } from '../soporte/evaluaciones.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';

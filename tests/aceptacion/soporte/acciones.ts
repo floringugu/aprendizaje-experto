@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import type { ItemContenido } from '../../../src/aplicacion/contenido.ts';
-import type { Fase, Progreso, ProgresoObjetivo } from '../../../src/aplicacion/dominio.ts';
-import { parametroNumerico } from '../../../src/aplicacion/parametros.ts';
-import type { ContextoRespuesta, Feedback } from '../../../src/aplicacion/sesiones.ts';
+import type { ItemContenido } from '../../../src/aplicacion/comun/contenido.ts';
+import type { Fase, Progreso, ProgresoObjetivo } from '../../../src/aplicacion/mast/dominio.ts';
+import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
+import type { ContextoRespuesta, Feedback } from '../../../src/aplicacion/comun/sesiones.ts';
 import { presente } from './comprobar.ts';
 import { respuestaPara } from './contenido.ts';
 import { ultimaFila } from './csv.ts';

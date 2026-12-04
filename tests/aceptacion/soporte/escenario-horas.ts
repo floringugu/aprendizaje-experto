@@ -1,5 +1,5 @@
-import type { ConsultaHoras, RegistroHoras } from '../../../src/aplicacion/horas.ts';
-import type { Resultado } from '../../../src/aplicacion/resultado.ts';
+import type { ConsultaHoras, RegistroHoras } from '../../../src/aplicacion/hora/horas.ts';
+import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
 
 /** Lo que recuerdan los pasos de HORA entre el «Dado», el «Cuando» y el «Entonces». */
 export class EscenarioHoras {
