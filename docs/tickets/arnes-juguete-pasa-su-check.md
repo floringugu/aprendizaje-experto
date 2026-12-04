@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: []
 toca: [tests/arnes/juguete.test.ts, scripts/arnes/comun/juguete.ts, scripts/arnes/comun/area-de-prueba.ts]
-estado: abierto
+estado: hecho
 ---
 # `make juguete` puede acabar con ✓: su propio test no falla en el worktree del juguete
 
