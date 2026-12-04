@@ -1,4 +1,4 @@
-import type { ClaudeCode, EventoInicioSesion, ProcesoInicioSesion } from '../../../src/aplicacion/puertos.ts';
+import type { ClaudeCode, EventoInicioSesion, ProcesoInicioSesion } from '../../../src/aplicacion/comun/puertos.ts';
 
 export const ENLACE_DE_ACCESO = 'https://ejemplo.org/acceso';
 

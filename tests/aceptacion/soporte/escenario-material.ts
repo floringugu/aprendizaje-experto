@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { CasosDeClaudeCode } from '../../../src/aplicacion/claude-code.ts';
+import type { CasosDeClaudeCode } from '../../../src/aplicacion/mate/claude-code.ts';
 import type {
   CategoriaContenido,
   ContenidoDominio,
@@ -8,11 +8,15 @@ import type {
   ItemContenido,
   ObjetivoContenido,
   TareaContenido,
-} from '../../../src/aplicacion/contenido.ts';
-import type { BorradorDominio, CasosDeMaterial, EjemploDeObjetivoAprobado } from '../../../src/aplicacion/material.ts';
-import type { Aplicacion } from '../../../src/aplicacion/aplicacion.ts';
-import type { Resultado } from '../../../src/aplicacion/resultado.ts';
-import type { Revision } from '../../../src/aplicacion/revision.ts';
+} from '../../../src/aplicacion/comun/contenido.ts';
+import type {
+  BorradorDominio,
+  CasosDeMaterial,
+  EjemploDeObjetivoAprobado,
+} from '../../../src/aplicacion/mate/material.ts';
+import type { Aplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
+import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
+import type { Revision } from '../../../src/aplicacion/mate/revision.ts';
 import { BorradorContenido, criterioPorDefecto, ejemploPorDefecto } from './contenido.ts';
 import type { ItemDePrueba } from './contenido.ts';
 import type { Externos } from './externos.ts';
@@ -20,8 +24,8 @@ import type { Externos } from './externos.ts';
 // Estado y utilidades de los escenarios de MATE: el borrador que ya estaba en el disco, el PDF de los
 // apuntes y lo que la persona vio en la revisión, en «Ver fuente» y en Ajustes.
 
-export type { AvisoDeReservados } from '../../../src/aplicacion/avisos-de-reservados.ts';
-export type { Revision } from '../../../src/aplicacion/revision.ts';
+export type { AvisoDeReservados } from '../../../src/aplicacion/mate/avisos-de-reservados.ts';
+export type { Revision } from '../../../src/aplicacion/mate/revision.ts';
 
 type Aceptado<T> = Extract<T, { readonly ok: true }> extends { readonly valor: infer V } ? V : never;
 export type FuenteAbierta = Aceptado<ReturnType<CasosDeMaterial['verFuente']>>;

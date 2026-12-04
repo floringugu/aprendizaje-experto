@@ -1,4 +1,4 @@
-import type { Reloj } from '../../../src/aplicacion/puertos.ts';
+import type { Reloj } from '../../../src/aplicacion/comun/puertos.ts';
 
 export const MS_POR_DIA = 24 * 60 * 60 * 1000;
 

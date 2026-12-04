@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { Before, Given, Then, When } from '@cucumber/cucumber';
-import type { ItemContenido } from '../../../src/aplicacion/contenido.ts';
-import type { ResultadoDiagnostico } from '../../../src/aplicacion/dominio.ts';
-import type { ItemPresentado } from '../../../src/aplicacion/sesiones.ts';
+import type { ItemContenido } from '../../../src/aplicacion/comun/contenido.ts';
+import type { ResultadoDiagnostico } from '../../../src/aplicacion/mast/dominio.ts';
+import type { ItemPresentado } from '../../../src/aplicacion/comun/sesiones.ts';
 import { progresoDe, responder } from '../soporte/acciones.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';

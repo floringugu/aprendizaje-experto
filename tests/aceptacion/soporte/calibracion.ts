@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { defineParameterType } from '@cucumber/cucumber';
-import type { AperturaSesion, Calibracion, GrupoDeItems, Silueta } from '../../../src/aplicacion/bucle.ts';
-import { parametroNumerico } from '../../../src/aplicacion/parametros.ts';
-import type { ContextoRespuesta, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import type { AperturaSesion, Calibracion, GrupoDeItems, Silueta } from '../../../src/aplicacion/bucl/bucle.ts';
+import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
+import type { ContextoRespuesta, Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { cerrarBucleSemanal, ejecutarBucleSemanal, reintentar, responder } from './acciones.ts';
 import { presente } from './comprobar.ts';
 import { leerCsv } from './csv.ts';

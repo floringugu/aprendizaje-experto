@@ -1,5 +1,5 @@
 import { defineParameterType } from '@cucumber/cucumber';
-import type { Fuente } from '../../../src/aplicacion/contenido.ts';
+import type { Fuente } from '../../../src/aplicacion/comun/contenido.ts';
 import { instanteUtc } from './reloj.ts';
 
 /** Número escrito con coma decimal («0,70», «7,5») como número de JavaScript. */

@@ -1,4 +1,4 @@
-import type { ItemPresentado, Repaso } from '../../../src/aplicacion/sesiones.ts';
+import type { ItemPresentado, Repaso } from '../../../src/aplicacion/comun/sesiones.ts';
 
 /** Lo que recuerdan los pasos de RECU entre el «Dado», el «Cuando» y el «Entonces». */
 export class EscenarioRecuperacion {

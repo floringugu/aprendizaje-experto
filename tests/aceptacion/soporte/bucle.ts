@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { ContextoRespuesta } from '../../../src/aplicacion/sesiones.ts';
+import type { ContextoRespuesta } from '../../../src/aplicacion/comun/sesiones.ts';
 import { responder, responderItems } from './acciones.ts';
 import { presente } from './comprobar.ts';
 import type { Mundo } from './mundo.ts';

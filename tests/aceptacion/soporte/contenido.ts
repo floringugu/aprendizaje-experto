@@ -6,7 +6,7 @@ import type {
   ItemContenido,
   ObjetivoContenido,
   TareaContenido,
-} from '../../../src/aplicacion/contenido.ts';
+} from '../../../src/aplicacion/comun/contenido.ts';
 
 const OBJETIVOS_POR_DEFECTO = ['O1', 'O2', 'O3'];
 const PASOS_POR_DEFECTO = ['P1', 'P2', 'P3'];

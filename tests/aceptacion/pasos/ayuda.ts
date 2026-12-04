@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { EjemploPresentado, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import type { EjemploPresentado, Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { progresoDe, responderItems, responderProblemasDeLaSemana, retirarPasos } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';

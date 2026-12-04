@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { Fuente } from '../../../src/aplicacion/contenido.ts';
-import type { BorradorDominio } from '../../../src/aplicacion/material.ts';
+import type { Fuente } from '../../../src/aplicacion/comun/contenido.ts';
+import type { BorradorDominio } from '../../../src/aplicacion/mate/material.ts';
 import { presente } from '../soporte/comprobar.ts';
 import {
   APUNTES,

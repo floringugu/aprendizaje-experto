@@ -1,4 +1,4 @@
-import type { EjemploPresentado, ItemPresentado, Sesion } from '../../../src/aplicacion/sesiones.ts';
+import type { EjemploPresentado, ItemPresentado, Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 

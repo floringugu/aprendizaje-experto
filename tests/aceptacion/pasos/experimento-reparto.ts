@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { ItemDelExperimento, Mitad } from '../../../src/aplicacion/experimento.ts';
+import type { ItemDelExperimento, Mitad } from '../../../src/aplicacion/cali/experimento.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { OBJETIVO, pedirEtapa, plan } from '../soporte/experimento.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';

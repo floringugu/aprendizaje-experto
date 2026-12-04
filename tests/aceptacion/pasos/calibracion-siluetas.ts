@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
-import type { FormaDeSilueta, GrupoDeItems } from '../../../src/aplicacion/bucle.ts';
+import type { FormaDeSilueta, GrupoDeItems } from '../../../src/aplicacion/bucl/bucle.ts';
 import {
   calibracionDelBucle,
   escenarioCalibracion,

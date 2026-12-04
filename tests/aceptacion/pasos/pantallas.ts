@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Before, Given, Then, When } from '@cucumber/cucumber';
-import type { NombreDePantalla } from '../../../src/aplicacion/pantallas.ts';
-import type { Preferencias, Tema } from '../../../src/aplicacion/preferencias.ts';
+import type { NombreDePantalla } from '../../../src/aplicacion/pant/pantallas.ts';
+import type { Preferencias, Tema } from '../../../src/aplicacion/pant/preferencias.ts';
 import { aFase, progresoCompleto, progresoDe, responder, siguienteRepaso } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { respuestaPara } from '../soporte/contenido.ts';

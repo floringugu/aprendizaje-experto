@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { ConsultaHoras } from '../../../src/aplicacion/horas.ts';
+import type { ConsultaHoras } from '../../../src/aplicacion/hora/horas.ts';
 import { progresoCompleto, progresoDe } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { filasDelDominio, ultimaFila } from '../soporte/csv.ts';

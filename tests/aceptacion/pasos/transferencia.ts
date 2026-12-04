@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { EvaluacionFase } from '../../../src/aplicacion/dominio.ts';
+import type { EvaluacionFase } from '../../../src/aplicacion/mast/dominio.ts';
 import { responderItems } from '../soporte/acciones.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import type { ItemDePrueba } from '../soporte/contenido.ts';

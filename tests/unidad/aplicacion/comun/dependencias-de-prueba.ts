@@ -1,0 +1,42 @@
+import type { Dependencias } from '../../../../src/aplicacion/comun/dependencias.ts';
+import type { Ficheros, ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
+
+/** El momento que da el reloj de `dependenciasDePrueba`. */
+export const AHORA = new Date('2026-01-01T00:00:00Z');
+
+/**
+ * Los parámetros del planificador (PLAN). Responder un ítem programa su repaso y eso lee la configuración, y
+ * los tests de las sesiones no la traen. Con SM-2 como principal, FSRS (cuyo puerto de este relleno falla si
+ * se usa) sigue sin usarse; el horizonte, «1 semana», solo se lee si el ítem es un problema. Quien necesite
+ * otros valores los pasa en `leer`, que gana.
+ */
+export const PARAMETROS_DEL_PLANIFICADOR: ParametrosJson = {
+  planificador_algoritmo: { valor: { principal: 'sm2', alternativa: 'fsrs' } },
+  intervalo_repaso_por_horizonte: {
+    valor: [{ horizonte: '1 semana', horizonte_dias: 7, fraccion_usada: 0.3 }],
+  },
+};
+
+const sinUso = (): never => {
+  throw new Error('Este test no usa este puerto');
+};
+
+/**
+ * Las dependencias de un test de las sesiones: solo hacen algo los ficheros, el reloj (siempre `AHORA`)
+ * y los parámetros, que se leen con `leer` en cada llamada (con los del planificador de fondo, ver
+ * `PARAMETROS_DEL_PLANIFICADOR`). El resto es relleno, y usarlo es un error.
+ */
+export function dependenciasDePrueba(ficheros: Ficheros, leer: () => ParametrosJson): Dependencias {
+  return {
+    ficheros,
+    reloj: { ahora: () => AHORA },
+    leerParametros: () => ({ ...PARAMETROS_DEL_PLANIFICADOR, ...leer() }),
+    direccion: 'http://192.168.1.20:3000',
+    planificadorFsrs: { programar: sinUso, recalcular: sinUso },
+    leerIa: () => undefined,
+    libreOffice: { instalado: () => Promise.resolve(false), convertirAPdf: sinUso },
+    web: { descargar: () => Promise.resolve(undefined) },
+    claudeCode: { iniciarSesion: sinUso, estado: () => Promise.resolve({ iniciada: false }) },
+    temporizador: { programar: () => () => undefined },
+  };
+}

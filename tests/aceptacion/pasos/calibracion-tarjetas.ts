@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { EstadoDeTarjeta } from '../../../src/aplicacion/bucle.ts';
+import type { EstadoDeTarjeta } from '../../../src/aplicacion/bucl/bucle.ts';
 import { calibracionDelBucle, comoPalabra, siluetaConDibujo } from '../soporte/calibracion.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { filasDelDominio } from '../soporte/csv.ts';
@@ -34,7 +34,7 @@ import {
 } from '../soporte/tarjetas.ts';
 import { enPuntos } from '../soporte/tipos-de-tarjetas.ts';
 import type { AciertosDeTotal, CuentaDeEtiqueta, ItemConConfianza } from '../soporte/tipos-de-tarjetas.ts';
-import type { GrupoDeItems } from '../../../src/aplicacion/bucle.ts';
+import type { GrupoDeItems } from '../../../src/aplicacion/bucl/bucle.ts';
 
 // Pasos de las tarjetas de la prueba de retención (CALI-5) y de la pantalla única de cada bucle (CALI-6).
 

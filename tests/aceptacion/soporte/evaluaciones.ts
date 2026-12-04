@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import type { Resultado } from '../../../src/aplicacion/resultado.ts';
-import type { PeticionEvaluacionExterna } from '../../../src/aplicacion/tareas.ts';
+import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
+import type { PeticionEvaluacionExterna } from '../../../src/aplicacion/tare/tareas.ts';
 import { llegarAFase } from './acciones.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';

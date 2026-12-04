@@ -3,7 +3,7 @@ import type {
   NivelExperto,
   PeticionEvaluacionExterna,
   TareaPresentada,
-} from '../../../src/aplicacion/tareas.ts';
+} from '../../../src/aplicacion/tare/tareas.ts';
 
 /** Lo que recuerdan los pasos de TARE entre el «Dado», el «Cuando» y el «Entonces». */
 export class EscenarioTareas {

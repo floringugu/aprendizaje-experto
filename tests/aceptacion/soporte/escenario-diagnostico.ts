@@ -1,4 +1,4 @@
-import type { AperturaDominio, ResultadoDiagnostico } from '../../../src/aplicacion/dominio.ts';
+import type { AperturaDominio, ResultadoDiagnostico } from '../../../src/aplicacion/mast/dominio.ts';
 
 /** Lo que recuerdan los pasos de DIAG entre el «Dado», el «Cuando» y el «Entonces». */
 export class EscenarioDiagnostico {

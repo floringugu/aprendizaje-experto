@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When, defineParameterType } from '@cucumber/cucumber';
-import type { ContextoRespuesta, Feedback, ItemPresentado } from '../../../src/aplicacion/sesiones.ts';
+import type { ContextoRespuesta, Feedback, ItemPresentado } from '../../../src/aplicacion/comun/sesiones.ts';
 import { responder, responderTexto } from '../soporte/acciones.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import type { RespuestaNumerica } from '../soporte/contenido.ts';

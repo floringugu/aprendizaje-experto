@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When, defineParameterType } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
-import type { NivelRubrica } from '../../../src/aplicacion/contenido.ts';
+import type { NivelRubrica } from '../../../src/aplicacion/comun/contenido.ts';
 import type {
   CriterioEvaluado,
   PeticionEvaluacionExterna,
   TareaListada,
   TareaPresentada,
-} from '../../../src/aplicacion/tareas.ts';
+} from '../../../src/aplicacion/tare/tareas.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { filasDelDominio, ultimaFila } from '../soporte/csv.ts';
 import { evaluacionValida, practicarTarea, registrarEvaluacion } from '../soporte/evaluaciones.ts';

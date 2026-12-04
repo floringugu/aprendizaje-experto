@@ -67,8 +67,8 @@ const ESCENARIO = fichero(
 );
 
 const CASOS = fichero(
-  "import type { PeticionDominio } from './peticiones.ts';",
-  "import type { Resultado } from './resultado.ts';",
+  "import type { PeticionDominio } from '../comun/peticiones.ts';",
+  "import type { Resultado } from '../comun/resultado.ts';",
   '',
   'export interface CasosDeJuguete {',
   '  /** Guarda los juguetes en la caja del dominio, hasta su capacidad configurada, y dice cuántos tiene (JUGU-1.1). */',
@@ -77,11 +77,11 @@ const CASOS = fichero(
 );
 
 const CREAR_CASOS = fichero(
-  "import { enDominio } from './estado.ts';",
-  "import type { Entorno } from './estado.ts';",
+  "import { enDominio } from '../comun/estado.ts';",
+  "import type { Entorno } from '../comun/estado.ts';",
   "import type { CasosDeJuguete } from './juguete.ts';",
-  "import { parametroNumerico } from './parametros.ts';",
-  "import { aceptar } from './resultado.ts';",
+  "import { parametroNumerico } from '../comun/parametros.ts';",
+  "import { aceptar } from '../comun/resultado.ts';",
   '',
   '/** Los casos de la caja de juguetes (JUGU), el área de prueba de make juguete. */',
   'export function crearCasosDeJuguete(entorno: Entorno): CasosDeJuguete {',
@@ -110,7 +110,7 @@ const ESTADO = fichero(
 
 const TEST_UNITARIO = fichero(
   "import { describe, expect, it } from 'vitest';",
-  "import { CajaDeJuguetes } from '../../src/aplicacion/estado-juguete.ts';",
+  "import { CajaDeJuguetes } from '../../../../src/aplicacion/jugu/estado-juguete.ts';",
   '',
   "describe('CajaDeJuguetes', () => {",
   "  it('@JUGU-1.1 los juguetes que no caben se quedan fuera', () => {",
@@ -145,7 +145,7 @@ const ARCHIVO_DEL_AREA = fichero(
 );
 
 // Los ficheros existentes con más de una inserción.
-const APLICACION = 'src/aplicacion/aplicacion.ts';
+const APLICACION = 'src/aplicacion/comun/aplicacion.ts';
 const MUNDO = 'tests/aceptacion/soporte/mundo.ts';
 const DEUDA = 'docs/deuda-diseno.md';
 
@@ -156,24 +156,24 @@ export const AREA_DE_JUGUETE: AreaDePrueba = {
     'config/cerradas/JUGU': '',
     'tests/aceptacion/pasos/juguete.ts': PASOS,
     'tests/aceptacion/soporte/escenario-juguete.ts': ESCENARIO,
-    'src/aplicacion/juguete.ts': CASOS,
-    'src/aplicacion/casos-de-juguete.ts': CREAR_CASOS,
-    'src/aplicacion/estado-juguete.ts': ESTADO,
-    'tests/unidad/estado-juguete.test.ts': TEST_UNITARIO,
+    'src/aplicacion/jugu/juguete.ts': CASOS,
+    'src/aplicacion/jugu/casos-de-juguete.ts': CREAR_CASOS,
+    'src/aplicacion/jugu/estado-juguete.ts': ESTADO,
+    'tests/unidad/aplicacion/jugu/estado-juguete.test.ts': TEST_UNITARIO,
     'docs/areas/JUGU.md': ARCHIVO_DEL_AREA,
   },
   inserciones: [
     {
-      fichero: 'src/aplicacion/estado-partes.ts',
-      linea: "export { CajaDeJuguetes as juguete } from './estado-juguete.ts';",
+      fichero: 'src/aplicacion/comun/estado-partes.ts',
+      linea: "export { CajaDeJuguetes as juguete } from '../jugu/estado-juguete.ts';",
       enLaLista: /^export \{/,
     },
     {
       fichero: APLICACION,
-      linea: "import { crearCasosDeJuguete } from './casos-de-juguete.ts';",
+      linea: "import { crearCasosDeJuguete } from '../jugu/casos-de-juguete.ts';",
       enLaLista: /^import /,
     },
-    { fichero: APLICACION, linea: "import type { CasosDeJuguete } from './juguete.ts';", enLaLista: /^import / },
+    { fichero: APLICACION, linea: "import type { CasosDeJuguete } from '../jugu/juguete.ts';", enLaLista: /^import / },
     { fichero: APLICACION, linea: '  CasosDeJuguete,', enLaLista: /^ {2}CasosDe\w+,$/ },
     { fichero: APLICACION, linea: '    ...crearCasosDeJuguete(entorno),', enLaLista: /^ {4}\.\.\.crear/ },
     { fichero: MUNDO, linea: "import { EscenarioJuguete } from './escenario-juguete.ts';", enLaLista: /^import / },
@@ -185,7 +185,7 @@ export const AREA_DE_JUGUETE: AreaDePrueba = {
     {
       fichero: DEUDA,
       linea:
-        '| D-JUGU-1 | JUGU | Ejemplo | `src/aplicacion/estado-juguete.ts:1` | Partida de prueba de `make juguete`. | Ninguna: el área no llega a main. | pequeña |',
+        '| D-JUGU-1 | JUGU | Ejemplo | `src/aplicacion/jugu/estado-juguete.ts:1` | Partida de prueba de `make juguete`. | Ninguna: el área no llega a main. | pequeña |',
       trasLaUltima: /^\| D/,
     },
     { fichero: DEUDA, linea: '- JUGU: ninguna; es el área de prueba de `make juguete`.', trasLaUltima: /^- [A-Z]+: / },

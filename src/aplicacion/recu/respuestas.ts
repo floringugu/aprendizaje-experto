@@ -1,0 +1,184 @@
+import type { FalloNumerico } from '../../dominio/recu/correccion.ts';
+import { esCorrecta, falloNumerico, respuestaMostrada } from '../../dominio/recu/correccion.ts';
+import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
+import { esReservado } from '../../dominio/mast/transferencia.ts';
+import type { ItemContenido, ItemValidado } from '../comun/contenido.ts';
+import { registrarIntentoYReevaluar } from '../mast/criterio-dominio.ts';
+import type { Entorno, Situacion } from '../comun/estado.ts';
+import { enDominio } from '../comun/estado.ts';
+import type { IntentoNuevo, RespuestaPendiente } from '../diag/estado-respuestas.ts';
+import { parametroNumerico } from '../comun/parametros.ts';
+import { repasoTrasElIntento } from '../plan/planificador.ts';
+import { presentar } from './presentacion.ts';
+import { motivoDeLaRegla } from '../diag/regla-del-diagnostico.ts';
+import type { Resultado } from '../comun/resultado.ts';
+import { aceptar, rechazar } from '../comun/resultado.ts';
+import { sesionTrasElIntento } from './sesion-en-curso.ts';
+import type {
+  CasosDeSesiones,
+  ContextoRespuesta,
+  Feedback,
+  ItemPresentado,
+  RespuestaRecogida,
+} from '../comun/sesiones.ts';
+
+// Las peticiones de cada caso de uso, sacadas de su firma en `CasosDeSesiones`.
+type PeticionItem = Parameters<CasosDeSesiones['presentarItem']>[0];
+type PeticionRespuesta = Parameters<CasosDeSesiones['responderItem']>[0];
+type PeticionConfianza = Parameters<CasosDeSesiones['declararConfianza']>[0];
+
+function buscarItem(situacion: Situacion, id: string): ItemValidado | undefined {
+  return situacion.contenido.items.find((item) => item.id === id);
+}
+
+/**
+ * Mientras el diagnóstico está pendiente solo se responden sus ítems; después ya no se responde
+ * ninguno como parte del diagnóstico (@DIAG-1.1). Un reservado no es del diagnóstico aunque esté
+ * marcado para él (@MAST-8.1), y se responde una sola vez (@MAST-8.5).
+ */
+function motivoParaNoResponder(
+  situacion: Situacion,
+  item: ItemContenido,
+  contexto: ContextoRespuesta,
+): string | undefined {
+  const motivoDelDiagnostico = motivoDeLaRegla(
+    situacion.estado,
+    contexto === 'diagnostico' ? 'en_el_diagnostico' : 'tras_el_diagnostico',
+  );
+  if (motivoDelDiagnostico !== undefined) {
+    return motivoDelDiagnostico;
+  }
+  if (contexto === 'diagnostico' && (!item.diagnostico || esReservado(item))) {
+    return `El ítem ${item.id} no forma parte del diagnóstico.`;
+  }
+  if (esReservado(item) && situacion.estado.respuestas.ultimoIntentoDeCadaItem().has(item.id)) {
+    return `El ítem ${item.id} ya se ha presentado: es un caso nuevo y se presenta una sola vez.`;
+  }
+  return undefined;
+}
+
+function itemQueSePuedeResponder(situacion: Situacion, peticion: PeticionItem): Resultado<ItemValidado> {
+  const item = buscarItem(situacion, peticion.item);
+  if (item === undefined) {
+    return rechazar(`No existe el ítem ${peticion.item}.`);
+  }
+  const motivo = motivoParaNoResponder(situacion, item, peticion.contexto);
+  return motivo === undefined ? aceptar(item) : rechazar(motivo);
+}
+
+/**
+ * El contexto decide si el ítem se puede responder, pero no cómo se ve: se presenta igual en la
+ * práctica, en los repasos y en las pruebas de retención (@RECU-4.1). El ítem que se presenta queda
+ * en curso (`marcarEnCurso`): hasta su feedback no se abre su fuente (@MATE-7.1).
+ */
+export function presentarItem(entorno: Entorno, peticion: PeticionItem): Resultado<ItemPresentado> {
+  return enDominio(entorno, peticion.dominio, (situacion) => {
+    const item = itemQueSePuedeResponder(situacion, peticion);
+    if (!item.ok) {
+      return item;
+    }
+    // Solo si se acepta: un rechazo no presenta nada, así que tampoco deja nada en curso.
+    situacion.estado.respuestas.marcarEnCurso(item.valor.id);
+    return aceptar(presentar(item.valor));
+  });
+}
+
+/**
+ * Corrige la respuesta con lo que el ítem da por bueno. Un ítem numérico (su respuesta lleva `valor`) se
+ * corrige con `falloNumerico` y con el margen del parámetro `tolerancia_numerica_relativa`, que se lee
+ * solo para esos ítems; el resto, con `esCorrecta`. `numerico` solo viene si el ítem es numérico y la
+ * respuesta falla: es lo que el feedback añade tal cual (@RECU-5.11).
+ */
+function corregir(
+  entorno: Entorno,
+  respuesta: string,
+  esperada: ItemValidado['respuesta'],
+): { readonly correcta: boolean; readonly numerico?: FalloNumerico } {
+  // `valor` solo está en la respuesta numérica; comprobarlo estrecha el tipo para poder llamar a `falloNumerico`.
+  if ('valor' in esperada) {
+    // El parámetro se lee aquí y no antes: un ítem que no es numérico no depende de él.
+    const tolerancia = parametroNumerico(entorno.dependencias.leerParametros(), 'tolerancia_numerica_relativa');
+    const fallo = falloNumerico(respuesta, esperada, tolerancia);
+    // Sin fallo no hay clave `numerico`: el feedback de un acierto no lleva nada que corregir (@RECU-5.11).
+    return fallo === undefined ? { correcta: true } : { correcta: false, numerico: fallo };
+  }
+  return { correcta: esCorrecta(respuesta, esperada) };
+}
+
+/**
+ * Guarda la respuesta sin corregirla: la corrección llega después de declarar la confianza. Un reintento
+ * no la pide: se corrige y se registra ya, sin confianza, y el feedback sale con la respuesta (@RECU-6.3).
+ */
+export function responderItem(entorno: Entorno, peticion: PeticionRespuesta): Resultado<RespuestaRecogida> {
+  return enDominio<RespuestaRecogida>(entorno, peticion.dominio, (situacion) => {
+    const item = itemQueSePuedeResponder(situacion, peticion);
+    if (!item.ok) {
+      return item;
+    }
+    const fecha = entorno.dependencias.reloj.ahora();
+    if (peticion.contexto === 'reintento') {
+      const respuesta = { item: item.valor, fecha, contexto: peticion.contexto, respuesta: peticion.respuesta };
+      return aceptar({ esperandoConfianza: false, feedback: corregirYRegistrar(entorno, situacion, respuesta) });
+    }
+    situacion.estado.respuestas.guardarRespuesta(item.valor.id, {
+      fecha,
+      contexto: peticion.contexto,
+      respuesta: peticion.respuesta,
+    });
+    return aceptar({ esperandoConfianza: true });
+  });
+}
+
+/** Una respuesta lista para corregir, con la fecha y el contexto en que se respondió. */
+interface RespuestaACorregir extends RespuestaPendiente {
+  readonly item: ItemValidado;
+  /** Solo si se pidió: un reintento no la pide (@RECU-6.3). */
+  readonly confianza?: number;
+}
+
+/**
+ * Corrige la respuesta comparándola con el contenido, registra el intento, lo cuenta en la sesión en
+ * curso (RECU-6) y devuelve el feedback. El feedback sale siempre, acierte o falle (@RECU-2.1), y su
+ * explicación es el `feedback` del autor tal cual (@RECU-2.2); en un ítem numérico fallado dice además
+ * qué parte falla (@RECU-5.11); en un reintento es el mismo (@RECU-6.3).
+ * El intento de un reservado se registra como `transferencia`, sea cual sea el contexto en que se
+ * respondió (@MAST-8.4, @INTE-5.4). La sesión que queda y el repaso que deja el intento (PLAN) se
+ * calculan antes de tocar el estado, para que un parámetro que falte no deje el intento registrado y la
+ * sesión o el repaso sin cambiar.
+ */
+function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: RespuestaACorregir): Feedback {
+  const { item } = respuesta;
+  const correccion = corregir(entorno, respuesta.respuesta, item.respuesta);
+  const intento: IntentoNuevo = sinIndefinidos({
+    fecha: respuesta.fecha,
+    contexto: esReservado(item) ? 'transferencia' : respuesta.contexto,
+    item: item.id,
+    objetivo: item.objetivo,
+    correcta: correccion.correcta,
+    confianza: respuesta.confianza,
+  });
+  const sesion = sesionTrasElIntento(entorno, situacion.estado.sesion.enCurso, intento);
+  const repaso = repasoTrasElIntento(entorno, situacion, { intento, item });
+  registrarIntentoYReevaluar(entorno, situacion, intento);
+  situacion.estado.sesion.cambiar(sesion);
+  if (repaso !== undefined) {
+    situacion.estado.repasos.programar(item.id, repaso);
+  }
+  return { ...correccion, respuestaCorrecta: respuestaMostrada(item.respuesta), explicacion: item.feedback };
+}
+
+/**
+ * Corrige la respuesta pendiente y registra el intento con la confianza declarada. La confianza no
+ * cambia la corrección (@DIAG-1.2) ni cuenta para el dominio: solo se guarda (@MAST-3.1). Un reservado
+ * se gasta al declarar la confianza, no al presentarlo (@MAST-8.6).
+ */
+export function declararConfianza(entorno: Entorno, peticion: PeticionConfianza): Resultado<Feedback> {
+  return enDominio(entorno, peticion.dominio, (situacion) => {
+    const pendiente = situacion.estado.respuestas.respuestaPendiente(peticion.item);
+    const item = buscarItem(situacion, peticion.item);
+    if (pendiente === undefined || item === undefined) {
+      return rechazar(`Primero hay que responder el ítem ${peticion.item}.`);
+    }
+    return aceptar(corregirYRegistrar(entorno, situacion, { ...pendiente, item, confianza: peticion.confianza }));
+  });
+}
