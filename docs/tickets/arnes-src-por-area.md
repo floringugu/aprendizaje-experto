@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-juguete-pasa-su-check]
 toca: [src/dominio/, src/aplicacion/, src/infraestructura/, tests/unidad/, tests/aceptacion/pasos/, tests/aceptacion/soporte/, tests/arnes/juguete.test.ts, scripts/arnes/comun/juguete.ts, scripts/arnes/comun/area-de-prueba.ts, scripts/arnes/comun/pistas-lint.ts, stryker.config.json, eslint.config.js, .claude/agents/implementador.md, .github/workflows/puerta.yml, docs/plan.md, docs/areas/, docs/deuda-diseno.md, docs/tickets/ayud.md, docs/tickets/bucl.md, docs/tickets/cali.md, docs/tickets/hora.md, docs/tickets/inst.md, docs/tickets/inte.md, docs/tickets/tare.md, docs/tickets/pant-adaptadores.md, docs/tickets/pant-cliente.md, docs/tickets/pant-emparejamiento.md, docs/tickets/pant-pantallas.md, docs/tickets/pant-pantallas-material.md, docs/tickets/pant-persistencia.md, docs/tickets/pant-servidor.md, docs/tickets/specs-formulas-anclas.md, docs/tickets/arnes-src-por-area.md]
-estado: abierto
+estado: hecho
 ---
 # `src/` se ordena por área dentro de cada capa, `src/<capa>/<área>/`, y tocar un área es tocar su carpeta
 
