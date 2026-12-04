@@ -131,9 +131,13 @@ src/
   aplicacion/            casos de uso; los steps de Cucumber solo hablan con esta capa
   infraestructura/       SQLite, reloj, ficheros; implementa las interfaces del dominio
   interfaz/              interfaz web local (punto de entrada: servidor.ts)
+                         Dentro de cada una de las tres primeras hay una carpeta por área, con el código del
+                         área en minúsculas (`src/aplicacion/mate/`), y `comun/` para lo que no es de ningún
+                         área: la composición, los puertos, el estado y el resultado. Un fichero con la regla
+                         de un área va a esa área aunque lo usen otras. Tocar un área es tocar su carpeta.
 tests/
   aceptacion/            steps de Cucumber (etapa 3; lista blanca, fase aceptacion)
-  unidad/                tests del dominio; conviene que citen el @ID que cubren (lista blanca)
+  unidad/                copia la estructura de src/ (tests/unidad/aplicacion/mate/); conviene que citen el @ID que cubren (lista blanca)
   arnes/                 tests del propio arnés (con dueño)
 scripts/arnes/           scripts de make check y de la CI (con dueño)
 .claude/
@@ -158,8 +162,6 @@ reports/noche/           el diario del Despachador y el stream de cada sesión q
                          solo en la carpeta principal; fuera de git)
 CLAUDE.md                reglas de trabajo de Claude (con dueño)
 ```
-
-Las carpetas `src/`, `features/`, `tests/aceptacion/` y `tests/unidad/` aún no existen. Se crean en las etapas 2 a 4.
 
 ---
 
@@ -197,7 +199,7 @@ Los pasos se ejecutan en este orden. La ejecución se para en el primero que fal
   - no valen `@ts-ignore`, `@ts-expect-error` ni `@ts-nocheck`.
 - **En `src/`:**
   - no se permiten números sueltos, salvo 0 y 1;
-  - los umbrales pedagógicos se leen de `config/parametros/` y las constantes técnicas (los milisegundos de un día, por ejemplo) van en `src/dominio/unidades.ts`;
+  - los umbrales pedagógicos se leen de `config/parametros/` y las constantes técnicas (los milisegundos de un día, por ejemplo) van en `src/dominio/comun/unidades.ts`;
   - no se permite `console`;
   - no se permiten los nombres vagos de una lista (`datos`, `info`, `aux`, `tmp`, `objeto`…); la regla compara el nombre exacto, y el resto los señala `revisor-codigo`.
 - **En los tests:** no se permite saltarse tests (`.skip`, `.only`, `.todo`, `.fails`, `.skipIf`, `.runIf`), y un step de Cucumber no puede devolver `"pending"` ni `"skipped"`.
@@ -559,7 +561,7 @@ Además, specs escribe rutas con dueño, así que sus PR siempre te esperan. Los
 
 - Acaba con ✓ si `make check` está en verde y las ediciones son de tipo 1, en cualquier número, o de tipo 3 en un fichero que git une (`merge=union`, «Tickets», abajo). Si no, acaba con ✗ y código 1.
 - El criterio lo fijaste con la primera medida (respuesta a la duda de `arnes-area-juguete`, 29-11-2026). Dos áreas chocan en una lista ordenada solo si sus nombres quedan seguidos, tenga el fichero una línea de cada una o varias.
-- La primera medida (29-11-2026, unos 20 s): 4 ficheros existentes y 9 ediciones, ninguna de tipo 2. Son `src/aplicacion/aplicacion.ts`, con 4 de tipo 1; `src/aplicacion/estado-partes.ts`, con 1; `tests/aceptacion/soporte/mundo.ts`, con 2, y `docs/deuda-diseno.md`, con 2 de tipo 3. A mano, el 28-11-2026, eran 6 ficheros, 4 de ellos con ediciones de tipo 2. Con esta medida, el paso 4 del rediseño está hecho.
+- La primera medida (29-11-2026, unos 20 s): 4 ficheros existentes y 9 ediciones, ninguna de tipo 2. Son `src/aplicacion/comun/aplicacion.ts`, con 4 de tipo 1; `src/aplicacion/comun/estado-partes.ts`, con 1; `tests/aceptacion/soporte/mundo.ts`, con 2, y `docs/deuda-diseno.md`, con 2 de tipo 3. A mano, el 28-11-2026, eran 6 ficheros, 4 de ellos con ediciones de tipo 2. Con esta medida, el paso 4 del rediseño está hecho.
 - GitHub no aplica la unión (§11): de dos PR que añaden partidas a la deuda, el segundo pide un rebase en su carril.
 - No está en la CI, porque tarda lo que `make check`. A cambio, `tests/arnes/juguete.test.ts` mira en cada `make check` que la receta aún encaja en el checkout.
 
@@ -852,17 +854,17 @@ El job `mezcla` de la CI (`scripts/arnes/regla-commits.ts`) rechazaba un PR si a
 
 **1. Invocación directa del hook** con el JSON que envía Claude Code, desde una conversación del carril `pasos`:
 
-- **Edit sobre `/home/florin/aprendizaje-experto-revision/src/dominio/criterio.ts`**, en el carril `revision` → la respuesta es `permissionDecision: "deny"`, con el motivo:
+- **Edit sobre `/home/florin/aprendizaje-experto-revision/src/dominio/mast/criterio.ts`**, en el carril `revision` → la respuesta es `permissionDecision: "deny"`, con el motivo:
 
   > No se puede escribir en /home/florin/aprendizaje-experto-revision: es otro carril, el de otra conversación. Cada conversación escribe solo en su carril y en la carpeta principal; leer los demás sí se puede. Si te hace falta cambiar algo de allí, dilo en tu mensaje y para con [DECISIÓN PENDIENTE].
 
-- **Bash `rm ../aprendizaje-experto-revision/src/dominio/criterio.ts`** → `deny`, con el mismo motivo y la lista de órdenes que solo leen: el comando nombra otro carril y no solo lee.
+- **Bash `rm ../aprendizaje-experto-revision/src/dominio/mast/criterio.ts`** → `deny`, con el mismo motivo y la lista de órdenes que solo leen: el comando nombra otro carril y no solo lee.
 
-- **Bash `cat ../aprendizaje-experto-revision/src/dominio/criterio.ts`** o **`git -C ../aprendizaje-experto-revision log`** → no hay respuesta: leer otro carril se permite.
+- **Bash `cat ../aprendizaje-experto-revision/src/dominio/mast/criterio.ts`** o **`git -C ../aprendizaje-experto-revision log`** → no hay respuesta: leer otro carril se permite.
 
 - **Bash `cat ~/.claude/settings.json`** → la respuesta es `deny`: «No se puede tocar ~/.claude/…».
 
-- **Write sobre `src/dominio/criterio.ts` del propio carril, o Edit sobre `docs/investigacion.md`** → no hay respuesta, es decir, el hook lo permite. El informe tiene dueño en CODEOWNERS: el cambio esperará a tu visto bueno en el PR.
+- **Write sobre `src/dominio/mast/criterio.ts` del propio carril, o Edit sobre `docs/investigacion.md`** → no hay respuesta, es decir, el hook lo permite. El informe tiene dueño en CODEOWNERS: el cambio esperará a tu visto bueno en el PR.
 
 **2. Sesión real de Claude Code** (histórica: con la guardia de rutas protegidas, anterior a CODEOWNERS)
 
@@ -896,7 +898,7 @@ Todas aprobadas por el dueño el 18-10-2026, tal como se proponen en la tabla.
 | 1 | Límites de ESLint | Complejidad 10, 40 líneas por función, 3 parámetros, 3 niveles de anidamiento, 300 líneas por fichero, 3 callbacks anidados. | Límites más laxos: el código del LLM tiende a funciones largas, y estos límites lo obligan a partirlas en piezas que puedas leer. |
 | 2 | jscpd | Umbral 0: falla cualquier bloque duplicado de 50 tokens y 5 líneas. Aprobado el 28-10-2026; antes era un 1 % del código. | Un porcentaje: con el código creciendo, el 1 % deja pasar cada vez más bloques duplicados. |
 | 3 | Stryker | Umbrales 80 / 60, falla por debajo del 95 % sobre `src/dominio` y los ficheros de `src/aplicacion` con tests unitarios (§9). Aprobado el 31-10-2026; antes mutaba solo `src/dominio` y fallaba por debajo del 60 %. | <ul><li>Mutar `src/aplicacion` entero: los ficheros que solo prueba la aceptación bajaban la puntuación al 76 %.</li><li>Seguir en el 60 %: con un 97,34 % medido, un fichero nuevo sin tests unitarios pasaría sin que se notara.</li></ul> |
-| 4 | Capas de `src/` | <ul><li>Las 4 capas del §3.</li><li>`src/dominio/unidades.ts` como único sitio para constantes técnicas.</li></ul> | Menos capas: se perdería la separación entre lo que se puede probar sin base de datos y lo que no. |
+| 4 | Capas de `src/` | <ul><li>Las 4 capas del §3.</li><li>`src/dominio/comun/unidades.ts` como único sitio para constantes técnicas.</li></ul> | Menos capas: se perdería la separación entre lo que se puede probar sin base de datos y lo que no. |
 | 5 | Entrada de la interfaz | `src/interfaz/servidor.ts`, declarada en knip. | — |
 | 6 | Prefijos de los IDs | <ul><li>`DIAG`: diagnóstico.</li><li>`PLAN`: planificador de repasos.</li><li>`RECU`: recuperación con feedback.</li><li>`MAST`: criterio de dominio.</li><li>`AYUD`: ayuda adaptativa y su retirada.</li><li>`INTE`: intercalado.</li><li>`CALI`: calibración.</li><li>`TARE`: tareas representativas.</li><li>`BUCL`: bucle semanal.</li><li>`HORA`: registro de horas.</li><li>`INST`: instrumentación y exportación a CSV.</li><li>`MATE`: material del dominio y borradores redactados por IA.</li></ul> | IDs numéricos sin prefijo: son menos legibles en el código. |
 | 7 | `config/cerradas/` | Las áreas cerradas; el área en curso va por conversación (§6), para avanzar área por área y en paralelo, como describe el §8. | Una sola lista de áreas fuera de alcance: obligaba a una sola área en curso a la vez, y a cambiar el fichero al empezar cada una. |

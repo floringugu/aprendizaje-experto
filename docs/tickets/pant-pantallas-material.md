@@ -11,7 +11,7 @@ estado: abierto
 
 **Hecho cuando:** cada pantalla está en su fichero, con pruebas de `render/` y de sus acciones (también la subida de un fichero por el servidor); `revisor-evidencia` ha revisado los textos, y `make check` da verde.
 
-**Leer primero:** el plan §17.6 y §17.7 (`git grep -n "^### 17.6" -- docs/plan.md`); el registro de pantallas en `docs/areas/PANT.md`; `features/material.feature`; `src/aplicacion/casos-de-material.ts`.
+**Leer primero:** el plan §17.6 y §17.7 (`git grep -n "^### 17.6" -- docs/plan.md`); el registro de pantallas en `docs/areas/PANT.md`; `features/material.feature`; `src/aplicacion/mate/casos-de-material.ts`.
 
 ## Por qué
 

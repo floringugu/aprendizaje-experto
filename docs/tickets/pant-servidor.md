@@ -11,7 +11,7 @@ estado: abierto
 
 **Hecho cuando:** las pruebas del servidor real en un puerto libre, con `fetch`, cubren la lista de «Cómo se prueban las pantallas», punto 2, salvo el HTML y la accesibilidad (cookie `Lax`, 303, 403 sin datos, `/emparejar` solo desde loopback, el filtro, el 421, `Origin`, cabeceras, estáticos sin emparejar y un módulo del cliente que sale sin tipos); hay un script de `package.json` que arranca el servidor, y `make check` da verde.
 
-**Leer primero:** «Cómo funciona por dentro» y «Cómo se prueban las pantallas» en `docs/areas/PANT.md`; el plan §17.5 (`git grep -n "^### 17.5" -- docs/plan.md`); la decisión sobre `leerIa` en `docs/tickets/pant-adaptadores.md`; `src/aplicacion/aplicacion.ts`.
+**Leer primero:** «Cómo funciona por dentro» y «Cómo se prueban las pantallas» en `docs/areas/PANT.md`; el plan §17.5 (`git grep -n "^### 17.5" -- docs/plan.md`); la decisión sobre `leerIa` en `docs/tickets/pant-adaptadores.md`; `src/aplicacion/comun/aplicacion.ts`.
 
 ## Por qué
 

@@ -19,15 +19,15 @@ Todo lo que se guarda pasa por el puerto `Ficheros`, con rutas relativas a la ca
    - cada pieza se valida con el formato del contenido (`formato-contenido.ts`); las que no lo cumplen se apartan con la propiedad que les falta (MATE-2.3);
    - si un id ya está en el contenido aprobado o en el borrador, la aplicación le da el siguiente libre con el mismo prefijo (MATE-2.2), y no se lo confía a la IA;
    - las piezas válidas se añaden al borrador que ya había, sin sustituirlo. Un ejemplo de un objetivo aprobado va a `ejemplos_resueltos` de la raíz, con `objetivo`; uno de un objetivo nuevo, dentro de él.
-5. **Marcas** (dominio puro, `src/dominio/citas.ts`). Nunca se guardan: se calculan cada vez que se abre la revisión a partir del borrador y de los textos guardados. Así MATE-4.7 sale solo. Las reglas:
+5. **Marcas** (dominio puro, `src/dominio/mate/citas.ts`). Nunca se guardan: se calculan cada vez que se abre la revisión a partir del borrador y de los textos guardados. Así MATE-4.7 sale solo. Las reglas:
    - `sin_fuente`: la pieza no trae `fuente`;
    - `cita_no_encontrada`: el documento no está en el material, o el fragmento no aparece en su texto. Para compararlos, cada tramo de espacios, tabuladores y saltos de línea cuenta como un solo espacio, en el fragmento y en el texto, y nada más se normaliza;
    - las páginas se unen con un salto de línea, así que una cita que cruza de una página a otra se encuentra.
-6. **Revisión** (el módulo central, `src/aplicacion/revision.ts`). Lee el borrador y el contenido aprobado, agrupa las piezas pendientes por objetivo y aplica aprobar, descartar y corregir (la aprobación en bloque, `aprobar_sin_marca` y `aprobablesEnBloque`, se quitó el 25-10-2026: MATE-5.5 pide aprobar cada pieza al leerla). Escribe los dos ficheros enteros. Hay una regla que la feature no cubre: una pieza que cuelga de un objetivo aún pendiente (un ítem de O4) no se aprueba antes que su objetivo, porque el contenido aprobado quedaría con un objetivo que no existe. Rechaza con `objetivo_pendiente`. Las dos interfaces posibles están más abajo.
+6. **Revisión** (el módulo central, `src/aplicacion/mate/revision.ts`). Lee el borrador y el contenido aprobado, agrupa las piezas pendientes por objetivo y aplica aprobar, descartar y corregir (la aprobación en bloque, `aprobar_sin_marca` y `aprobablesEnBloque`, se quitó el 25-10-2026: MATE-5.5 pide aprobar cada pieza al leerla). Escribe los dos ficheros enteros. Hay una regla que la feature no cubre: una pieza que cuelga de un objetivo aún pendiente (un ítem de O4) no se aprueba antes que su objetivo, porque el contenido aprobado quedaría con un objetivo que no existe. Rechaza con `objetivo_pendiente`. Las dos interfaces posibles están más abajo.
    - **Ids únicos y corregir (24-10-2026).** Ningún id se repite dentro del borrador ni entre el borrador y el aprobado, sea cual sea el tipo de pieza; el aprobado escrito a mano no se comprueba. `idRepetido(mesa)` da el primero que se repite, y los casos de uso lo comprueban al leer la mesa. Una corrección que deja un id repetido rechaza con `campo` `id`. Decidido por el dueño en la misma fecha: un ítem corregido que pasa a colgar de un objetivo que no está ni en el borrador ni en el aprobado rechaza con `campo` `objetivo`, porque nunca se podría aprobar.
 7. **Ver fuente.** Busca la primera página que contiene el fragmento, con la misma normalización, y la hoja trae el texto entero de esa página; si la cita cruza de una página a otra, trae todas las que abarca, para que una pieza sin marca siempre se pueda abrir. Si no aparece en ninguna, usa la página que dice `lugar` («página 12», «diapositiva 3»), si es un número válido. Si tampoco, rechaza con `cita_no_encontrada`. Se busca por el fragmento antes que por `lugar` porque la IA puede contar las páginas impresas, y en un libro no coinciden con las del PDF. Lo mismo vale para lo aprobado, y en una sesión solo después de responder (MATE-7.1).
 8. **Deshacer.** Antes de cada acción de la revisión se guarda en memoria, por dominio, lo que había en los dos ficheros; deshacer los vuelve a escribir. Es un único hueco, así que solo se deshace la última acción (MATE-4.10). No sobrevive a reiniciar el servidor, y no hace falta.
-9. **Inicio de sesión de Claude Code** (`src/aplicacion/inicio-sesion.ts`). Es un estado en memoria (en marcha, enlace, pide código) con el proceso y la cancelación del temporizador. De cada evento `salida` solo se saca la primera URL `https://` y el texto se tira (MATE-8.7). El código que escribe la persona va a `proceso.enviar` y no se guarda en ningún sitio (MATE-8.6). Al lanzarlo se programan 5 minutos con `Temporizador`; al vencer, o con «Cancelar», se llama a `cortar()`. Ajustes solo devuelve `estado().iniciada`.
+9. **Inicio de sesión de Claude Code** (`src/aplicacion/mate/inicio-sesion.ts`). Es un estado en memoria (en marcha, enlace, pide código) con el proceso y la cancelación del temporizador. De cada evento `salida` solo se saca la primera URL `https://` y el texto se tira (MATE-8.7). El código que escribe la persona va a `proceso.enviar` y no se guarda en ningún sitio (MATE-8.6). Al lanzarlo se programan 5 minutos con `Temporizador`; al vencer, o con «Cancelar», se llama a `cortar()`. Ajustes solo devuelve `estado().iniciada`.
 
 ### Decisiones que pide §17.8
 
@@ -200,7 +200,7 @@ Con esto pasan los 92 escenarios de MATE, también MATE-2.1 a 2.11, 3.6, 3.7 y 4
 
 Las dos interfaces que se compararon («diseñarlo dos veces»): cuál se eligió, cuál se descartó y la razón.
 
-**Validación del contenido** (D16, `src/aplicacion/formato-contenido.ts`):
+**Validación del contenido** (D16, `src/aplicacion/comun/formato-contenido.ts`):
 
 - **Elegida:** funciones que devuelven el primer fallo, con la pieza y la propiedad.
 - **Descartada:** un esquema declarativo y un intérprete genérico. Motivo: sería una librería de validación en miniatura, y el formato quedaría escrito dos veces, en los tipos y en el esquema, sin que el compilador los ate.
@@ -210,37 +210,37 @@ Las dos interfaces que se compararon («diseñarlo dos veces»): cuál se eligi�
 - **Elegida:** A, una sola entrada `aplicar(mesa, accion)` sobre la pareja borrador–aprobado.
 - **Descartada:** B, primitivas `localizar`, `quitar`, `poner` y `sustituir` que compone cada caso de uso. Motivo: parte entre dos funciones cómo se mueve cada tipo de pieza, y cada caso de uso repite la secuencia que guarda el estado para deshacer.
 
-**Citas** (`src/dominio/citas.ts`):
+**Citas** (`src/dominio/mate/citas.ts`):
 
 - **Elegida:** `marcadorDelMaterial(textos)` devuelve el `Marcador` que recibe la revisión, y `contextoDeLaCita(cita, textos)` da el texto de «Ver fuente». Las reglas (sin fuente, documento ausente, fragmento que no aparece, página de `lugar`) y la normalización de los espacios quedan dentro, y el marcador normaliza cada documento una sola vez.
 - **Descartada:** un documento indexado, `documentoCitable(paginas)`, con `buscar(fragmento)` que da las páginas donde está. Motivo: es más general, pero deja fuera, en `revision.ts` y en `material.ts`, qué cuenta como marca y cuándo se usa `lugar`, y las dos tendrían que tratar igual el documento que no está en el material.
 
-**Texto de un PDF** (`src/aplicacion/texto-pdf.ts`):
+**Texto de un PDF** (`src/aplicacion/mate/texto-pdf.ts`):
 
 - **Elegida:** una sola función, `textoDelPdf(pdf)`, que da las páginas o rechaza con `falta_poppler` o `pdf_ilegible`.
 - **Descartada:** un objeto `Poppler` con `instalado()` y `extraer(pdf)`, como el puerto `LibreOffice`. Motivo: sin puerto no se puede sustituir en los escenarios, así que imitar su forma no aporta nada. Además, serían dos procesos donde basta uno, y quien llama tendría que acordarse de preguntar antes.
 
-**Texto de un HTML** (`src/aplicacion/texto-html.ts`):
+**Texto de un HTML** (`src/aplicacion/mate/texto-html.ts`):
 
 - **Elegida:** `textoDelHtml(bytes, tipoContenido)`, que decodifica, quita etiquetas y entidades y da el texto línea a línea.
 - **Descartada:** un analizador que da un árbol de nodos (`analizarHtml(texto)`) y una función que saca su texto. Motivo: es un HTML en miniatura, con más interfaz, y aquí solo hace falta el texto.
 
-**Material guardado** (`src/aplicacion/material-guardado.ts`):
+**Material guardado** (`src/aplicacion/mate/material-guardado.ts`):
 
 - **Elegida:** funciones sobre `(ficheros, dominio)`: `guardarDocumento`, `documentosDelMaterial` y `textosDelMaterial`. Las rutas y el índice no salen del módulo.
 - **Descartada:** una clase `MaterialGuardado` que carga el índice en memoria y lo escribe con un `guardar()` explícito. Motivo: quien la usa tiene que acordarse de llamar a `guardar()`, y con dos personas en la misma carpeta de datos el índice en memoria quedaría viejo.
 
-**Lectura del contenido aprobado** (ticket `mate-mesa-y-dominio`, punto 1; `src/aplicacion/mesa-guardada.ts`):
+**Lectura del contenido aprobado** (ticket `mate-mesa-y-dominio`, punto 1; `src/aplicacion/mate/mesa-guardada.ts`):
 
 - **Elegida (25-10-2026):** B, un solo sitio para las rutas y los bytes de la mesa, `mesa-guardada.ts`. `leerContenido` pasó a ser `contenidoDeFicheros(ficheros)`, y se lo daba quien arranca la aplicación.
 - **Descartada:** A, un solo lector: `enDominio` lee el aprobado por `mesa-guardada.ts` y se quita `leerContenido`. Motivo: cambiaba `Dependencias`, y `tests/aceptacion/soporte/mundo.ts`, de otra fase, ya no podría tener `contenidoEscrito ?? contenidos.get` y escribiría el contenido por `Ficheros`. Se dejó para PANT, y la etapa 3 de PANT lo hizo el 01-11-2026 (aaaef10): `Dependencias` ya no tiene `leerContenido`, y `estado.ts` lee el aprobado con `contenidoDeFicheros(dependencias.ficheros)`.
 
-**Rutas fuera de la carpeta de datos** (ticket `mate-mesa-y-dominio`, punto 2; `src/aplicacion/dominio-valido.ts`):
+**Rutas fuera de la carpeta de datos** (ticket `mate-mesa-y-dominio`, punto 2; `src/aplicacion/comun/dominio-valido.ts`):
 
 - **Elegida:** A, `dominioValido(dominio)`, que rechaza con `campo` `dominio` y que llaman los casos de uso que reciben un dominio.
 - **Descartada:** B, que el puerto `Ficheros` rechace las rutas que salen de la carpeta de datos. Motivo: el puerto lanzaría un error en vez de rechazar con `campo`, y el doble de `Ficheros` de `mundo.ts`, de otra fase, tendría que imitarlo. Queda como defensa del adaptador real de PANT (ticket `pant`).
 
-**Pedir más reservados** («Reservados», punto 1; `pedirMasReservados`, `src/aplicacion/material.ts`):
+**Pedir más reservados** («Reservados», punto 1; `pedirMasReservados`, `src/aplicacion/mate/material.ts`):
 
 - **Elegida:** A, una operación aparte, con el cuerpo compartido con `redactarBorrador`.
 - **Descartada:** B, un parámetro opcional `soloReservadosDe` de `redactarBorrador`. Motivo: es un modo que cambia qué pieza es válida dentro de una operación que ya valida otra cosa, y `objetivo_no_encontrado` solo valdría con el modo puesto. Escondería dos operaciones en una.
@@ -303,7 +303,7 @@ Los cuatro bloqueos del implementador fueron en el carril `mate-reservados`, el 
 Mini área con MATE ya cerrada. Sin paso de mecanismo y sin interfaces descartadas: no cambia código.
 
 - **Qué hace falta:** nada nuevo en `src/`. `incorporarEntrega` valida cada ítem con `falloDeLaPiezaSuelta`, y las reglas de la respuesta numérica que dejó `recu-impl-item-numerico` en `formato-contenido.ts` (`REGLAS_DE_LA_NUMERICA`) ya dan el `falta` que fijan los pasos: `valor`, `unidades` o `tolerancia`. Los 14 ejemplos de los dos escenarios pasaban antes de tocar nada. El borrador no exige nada de más: el motivo de cada rechazo es ese `falta`.
-- **Qué cambia:** los comentarios de interfaz de `incorporarEntrega` y `revisarEntrega` citan los dos escenarios, y `tests/unidad/redaccion-numerico.test.ts` (nuevo) prueba que la regla llega a `apartadas` con los 8 casos de MATE-2.12 y que el ítem entra tal cual, con su `fuente`, en los 6 de MATE-2.13. Las reglas mismas las prueba `formato-contenido-respuesta.test.ts`.
+- **Qué cambia:** los comentarios de interfaz de `incorporarEntrega` y `revisarEntrega` citan los dos escenarios, y `tests/unidad/aplicacion/mate/redaccion-numerico.test.ts` (nuevo) prueba que la regla llega a `apartadas` con los 8 casos de MATE-2.12 y que el ítem entra tal cual, con su `fuente`, en los 6 de MATE-2.13. Las reglas mismas las prueba `formato-contenido-respuesta.test.ts`.
 - **Cierre:** `escenarios_en_rojo.MATE` queda vacío y `make cerrar-area A=MATE` da verde.
 
 ### Mutación
@@ -320,7 +320,7 @@ Mini área con MATE ya cerrada. Sin paso de mecanismo y sin interfaces descartad
 
 Mini área con MATE ya cerrada. Sin paso de mecanismo: es una regla más de la validación del contenido.
 
-- **Qué cambia:** `seLeeComoUnidad` (`src/dominio/numero-escrito.ts:127`) dice si una unidad se lee detrás de un número: lo que `leerNumero` deja detrás de «1 <unidad>» es la unidad entera, sin espacios, y no está vacío. En `formato-contenido.ts`, `unidades` vale si es una lista no vacía de textos no vacíos y cada uno `seLeeComoUnidad` (`esListaDeUnidades`). Como es la validación de siempre (`REGLAS_DE_LA_NUMERICA`), un contenido aprobado con esa unidad también se rechaza, y el borrador aparta el ítem con `falta: 'unidades'`. El comentario de `incorporarEntrega` cita MATE-2.14 (`redaccion.ts` entra en el `toca`).
+- **Qué cambia:** `seLeeComoUnidad` (`src/dominio/recu/numero-escrito.ts:127`) dice si una unidad se lee detrás de un número: lo que `leerNumero` deja detrás de «1 <unidad>» es la unidad entera, sin espacios, y no está vacío. En `formato-contenido.ts`, `unidades` vale si es una lista no vacía de textos no vacíos y cada uno `seLeeComoUnidad` (`esListaDeUnidades`). Como es la validación de siempre (`REGLAS_DE_LA_NUMERICA`), un contenido aprobado con esa unidad también se rechaza, y el borrador aparta el ítem con `falta: 'unidades'`. El comentario de `incorporarEntrega` cita MATE-2.14 (`redaccion.ts` entra en el `toca`).
 - **Lo que rechaza además de lo que nombra la regla de MATE-2:** una unidad que empieza como un exponente («×10³ m», «· 10^-3 m»), que se leería como parte del número, y una hecha solo de espacios, que deja la respuesta sin unidad. La regla de la feature solo nombra la que empieza por un dígito, una coma o un punto: va al ticket specs `specs-unidad-exponente`. Siguen valiendo «%», «m/s²», «m / s» (los espacios de dentro no cuentan), «eV» y «x».
 - **Tests:** `numero-escrito.test.ts` prueba `seLeeComoUnidad` unidad a unidad, con las unidades del escenario, «%» y «m/s²»; `formato-contenido-respuesta.test.ts`, que `unidades` la usa con cada unidad de la lista (la lista «m/s» y «1/s»), y que «%» y «m/s²» siguen valiendo; `redaccion-numerico.test.ts`, que las cuatro listas llegan a `apartadas`, como los casos de MATE-2.12. Las reglas que la feature no cubre se titulan así, sin `@ID`.
 - **Cierre:** MATE-2.14 pasa, `escenarios_en_rojo.MATE` queda vacía y `make cerrar-area A=MATE` da verde con 250 escenarios.

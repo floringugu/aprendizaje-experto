@@ -24,38 +24,38 @@ Deuda pagada antes del área:
 
 Ficheros nuevos y cambios de interfaz del área:
 
-- **`src/dominio/fases.ts`.**
+- **`src/dominio/mast/fases.ts`.**
   - **Elegida:** dos reglas, `faseTrasDominio` y `faseTrasProblemas`, que solo hacen avanzar la fase. El diagnóstico aplica las dos seguidas, partiendo de novato; la práctica aplica la primera al reevaluar un objetivo y la segunda al evaluar la fase.
   - **Descartada:** una única `siguienteFase(fase, todosDominados, aciertoProblemas)` que aplique las dos. Motivo: las dos transiciones ocurren en momentos distintos. El paso a avanzado/experto solo ocurre al evaluar la fase (MAST-6.2), y con una sola función cada reevaluación de un objetivo tendría que saber el acierto en problemas, o la fase avanzaría antes de tiempo.
-- **`src/dominio/criterio-dominio.ts`.**
+- **`src/dominio/mast/criterio-dominio.ts`.**
   - **Elegida:** `evaluarDominio({items, ultimoIntento, umbral, dominadoAntes})`, que decide en un solo sitio si el objetivo está dominado, cuántos ítems faltan y que un objetivo sin acierto medido sigue como estaba. Y `fechasDeRetencion(dominadoEl, semanas)`.
   - **Descartada:** que la aplicación compusiera `aciertoSinAyuda`, `llegaAlUmbral` y la regla de conservar el estado. Motivo: la regla de conservar el estado (un objetivo dominado en el diagnóstico no lo pierde por los ítems que aún no ha visto) quedaría en la aplicación, repetida en cada caso de uso que evalúa. También se descartó una clase con el historial de cada objetivo: el historial ya lo guarda `EstadoDominio`, y la regla no necesita más que el último intento de cada ítem.
-- **`recorrerRuta` en `src/dominio/ruta.ts`.**
+- **`recorrerRuta` en `src/dominio/mast/ruta.ts`.**
   - **Elegida:** una función que recorre los objetivos en orden con los dominados de ahora y los que lo estuvieron alguna vez, y devuelve el estado de cada uno y el actual. Los abiertos no se guardan: se deducen.
   - **Descartada:** guardar en el estado el conjunto de objetivos abiertos y añadir uno cada vez que se domina el anterior. Motivo: con O1 perdido, dominar O2 no abriría O3 si la regla mira «el anterior está dominado», y si mira «el anterior se abrió» hay que mantener dos conjuntos a la par. También se descartaron predicados sueltos (`estaAbierto`, `esActual`): dan una interfaz superficial que obliga a cada llamador a recorrer la ruta.
-- **`src/dominio/unidades.ts`.**
+- **`src/dominio/comun/unidades.ts`.**
   - **Elegida:** constantes técnicas (`MS_POR_SEMANA`), en el único fichero de `src/` donde el lint permite números sueltos.
   - **Descartada:** funciones `sumarSemanas` y `sumarDias`. Motivo: el plan reserva ese fichero para las constantes técnicas, y la única suma de fechas del área ya vive en `fechasDeRetencion`.
-- **`EstadoDominio` como registro (`src/aplicacion/estado.ts`).**
+- **`EstadoDominio` como registro (`src/aplicacion/comun/estado.ts`).**
   - **Elegida:** el estado guarda los intentos, los cambios de dominio y los cambios de fase, cada uno con su fecha. La fase, los dominados y la fecha desde la que se domina cada objetivo se deducen de esos cambios, que son también lo que se exporta en CSV. `cambiarDominado` y `cambiarFase` solo registran un cambio real.
   - **Descartada:** guardar la fase y los dominados como ahora y, aparte, una lista de filas para el CSV. Motivo: son dos fuentes de la misma verdad que se pueden contradecir, y cada caso de uso que cambia algo tendría que acordarse de escribir la fila.
-- **`src/aplicacion/criterio-dominio.ts`.**
+- **`src/aplicacion/mast/criterio-dominio.ts`.**
   - **Elegida:** `registrarIntentoYReevaluar(entorno, situacion, intento)`, que lee la configuración, registra el intento y reevalúa su objetivo, en ese orden. Así un repaso fallado quita el dominio en el momento, con su fecha (MAST-4.1, MAST-7.2), aunque nadie llame a `evaluarObjetivo`.
   - **Descartada (más superficial):** exportar `leerUmbralYMomento` y `reevaluarObjetivo` y que `declararConfianza` los llamara en orden. Motivo: el orden importa (lo que puede fallar va antes de tocar el estado), y quedaría en manos de cada llamador.
   - **Descartada (radicalmente distinta):** no registrar los cambios y deducirlo todo al consultar, reproduciendo los intentos con el umbral de la configuración. Motivo: cambiar el umbral reescribiría el pasado (MAST-5.1 cambia el umbral a mitad de escenario), y objetivos_dominados.csv debe decir lo que pasó en su momento.
-- **`src/aplicacion/repasos.ts`.**
+- **`src/aplicacion/plan/repasos.ts`.**
   - **Elegida:** las pruebas de retención se calculan al consultarlas, con `dominadoDesde` y las semanas que diga entonces la configuración.
   - **Descartada:** programarlas en el estado al dominar el objetivo y borrarlas al perderlo. Motivo: más estado que mantener a la par, y un cambio de `retencion_diferida_semanas` no contaría hasta el siguiente dominio, al contrario que el resto de parámetros, que se leen en cada evaluación.
-- **`src/aplicacion/csv.ts`.**
+- **`src/aplicacion/inst/csv.ts`.**
   - **Elegida:** una tabla con cada fichero (sus columnas propias y cómo sacar sus filas del registro de un dominio). Las columnas comunes, el formato de las fechas y el orden cronológico van una sola vez en `exportarCsv`.
   - **Descartada:** una función por fichero elegida con un `switch`. Motivo: cada una repetiría la cabecera común, el formato y la ordenación.
-- **`src/aplicacion/nivel-experto.ts`.**
+- **`src/aplicacion/tare/nivel-experto.ts`.**
   - **Elegida:** `evaluarNivelExperto` responde siempre que no se cumple la definición operativa, con el aviso de que la deciden las evaluaciones externas, hasta que TARE implemente esas evaluaciones.
   - **Descartada:** deducirlo de la fase avanzado/experto. Motivo: contradice MAST-6.5, que dice justo que dominar todos los objetivos no da el nivel experto.
-- **`src/dominio/transferencia.ts`.**
+- **`src/dominio/mast/transferencia.ts`.**
   - **Elegida:** un módulo de dominio con todo lo que se decide de un ítem reservado: `esReservado`, `sinReservados`, `reservadosDeRetencion(items, categorias, pruebas)` y `evaluarTransferencia({items, categorias, ultimoIntento, umbral, minimo})`. Esta última devuelve el acierto, si la transferencia está superada y si faltan casos nuevos. La aplicación quita los reservados con `sinReservados` en el diagnóstico, la práctica, los repasos, el dominio y el progreso, y `avisos-de-reservados.ts` usa el mismo `esReservado`.
-  - **Descartada:** meter estas funciones en `src/aplicacion/contenido.ts`, junto a `itemsDelObjetivo`. Motivo: ese fichero lo tenía el carril `mate-pasos-tipos-de-src`, y la regla de la transferencia es del dominio, sin nada de la aplicación. También se descartó una sola función que decidiera a la vez la fase, el aviso y el reparto por pruebas: son tres momentos distintos (evaluar la fase, preparar una prueba de retención y responder un ítem), y cada llamador tendría que calcular lo que no le hace falta.
-- **`faseTrasProblemas` con un objeto (`src/dominio/fases.ts`).**
+  - **Descartada:** meter estas funciones en `src/aplicacion/comun/contenido.ts`, junto a `itemsDelObjetivo`. Motivo: ese fichero lo tenía el carril `mate-pasos-tipos-de-src`, y la regla de la transferencia es del dominio, sin nada de la aplicación. También se descartó una sola función que decidiera a la vez la fase, el aviso y el reparto por pruebas: son tres momentos distintos (evaluar la fase, preparar una prueba de retención y responder un ítem), y cada llamador tendría que calcular lo que no le hace falta.
+- **`faseTrasProblemas` con un objeto (`src/dominio/mast/fases.ts`).**
   - **Elegida:** `faseTrasProblemas(fase, {aciertoProblemas, umbralPasoAAvanzado, transferenciaSuperada})`. La transferencia llega ya decidida por `evaluarTransferencia`, y la regla de paso solo combina las dos métricas (MAST-6.7).
   - **Descartada:** cuatro parámetros sueltos. Motivo: un acierto, un umbral y un booleano seguidos se pueden cambiar de orden en la llamada sin que el compilador lo note.
 
@@ -108,12 +108,12 @@ Los pasos de MAST-1.4, 1.5, 6.2, 6.4, 6.7 a 6.14 y 8.1 a 8.6 son del ticket `mas
 - **Aceptación, cuando un ticket toque esos ficheros:** con `'exploracion'` y `'prepregunta'` ya en `ContextoRespuesta`, sobran los `as unknown as ContextoRespuesta` de `tests/aceptacion/pasos/exploracion.ts:18` y `tests/aceptacion/pasos/prepreguntas.ts:17`, y el comentario de `prepreguntas.ts` que dice que el contexto aún no existe. No rompe nada: es un molde que ya no hace falta.
 - **Aceptación (ticket `mast-pasos-fase-avanzada`, hecho):** `llegarAFase(…, 'avanzado_experto')` (`tests/aceptacion/soporte/acciones.ts`) añade ahora `minimo_problemas_reservados` problemas reservados de categorías con grupo (leído de la configuración del mundo), los acierta en la mezcla y evalúa la fase. Al final comprueba la fase alcanzada y falla con un error claro si no es la pedida, así que el paso «que la persona está en la fase {texto}» ya no deja a nadie en otra fase sin avisar. `problemasIntercalables` de `acciones.ts` delega en el del contenido, que excluye los reservados: un reservado se presenta una sola vez y no puede entrar dos veces en la mezcla. La intersección de `tests/aceptacion/pasos/transferencia.ts` sigue como estaba (no está en el `toca`).
 - **Deuda, para `mast-cierre`:** `docs/deuda-diseno.md` no se tocó en este ticket porque lo tiene en su `toca` el carril abierto `mate-cierre`. Al cerrar MAST hay que pasar esto a la tabla (pasado el 29-11-2026 con el ticket `mast-cierre`; la partida nueva es D-MAST-1):
-  - **D20 crece:** `problemasIntercalables` tiene dos consumidores más, `src/dominio/transferencia.ts`, que además saca de su firma los tipos del ítem y de la categoría, y `sesionIntercalada` de `src/aplicacion/practica.ts`. Ya son cinco.
-  - **D21 crece:** el ternario que omite un opcional sin valor aparece también en `evaluarFase` (`src/aplicacion/criterio-dominio.ts`, dos veces, en lugar del que había) y en `evaluarTransferencia` (`src/dominio/transferencia.ts`, con su porqué).
-  - **D8 crece:** hay frases de rechazo nuevas en `src/aplicacion/practica.ts` (sesión intercalada, repaso y retención) y en `motivoParaNoResponder` de `src/aplicacion/respuestas.ts`.
+  - **D20 crece:** `problemasIntercalables` tiene dos consumidores más, `src/dominio/mast/transferencia.ts`, que además saca de su firma los tipos del ítem y de la categoría, y `sesionIntercalada` de `src/aplicacion/recu/practica.ts`. Ya son cinco.
+  - **D21 crece:** el ternario que omite un opcional sin valor aparece también en `evaluarFase` (`src/aplicacion/mast/criterio-dominio.ts`, dos veces, en lugar del que había) y en `evaluarTransferencia` (`src/dominio/mast/transferencia.ts`, con su porqué).
+  - **D8 crece:** hay frases de rechazo nuevas en `src/aplicacion/recu/practica.ts` (sesión intercalada, repaso y retención) y en `motivoParaNoResponder` de `src/aplicacion/recu/respuestas.ts`.
   - **D13 se paga en parte:** `intercalada` ya no es fija, porque la sesión intercalada la pone a `true`. Quedan `ItemPresentado.objetivo` y `categoria` y `instruccionesAutoexplicacion: []`.
-  - **Nueva, pequeña:** «un ítem es reservado solo con `reservado: true`» está dos veces, en `esReservado` (`src/dominio/transferencia.ts`) y en `src/aplicacion/revision.ts:157`, de MATE, que no lo usa. Propuesta: que `revision.ts` use `esReservado`.
-  - Las líneas de D8, D9, D19 y D20 en `src/aplicacion/criterio-dominio.ts` y `practica.ts` se han movido.
+  - **Nueva, pequeña:** «un ítem es reservado solo con `reservado: true`» está dos veces, en `esReservado` (`src/dominio/mast/transferencia.ts`) y en `src/aplicacion/mate/revision.ts:157`, de MATE, que no lo usa. Propuesta: que `revision.ts` use `esReservado`.
+  - Las líneas de D8, D9, D19 y D20 en `src/aplicacion/mast/criterio-dominio.ts` y `practica.ts` se han movido.
 
 **Interfaz que pidieron los pasos (etapa 3):**
 
@@ -158,14 +158,14 @@ Los pasos de MAST-1.2, 1.8 y 4.2 son del ticket `mast-pasos-reintentos`. Los imp
 
 Cierra MAST: MAST-1.8 y 4.2 pasan, `escenarios_en_rojo.MAST` queda vacía y MAST entra en `areas_cerradas`. MAST-1.2 sigue pasando. `make cerrar-area A=MAST` da verde con los 48 escenarios del área.
 
-**Cómo funciona:** `ultimoIntentoDeCadaItem()` sin contexto (`src/aplicacion/estado.ts`) deja fuera, además de la exploración y las prepreguntas, los reintentos. El conjunto se llama ahora `NO_SON_INTENTOS_DEL_ITEM`. En una sesión, lo que sigue al primer intento de un ítem son sus reintentos (RECU-6), así que el último intento que queda es el primero de la última sesión en que se respondió, que es lo que pide la cabecera de `features/dominio.feature`. Lo usan igual el dominio (`reevaluarObjetivo`), el progreso, la transferencia y las sesiones de repaso y de práctica intercalada. El dominio (`evaluarDominio`) no cambia: solo su comentario.
+**Cómo funciona:** `ultimoIntentoDeCadaItem()` sin contexto (`src/aplicacion/comun/estado.ts`) deja fuera, además de la exploración y las prepreguntas, los reintentos. El conjunto se llama ahora `NO_SON_INTENTOS_DEL_ITEM`. En una sesión, lo que sigue al primer intento de un ítem son sus reintentos (RECU-6), así que el último intento que queda es el primero de la última sesión en que se respondió, que es lo que pide la cabecera de `features/dominio.feature`. Lo usan igual el dominio (`reevaluarObjetivo`), el progreso, la transferencia y las sesiones de repaso y de práctica intercalada. El dominio (`evaluarDominio`) no cambia: solo su comentario.
 
 **Interfaces descartadas y por qué:**
 
 - **Descartada:** guardar en cada intento la sesión de la que sale y que `evaluarDominio` tome el primero de cada sesión, como lo dice la spec. Motivo: la sesión no se guarda (la sesión en curso se olvida al terminarla, @RECU-6.7), haría falta un campo nuevo en el registro y en respuestas.csv (INST), y el resultado es el mismo, porque el reintento ya lleva su contexto (INST-1.3). Además, `reintentar` de `tests/aceptacion/soporte/acciones.ts`, que usan MAST-1.8 y 4.2, responde con el contexto `reintento` sin pasar por la sesión.
 - **Descartada:** un método aparte, `intentoQueCuentaDeCadaItem()`, para el dominio, y que `ultimoIntentoDeCadaItem()` siguiera contando los reintentos. Motivo: ningún llamador necesita el reintento como último intento, y el progreso y el dominio deben medir el mismo acierto (la cabecera lo pide también para AYUD-2 y BUCL-2). Con dos métodos casi iguales, cada llamador tendría que elegir, y uno equivocado enseñaría un acierto distinto del que decide el dominio.
 
-**Lo que no cambia, aunque se deje fuera el reintento:** un reintento siempre sigue a un intento que sí cuenta, así que `itemsSinIntento` (MAST-1.3) y los ítems que entran en un repaso no cambian. El intento de un reservado se registra siempre como `transferencia`, también si llega como reintento (`corregirYRegistrar`, MAST-8.4), así que el reservado gastado (MAST-8.5) tampoco cambia. Un reintento de un ítem sin intento anterior, que la aplicación acepta sin mirar la sesión (cabecera de `src/aplicacion/sesion-en-curso.ts`), no le da intento al ítem.
+**Lo que no cambia, aunque se deje fuera el reintento:** un reintento siempre sigue a un intento que sí cuenta, así que `itemsSinIntento` (MAST-1.3) y los ítems que entran en un repaso no cambian. El intento de un reservado se registra siempre como `transferencia`, también si llega como reintento (`corregirYRegistrar`, MAST-8.4), así que el reservado gastado (MAST-8.5) tampoco cambia. Un reintento de un ítem sin intento anterior, que la aplicación acepta sin mirar la sesión (cabecera de `src/aplicacion/recu/sesion-en-curso.ts`), no le da intento al ítem.
 
 **Mutación** (`npx stryker run --force`): 97,74 % en total (2153 eliminados, 13 por tiempo, 45 supervivientes, 5 sin cobertura), lo mismo que dio RECU-6 en `lote/1`: el cambio no toca código de `src/dominio/`, solo un comentario. `criterio-dominio.ts`, 100 % (26 eliminados). `estado.ts` y `progreso.ts` no entran en la mutación: los cubren MAST-1.2, 1.8 y 4.2.
 

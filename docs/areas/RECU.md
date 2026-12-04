@@ -8,7 +8,7 @@ Dominio puro: sin paso de mecanismo. RECU no añade ninguna pantalla, porque `sr
 
 `respuestaMostrada` (D6) no es un fichero nuevo, pero se comparó con otra forma:
 
-- **Elegida:** `respuestaMostrada(esperada): string` en `src/dominio/correccion.ts`, junto a `esCorrecta`. La aplicación compone el feedback con las dos y con el `feedback` del ítem.
+- **Elegida:** `respuestaMostrada(esperada): string` en `src/dominio/recu/correccion.ts`, junto a `esCorrecta`. La aplicación compone el feedback con las dos y con el `feedback` del ítem.
 - **Descartada:** `corregir(respuesta, esperada): { correcta, respuestaCorrecta }`, una sola llamada que corrige y dice qué se enseña. Motivo: junta la corrección (DIAG-1.2, RECU-3) con lo que ve la persona (RECU-2.1), y un cambio en cómo se elige la respuesta que se enseña tocaría la función que corrige el diagnóstico.
 - **Descartada:** el tipo de lista no vacía para `aceptadas` que proponía D6. Motivo: el tipo del contenido llega hasta el soporte de aceptación (`tests/aceptacion/`, protegido), que construye `aceptadas` como `string[]`. En su lugar, un ítem sin respuestas aceptadas da un error claro, como `parametroNumerico` con un parámetro que falta. `declararConfianza` lo calcula antes de tocar el estado, para que el error no deje un intento registrado a medias.
 
@@ -42,14 +42,14 @@ Mini área con RECU ya cerrada. Dominio puro: sin paso de mecanismo.
 
 ### Interfaces descartadas y por qué
 
-- **Elegida:** `leerNumero(texto): { valor, resto } | undefined` en `src/dominio/numero-escrito.ts`, aparte de `normalizar`, y `falloNumerico(respuesta, esperada, toleranciaPorDefecto): FalloNumerico | undefined` en `correccion.ts`, que corrige el valor y la unidad por separado y devuelve lo que el feedback pone tal cual. El contenido tiene un solo tipo de ítem con tres respuestas posibles (`RespuestaContenido`).
+- **Elegida:** `leerNumero(texto): { valor, resto } | undefined` en `src/dominio/recu/numero-escrito.ts`, aparte de `normalizar`, y `falloNumerico(respuesta, esperada, toleranciaPorDefecto): FalloNumerico | undefined` en `correccion.ts`, que corrige el valor y la unidad por separado y devuelve lo que el feedback pone tal cual. El contenido tiene un solo tipo de ítem con tres respuestas posibles (`RespuestaContenido`).
 - **Descartada:** dos tipos de ítem (`ItemContenido` como unión de ítem de texto e ítem numérico). Motivo: al descartar el ítem numérico, TypeScript no estrechaba `item.respuesta`, y el soporte de aceptación (protegido) dejaba de compilar. El diff está en `reports/descartado-union-de-items.diff` del carril; el soporte pregunta ahora por la respuesta (117796f).
 - **Descartada:** leer el número dentro de `normalizar`. Motivo: `formato-contenido.ts` usa `normalizar` para decidir si dos opciones son la misma.
 
 ### Mutación
 
 - **Puntuación** (`npx stryker run --force`): 97,97 % en total (2202 eliminados, 19 por tiempo, 41 supervivientes, 5 sin cobertura). `correccion.ts` y `numero-escrito.ts`, 100 %; `formato-contenido.ts`, 98,79 % (3 supervivientes y 1 sin cobertura).
-- `respuestas.ts` y `presentacion.ts` no entran en la mutación: `corregir` lo cubren los escenarios RECU-2.2 y RECU-5.x, y `presentar`, además, `tests/unidad/presentacion.test.ts`.
+- `respuestas.ts` y `presentacion.ts` no entran en la mutación: `corregir` lo cubren los escenarios RECU-2.2 y RECU-5.x, y `presentar`, además, `tests/unidad/aplicacion/recu/presentacion.test.ts`.
 
 ### Deuda
 
@@ -66,22 +66,22 @@ Mini área con RECU ya cerrada. Sin pantalla: `src/interfaz` aún no existe.
 
 ### Cómo funciona
 
-- **La cola, en el dominio** (`src/dominio/reintentos.ts`): `colaInicial` y `colaTrasResponder` dicen qué queda por presentar de la sesión y qué ítems vuelven. Un ítem fallado en una sesión que enseña vuelve detrás de `separacion` ítems, o al final si no quedan tantos, hasta acertar `aciertosParaCerrar` reintentos, seguidos o no. No lee la configuración ni el estado.
+- **La cola, en el dominio** (`src/dominio/recu/reintentos.ts`): `colaInicial` y `colaTrasResponder` dicen qué queda por presentar de la sesión y qué ítems vuelven. Un ítem fallado en una sesión que enseña vuelve detrás de `separacion` ítems, o al final si no quedan tantos, hasta acertar `aciertosParaCerrar` reintentos, seguidos o no. No lee la configuración ni el estado.
 - **La sesión en curso, en `EstadoDominio`** (`sesionEnCurso` y `cambiarSesion` de `estado.ts`): `iniciarSesion` la sustituye con la sesión que acepta, cada intento que cuenta la hace avanzar y `terminarSesion` la olvida. Lo que quedaba por volver no pasa a la siguiente (@RECU-6.7). Mientras el diagnóstico está pendiente, `consultarSesion` da lo que queda de él (`loQueQuedaDelDiagnostico`), calculado con lo registrado.
-- **La clase, por el contexto registrado** (`CLASE_POR_CONTEXTO` en `src/aplicacion/sesion-en-curso.ts`): `reintento`; `ensena` para la práctica, el repaso y la mezcla; `mide` para el diagnóstico, la retención y la transferencia; y nada para la exploración, las prepreguntas y los experimentos, que no cambian la cola.
+- **La clase, por el contexto registrado** (`CLASE_POR_CONTEXTO` en `src/aplicacion/recu/sesion-en-curso.ts`): `reintento`; `ensena` para la práctica, el repaso y la mezcla; `mide` para el diagnóstico, la retención y la transferencia; y nada para la exploración, las prepreguntas y los experimentos, que no cambian la cola.
 - **El reintento se corrige en `responderItem`**, sin pedir confianza: el intento se registra sin ella (`confianza?` en `IntentoNuevo` y vacía en el CSV) y el feedback sale con la respuesta (`RespuestaRecogida`). `corregirYRegistrar` es lo común con `declararConfianza`, y calcula la sesión que queda antes de tocar el estado, para que un parámetro que falte no deje el intento registrado a medias.
 
 ### Interfaces descartadas y por qué
 
 - **Descartada:** rechazar el reintento de un ítem al que no le toca volver. Motivo: `reintentar` de `tests/aceptacion/soporte/acciones.ts:77-89`, que usan MAST-1.8 y 4.2 y PLAN-1.5, 2.3 y 3.4, responde con el contexto `reintento` sin sesión. Ese intento se registra y no cambia la sesión.
-- **Descartada:** guardar el diagnóstico como sesión en curso. Motivo: obligaría a leer los parámetros del reintento en el diagnóstico, y el entorno de `tests/unidad/ver-fuente.test.ts:63` solo da `umbral_dominio`. Lo que queda del diagnóstico se calcula con lo registrado.
+- **Descartada:** guardar el diagnóstico como sesión en curso. Motivo: obligaría a leer los parámetros del reintento en el diagnóstico, y el entorno de `tests/unidad/aplicacion/diag/ver-fuente.test.ts:63` solo da `umbral_dominio`. Lo que queda del diagnóstico se calcula con lo registrado.
 - **Descartada:** decidir si un ítem vuelve por el tipo de sesión. Motivo: el reservado de una mezcla (registrado como `transferencia`) y la exploración y las prepreguntas dentro de una práctica no deben volver, y el tipo de la sesión no los distingue.
 
 ### Mutación
 
 - **Puntuación** (`npx stryker run --force`): 97,74 % en total (2153 eliminados, 13 por tiempo, 45 supervivientes, 5 sin cobertura). `reintentos.ts`, 100 % (52 eliminados); `sesion-en-curso.ts`, 96,20 % (76 eliminados, 3 supervivientes).
 - **Supervivientes aceptados**, los tres equivalentes: `sesion-en-curso.ts:31-33`, `'mide'` por `""` en `diagnostico`, `retencion` y `transferencia`. `colaTrasResponder` solo distingue `reintento` y `ensena`, así que cualquier otra clase cuenta como `mide`.
-- `respuestas.ts`, `estado.ts`, `practica.ts`, `diagnostico.ts`, `csv.ts` y `aplicacion.ts` no entran en la mutación: los cubren los escenarios de RECU-6 y, la sesión en curso, `tests/unidad/sesion-en-curso.test.ts`.
+- `respuestas.ts`, `estado.ts`, `practica.ts`, `diagnostico.ts`, `csv.ts` y `aplicacion.ts` no entran en la mutación: los cubren los escenarios de RECU-6 y, la sesión en curso, `tests/unidad/aplicacion/recu/sesion-en-curso.test.ts`.
 
 ### Deuda
 
@@ -92,5 +92,5 @@ Mini área con RECU ya cerrada. Sin pantalla: `src/interfaz` aún no existe.
 ### Pendiente del área
 
 - RECU-6.4, 6.7 y 6.10 ya pasan: el ticket `recu-pasos-reintentos-aridad` dio a tres pasos de `tests/aceptacion/pasos/reintentos.ts` el `{item}` que declaran, y `escenarios_en_rojo.RECU` queda vacía.
-- `make cerrar-area A=RECU` da verde desde ese ticket (15-11-2026). RECU-6 se hizo de noche en `lote/1`, que no tenía el ítem numérico; el carril `traer-lote-recu` lo trajo a `main` el 15-11-2026 con cherry-pick. En la unión, `corregirYRegistrar` corrige con `corregir`: un reintento de un ítem numérico usa el margen y su feedback dice qué parte falla (`tests/unidad/reintento-numerico.test.ts`).
+- `make cerrar-area A=RECU` da verde desde ese ticket (15-11-2026). RECU-6 se hizo de noche en `lote/1`, que no tenía el ítem numérico; el carril `traer-lote-recu` lo trajo a `main` el 15-11-2026 con cherry-pick. En la unión, `corregirYRegistrar` corrige con `corregir`: un reintento de un ítem numérico usa el margen y su feedback dice qué parte falla (`tests/unidad/aplicacion/recu/reintento-numerico.test.ts`).
 - Los ejemplos de la sesión siguen delante en `consultarSesion` hasta que la persona pueda estudiarlos (`estudiarEjemplo`, AYUD).
