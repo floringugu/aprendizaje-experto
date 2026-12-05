@@ -729,29 +729,39 @@ Característica: Material del dominio y borradores
     autor.
 
     El documento va por objetivo, como las sesiones: la instrucción con su diagrama, los ejemplos
-    resueltos y las preguntas sin su respuesta, y todas las respuestas, con las rúbricas de las
-    tareas, al final, como un solucionario. Releer da sensación de dominio sin dominio y recordar sin
-    mirar es lo que funciona (secciones 2.5, 3 y 5), así que el papel tiene que servir para ponerse a
-    prueba y no solo para releer; la respuesta debajo de cada pregunta invita a releer. Que el
-    documento siga ese orden y que sea un solucionario es decisión del autor. Que la rúbrica de una
-    tarea vaya también al final es una analogía del autor con la respuesta de una pregunta: el informe
-    no trata las rúbricas. El diagrama junto a su texto viene de la codificación dual (sección 3,
+    resueltos y las preguntas sin su respuesta, después las tareas y, al final, todas las respuestas,
+    con sus explicaciones y las rúbricas de las tareas, como un solucionario. Una tarea no cuelga de
+    ningún objetivo, así que las tareas van en una sección aparte, después del último objetivo y
+    antes del solucionario, en el orden del contenido.
+
+    Releer da sensación de dominio sin dominio y recordar sin mirar es lo que funciona (secciones 2.5,
+    3 y 5), así que el papel tiene que servir para ponerse a prueba y no solo para releer; la
+    respuesta debajo de cada pregunta invita a releer. Que el documento siga ese orden y que sea un
+    solucionario es decisión del autor. Que la rúbrica de una tarea vaya también al final es una
+    analogía del autor con la respuesta de una pregunta: el informe solo menciona las rúbricas como
+    instrumento de evaluación con jueces ciegos (sección 4), no como material de estudio. El diagrama junto a su texto viene de la codificación dual (sección 3,
     «Prometedor», sin metaanálisis verificado); que se vea como imagen es una decisión técnica del
     autor. Cada pieza dice el documento y la página de su fuente (o el apartado o la diapositiva, como
     en la fuente que guarda el contenido), sin el fragmento, para no inflarlo.
 
     En Anki, las tarjetas son preguntas con su respuesta, que es el formato de recordar sin mirar
-    (sección 3: «flashcards»). El informe recomienda un SRS para los hechos (secciones 3 y 4), no para
-    los problemas; llevar a Anki una tarjeta por cada pregunta, sea de tipo «hecho» o «problema», con
-    una etiqueta del dominio y el objetivo, es decisión del autor. Los ejemplos
+    (sección 3: «flashcards»). El informe recomienda un SRS para los hechos (secciones 3 y 4) y no dice
+    nada de los problemas; llevar a Anki una tarjeta por cada pregunta, sea de tipo «hecho» o
+    «problema», con una etiqueta del dominio y el objetivo, es decisión del autor. Los ejemplos
     resueltos y las tareas no son pregunta y respuesta, y no entran.
+
+    El feedback correctivo tras un intento de recordar mejora el resultado (secciones 2.2 y 3). Que el
+    reverso y el solucionario lleven, además de la respuesta, todas las respuestas aceptadas de la
+    pregunta y su feedback, como la persona los ve al corregirse en la práctica (RECU-2.1), y que la
+    tarjeta no lleve la fuente, es decisión del autor.
 
     Antes de terminar el diagnóstico del dominio no se descarga nada: si la persona leyera antes las
     preguntas y sus respuestas, el diagnóstico la daría por dominada de lo que solo ha leído y se
     saltaría la instrucción y los ejemplos (el diagnóstico mide con pruebas, secciones 2.5 y 4).
     Es decisión del autor. Pasado el diagnóstico, el documento y las tarjetas llevan todo lo aprobado
-    y no reservado, también los ítems del diagnóstico: quitárselos dejaría el documento incompleto, y
-    el autor acepta que leer las respuestas después pueda dar sensación de dominio sin dominio.
+    y no reservado, también los ítems del diagnóstico: quitárselos dejaría el documento incompleto. El
+    autor acepta que leer las respuestas después pueda dar sensación de dominio sin dominio y que la
+    precisión sin ayuda y la retención de esos ítems reflejen en parte lo leído.
 
     Antecedentes:
       Dado que la persona ha terminado el diagnóstico del dominio «ficticio»
@@ -761,6 +771,7 @@ Característica: Material del dominio y borradores
       Y que I1 tiene el enunciado «¿Cuál cumple la regla R1?», las opciones «a», «b» y «c» y la correcta «b»
       Y que I2 tiene el enunciado «¿Qué regla se aplica a una razón constante?» y las respuestas aceptadas «regla de tres» y «proporción»
       Y que I3 tiene el enunciado «¿Cuánto vale la gravedad en la Tierra?» y la respuesta numérica «9,81 m/s²»
+      Y que el feedback de I1 es «Porque b cumple la regla R1.», el de I2 «Una razón constante es una proporción.» y el de I3 «Es el valor medio en la superficie.»
       Y que contenido/ficticio.json tiene las tareas T1 y T2, cada una con su rúbrica
 
     @MATE-9.1 @evidencia-3 @extrapolacion
@@ -780,7 +791,7 @@ Característica: Material del dominio y borradores
     @MATE-9.3 @extrapolacion
     Escenario: Una tarea va con su enunciado y sin su rúbrica
       Cuando la persona descarga «ficticio» para leer
-      Entonces el documento tiene las tareas T1 y T2, en el orden del contenido, cada una con su enunciado
+      Entonces el documento tiene, después del último objetivo, O2, y antes de las respuestas, una sección de tareas con T1 y T2, en el orden del contenido, cada una con su enunciado
       Y las rúbricas de T1 y T2 no están junto a su tarea, sino al final con las respuestas
 
     @MATE-9.4 @evidencia-3 @extrapolacion
@@ -813,7 +824,7 @@ Característica: Material del dominio y borradores
     Esquema del escenario: Cada tarjeta de Anki es una pregunta, con su respuesta detrás y una etiqueta
       Cuando la persona descarga «ficticio» para Anki
       Entonces el fichero tiene 3 tarjetas, una por pregunta
-      Y la tarjeta de <ítem> lleva delante <delante>, detrás <detrás> y una etiqueta que dice el dominio «ficticio» y el objetivo «<objetivo>»
+      Y la tarjeta de <ítem> lleva delante <delante>, detrás, entre otras cosas, <detrás> y una etiqueta que dice el dominio «ficticio» y el objetivo «<objetivo>»
 
       Ejemplos:
         | ítem | delante                                                              | detrás         | objetivo |
@@ -886,3 +897,33 @@ Característica: Material del dominio y borradores
       Cuando la persona termina el diagnóstico del dominio «ficticio»
       Entonces puede descargar «ficticio» para leer
       Y puede descargar «ficticio» para Anki
+
+    @MATE-9.15 @evidencia-3 @extrapolacion
+    Esquema del escenario: Cada respuesta del solucionario lleva todas las aceptadas y el feedback
+      Cuando la persona descarga «ficticio» para leer
+      Entonces en el solucionario, la respuesta de <ítem> es <respuesta>
+      Y lleva el feedback «<feedback>»
+
+      Ejemplos:
+        | ítem | respuesta                          | feedback                                    |
+        | I1   | «b»                                | Porque b cumple la regla R1.                |
+        | I2   | «regla de tres» y «proporción»     | Una razón constante es una proporción.      |
+        | I3   | «9,81 m/s²»                        | Es el valor medio en la superficie.         |
+
+    @MATE-9.16 @evidencia-3 @extrapolacion
+    Esquema del escenario: El reverso de cada tarjeta lleva todas las respuestas aceptadas y el feedback
+      Cuando la persona descarga «ficticio» para Anki
+      Entonces detrás de la tarjeta de <ítem> están <respuesta>
+      Y el feedback «<feedback>»
+
+      Ejemplos:
+        | ítem | respuesta                          | feedback                                    |
+        | I1   | «b»                                | Porque b cumple la regla R1.                |
+        | I2   | «regla de tres» y «proporción»     | Una razón constante es una proporción.      |
+        | I3   | «9,81 m/s²»                        | Es el valor medio en la superficie.         |
+
+    @MATE-9.17 @extrapolacion
+    Escenario: La tarjeta de Anki no lleva la fuente
+      Dado que I1 cita «apuntes.pdf», página 12, «La regla R1 también se aplica a los casos límite.»
+      Cuando la persona descarga «ficticio» para Anki
+      Entonces la tarjeta de I1 no dice «apuntes.pdf» ni la página 12
