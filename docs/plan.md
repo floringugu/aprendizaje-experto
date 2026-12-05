@@ -51,7 +51,7 @@ El dueño aprobó el 18-10-2026 todas las decisiones del §14 y todas las propue
 | Área `PANT` (24-10-2026) | <ul><li>Prefijo nuevo, «servidor y pantallas», justo después de `PLAN` y antes de `AYUD`. Con ella termina el primer release.</li><li>Incluye `node:http` (`src/interfaz/servidor.ts`), la persistencia del estado (hoy los intentos solo viven en memoria), el emparejamiento por QR (§17.5), los adaptadores de `MATE` y las pantallas de `DIAG`, `RECU`, `MAST`, `MATE` y `PLAN`, además de Ajustes (tema y vibración, §17.1 y §17.4).</li><li>Desde `PANT`, cada área añade sus pantallas.</li><li>Su «Mecanismo» (§16) decide los puntos del §17.8 y cómo se prueban las pantallas, y quizá pida una dependencia nueva, que se presenta con su licencia y su tamaño.</li></ul> | `features/pantallas.feature`, `src/interfaz/`, `config/cerradas/PANT` |
 | Borradores (20-10-2026; ejemplos, 24-10-2026) | <ul><li>Van en un fichero aparte, `contenido/borradores/<dominio>.json`, con el formato del contenido.</li><li>El motor solo lee `contenido/<dominio>.json`, así que un borrador nunca llega a una sesión.</li><li>Los ids no se repiten ni dentro del borrador ni entre los dos ficheros, sea cual sea el tipo de pieza: la revisión nombra cada pieza solo por su id (24-10-2026). En el contenido aprobado escrito a mano no se exige; sus piezas no llevan `fuente`, así que «Ver fuente» no se vuelve ambiguo.</li><li>Los ejemplos resueltos de un objetivo ya aprobado van en `ejemplos_resueltos` de la raíz, cada uno con su `objetivo`; los de un objetivo nuevo, dentro de él (etapa 3).</li></ul> | `MATE` |
 | Campo `fuente` (20-10-2026; objetivos y categorías, 24-10-2026) | <ul><li>Opcional en objetivos, categorías, ítems, ejemplos resueltos y tareas. En un objetivo, cita de dónde sale su instrucción; en una categoría, dónde describe el material ese tipo de problema. Se conserva al aprobar, para que «Ver fuente» siga disponible.</li><li>Forma: `{documento, lugar, fragmento}`. `lugar` es la página, la diapositiva o el apartado, y `fragmento`, el texto citado tal cual.</li><li>El contenido escrito a mano no lo lleva.</li></ul> | Formato del contenido, `MATE` |
-| Interfaz (20-10-2026) | Solo móvil; tema claro, oscuro o automático; Selawik; movimiento con muelles; vibración con interruptor; emparejamiento por QR (§17). | `src/interfaz/` |
+| Interfaz (20-10-2026; estilo y fuente, 05-12-2026) | Solo móvil; tema claro, oscuro o automático; Inter (el 20-10-2026 era Selawik); movimiento con muelles; vibración con interruptor; emparejamiento por QR (§17). | `src/interfaz/` |
 | Inicio de sesión de Claude Code (20-10-2026) | Botón en Ajustes. Corta a los 5 minutos y tiene «Cancelar». La aplicación nunca guarda, registra ni muestra credenciales (§17.6). | `MATE` |
 | Diseño de módulos (20-10-2026) | <ul><li>Antes del código de cada fichero nuevo de `src/`: el comentario de su interfaz y sus firmas, y al menos otra interfaz radicalmente distinta (*A Philosophy of Software Design*; `docs/arnes.md`, §6).</li><li>`revisor-codigo` busca además las 14 señales de alarma de Ousterhout y anota la deuda de diseño del código de áreas anteriores.</li><li>Esa deuda vive en `docs/deuda-diseno.md`, que está en la lista blanca de CODEOWNERS: lo edita la conversación principal de la fase `impl`. Al abrir cada área, el dueño elige qué partidas se pagan: al menos una o una línea con el porqué. Se pagan antes que el área, en un cambio que solo refactoriza.</li><li>Desde el 28-11-2026, las partidas nuevas llevan el id `D-<ÁREA>-n`, numerado dentro del área que las anota, y git une el fichero con `merge=union` (§6). Las viejas (D2…D40) conservan su id.</li><li>ESLint prohíbe en `src/` una lista de nombres vagos (`id-denylist`).</li></ul> | Etapa 4, §7 y ESLint |
 | Enrutador de modelos (24-10-2026, simplificado el 25-10-2026) | <ul><li>En la etapa 4, la conversación principal escribe los comentarios de interfaz y las firmas, y encarga los cuerpos y los tests unitarios al subagente `implementador`.</li><li>El implementador usa siempre Sonnet (`model: sonnet` en su cabecera); un hook le quita el modelo que pase Claude. Sin etiquetas `Tarea:` y `Ficheros:`, sin escalera de modelos y sin registro de encargos: ninguno de esos mecanismos tenía un dato que los justificara.</li><li>Los revisores usan siempre el modelo de su cabecera.</li></ul> | Etapa 4, §5 y §7 |
@@ -1063,13 +1063,13 @@ El README explicará:
 
 ## 17. Interfaz y material
 
-Aprobado el 20-10-2026, con la maqueta de las pantallas Hoy, Sesión de práctica y Revisión del material en modo claro y oscuro: https://claude.ai/artifact/KP2bHeFvWSabDSKHpVaDK7
+Aprobado el 20-10-2026. El 05-12-2026 el dueño cambió el estilo y la fuente (§17.1 y §17.2). La maqueta de referencia son las de `docs/areas/PANT/maquetas/`, con `docs/areas/PANT/DESIGN.md`: las hace el ticket `pant-maquetas` y valen desde que el dueño las aprueba en su PR. Hasta entonces vale la del 20-10-2026 (Hoy, Sesión de práctica y Revisión del material en claro y oscuro): https://claude.ai/artifact/KP2bHeFvWSabDSKHpVaDK7
 
 ### 17.1 Forma
 
 - **Solo móvil.** En el PC se ven las mismas pantallas, en una columna centrada del ancho de un móvil. No hay diseño de escritorio.
 - **Servidor.** `src/interfaz/servidor.ts` (`node:http`) corre en el PC y el móvil entra por la wifi de casa. HTML, CSS y JS sin framework (§2 y decisión 17).
-- **Estilo.** Limpio y fácil de entender de un vistazo, como una app de iPhone, con el aire Frutiger Aero de principios de los 2000 (Windows Vista): cristal, brillos suaves y degradados de cielo.
+- **Estilo (05-12-2026).** Limpio y fácil de entender de un vistazo: papel cálido de fondo, tinta casi negra, Inter en pesos altos, bordes finos, bloques de colores pastel, botones oscuros y una barra de pestañas abajo, con la banda de color del feedback como toque de juego. La base es la de jellykit.site, sin copiar ninguna marca; el detalle está en `docs/areas/PANT/DESIGN.md`. (El 20-10-2026 era Frutiger Aero, con cristal, brillos y degradados de cielo.)
 - **Tema.** En Ajustes: automático (sigue al sistema; es el valor por defecto), claro u oscuro. Los colores son variables CSS, con un juego para cada modo.
 - **Accesibilidad:**
   - contraste del texto de al menos 4,5:1;
@@ -1078,10 +1078,15 @@ Aprobado el 20-10-2026, con la maqueta de las pantallas Hoy, Sesión de práctic
 
 ### 17.2 Tipografía
 
-- **Selawik**, de Microsoft, con licencia SIL OFL 1.1 y el nombre «Selawik» reservado. Pesos 350, 400, 600 y 700.
-- La sirve el propio servidor, sin CDN. Se descarga del repositorio oficial al empezar la interfaz y su `LICENSE.txt` va junto a los ficheros de la fuente.
-- No se recorta ni se modifica: por el nombre reservado, una versión modificada no podría llamarse Selawik.
-- **Respaldo:** Segoe UI, Roboto y `system-ui`. Selawik no tiene los signos −, → y ≈, que salen de la fuente de respaldo (Roboto en Android).
+- **Inter (05-12-2026)**, con licencia SIL OFL 1.1. La sirve el propio servidor desde `src/interfaz/publico/fuentes/`, sin CDN, y su `LICENSE.txt` va junto a los ficheros de la fuente.
+- **Respaldo:** `system-ui` y Roboto, para los signos que la fuente no tenga.
+- **Historia:** el 20-10-2026 la fuente era Selawik, de Microsoft (SIL OFL 1.1, nombre reservado, pesos 350 a 700, sin los signos −, → y ≈). El ticket `pant-servidor` la dejó en `src/interfaz/publico/fuentes/`; `pant-maquetas` la sustituye por Inter.
+
+### 17.2.1 Cómo se miran y se revisan las pantallas (05-12-2026)
+
+- **`agent-browser`** es el navegador para mirar las pantallas y compararlas con la maqueta. Sustituye al de Playwright, que dejó de funcionar en las sesiones de este equipo. Lo instala el dueño, global y fuera del repositorio, así que no es una dependencia del proyecto.
+- **`web-design-guidelines`** (de Vercel) revisa el código de una pantalla contra una lista de reglas de interfaz. Se pasa sobre los ficheros de la pantalla antes de abrir el PR de un ticket que las crea o las cambia, y está en el «Hecho cuando» de `pant-pantallas`, `pant-pantallas-material` y `pant-cierre`. Cada hallazgo se arregla o se justifica en el PR. Si choca con este §17, manda el §17: por ejemplo, el skill pide «Title Case» en botones y esta interfaz está en español, con sus textos fijados por las especificaciones.
+- Los dos skills están en `.claude/skills/`, fijados a un commit y con su licencia y el SHA-256 de cada fichero en `docs/tickets/arnes-diseno.md`, «Origen de los skills».
 
 ### 17.3 Movimiento
 
