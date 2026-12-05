@@ -1,20 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { arrancarServidor, NOMBRE_PROPIO, pedirConHost } from './servidor-de-prueba.ts';
-import type { ServidorDePrueba } from './servidor-de-prueba.ts';
+import { describe, expect, it } from 'vitest';
+import { NOMBRE_PROPIO, pedirConHost, servidorPorTest } from './servidor-de-prueba.ts';
 
 // El servidor real de `node:http` en un puerto libre, con `fetch` (PANT, «Cómo se prueban las pantallas», 2).
 
-let servidor: ServidorDePrueba | undefined;
-
-afterEach(async () => {
-  await servidor?.cerrar();
-  servidor = undefined;
-});
-
-async function arrancar(...argumentos: Parameters<typeof arrancarServidor>): Promise<ServidorDePrueba> {
-  servidor = await arrancarServidor(...argumentos);
-  return servidor;
-}
+const arrancar = servidorPorTest();
 
 describe('el filtro de direcciones (PANT-1.2)', () => {
   it('rechaza con 403 sin datos a una dirección pública, y a la privada no emparejada', async () => {

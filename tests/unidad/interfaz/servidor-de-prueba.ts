@@ -3,6 +3,7 @@
 import { request } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import path from 'node:path';
+import { afterEach } from 'vitest';
 import { crearAplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
 import { paginaDeEmparejamiento, paginaProvisional } from '../../../src/interfaz/paginas.ts';
 import { iniciarServidor } from '../../../src/interfaz/servidor-http.ts';
@@ -28,7 +29,7 @@ export interface AjustesDelServidor {
   readonly carpetas?: OpcionesServidor['carpetas'];
 }
 
-export async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<ServidorDePrueba> {
+async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<ServidorDePrueba> {
   const { ficheros } = ficherosEnMemoria();
   const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => ({})));
   const enMarcha = await iniciarServidor({
@@ -81,4 +82,17 @@ export function pedirConHost(url: string, host: string): Promise<Contestacion> {
     peticion.on('error', rechazar);
     peticion.end();
   });
+}
+
+/** Registra el cierre tras cada prueba y devuelve la función que arranca el servidor de esa prueba. */
+export function servidorPorTest(): (ajustes?: AjustesDelServidor) => Promise<ServidorDePrueba> {
+  let servidor: ServidorDePrueba | undefined;
+  afterEach(async () => {
+    await servidor?.cerrar();
+    servidor = undefined;
+  });
+  return async (ajustes) => {
+    servidor = await arrancarServidor(ajustes);
+    return servidor;
+  };
 }
