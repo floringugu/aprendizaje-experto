@@ -19,7 +19,7 @@ El ticket `pant` era grueso (su «Qué» pedía dividirlo en la primera conversa
 
 ## Dudas
 
-**¿Quién instala `uqr` 0.1.3 en este carril?** Respuesta: pendiente.
+**¿Quién instala `uqr` 0.1.3 en este carril?** Respuesta (dueño, 05-12-2026): la instaló el dueño en el carril con el bloque del relevo.
 
 - **Hallazgo.** El hook de Bash (`scripts/arnes/comun/guardia.ts`, «Las dependencias las cambia el dueño») niega las órdenes de instalar de `npm`, también con `--save-exact` y `uqr@0.1.3`, aunque el Mecanismo de `docs/areas/PANT.md` (decisión 1, aprobada el 31-10-2026) ya la elige. Sin ella `qr.ts` no compila (`tsc`, `lint`, `knip` y `depcruise` fallan solo por eso) y el PR no puede abrirse. El carril no edita `package.json` a mano para rodear el hook.
 - **Propuesta (recomendada).** El dueño ejecuta en el carril el bloque `sh` del relevo (quitar el enlace `node_modules`, `npm ci` y la instalación exacta de `uqr@0.1.3`); después, `make check` y el PR salen del carril sin más cambios. `qr.ts` y `qr.test.ts` ya se comprobaron contra el paquete real de `uqr` 0.1.3 desde `/tmp` (7 pruebas en verde).

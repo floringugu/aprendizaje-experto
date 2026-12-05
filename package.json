@@ -44,6 +44,7 @@
     "vitest": "4.1.10"
   },
   "dependencies": {
-    "ts-fsrs": "5.4.2"
+    "ts-fsrs": "5.4.2",
+    "uqr": "0.1.3"
   }
 }
