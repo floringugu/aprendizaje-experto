@@ -55,3 +55,5 @@ Lo que distingue este tutor de los modos de estudio existentes (p. ej., el de Ch
 ## Decisión del dueño (05-12-2026)
 
 **El chat se prueba antes con un prototipo pequeño sin framework** (`arnes-interfaz`; plan §2, «Interfaz web local»). Es la única modalidad con varios turnos seguidos y respuestas que llegan poco a poco, y las pruebas de la interfaz no la cubrieron (`docs/areas/PANT/prototipo-interfaz.md`). El ticket impl que salga de estas specs empieza por ese prototipo; si no sirve, se reabre solo entonces si hace falta framework o compilación. Este ticket (specs) no lo hace: no toca `src/`.
+
+**Cuándo «sirve»:** el ticket impl del chat escribe el criterio antes de hacer el prototipo, con la misma forma que el de la Sesión de práctica. No sirve si salta el desplazamiento al llegar cada trozo, si se pierden fotogramas al escribir o si el dueño lo nota peor que la Sesión de práctica; los umbrales numéricos salen de los datos del propio prototipo.
