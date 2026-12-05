@@ -148,3 +148,31 @@ describe('AvanceDelDominio: la ruta', () => {
     });
   });
 });
+
+describe('AvanceDelDominio: los cambios que se guardan en progreso.json', () => {
+  it('@PANT-2.1 un avance nuevo no lleva cambios, y cada cambio de fase o de dominado registrado suma uno', () => {
+    const avance = new AvanceDelDominio();
+    expect(avance.cambios).toBe(0);
+    avance.cambiarFase(DIA_1, 'novato');
+    expect(avance.cambios).toBe(1);
+    avance.cambiarDominado(cambio(DIA_1, 'O1', true));
+    avance.cambiarDominado(cambio(DIA_2, 'O2', true));
+    avance.cambiarFase(DIA_2, 'intermedio');
+    expect(avance.cambios).toBe(4);
+  });
+
+  it('@PANT-2.1 perder un objetivo dominado es otro cambio, y cuentan los dos tipos juntos (regla que la feature no cubre)', () => {
+    const avance = avanceEn('novato', [cambio(DIA_1, 'O1', true), cambio(DIA_2, 'O1', false)]);
+    expect(avance.cambios).toBe(avance.cambiosFase.length + avance.cambiosDominado.length);
+    expect(avance.cambios).toBe(3);
+  });
+
+  it('@PANT-2.1 un cambio que no cambia nada no suma: no hay nada nuevo que guardar (regla que la feature no cubre)', () => {
+    const avance = avanceEn('novato', [cambio(DIA_1, 'O1', true)]);
+    expect(avance.cambios).toBe(2);
+    avance.cambiarFase(DIA_2, 'novato');
+    avance.cambiarDominado(cambio(DIA_2, 'O1', true));
+    avance.cambiarDominado(cambio(DIA_2, 'O2', false));
+    expect(avance.cambios).toBe(2);
+  });
+});

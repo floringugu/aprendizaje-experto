@@ -1,7 +1,6 @@
 import { ultimoIntentoPorItem } from '../../dominio/mast/acierto.ts';
 import type { ContextoRespuesta } from '../comun/sesiones.ts';
 import { QUE_HACE_CADA_CONTEXTO } from '../comun/sesiones.ts';
-import { sinImplementar } from '../comun/sin-implementar.ts';
 
 /** Respuesta recogida que espera la confianza para corregirse. */
 export interface RespuestaPendiente {
@@ -45,7 +44,7 @@ export class RespuestasDelDominio {
    * un ítem no cuenta, porque ni los ítems en curso ni las respuestas pendientes se guardan (@PANT-2.3).
    */
   get cambios(): number {
-    return sinImplementar();
+    return this.registrados.length;
   }
 
   /** Todos los intentos, en el orden en que se registraron: es lo que se exporta (INST). */

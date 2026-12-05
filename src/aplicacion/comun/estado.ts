@@ -5,7 +5,6 @@ import { dominioValido } from './dominio-valido.ts';
 import * as PARTES from './estado-partes.ts';
 import { contenidoDeFicheros, contenidoValidado } from '../mate/mesa-guardada.ts';
 import type { Resultado } from './resultado.ts';
-import { sinImplementar } from './sin-implementar.ts';
 
 type Partes = typeof PARTES;
 
@@ -50,7 +49,9 @@ export class EstadoPersona {
    * nuevo. Una parte nueva que se guarde solo tiene que llevar su getter `cambios`: aquí no cambia nada.
    */
   get cambios(): number {
-    return sinImplementar();
+    const partes = [...this.dominios.values()].flatMap((estado) => Object.values(estado));
+    // `in` mira también el prototipo, donde viven los getters: las partes sin `cambios` (`sesion`) no suman.
+    return partes.reduce((total, parte) => ('cambios' in parte ? total + parte.cambios : total), 0);
   }
 }
 
