@@ -19,7 +19,7 @@ Cada color es una variable con sus dos temas: `--nombre: light-dark(claro, oscur
 | `--papel` | `#f6f1e7` | `#171512` | Fondo de la página, de los controles segmentados y de las citas. | Fondo. |
 | `--superficie` | `#fffdf8` | `#23201b` | Fondo de los bloques sin color, las opciones, los campos, la barra de pestañas y la hoja. | Fondo. |
 | `--tinta` | `#1c1a17` | `#f3eee4` | Texto principal, sobre el papel, la superficie y los cuatro bloques. | Papel 15,4 · 15,8; superficie 17,1 · 14,0; bloques 13,1-14,1 · 10,7-11,8. |
-| `--tinta-suave` | `#5a5348` | `#bdb5a6` | Texto secundario, la escala del deslizador, las pestañas sin elegir y el hueco reservado. | Papel 6,7 · 9,0; superficie 7,5 · 8,0; bloques 5,7-6,2 · 6,1-6,7. |
+| `--tinta-suave` | `#5a5348` | `#bdb5a6` | Texto secundario, la escala del deslizador y las pestañas sin elegir. | Papel 6,7 · 9,0; superficie 7,5 · 8,0; bloques 5,7-6,2 · 6,1-6,7. |
 | `--linea` | `#1c1a17` | `#847c6e` | Borde de los bloques, los botones secundarios, las opciones, los campos y los filtros. | Papel 15,4 · 4,4; superficie 17,1 · 3,9 (mínimo 3). |
 | `--linea-suave` | `#d8cfbe` | `#3a362f` | Separador entre las filas de una lista y marco de los diagramas. Es decoración: no delimita ningún control. | Sin mínimo. |
 | `--bloque-melocoton` | `#ffd8c2` | `#4a2c1f` | Bloque de lo que pide atención (un diagnóstico pendiente) y la marca de aviso. | Fondo de texto. |
@@ -62,7 +62,7 @@ Una sola escala de títulos: cada pantalla tiene un `h1` y los títulos van en o
 
 **Botón.** Un par y nada más. El principal: fondo `--boton`, texto `--boton-texto`, 52 px de alto, radio 14 px, peso 700. El secundario: transparente, con borde `--linea` y texto `--tinta`. Los dos dicen un verbo y su objeto («Empezar la práctica», «Comprobar la respuesta»), salvo los textos que fija una feature («Ver fuente», «Deshacer», «Iniciar sesión en Claude Code»), que mandan. Un botón que aún no se puede usar lleva `aria-disabled` y se ve con borde de rayas y `--tinta-suave`. Al pulsarlo encoge a 0,97 en 90 ms y vuelve con un muelle en 380 ms (§17.3). El botón de icono es redondo, de 44 × 44 px, y lleva nombre (`aria-label`).
 
-**Bloque.** La única caja: fondo `--superficie` o uno de los cuatro pastel, borde de 1,5 px de `--linea`, radio 22 px, 18 px de relleno. Dentro de un bloque solo cabe otra caja (una cita, un campo, una marca): nunca más de dos una dentro de otra. El color del bloque dice su papel (tabla de colores) y no decora. El hueco reservado de Hoy para la racha y los puntos (decisión 5) es un bloque vacío, sin fondo y de borde de rayas: sin texto ni números, y escondido de los lectores de pantalla.
+**Bloque.** La única caja: fondo `--superficie` o uno de los cuatro pastel, borde de 1,5 px de `--linea`, radio 22 px, 18 px de relleno. Dentro de un bloque solo cabe otra caja (una cita, un campo, una marca): nunca más de dos una dentro de otra. El color del bloque dice su papel (tabla de colores) y no decora.
 
 **Barra de pestañas.** Fija abajo: Hoy · Material · Ajustes, con icono de trazo y nombre. Cada pestaña mide 48 px de alto; la activa lleva `aria-current="page"`, fondo `--bloque-limon`, tinta y peso 800. Sesión de práctica no la tiene; Revisión del material se abre desde Material y la conserva con Material activa. En las transiciones entre pantallas la barra no se mueve (`view-transition-name: pestanas`).
 
@@ -123,7 +123,7 @@ Todos los móviles, sin diseño de escritorio (decisión 13 del ticket y §17.1 
 | `tokens.css` | `tokens` | Las variables: colores con `light-dark()`, la escala tipográfica, los espacios, los radios y el movimiento; el tema fijado (`data-tema`) y las preferencias que solo cambian variables (más contraste, reducir transparencia). |
 | `base.css` | `base` | La `@font-face` de Inter, el reinicio, la tipografía (`h1`-`h3`, etiqueta, enunciado, enlaces, `mark`), el foco, las transiciones entre pantallas y «reducir movimiento». |
 | `maquetacion.css` | `maquetacion` | La columna (`.pantalla` y sus variantes), las secciones, la cabecera, las filas y la pregunta. |
-| `componentes/bloque.css` | `componentes` | El bloque, sus pastel y el hueco reservado; es el contenedor (`container: bloque`) de las consultas de contenedor. |
+| `componentes/bloque.css` | `componentes` | El bloque y sus pastel; es el contenedor (`container: bloque`) de las consultas de contenedor. |
 | `componentes/boton.css` | `componentes` | El botón y sus variantes, los iconos, la pulsación de todos los controles y los grupos de botones. |
 | `componentes/opciones.css` | `componentes` | Las opciones de un ítem, antes y después de comprobar. |
 | `componentes/deslizador.css` | `componentes` | El deslizador de confianza. |

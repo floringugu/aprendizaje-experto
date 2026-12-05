@@ -27,20 +27,4 @@
   .bloque--limon {
     background: var(--bloque-limon);
   }
-
-  /* El hueco de las rachas y los puntos, que tendrán su ticket specs: sin números. */
-  .bloque--reservado {
-    background: transparent;
-    border-style: dashed;
-    border-color: var(--tinta-suave);
-    color: var(--tinta-suave);
-    align-items: center;
-    text-align: center;
-    min-height: 88px;
-    justify-content: center;
-
-    @media (prefers-contrast: more) {
-      border-color: var(--tinta);
-    }
-  }
 }
