@@ -1,52 +1,39 @@
-import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { EventoInicioSesion, PeticionDeRedaccion } from '../../../../src/aplicacion/comun/puertos.ts';
-import { crearClaudeCodeEnPc, type ClaudeCodeEnPc } from '../../../../src/infraestructura/mate/claude-code-en-pc.ts';
+import { describe, expect, it } from 'vitest';
+import type { EventoInicioSesion } from '../../../../src/aplicacion/comun/puertos.ts';
+import { crearClaudeCodeEnPc } from '../../../../src/infraestructura/mate/claude-code-en-pc.ts';
+import {
+  argumentosRegistrados,
+  aprobado,
+  BYTES_PDF,
+  bytesATexto,
+  crear,
+  crearPega,
+  DOCUMENTO_SECRETO,
+  enCarpeta,
+  ENTREGA,
+  esperar,
+  leer,
+  noExiste,
+  pegaDeRedaccion,
+  PETICION_DE_PRUEBA,
+  peticionPdf,
+  peticionTexto,
+  rechazo,
+  RESPUESTA_BUENA,
+  SECRETO,
+  temporalesDelAdaptador,
+  usarCarpetaDePrueba,
+} from './claude-code-de-prueba.ts';
 
 // El adaptador de `ClaudeCode` (PANT, «Adaptadores»; MATE-8 y MATE-2): se prueba con programas de pega, scripts de
 // `sh` reales que imitan a `claude`, sin dobles de `child_process`. Contra la CLI real no hay prueba: se contrasta
-// a mano al cerrar el área.
+// a mano al cerrar el área. Los ayudantes comunes están en `claude-code-de-prueba.ts`; el límite de uso, en
+// `claude-code-en-pc-limite.test.ts`.
 
-let carpeta: string;
-
-beforeEach(() => {
-  carpeta = mkdtempSync(path.join(tmpdir(), 'claude-code-prueba-'));
-});
-
-afterEach(() => {
-  rmSync(carpeta, { recursive: true, force: true });
-});
-
-const bytesATexto = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
-const esperar = (ms: number) => new Promise<void>((resolver) => setTimeout(resolver, ms));
-/** Una ruta dentro de la carpeta de la prueba, donde la pega deja sus registros. */
-const enCarpeta = (nombre: string) => path.join(carpeta, nombre);
-const leer = (nombre: string) => readFileSync(enCarpeta(nombre), 'utf8');
-const argumentosRegistrados = () => leer('args.txt').split('\n').slice(0, -1);
-const noExiste = () => enCarpeta('no-existe');
-
-/**
- * Escribe una pega ejecutable. Antes de nada apunta sus argumentos (uno por línea) en `args.txt` y su directorio
- * de trabajo en `cwd.txt`; después hace lo que diga `cuerpo`.
- */
-function crearPega(cuerpo: readonly string[]): string {
-  const registro = [`printf '%s\\n' "$@" > '${enCarpeta('args.txt')}'`, `pwd > '${enCarpeta('cwd.txt')}'`];
-  const ruta = enCarpeta('claude-pega.sh');
-  writeFileSync(ruta, ['#!/bin/sh', ...registro, ...cuerpo, ''].join('\n'));
-  chmodSync(ruta, 0o755);
-  return ruta;
-}
-
-const PETICION_DE_PRUEBA = '# Petición de prueba\n\nRedacta piezas del documento.\n';
-
-function crear(ejecutable: string, plazoRedaccionMs?: number): ClaudeCodeEnPc {
-  writeFileSync(enCarpeta('peticion.md'), PETICION_DE_PRUEBA);
-  const rutaPeticion = enCarpeta('peticion.md');
-  const plazo = plazoRedaccionMs === undefined ? {} : { plazoRedaccionMs };
-  return crearClaudeCodeEnPc({ rutaPeticion, ejecutable, ...plazo });
-}
+usarCarpetaDePrueba();
 
 describe('estado', () => {
   /** Una pega que contesta con lo que haya en `respuesta.json` y sale con `codigo`. */
@@ -200,43 +187,6 @@ describe('iniciarSesion', () => {
 });
 
 describe('redactor.redactar', () => {
-  const SECRETO = 'SECRETO-DE-LA-SALIDA-9137';
-  const DOCUMENTO_SECRETO = 'TEXTO-DEL-DOCUMENTO-4482';
-  const ENTREGA = { objetivos: [{ id: 'o1' }], items: [] };
-  const RESPUESTA_BUENA = JSON.stringify({ is_error: false, structured_output: ENTREGA });
-  const aprobado = { objetivos: [{ id: 'obj-1', instruccion: 'Resolver sumas' }], categorias: [], tareas: [] };
-  const BYTES_PDF = Uint8Array.from([37, 80, 68, 70, 0, 255, 10, 13]);
-  const peticionPdf: PeticionDeRedaccion = { pdf: BYTES_PDF, documento: 'apuntes.pdf', aprobado };
-  const peticionTexto: PeticionDeRedaccion = {
-    texto: `Una página web. ${DOCUMENTO_SECRETO}`,
-    documento: 'https://ejemplo.org/pagina',
-    aprobado,
-  };
-
-  /** La pega que hace lo que Claude Code: lee la petición, mira la carpeta y entrega `salida`. */
-  function pegaDeRedaccion(salida: string): string {
-    return crearPega([
-      `cat > '${enCarpeta('stdin.txt')}'`,
-      `ls > '${enCarpeta('listado.txt')}'`,
-      `cp documento.pdf '${enCarpeta('copia-pdf.bin')}' 2>/dev/null`,
-      `cp documento.txt '${enCarpeta('copia-txt.bin')}' 2>/dev/null`,
-      `printf '%s' '${salida}'`,
-    ]);
-  }
-
-  /** Las carpetas temporales que ha creado el adaptador (no las de las pruebas). */
-  const temporalesDelAdaptador = () =>
-    readdirSync(tmpdir())
-      .filter((nombre) => nombre.startsWith('claude-code-') && !nombre.startsWith('claude-code-prueba-'))
-      .sort();
-
-  /** El error con el que rechaza `redactar` (las pegas escriben un secreto en la salida); falla si no rechaza. */
-  async function rechazo(claude: ClaudeCodeEnPc): Promise<Error> {
-    const error = await claude.redactor.redactar(peticionTexto).catch((causa: unknown) => causa);
-    expect(error).toBeInstanceOf(Error);
-    return error as Error;
-  }
-
   it('lanza el programa con los argumentos del contrato y un esquema con las cinco listas', async () => {
     await crear(pegaDeRedaccion(RESPUESTA_BUENA)).redactor.redactar(peticionPdf);
     const argumentos = argumentosRegistrados();

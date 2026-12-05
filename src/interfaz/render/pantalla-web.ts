@@ -12,6 +12,18 @@ export interface PeticionDePantalla {
   readonly dispositivo: string;
   /** La consulta de la URL (`?dominio=…`) en un `GET`, o el cuerpo del formulario en un `POST`. */
   readonly parametros: URLSearchParams;
+  /**
+   * Los ficheros de un formulario `multipart/form-data`, por el nombre de su campo (`<input type="file" name="fichero">`).
+   * Solo lo trae un `POST` de ese tipo; un campo de fichero sin fichero elegido no aparece (ticket
+   * `pant-pantallas-material`, «Material y lo que tarda en el PC» de `docs/areas/PANT.md`).
+   */
+  readonly archivos?: ReadonlyMap<string, ArchivoSubido>;
+}
+
+/** Un fichero que sube la persona: su nombre tal como lo manda el navegador (sin validar) y sus bytes. */
+export interface ArchivoSubido {
+  readonly nombre: string;
+  readonly bytes: Uint8Array;
 }
 
 /** Una página ya convertida en HTML, sin el documento: lo pone `documento`. */
@@ -31,9 +43,11 @@ export interface Pagina {
 
 /**
  * Una acción `POST` de la pantalla: hace lo que pide el formulario con la aplicación y devuelve la ruta a la
- * que se redirige después (303).
+ * que se redirige después (303). Puede ser asíncrona (añadir material lo es); el servidor espera su ruta, pero no
+ * lo que la acción deje en marcha sin esperarlo (la redacción del borrador, decisión 6 de
+ * `pant-pantallas-material`).
  */
-export type AccionDePantalla = (peticion: PeticionDePantalla) => string;
+export type AccionDePantalla = (peticion: PeticionDePantalla) => string | Promise<string>;
 
 export interface PantallaWeb {
   /** La ruta `GET`, como `/` o `/ajustes`; no la comparte con ninguna otra pantalla ni acción. */

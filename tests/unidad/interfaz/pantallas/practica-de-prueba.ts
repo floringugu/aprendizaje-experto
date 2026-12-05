@@ -79,7 +79,11 @@ export function enviar(base: PeticionDePantalla, ruta: string, campos: Readonly<
   if (accion === undefined) {
     throw new Error(`La pantalla no tiene la acción ${ruta}`);
   }
-  return accion({ ...base, parametros: new URLSearchParams(campos) });
+  const destino = accion({ ...base, parametros: new URLSearchParams(campos) });
+  if (typeof destino !== 'string') {
+    throw new Error(`La acción ${ruta} es asíncrona: este ayudante es solo para las síncronas`);
+  }
+  return destino;
 }
 
 /** La ruta de la práctica del dominio de las pruebas, y la misma con el feedback guardado. */

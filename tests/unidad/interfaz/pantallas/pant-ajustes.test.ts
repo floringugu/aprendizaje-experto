@@ -164,7 +164,11 @@ describe('la acción POST /ajustes (@PANT-3.2)', () => {
     if (accion === undefined) {
       throw new Error('Ajustes no tiene la acción /ajustes');
     }
-    return accion({ ...peticion, parametros: new URLSearchParams(formulario) });
+    const ruta = accion({ ...peticion, parametros: new URLSearchParams(formulario) });
+    if (typeof ruta !== 'string') {
+      throw new Error('La acción de Ajustes es síncrona');
+    }
+    return ruta;
   }
 
   /** Parte de unas preferencias guardadas, envía el formulario y devuelve las preferencias que quedan. */
