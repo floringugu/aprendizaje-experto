@@ -4,41 +4,159 @@ Las maquetas de `maquetas/` son este sistema dibujado, y sus módulos de CSS (se
 
 ## Tema y ambiente
 
-Un cuaderno de estudio con un toque de juego. Fondo de papel cálido, tinta casi negra, Inter en pesos altos, bordes finos de tinta, bloques de color pastel y botones oscuros. El toque de juego es la banda de color que sube al comprobar una respuesta: verde si acierta y coral si falla, como en las apps de idiomas, pero sin rachas ni puntos inventados.
+Un cuaderno de estudio con un toque de juego. Fondo de papel cálido, tinta casi negra, Inter en pesos altos, bordes finos de tinta, bloques de color pastel y, en Base, botones oscuros. El toque de juego es la banda de color que sube al comprobar una respuesta: verde si acierta y coral, melocotón o ámbar si falla, como en las apps de idiomas, pero sin rachas ni puntos inventados.
 
-Hay dos temas, claro y oscuro. El tema sigue al del sistema, y Ajustes lo puede fijar (`<html data-tema="claro">` o `data-tema="oscuro"`). El tema oscuro no invierte: el papel pasa a un marrón casi negro, los pastel pasan a tonos hondos del mismo color, y la tinta sigue encima de todos ellos.
+Hay cuatro temas base, Base, Mar, Arcilla y Prado (sección «Los temas base»), y cada uno tiene dos modos, claro y oscuro. Base es la paleta de este documento y el tema de una instalación nueva; los otros tres se eligen con `<html data-paleta="mar">` (`arcilla`, `prado`), y sin el atributo sale Base. Un tema solo cambia los colores: la fuente, los tamaños, las formas, los bordes y las sombras son los mismos. El modo sigue al del sistema, y Ajustes lo puede fijar (`<html data-tema="claro">` o `data-tema="oscuro"`). El modo oscuro no invierte: el papel pasa a un tono hondo del color del tema (en Base, un marrón casi negro), los pastel pasan a tonos hondos del mismo color, y la tinta sigue encima de todos ellos. Las maquetas no tienen aún selector: el de tema base va en Ajustes, con los temas personales, en `specs-temas` y su ticket impl, después de `pant-pantallas`.
 
 Los textos y los datos de las maquetas salen del dominio de prueba «ficticio» de las features (los objetivos O1-O3, los ítems I1 e I7-I10, el tema T3, «apuntes.pdf» p. 12, «https://ejemplo.org/solo-imagenes», «Porque b cumple la regla R1.»). No hay ninguna cifra inventada.
 
 ## Colores
 
-Cada color es una variable con sus dos temas: `--nombre: light-dark(claro, oscuro);`. El contraste se calcula con la fórmula de WCAG 2.2: cada texto llega a 4,5:1 sobre todos sus fondos, y el foco y los bordes de los controles, a 3:1 (WCAG 1.4.11). La prueba `tests/unidad/interfaz/maquetas.test.ts` lo vuelve a medir.
+Cada color es una variable con sus dos modos: `--nombre: light-dark(claro, oscuro);`. Esta tabla es Base, con lo que significa cada variable; los otros tres temas, más abajo, dan las mismas variables con otros valores. El contraste se calcula con la fórmula de WCAG 2.2 y vale para los cuatro temas: cada texto llega a 4,5:1 sobre todos sus fondos, y el foco y los bordes de los controles, a 3:1 (WCAG 1.4.11). Además, el acierto, el fallo y la opción elegida se distinguen entre sí (ΔE en OKLab por cien, al menos 8) con visión normal, deuteranopia y protanopia (matrices de Machado, Oliveira y Fernandes, 2009). La prueba `tests/unidad/interfaz/maquetas.test.ts` lo vuelve a medir en los cuatro temas y en los dos modos.
 
 | Variable | Claro | Oscuro | Papel | Contraste (claro · oscuro) |
 | --- | --- | --- | --- | --- |
 | `--papel` | `#f6f1e7` | `#171512` | Fondo de la página, de los controles segmentados y de las citas. | Fondo. |
 | `--superficie` | `#fffdf8` | `#23201b` | Fondo de los bloques sin color, las opciones, los campos, la barra de pestañas y la hoja. | Fondo. |
-| `--tinta` | `#1c1a17` | `#f3eee4` | Texto principal, sobre el papel, la superficie y los cuatro bloques. | Papel 15,4 · 15,8; superficie 17,1 · 14,0; bloques 13,1-14,1 · 10,7-11,8. |
-| `--tinta-suave` | `#5a5348` | `#bdb5a6` | Texto secundario, la escala del deslizador y las pestañas sin elegir. | Papel 6,7 · 9,0; superficie 7,5 · 8,0; bloques 5,7-6,2 · 6,1-6,7. |
-| `--linea` | `#1c1a17` | `#847c6e` | Borde de los bloques, los botones secundarios, las opciones, los campos y los filtros. | Papel 15,4 · 4,4; superficie 17,1 · 3,9 (mínimo 3). |
+| `--tinta` | `#1c1a17` | `#f3eee4` | Texto principal, sobre el papel, la superficie, los cuatro bloques y la pista del deslizador. | Mínimo 13,1 · 10,7. |
+| `--tinta-suave` | `#5a5348` | `#bdb5a6` | Texto secundario, la escala del deslizador y las pestañas sin elegir. | Mínimo 5,7 · 6,1 (papel, superficie y bloques). |
+| `--linea` | `#1c1a17` | `#847c6e` | Borde de los bloques, los botones secundarios, las opciones, los campos y los filtros. | Mínimo 13,1 · 3,0 (mínimo exigido 3). |
 | `--linea-suave` | `#d8cfbe` | `#3a362f` | Separador entre las filas de una lista y marco de los diagramas. Es decoración: no delimita ningún control. | Sin mínimo. |
 | `--bloque-melocoton` | `#ffd8c2` | `#4a2c1f` | Bloque de lo que pide atención (un diagnóstico pendiente) y la marca de aviso. | Fondo de texto. |
 | `--bloque-menta` | `#cdebd8` | `#1d3a2a` | Bloque de lo que está listo y la marca de hecho. | Fondo de texto. |
-| `--bloque-cielo` | `#cfe3f6` | `#1c2f45` | Bloque informativo y la opción elegida antes de comprobar. | Fondo de texto. |
-| `--bloque-limon` | `#f6e8a8` | `#3b3416` | La pestaña activa y el resaltado (`mark`) de la cita de la fuente. | Fondo de texto. |
-| `--boton` | `#1c1a17` | `#f3eee4` | Fondo del botón principal, el filtro y el segmento elegidos, el interruptor encendido y el aviso de «Deshacer». | Fondo. |
-| `--boton-texto` | `#fffdf8` | `#171512` | Texto sobre `--boton`. | 17,1 · 15,8. |
-| `--acierto` | `#8fdca6` | `#1f5a35` | Banda del acierto y la opción correcta. | Fondo. |
-| `--acierto-tinta` | `#0c2416` | `#e6faec` | Texto sobre `--acierto`. | 10,1 · 7,5. |
-| `--fallo` | `#ffb39f` | `#6e2617` | Banda del fallo y la opción fallada. | Fondo. |
-| `--fallo-tinta` | `#2e0c04` | `#ffeae3` | Texto sobre `--fallo`. | 10,4 · 9,3. |
+| `--bloque-cielo` | `#cfe3f6` | `#1c2f45` | Bloque informativo. | Fondo de texto. |
+| `--bloque-limon` | `#f6e8a8` | `#3b3416` | El resaltado (`mark`) de la cita de la fuente. | Fondo de texto. |
+| `--elegida` | `#cfe3f6` | `#1d3350` | Fondo de la opción elegida antes de comprobar: un color propio del tema, ni acierto ni fallo. | Fondo. |
+| `--elegida-tinta` | `#1c1a17` | `#f3eee4` | Texto, borde (3 px) y marca de la opción elegida. | 13,2 · 11,1 sobre `--elegida` (texto y borde). |
+| `--boton` | `#1c1a17` | `#f3eee4` | Fondo del botón principal, el filtro y el segmento elegidos, el interruptor encendido y el aviso de «Deshacer». En Base es oscuro en claro y claro en oscuro; en los otros temas es el acento. | Fondo; mínimo 7,8 · 5,4 sobre los demás fondos. |
+| `--boton-texto` | `#fffdf8` | `#171512` | Texto sobre `--boton` y `--boton-pulsado`. | Mínimo 17,1 · 15,8. |
+| `--boton-pulsado` | `#1c1a17` | `#f3eee4` | Fondo y borde del botón principal mientras se pulsa (no el secundario, ni el desactivado, ni el del aviso). | Fondo. |
+| `--pestana-activa` | `#f6e8a8` | `#3b3416` | Fondo de la pestaña activa. | Fondo de texto. |
+| `--pestana-activa-tinta` | `#1c1a17` | `#f3eee4` | Texto y icono de la pestaña activa. | 14,1 · 10,8. |
+| `--pista` | `#fffdf8` | `#23201b` | Fondo de la pista del deslizador de confianza. | Fondo de texto. |
+| `--pista-borde` | `#1c1a17` | `#847c6e` | Borde de la pista del deslizador y, cuando lo haya, su pulgar. | Mínimo 13,1 · 3,0 (mínimo exigido 3). |
+| `--acierto` | `#9ff5b7` | `#296d40` | Banda del acierto y la opción correcta. | Fondo. |
+| `--acierto-tinta` | `#0c2416` | `#e6faec` | Texto sobre `--acierto`, y borde y marca de la opción correcta. | 12,7 · 5,7. |
+| `--fallo` | `#ee9781` | `#611f0e` | Banda del fallo y la opción fallada. | Fondo. |
+| `--fallo-tinta` | `#2e0c04` | `#ffeae3` | Texto sobre `--fallo`, y borde y marca de la opción fallada. | 8,0 · 10,6. |
 | `--error` | `#a1260e` | `#ffa38c` | El borde del campo con error y su mensaje, debajo del campo. | Papel 6,7 · 9,4; superficie 7,4 · 8,4. |
-| `--foco` | `#0b57d0` | `#8ab4f8` | El anillo del foco (3 px, separado 3 px). | Papel 5,7 · 8,6; superficie 6,3 · 7,7 (mínimo 3). |
-| `--velo` | `rgb(28 26 23 / 45%)` | `rgb(0 0 0 / 60%)` | El velo detrás de la hoja. Con «reducir transparencia» pasa a opaco: `#5a5348` · `#000`. | Sin texto encima. |
+| `--foco` | `#014ec4` | `#96befe` | El anillo del foco (3 px, separado 3 px). | Mínimo 3,25 · 3,31 (también sobre las bandas; mínimo exigido 3). |
+
+**El velo.** Con `--velo` (`rgb(28 26 23 / 45%)` · `rgb(0 0 0 / 60%)`, sin texto encima) se oscurece lo que queda detrás de la hoja. Con «reducir transparencia» pasa a opaco, y cada tema tiene el suyo: en Base, `#5a5348` · `#000`.
+
+**Acierto y fallo, separados por luz.** El verde y el coral de la paleta de antes casi se confundían con deuteranopia (ΔE 2,07). En los cuatro temas se separan por luz: en claro, el acierto es el más luminoso y el fallo queda más abajo; en oscuro, el acierto es medio y el fallo hondo, casi marrón. Siguen llevando su texto («Tu respuesta es correcta», «Tu respuesta es incorrecta»), su signo (✓ o ✕) y su nota en la opción, así que no dependen del color. Con deuteranopia y protanopia, el acierto y el fallo dan ΔE de 9,8 como mínimo en los cuatro temas.
+
+**La opción elegida** lleva el color de su tema (`--elegida`), nunca el de un bloque, y no se confunde con el acierto, con el fallo ni con una opción sin elegir. Su borde y su marca van en `--elegida-tinta`; el borde y la marca de la correcta y de la fallada, en la tinta de su banda.
 
 El QR va siempre sobre blanco (`#fff`), en los dos temas, para que lo lea cualquier cámara.
 
 Nada es violeta ni lavanda, y ningún color copia la paleta de una marca.
+
+## Los temas base
+
+Base es la tabla de arriba. Los otros tres dan las mismas variables, con el mismo significado, y solo cambian los valores. Con el acento (`--boton`) como color del tema, el botón principal, el filtro y el segmento elegidos, el interruptor encendido, la pestaña activa y la pista del deslizador toman su color. En Mar, Arcilla y Prado el botón principal ya no es oscuro: es el acento, y en el modo oscuro es claro. El foco es un azul propio de cada tema, distinto del acento y de las líneas. Los nombres de los bloques (`--bloque-melocoton`, `--bloque-menta`…) se quedan aunque el color del tema los cambie.
+
+### Mar
+
+Agua clara y tinta de petróleo: fresca y tranquila, con el coral de las rocas para lo que pide atención. Papel aguamarina claro y, en oscuro, azul petróleo hondo; acento petróleo en claro y aguamarina luminosa en oscuro; la opción elegida es un azul mar medio.
+
+| Variable | Claro | Oscuro | Contraste (claro · oscuro) |
+| --- | --- | --- | --- |
+| `--papel` | `#d0f1f5` | `#0a2933` | Fondo. |
+| `--superficie` | `#e6fbfc` | `#153944` | Fondo. |
+| `--tinta` | `#022330` | `#e9f7f7` | mín. 10,99 · 7,71 sobre 7 fondos (≥ 4.5) |
+| `--tinta-suave` | `#2f596a` | `#b3d3d7` | mín. 5,12 · 5,33 sobre 6 fondos (≥ 4.5) |
+| `--linea` | `#025066` | `#76b3be` | mín. 6,03 · 3,62 sobre 6 fondos (≥ 3) |
+| `--linea-suave` | `#b1d5dc` | `#325660` | Fondo. |
+| `--bloque-melocoton` | `#fec8b3` | `#6a3829` | Fondo. |
+| `--bloque-menta` | `#a2ebd3` | `#195344` | Fondo. |
+| `--bloque-cielo` | `#aeddfc` | `#244b6b` | Fondo. |
+| `--bloque-limon` | `#f7e890` | `#564d20` | Fondo. |
+| `--elegida` | `#89beeb` | `#2b568b` | Fondo. |
+| `--elegida-tinta` | `#022330` | `#e9f7f7` | 8,27 · 6,81 sobre elegida (≥ 4.5)<br>8,27 · 6,81 sobre elegida (≥ 3) |
+| `--boton` | `#04596b` | `#5edada` | mín. 4,11 · 3,72 sobre 8 fondos (≥ 3) |
+| `--boton-texto` | `#f3fcfd` | `#011922` | mín. 7,62 · 7,92 sobre boton, boton-pulsado (≥ 4.5) |
+| `--boton-pulsado` | `#034251` | `#3abdbf` | Fondo. |
+| `--pestana-activa` | `#8ae2e7` | `#02646d` | Fondo. |
+| `--pestana-activa-tinta` | `#022e3a` | `#dcf9f8` | 9,70 · 6,22 sobre pestana-activa (≥ 4.5) |
+| `--pista` | `#b4eaee` | `#124e57` | Fondo. |
+| `--pista-borde` | `#04596b` | `#5edada` | mín. 5,34 · 5,05 sobre 6 fondos (≥ 3) |
+| `--acierto` | `#a6f8b7` | `#2c6d3e` | Fondo. |
+| `--acierto-tinta` | `#0d2814` | `#ecf9ee` | 12,57 · 5,75 sobre acierto (≥ 4.5) |
+| `--fallo` | `#f6a97a` | `#582401` | Fondo. |
+| `--fallo-tinta` | `#42170a` | `#fef2ee` | 8,00 · 11,48 sobre fallo (≥ 4.5) |
+| `--error` | `#a82418` | `#fea28b` | mín. 6,00 · 6,32 sobre papel, superficie (≥ 4.5) |
+| `--foco` | `#145ec1` | `#80c5ff` | mín. 3,20 · 3,37 sobre 8 fondos (≥ 3) |
+
+Superficie frente a papel (que el bloque se distinga): 1,11 · 1,23. Lo más justo: claro: `--foco` sobre `--fallo`: 3,20 (mín. 3); oscuro: `--foco` sobre `--acierto`: 3,37 (mín. 3).
+
+### Arcilla
+
+Barro cocido, ocre y salvia: cálida y de tierra, la que menos cambia el carácter de Base. Papel arcilla claro y, en oscuro, un marrón hondo; acento terracota; acierto salvia, fallo ámbar; la opción elegida es una terracota suave. `--bloque-menta` es salvia, `--bloque-limon`, ocre, y `--bloque-cielo`, pizarra apagado.
+
+| Variable | Claro | Oscuro | Contraste (claro · oscuro) |
+| --- | --- | --- | --- |
+| `--papel` | `#fae4cc` | `#342017` | Fondo. |
+| `--superficie` | `#fff4e6` | `#452e23` | Fondo. |
+| `--tinta` | `#321b13` | `#faf2e9` | mín. 10,31 · 7,40 sobre 7 fondos (≥ 4.5) |
+| `--tinta-suave` | `#6d4c3f` | `#ddc8b5` | mín. 4,87 · 5,08 sobre 6 fondos (≥ 4.5) |
+| `--linea` | `#683e2f` | `#c69e84` | mín. 5,79 · 3,37 sobre 6 fondos (≥ 3) |
+| `--linea-suave` | `#e2c9b4` | `#62493d` | Fondo. |
+| `--bloque-melocoton` | `#ffc1a5` | `#6e3a26` | Fondo. |
+| `--bloque-menta` | `#c1e3ba` | `#365030` | Fondo. |
+| `--bloque-cielo` | `#c3dae6` | `#354b58` | Fondo. |
+| `--bloque-limon` | `#fad77e` | `#614c1d` | Fondo. |
+| `--elegida` | `#cf8b74` | `#c79170` | Fondo. |
+| `--elegida-tinta` | `#321b13` | `#281109` | 5,84 · 6,57 sobre elegida (≥ 4.5)<br>5,84 · 6,57 sobre elegida (≥ 3) |
+| `--boton` | `#a73b15` | `#f4a16d` | mín. 3,47 · 3,16 sobre 8 fondos (≥ 3) |
+| `--boton-texto` | `#fef9f3` | `#281109` | mín. 6,12 · 6,40 sobre boton, boton-pulsado (≥ 4.5) |
+| `--boton-pulsado` | `#87270a` | `#de844f` | Fondo. |
+| `--pestana-activa` | `#febd97` | `#8c431f` | Fondo. |
+| `--pestana-activa-tinta` | `#5e1d06` | `#ffefde` | 7,82 · 6,35 sobre pestana-activa (≥ 4.5) |
+| `--pista` | `#f9d2b4` | `#603a29` | Fondo. |
+| `--pista-borde` | `#a73b15` | `#f4a16d` | mín. 4,09 · 3,97 sobre 6 fondos (≥ 3) |
+| `--acierto` | `#b3f6ab` | `#396839` | Fondo. |
+| `--acierto-tinta` | `#132810` | `#edf9ed` | 12,47 · 6,03 sobre acierto (≥ 4.5) |
+| `--fallo` | `#f4b175` | `#5d3502` | Fondo. |
+| `--fallo-tinta` | `#421519` | `#fff2f1` | 8,42 · 9,73 sobre fallo (≥ 4.5) |
+| `--error` | `#a51e24` | `#ffa697` | mín. 6,06 · 6,69 sobre papel, superficie (≥ 4.5) |
+| `--foco` | `#015ba6` | `#78c7fd` | mín. 3,74 · 3,54 sobre 8 fondos (≥ 3) |
+
+Superficie frente a papel (que el bloque se distinga): 1,14 · 1,22. Lo más justo: claro: `--tinta-suave` sobre `--bloque-melocoton`: 4,87 (mín. 4.5); oscuro: `--boton` sobre `--acierto`: 3,16 (mín. 3).
+
+### Prado
+
+Hoja verde y flor de limón: viva y luminosa. Papel verde pistacho muy claro y, en oscuro, verde bosque; acento verde hoja en claro y verde lima claro en oscuro; la pestaña activa es amarilla en claro y verde medio en oscuro; acierto verde claro, fallo melocotón. La opción elegida es amarillo limón, la flor de limón de Prado, con texto verde casi negro: el verde y el ámbar ya los ocupan el acierto y el fallo, y en este tema el amarillo marca dónde estás. En oscuro es más hondo para no parecerse al botón lima.
+
+| Variable | Claro | Oscuro | Contraste (claro · oscuro) |
+| --- | --- | --- | --- |
+| `--papel` | `#ebf1cf` | `#162b1b` | Fondo. |
+| `--superficie` | `#f8f9e2` | `#233b28` | Fondo. |
+| `--tinta` | `#0e2513` | `#f3f5e6` | mín. 10,72 · 7,29 sobre 7 fondos (≥ 4.5) |
+| `--tinta-suave` | `#3c5b42` | `#c5d2b2` | mín. 5,01 · 5,08 sobre 6 fondos (≥ 4.5) |
+| `--linea` | `#295233` | `#91b389` | mín. 5,90 · 3,46 sobre 6 fondos (≥ 3) |
+| `--linea-suave` | `#c9d7b4` | `#3e5743` | Fondo. |
+| `--bloque-melocoton` | `#fec6a8` | `#673b26` | Fondo. |
+| `--bloque-menta` | `#b0ebca` | `#28523c` | Fondo. |
+| `--bloque-cielo` | `#bfe0e4` | `#2d4e54` | Fondo. |
+| `--bloque-limon` | `#f6e87c` | `#58511a` | Fondo. |
+| `--elegida` | `#f2dc4e` | `#cdbd3a` | Fondo. |
+| `--elegida-tinta` | `#0e2513` | `#0e2513` | 11,70 · 8,46 sobre elegida (≥ 4.5)<br>11,70 · 8,46 sobre elegida (≥ 3) |
+| `--boton` | `#0d6332` | `#b9eb72` | mín. 3,98 · 4,51 sobre 8 fondos (≥ 3) |
+| `--boton-texto` | `#fafbf0` | `#09200f` | mín. 7,07 · 9,57 sobre boton, boton-pulsado (≥ 4.5) |
+| `--boton-pulsado` | `#034a23` | `#a2d060` | Fondo. |
+| `--pestana-activa` | `#efe26b` | `#46712b` | Fondo. |
+| `--pestana-activa-tinta` | `#112e13` | `#ebf7da` | 11,07 · 5,15 sobre pestana-activa (≥ 4.5) |
+| `--pista` | `#dbe9b5` | `#304e31` | Fondo. |
+| `--pista-borde` | `#0d6332` | `#b9eb72` | mín. 4,87 · 5,83 sobre 6 fondos (≥ 3) |
+| `--acierto` | `#b2f5b5` | `#346c42` | Fondo. |
+| `--acierto-tinta` | `#102812` | `#ecf9ee` | 12,46 · 5,74 sobre acierto (≥ 4.5) |
+| `--fallo` | `#faad7d` | `#592300` | Fondo. |
+| `--fallo-tinta` | `#42170a` | `#fef2ee` | 8,35 · 11,50 sobre fallo (≥ 4.5) |
+| `--error` | `#a9231e` | `#fea28f` | mín. 6,11 · 6,24 sobre papel, superficie (≥ 4.5) |
+| `--foco` | `#145ec1` | `#80c5ff` | mín. 3,33 · 3,37 sobre 8 fondos (≥ 3) |
+
+Superficie frente a papel (que el bloque se distinga): 1,09 · 1,24. Lo más justo: claro: `--foco` sobre `--fallo`: 3,33 (mín. 3); oscuro: `--foco` sobre `--acierto`: 3,37 (mín. 3).
 
 ## Tipografía
 
@@ -60,15 +178,15 @@ Una sola escala de títulos: cada pantalla tiene un `h1` y los títulos van en o
 
 ## Componentes
 
-**Botón.** Un par y nada más. El principal: fondo `--boton`, texto `--boton-texto`, 52 px de alto, radio 14 px, peso 700. El secundario: transparente, con borde `--linea` y texto `--tinta`. Los dos dicen un verbo y su objeto («Empezar la práctica», «Comprobar la respuesta»), salvo los textos que fija una feature («Ver fuente», «Deshacer», «Iniciar sesión en Claude Code»), que mandan. Un botón que aún no se puede usar lleva `aria-disabled` y se ve con borde de rayas y `--tinta-suave`. Al pulsarlo encoge a 0,97 en 90 ms y vuelve con un muelle en 380 ms (§17.3). El botón de icono es redondo, de 44 × 44 px, y lleva nombre (`aria-label`).
+**Botón.** Un par y nada más. El principal: fondo `--boton`, texto `--boton-texto`, 52 px de alto, radio 14 px, peso 700. Mientras se pulsa, el principal toma `--boton-pulsado`. El secundario: transparente, con borde `--linea` y texto `--tinta`. Los dos dicen un verbo y su objeto («Empezar la práctica», «Comprobar la respuesta»), salvo los textos que fija una feature («Ver fuente», «Deshacer», «Iniciar sesión en Claude Code»), que mandan. Un botón que aún no se puede usar lleva `aria-disabled` y se ve con borde de rayas y `--tinta-suave`. Al pulsarlo encoge a 0,97 en 90 ms y vuelve con un muelle en 380 ms (§17.3). El botón de icono es redondo, de 44 × 44 px, y lleva nombre (`aria-label`).
 
 **Bloque.** La única caja: fondo `--superficie` o uno de los cuatro pastel, borde de 1,5 px de `--linea`, radio 22 px, 18 px de relleno. Dentro de un bloque solo cabe otra caja (una cita, un campo, una marca): nunca más de dos una dentro de otra. El color del bloque dice su papel (tabla de colores) y no decora.
 
-**Barra de pestañas.** Fija abajo: Hoy · Material · Ajustes, con icono de trazo y nombre. Cada pestaña mide 48 px de alto; la activa lleva `aria-current="page"`, fondo `--bloque-limon`, tinta y peso 800. Sesión de práctica no la tiene; Revisión del material se abre desde Material y la conserva con Material activa. En las transiciones entre pantallas la barra no se mueve (`view-transition-name: pestanas`).
+**Barra de pestañas.** Fija abajo: Hoy · Material · Ajustes, con icono de trazo y nombre. Cada pestaña mide 48 px de alto; la activa lleva `aria-current="page"`, fondo `--pestana-activa`, texto `--pestana-activa-tinta` y peso 800. Sesión de práctica no la tiene; Revisión del material se abre desde Material y la conserva con Material activa. En las transiciones entre pantallas la barra no se mueve (`view-transition-name: pestanas`).
 
 **Banda de feedback.** Sube desde abajo al comprobar la respuesta, en 260 ms y sin rebote. Ocupa el ancho de la columna, con el radio del bloque arriba. Acierto: `--acierto` con `--acierto-tinta`, un círculo con la marca de visto y «Tu respuesta es correcta». Fallo: `--fallo` con `--fallo-tinta`, un círculo con una equis, «Tu respuesta es incorrecta» y cuál era la correcta. Debajo, el feedback del ítem y los botones en columna: «Pasar al siguiente ítem» como principal y «Ver fuente» como secundario, este solo si el ítem tiene fuente (MATE-7.3): las maquetas de la banda usan I1, escrito a mano, y por eso no lo llevan. Las opciones de la pregunta se quedan a la vista, la correcta en verde y la elegida, si falló, en coral, y la página deja debajo el hueco de la banda para que nada quede tapado.
 
-**Deslizador de confianza.** Va antes del feedback y empieza vacío (§17.7): ni pulgar ni valor hasta que la persona toca la pista. La pista ocupa 44 px de alto con una barra de 12 px dentro; encima, el valor elegido en 28 px y cifras tabulares («Sin declarar» mientras no lo hay), y debajo, la escala con sus dos extremos, 0 % y 100 %, sin marca en medio que sugiera un valor. «Comprobar la respuesta» sigue desactivado hasta que hay valor.
+**Deslizador de confianza.** Va antes del feedback y empieza vacío (§17.7): ni pulgar ni valor hasta que la persona toca la pista. La pista ocupa 44 px de alto con una barra de 12 px dentro, de fondo `--pista` y borde `--pista-borde`; encima, el valor elegido en 28 px y cifras tabulares («Sin declarar» mientras no lo hay), y debajo, la escala con sus dos extremos, 0 % y 100 %, sin marca en medio que sugiera un valor. «Comprobar la respuesta» sigue desactivado hasta que hay valor.
 
 **Hoja.** Sube desde abajo encima de un velo (`--velo`): fondo `--superficie`, el radio del bloque arriba, un asa de 44 × 5 px, como mucho el 85 % del alto y con desplazamiento propio. Se usa para la fuente de una pieza en Revisión del material: la cita con el trozo resaltado (`mark`) y su página.
 
@@ -120,12 +238,13 @@ Todos los móviles, sin diseño de escritorio (decisión 13 del ticket y §17.1 
 
 | Fichero | Capa | Qué lleva |
 | --- | --- | --- |
-| `tokens.css` | `tokens` | Las variables: colores con `light-dark()`, la escala tipográfica, los espacios, los radios y el movimiento; el tema fijado (`data-tema`) y las preferencias que solo cambian variables (más contraste, reducir transparencia). |
+| `tokens.css` | `tokens` | Los colores con `light-dark()` de los cuatro temas base: Base en `:root` y los otros tres bajo `[data-paleta]`, con el velo opaco de «reducir transparencia» de cada uno. |
+| `medidas.css` | `tokens` | La escala tipográfica, los espacios, los radios y el movimiento; el modo fijado (`data-tema`) y la preferencia de más contraste. |
 | `base.css` | `base` | La `@font-face` de Inter, el reinicio, la tipografía (`h1`-`h3`, etiqueta, enunciado, enlaces, `mark`), el foco, las transiciones entre pantallas y «reducir movimiento». |
 | `maquetacion.css` | `maquetacion` | La columna (`.pantalla` y sus variantes), las secciones, la cabecera, las filas y la pregunta. |
 | `componentes/bloque.css` | `componentes` | El bloque y sus pastel; es el contenedor (`container: bloque`) de las consultas de contenedor. |
 | `componentes/boton.css` | `componentes` | El botón y sus variantes, los iconos, la pulsación de todos los controles y los grupos de botones. |
-| `componentes/opciones.css` | `componentes` | Las opciones de un ítem, antes y después de comprobar. |
+| `componentes/opciones.css` | `componentes` | Las opciones de un ítem, antes y después de comprobar; la elegida lleva `--elegida`. |
 | `componentes/deslizador.css` | `componentes` | El deslizador de confianza. |
 | `componentes/banda.css` | `componentes` | La banda de feedback. |
 | `componentes/pestanas.css` | `componentes` | La barra de pestañas. |
