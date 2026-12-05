@@ -2,7 +2,7 @@
 fase: impl
 area: PANT
 depende: [pant-adaptadores, pant-persistencia, pant-emparejamiento, pant-cliente]
-toca: [src/interfaz/*.ts, src/interfaz/publico/, tests/unidad/interfaz/*.test.ts, package.json, package-lock.json, docs/tickets/pant-servidor.md, docs/deuda-diseno.md]
+toca: [src/interfaz/*.ts, src/interfaz/publico/, tests/unidad/interfaz/*.ts, package.json, package-lock.json, docs/tickets/pant-servidor.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # PANT: el servidor `node:http`, con el QR y su seguridad
@@ -16,3 +16,11 @@ estado: abierto
 ## Por qué
 
 El ticket `pant` era grueso (su «Qué» pedía dividirlo en la primera conversación). El servidor compone lo que hacen los otros cuatro tickets de los que depende, así que va después de ellos.
+
+## Dudas
+
+**¿Quién instala `uqr` 0.1.3 en este carril?** Respuesta: pendiente.
+
+- **Hallazgo.** El hook de Bash (`scripts/arnes/comun/guardia.ts`, «Las dependencias las cambia el dueño») niega las órdenes de instalar de `npm`, también con `--save-exact` y `uqr@0.1.3`, aunque el Mecanismo de `docs/areas/PANT.md` (decisión 1, aprobada el 31-10-2026) ya la elige. Sin ella `qr.ts` no compila (`tsc`, `lint`, `knip` y `depcruise` fallan solo por eso) y el PR no puede abrirse. El carril no edita `package.json` a mano para rodear el hook.
+- **Propuesta (recomendada).** El dueño ejecuta en el carril el bloque `sh` del relevo (quitar el enlace `node_modules`, `npm ci` y la instalación exacta de `uqr@0.1.3`); después, `make check` y el PR salen del carril sin más cambios. `qr.ts` y `qr.test.ts` ya se comprobaron contra el paquete real de `uqr` 0.1.3 desde `/tmp` (7 pruebas en verde).
+- **Alternativa.** Que el hook deje pasar la instalación exacta de un paquete y versión que estén en el «Mecanismo» del área: es un cambio del arnés y va a un ticket nuevo `ARNES`.

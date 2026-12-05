@@ -1,0 +1,84 @@
+// Un servidor real de `node:http` en un puerto libre, con la aplicación de verdad y ficheros en memoria. No es
+// un fichero de tests: vitest solo recoge los *.test.ts.
+import { request } from 'node:http';
+import type { IncomingMessage } from 'node:http';
+import path from 'node:path';
+import { crearAplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
+import { paginaDeEmparejamiento, paginaProvisional } from '../../../src/interfaz/paginas.ts';
+import { iniciarServidor } from '../../../src/interfaz/servidor-http.ts';
+import type { Accion, OpcionesServidor, ServidorEnMarcha } from '../../../src/interfaz/servidor-http.ts';
+import { dependenciasDePrueba } from '../aplicacion/comun/dependencias-de-prueba.ts';
+import { ficherosEnMemoria } from '../aplicacion/comun/ficheros-en-memoria.ts';
+
+const RAIZ = path.resolve(import.meta.dirname, '..', '..', '..', 'src', 'interfaz');
+
+export const NOMBRE_PROPIO = '192.168.1.20';
+
+export interface ServidorDePrueba extends ServidorEnMarcha {
+  /** `http://localhost:<puerto>` */
+  readonly url: string;
+  /** Empareja un móvil como lo haría el QR y devuelve su token. */
+  emparejarMovil(): string;
+  readonly aplicacion: ReturnType<typeof crearAplicacion>;
+}
+
+export interface AjustesDelServidor {
+  readonly acciones?: ReadonlyMap<string, Accion>;
+  readonly direccionRemota?: (peticion: IncomingMessage) => string | undefined;
+  readonly carpetas?: OpcionesServidor['carpetas'];
+}
+
+export async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<ServidorDePrueba> {
+  const { ficheros } = ficherosEnMemoria();
+  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => ({})));
+  const enMarcha = await iniciarServidor({
+    aplicacion,
+    ficheros,
+    puerto: 0,
+    nombresPropios: [NOMBRE_PROPIO],
+    carpetas: ajustes.carpetas ?? { publica: path.join(RAIZ, 'publico'), cliente: path.join(RAIZ, 'cliente') },
+    dibujarQr: (texto) => `<svg data-texto="${texto}"></svg>`,
+    renderizar: paginaProvisional,
+    paginaDeEmparejamiento,
+    ...(ajustes.acciones === undefined ? {} : { acciones: ajustes.acciones }),
+    ...(ajustes.direccionRemota === undefined ? {} : { direccionRemota: ajustes.direccionRemota }),
+  });
+  return {
+    ...enMarcha,
+    url: `http://localhost:${String(enMarcha.puerto)}`,
+    aplicacion,
+    emparejarMovil: () => {
+      const clave = aplicacion.abrirEmparejamiento().texto.split('clave=')[1] ?? '';
+      const resultado = aplicacion.emparejar({ clave });
+      if (!resultado.ok) {
+        throw new Error('No se pudo emparejar el móvil de prueba');
+      }
+      return resultado.valor.dispositivo;
+    },
+  };
+}
+
+export interface Contestacion {
+  readonly estado: number;
+  readonly cabeceras: Readonly<Record<string, string | string[] | undefined>>;
+  readonly cuerpo: string;
+}
+
+/** Una petición con un `Host` cualquiera: `fetch` no deja cambiarlo. */
+export function pedirConHost(url: string, host: string): Promise<Contestacion> {
+  return new Promise((resolver, rechazar) => {
+    const peticion = request(url, { headers: { Host: host } }, (respuesta) => {
+      const trozos: Buffer[] = [];
+      respuesta.on('data', (trozo: Buffer) => trozos.push(trozo));
+      respuesta.on('end', () => {
+        resolver({
+          estado: respuesta.statusCode ?? 0,
+          cabeceras: respuesta.headers,
+          cuerpo: Buffer.concat(trozos).toString('utf8'),
+        });
+      });
+    });
+    peticion.on('error', rechazar);
+    peticion.end();
+  });
+}

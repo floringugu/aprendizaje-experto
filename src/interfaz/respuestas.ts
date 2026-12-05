@@ -1,0 +1,104 @@
+import { constants } from 'node:http2';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+// Cómo contesta el servidor (PANT, «El servidor»): las cabeceras de toda respuesta y las respuestas fijas, que no
+// llevan nada del progreso.
+
+const { HTTP_STATUS_FORBIDDEN, HTTP_STATUS_MISDIRECTED_REQUEST, HTTP_STATUS_NOT_FOUND, HTTP_STATUS_SEE_OTHER } =
+  constants;
+const { HTTP_STATUS_INTERNAL_SERVER_ERROR, HTTP_STATUS_METHOD_NOT_ALLOWED, HTTP_STATUS_OK } = constants;
+
+const TEXTO = 'text/plain; charset=utf-8';
+const HTML = 'text/html; charset=utf-8';
+
+/** Las cabeceras de seguridad de cada respuesta, también las de error. */
+const CABECERAS_DE_SEGURIDAD: Readonly<Record<string, string>> = {
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': "default-src 'self'",
+};
+
+/** Lo que dice el 403 sin emparejar: igual para toda página y acción, y sin datos. */
+export const FRASE_SIN_EMPAREJAR = 'Este móvil no está emparejado: abre /emparejar en el PC y lee el QR.';
+
+export const FRASE_CLAVE_QUE_NO_VALE = 'Esta clave no vale: abre otro QR en el PC';
+
+/** El cookie `dispositivo` de la petición, o `undefined` si no lo trae. */
+export function dispositivoDeLaPeticion(peticion: IncomingMessage): string | undefined {
+  const cookies = (peticion.headers.cookie ?? '').split(';');
+  for (const cookie of cookies) {
+    const [nombre, ...resto] = cookie.trim().split('=');
+    if (nombre === 'dispositivo' && resto.length > 0) {
+      return resto.join('=');
+    }
+  }
+  return undefined;
+}
+
+/** Pone las cabeceras de seguridad. Se llama una vez, al recibir la petición, antes de saber qué se contesta. */
+export function ponerCabecerasDeSeguridad(respuesta: ServerResponse): void {
+  for (const [nombre, valor] of Object.entries(CABECERAS_DE_SEGURIDAD)) {
+    respuesta.setHeader(nombre, valor);
+  }
+}
+
+interface Contenido {
+  readonly estado: number;
+  readonly tipo: string;
+  readonly cuerpo: string | Buffer;
+}
+
+function enviar(respuesta: ServerResponse, contenido: Contenido): void {
+  respuesta.statusCode = contenido.estado;
+  respuesta.setHeader('Content-Type', contenido.tipo);
+  respuesta.end(contenido.cuerpo);
+}
+
+export function enviarHtml(respuesta: ServerResponse, html: string): void {
+  enviar(respuesta, { estado: HTTP_STATUS_OK, tipo: HTML, cuerpo: html });
+}
+
+export function enviarEstatico(respuesta: ServerResponse, tipo: string, cuerpo: string | Buffer): void {
+  enviar(respuesta, { estado: HTTP_STATUS_OK, tipo, cuerpo });
+}
+
+/** 403 con una frase que no dice nada del progreso. */
+export function enviarProhibido(respuesta: ServerResponse, frase: string): void {
+  enviar(respuesta, { estado: HTTP_STATUS_FORBIDDEN, tipo: TEXTO, cuerpo: frase });
+}
+
+/** 421: el `Host` no es de este servidor (*DNS rebinding*). */
+export function enviarHostNoPermitido(respuesta: ServerResponse): void {
+  enviar(respuesta, { estado: HTTP_STATUS_MISDIRECTED_REQUEST, tipo: TEXTO, cuerpo: 'Host no permitido.' });
+}
+
+export function enviarNoEncontrado(respuesta: ServerResponse): void {
+  enviar(respuesta, { estado: HTTP_STATUS_NOT_FOUND, tipo: TEXTO, cuerpo: 'No hay nada aquí.' });
+}
+
+/** 500 sin detalle: un error no previsto no cuenta nada de dentro. */
+export function enviarFallo(respuesta: ServerResponse): void {
+  if (respuesta.headersSent) {
+    respuesta.destroy();
+    return;
+  }
+  enviar(respuesta, { estado: HTTP_STATUS_INTERNAL_SERVER_ERROR, tipo: TEXTO, cuerpo: 'Ha fallado el servidor.' });
+}
+
+export function enviarMetodoNoPermitido(respuesta: ServerResponse): void {
+  enviar(respuesta, { estado: HTTP_STATUS_METHOD_NOT_ALLOWED, tipo: TEXTO, cuerpo: 'Método no permitido.' });
+}
+
+/** 303 a `destino`, con las cabeceras que se pasen (la cookie del dispositivo). */
+export function redirigir(
+  respuesta: ServerResponse,
+  destino: string,
+  cabeceras: Readonly<Record<string, string>> = {},
+): void {
+  for (const [nombre, valor] of Object.entries(cabeceras)) {
+    respuesta.setHeader(nombre, valor);
+  }
+  respuesta.setHeader('Location', destino);
+  enviar(respuesta, { estado: HTTP_STATUS_SEE_OTHER, tipo: TEXTO, cuerpo: '' });
+}
