@@ -3,14 +3,12 @@ import { aceptar, rechazar } from '../../../../src/aplicacion/comun/resultado.ts
 import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import { LimiteDeUsoDeLaIa } from '../../../../src/aplicacion/mate/limite-de-uso.ts';
 import type { BorradorRedactado } from '../../../../src/aplicacion/mate/material.ts';
+import { pantalla, redactarEnSegundoPlano, textoDelFallo } from '../../../../src/interfaz/pantallas/mate-material.ts';
 import {
-  pantalla,
-  redactarEnSegundoPlano,
   RUTA_DE_REDACTAR,
   TEXTO_DEL_FALLO,
   TEXTO_DEL_LIMITE,
-  textoDelFallo,
-} from '../../../../src/interfaz/pantallas/mate-material.ts';
+} from '../../../../src/interfaz/pantallas/material/vista.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { conCasos, conFormulario, cuerpoDelDominio, enviarAccion, peticionEmparejada } from './peticion-de-prueba.ts';
 

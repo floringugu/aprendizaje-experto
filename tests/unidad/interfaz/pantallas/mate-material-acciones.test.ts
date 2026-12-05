@@ -2,12 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { aceptar, rechazar } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { MaterialAnadido } from '../../../../src/aplicacion/mate/material.ts';
-import {
-  pantalla,
-  RUTA_DE_LA_URL,
-  RUTA_DE_REDACTAR,
-  RUTA_DE_SUBIR,
-} from '../../../../src/interfaz/pantallas/mate-material.ts';
+import { pantalla } from '../../../../src/interfaz/pantallas/mate-material.ts';
+import { RUTA_DE_LA_URL, RUTA_DE_REDACTAR, RUTA_DE_SUBIR } from '../../../../src/interfaz/pantallas/material/vista.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { conCasos, conFormulario, cuerpoDelDominio, enviarAccion, peticionEmparejada } from './peticion-de-prueba.ts';
 

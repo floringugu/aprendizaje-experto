@@ -1,0 +1,49 @@
+// Lo que comparten Material (`../mate-material.ts`) y sus partes en esta carpeta: las rutas, los textos fijos y la
+// vista ya reunida. Está aparte porque `mate-material.ts` está en el tope de `max-lines`; el registro de pantallas no
+// carga las subcarpetas (`registro-de-pantallas.ts`), así que esto no es una pantalla.
+
+/** La ruta de Material: con `?dominio=<dominio>` es la pantalla del dominio y, sin él, la de elegir uno. */
+export const RUTA_DE_MATERIAL = '/material';
+
+/** Las rutas `POST` de esta pantalla; los formularios las llevan en su `action`. */
+export const RUTA_DE_SUBIR = '/material/subir';
+export const RUTA_DE_LA_URL = '/material/url';
+export const RUTA_DE_REDACTAR = '/material/redactar';
+
+/** El texto de la decisión 7 de `pant-pantallas-material` para el límite de uso. */
+export const TEXTO_DEL_LIMITE = 'Claude Code ha llegado a su límite de uso.';
+
+/** El texto de la decisión 7 para cualquier otro fallo de la IA: no dice nada de lo que escribió `claude`. */
+export const TEXTO_DEL_FALLO =
+  'No se ha podido redactar el borrador. Tu material sigue guardado. Vuelve a intentarlo más tarde.';
+
+/** Lo que dice el aviso del borrador (`#aviso-del-borrador`, el elemento que se sondea). */
+export type EstadoDelBorrador =
+  | { readonly estado: 'ninguno' }
+  | { readonly estado: 'pendiente_de_revisar' }
+  | { readonly estado: 'redactando' }
+  | { readonly estado: 'fallo'; readonly texto: string };
+
+/** El último resultado de añadir material a un dominio, hasta el siguiente intento (como el feedback de la práctica). */
+export type ResultadoDeAnadir =
+  | {
+      readonly origen: 'fichero' | 'url';
+      readonly ok: true;
+      readonly nombre: string;
+      readonly paginasSinTexto: readonly number[];
+    }
+  | { readonly origen: 'fichero' | 'url'; readonly ok: false; readonly motivo: string; readonly url?: string };
+
+/** Todo lo que hace falta para pintar Material: el modelo ya reunido, sin la aplicación. */
+export interface VistaDeMaterial {
+  /** El dominio abierto; sin él, la página es la de elegir dominio. */
+  readonly dominio?: string;
+  /** Si el nombre escrito no vale (`dominioValido`): el motivo, en el campo del nombre. */
+  readonly errorDelDominio?: string;
+  /** Los dominios del índice de Hoy, para elegir uno. */
+  readonly dominios: readonly string[];
+  /** El material del dominio, tal como se añadió (`listarMaterial`). */
+  readonly documentos: readonly string[];
+  readonly borrador: EstadoDelBorrador;
+  readonly anadido?: ResultadoDeAnadir;
+}

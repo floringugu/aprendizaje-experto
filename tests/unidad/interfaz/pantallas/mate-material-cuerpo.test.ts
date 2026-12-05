@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { cuerpoDeMaterial } from '../../../../src/interfaz/pantallas/mate-material.ts';
-import type { ResultadoDeAnadir, VistaDeMaterial } from '../../../../src/interfaz/pantallas/mate-material.ts';
+import type { ResultadoDeAnadir, VistaDeMaterial } from '../../../../src/interfaz/pantallas/material/vista.ts';
 
 // El HTML de Material con un dominio abierto (PANT, `pant-pantallas-material`): cada estado del aviso del borrador, el
 // material, el resultado de añadir y los dos formularios. `cuerpoDeMaterial` es pura: la vista ya viene reunida.
-
-const SIN_DOMINIO = 'sin implementar: elegir dominio, pendiente de la decisión del dueño';
 
 /** La vista de un dominio vacío, sin borrador ni resultado de añadir; cada prueba cambia lo suyo. */
 function vistaDe(cambios: Partial<VistaDeMaterial> = {}): VistaDeMaterial {
@@ -53,12 +51,6 @@ describe('cuerpoDeMaterial: la página entera', () => {
         FORMULARIO_DE_LA_URL +
         '</section>' +
         CAMBIAR_DE_DOMINIO,
-    );
-  });
-
-  it('sin dominio es la página de elegir dominio, que aún no está hecha', () => {
-    expect(() => cuerpoDeMaterial({ dominios: ['ficticio'], documentos: [], borrador: { estado: 'ninguno' } })).toThrow(
-      SIN_DOMINIO,
     );
   });
 

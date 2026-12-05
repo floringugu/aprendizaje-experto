@@ -6,57 +6,21 @@ import { LimiteDeUsoDeLaIa } from '../../aplicacion/mate/limite-de-uso.ts';
 import type { MaterialAnadido } from '../../aplicacion/mate/material.ts';
 import { escapar } from '../render/documento.ts';
 import type { PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
+import { cuerpoDeElegirDominio } from './material/elegir-dominio.ts';
+import {
+  RUTA_DE_LA_URL,
+  RUTA_DE_MATERIAL,
+  RUTA_DE_REDACTAR,
+  RUTA_DE_SUBIR,
+  TEXTO_DEL_FALLO,
+  TEXTO_DEL_LIMITE,
+} from './material/vista.ts';
+import type { EstadoDelBorrador, ResultadoDeAnadir, VistaDeMaterial } from './material/vista.ts';
 
 // Material (§17.6), en `/material`: el material del dominio (PDF, PPTX, DOCX y URL), añadirlo y pedir un borrador a la
 // IA. Maqueta: `docs/areas/PANT/maquetas/material.html`. «Material y lo que tarda en el PC» de `docs/areas/PANT.md` dice
 // cómo se sube un fichero, cómo se redacta en segundo plano y cómo se actualiza el aviso. Revisión del material, que
 // enlaza el borrador, es la siguiente parte del ticket `pant-pantallas-material`.
-
-/** Las rutas `POST` de esta pantalla; los formularios las llevan en su `action`. */
-export const RUTA_DE_SUBIR = '/material/subir';
-export const RUTA_DE_LA_URL = '/material/url';
-export const RUTA_DE_REDACTAR = '/material/redactar';
-
-/** El texto de la decisión 7 de `pant-pantallas-material` para el límite de uso. */
-export const TEXTO_DEL_LIMITE = 'Claude Code ha llegado a su límite de uso.';
-
-/** El texto de la decisión 7 para cualquier otro fallo de la IA: no dice nada de lo que escribió `claude`. */
-export const TEXTO_DEL_FALLO =
-  'No se ha podido redactar el borrador. Tu material sigue guardado. Vuelve a intentarlo más tarde.';
-
-/** Lo que dice el aviso del borrador (`#aviso-del-borrador`, el elemento que se sondea). */
-type EstadoDelBorrador =
-  | { readonly estado: 'ninguno' }
-  | { readonly estado: 'pendiente_de_revisar' }
-  | { readonly estado: 'redactando' }
-  | { readonly estado: 'fallo'; readonly texto: string };
-
-/** El último resultado de añadir material a un dominio, hasta el siguiente intento (como el feedback de la práctica). */
-export type ResultadoDeAnadir =
-  | {
-      readonly origen: 'fichero' | 'url';
-      readonly ok: true;
-      readonly nombre: string;
-      readonly paginasSinTexto: readonly number[];
-    }
-  | { readonly origen: 'fichero' | 'url'; readonly ok: false; readonly motivo: string; readonly url?: string };
-
-/** Todo lo que hace falta para pintar Material: el modelo ya reunido, sin la aplicación. */
-export interface VistaDeMaterial {
-  /** El dominio abierto; sin él, la página es la de elegir dominio. */
-  readonly dominio?: string;
-  /** Si el nombre escrito no vale (`dominioValido`): el motivo, en el campo del nombre. */
-  readonly errorDelDominio?: string;
-  /** Los dominios del índice de Hoy, para elegir uno. */
-  readonly dominios: readonly string[];
-  /** El material del dominio, tal como se añadió (`listarMaterial`). */
-  readonly documentos: readonly string[];
-  readonly borrador: EstadoDelBorrador;
-  readonly anadido?: ResultadoDeAnadir;
-}
-
-/** Lo que cae al abrir Material sin dominio o con uno que no vale: la página de elegir dominio. */
-const RUTA_DE_MATERIAL = '/material';
 
 /** Los campos ocultos que dicen de qué dominio es el formulario. */
 function campoOcultoDelDominio(dominio: string): string {
@@ -200,25 +164,11 @@ function bloqueDeAnadir(dominio: string, anadido: ResultadoDeAnadir | undefined)
 }
 
 /**
- * Pendiente de decisión del dueño (`pant-pantallas-material`): la página de elegir dominio, sin `vista.dominio`. Se
- * deja aparte para que `cuerpoDeMaterial` no cambie cuando se escriba.
- */
-function cuerpoDeElegirDominio(vista: VistaDeMaterial): string {
-  // La vista va como `cause`: lo único que hace falta para depurar mientras no se escriba la página.
-  throw new Error('sin implementar: elegir dominio, pendiente de la decisión del dueño', { cause: vista });
-}
-
-/**
  * El `<main class="pantalla">` de Material, con `<h1>Material</h1>`, como `maquetas/material.html` y con las clases del
  * CSS servido (sin CSS nuevo: la hoja es igual a la de las maquetas, `estilo.test.ts`). Todo texto de fuera (nombres,
  * URL, motivos) va escapado con `escapar`.
  *
- * Sin `vista.dominio`: un solo bloque «Dominio» (`titulo-dominio`) con
- * - los dominios de `vista.dominios` como enlaces `/material?dominio=<encodeURIComponent>` en una `ul.lista`, o «Aún no
- *   hay ningún dominio con contenido aprobado.» si no hay;
- * - un formulario `GET` a `/material` con el campo `dominio` («Nombre del dominio», `label for`, `type="text"`,
- *   `autocomplete="off"`, `autocapitalize="none"`, `required`) en un `div.campo`, con `campo--error`, `aria-invalid="true"`
- *   y `p.campo__error` enlazado con `aria-describedby` si hay `errorDelDominio`, y el botón «Abrir el dominio».
+ * Sin `vista.dominio`: la página de elegir dominio (`material/elegir-dominio.ts`).
  *
  * Con `vista.dominio`, en este orden:
  * 1. `#aviso-del-borrador`: SIEMPRE presente, porque el sondeo lo busca por su `id`. Según `borrador`:
