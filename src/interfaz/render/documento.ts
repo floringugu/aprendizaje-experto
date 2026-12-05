@@ -1,0 +1,77 @@
+import type { Tema } from '../../aplicacion/pant/preferencias.ts';
+
+// Las piezas comunes de las páginas (PANT, «Una pantalla por fichero»): el documento y la barra de pestañas,
+// con las clases del CSS de `src/interfaz/publico/estilo/`, copiado de las maquetas.
+
+/** Las tres pestañas de la barra (§17.6). */
+export type Pestana = 'hoy' | 'material' | 'ajustes';
+
+/** El texto con `&`, `<`, `>`, `"` y `'` escapados, para el cuerpo y los atributos. */
+export function escapar(texto: string): string {
+  // `&` el primero: si no, volvería a escapar el `&` de las entidades que van poniendo los demás.
+  return texto
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+/** Los iconos de las maquetas (`hoy.html`): el sol, la hoja con líneas y los deslizadores. Son decorativos. */
+const ICONOS: Readonly<Record<Pestana, string>> = {
+  hoy:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/>' +
+    '<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  material:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/>' +
+    '<path d="M14 3v4h4M10 12h5M10 16h5"/></svg>',
+  ajustes:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/>' +
+    '<circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+};
+
+/** Las pestañas, en el orden de la barra. */
+const PESTANAS: readonly { readonly pestana: Pestana; readonly ruta: string; readonly texto: string }[] = [
+  { pestana: 'hoy', ruta: '/', texto: 'Hoy' },
+  { pestana: 'material', ruta: '/material', texto: 'Material' },
+  { pestana: 'ajustes', ruta: '/ajustes', texto: 'Ajustes' },
+];
+
+interface PartesDelDocumento {
+  readonly tema: Tema;
+  /** Sin escapar: lo escapa `documento`. */
+  readonly titulo: string;
+  /** HTML ya armado; no se escapa. */
+  readonly cuerpo: string;
+  readonly pestana?: Pestana | undefined;
+}
+
+/**
+ * La página completa, en español: `<html lang="es" data-tema="…">` (PANT-3.2), `viewport` con
+ * `viewport-fit=cover`, `<title>`, la hoja `/estilo/estilo.css` y el cuerpo. Con `pestana`, detrás del cuerpo va
+ * la barra de pestañas (`barraDePestanas`).
+ */
+export function documento(partes: PartesDelDocumento): string {
+  const barra = partes.pestana === undefined ? '' : barraDePestanas(partes.pestana);
+  return (
+    '<!doctype html>' +
+    `<html lang="es" data-tema="${escapar(partes.tema)}"><head><meta charset="utf-8">` +
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+    `<title>${escapar(partes.titulo)}</title><link rel="stylesheet" href="/estilo/estilo.css"></head>` +
+    `<body>${partes.cuerpo}${barra}</body></html>`
+  );
+}
+
+/**
+ * La barra Hoy · Material · Ajustes de las maquetas (`<nav class="pestanas" aria-label="Pantallas">`): un enlace
+ * `.pestana` a `/`, `/material` y `/ajustes`, cada uno con el icono de las maquetas (`aria-hidden`), y
+ * `aria-current="page"` en la marcada.
+ */
+export function barraDePestanas(marcada: Pestana): string {
+  const enlaces = PESTANAS.map(({ pestana, ruta, texto }) => {
+    // `aria-current="page"` es lo que le dice a un lector de pantalla (y al CSS) cuál es la pestaña abierta.
+    const actual = pestana === marcada ? ' aria-current="page"' : '';
+    return `<a class="pestana" href="${ruta}"${actual}>${ICONOS[pestana]}${texto}</a>`;
+  });
+  return `<nav class="pestanas" aria-label="Pantallas">${enlaces.join('')}</nav>`;
+}

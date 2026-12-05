@@ -1,0 +1,25 @@
+/*
+ * La hoja de las pantallas: una copia de la de las maquetas de PANT (docs/areas/PANT/maquetas/), con la
+ * fuente servida desde /fuentes/ (tests/unidad/interfaz/estilo.test.ts lo comprueba). Solo declara el orden
+ * de las capas e importa los módulos; el mapa de módulos está en docs/areas/PANT/DESIGN.md («Los ficheros
+ * del CSS»). Cada módulo se envuelve en su capa, así que unirlos en este orden da el mismo resultado.
+ */
+
+@layer tokens, base, maquetacion, componentes;
+
+@import url('tokens.css');
+@import url('medidas.css');
+@import url('base.css');
+@import url('maquetacion.css');
+@import url('componentes/bloque.css');
+@import url('componentes/boton.css');
+@import url('componentes/opciones.css');
+@import url('componentes/deslizador.css');
+@import url('componentes/banda.css');
+@import url('componentes/pestanas.css');
+@import url('componentes/formularios.css');
+@import url('componentes/listas.css');
+@import url('componentes/fuente.css');
+@import url('componentes/aviso.css');
+@import url('componentes/hoja.css');
+@import url('componentes/qr.css');

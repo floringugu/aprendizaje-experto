@@ -1,0 +1,136 @@
+/* Capa «componentes»: el control segmentado, el interruptor y los campos. */
+
+@layer componentes {
+  fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  legend {
+    padding: 0;
+    margin-bottom: 10px;
+  }
+
+  .segmentos {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-control);
+    background: var(--papel);
+    margin: 0;
+  }
+
+  .segmento {
+    flex: 1;
+    position: relative;
+    min-height: var(--tactil);
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: transform var(--vuelta) var(--muelle);
+
+    & input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    &:has(input:checked) {
+      background: var(--boton);
+      color: var(--boton-texto);
+      font-weight: 750;
+    }
+
+    &:has(input:focus-visible) {
+      outline: 3px solid var(--foco);
+      outline-offset: 2px;
+    }
+
+    /* En un bloque estrecho (móviles de menos de ~400 px), cada opción mide lo que su palabra. */
+    @container bloque (max-width: 20rem) {
+      flex: 1 1 auto;
+      padding-inline: 6px;
+      font-size: 0.9375rem;
+      overflow-wrap: normal;
+    }
+  }
+
+  .interruptor {
+    appearance: none;
+    flex: none;
+    position: relative;
+    width: 60px;
+    height: 36px;
+    margin: 4px 0;
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-pastilla);
+    background: var(--papel);
+    cursor: pointer;
+
+    /* La zona táctil llega a 44 px de alto sin cambiar el dibujo. */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -5px -2px;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 25px;
+      height: 25px;
+      border-radius: var(--radio-pastilla);
+      background: var(--tinta-suave);
+      transition: transform 300ms var(--muelle);
+    }
+
+    &:checked {
+      background: var(--boton);
+    }
+
+    &:checked::after {
+      background: var(--boton-texto);
+      transform: translateX(24px);
+    }
+  }
+
+  .campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    & label {
+      font-weight: 650;
+    }
+
+    & input {
+      min-height: 52px;
+      padding: 12px 14px;
+      border: var(--borde) solid var(--linea);
+      border-radius: var(--radio-control);
+      background: var(--superficie);
+      color: var(--tinta);
+      font: inherit;
+      min-width: 0;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .campo--error input {
+    border-color: var(--error);
+    border-width: 3px;
+    padding: 10.5px 12.5px;
+  }
+
+  .campo__error {
+    color: var(--error);
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+}

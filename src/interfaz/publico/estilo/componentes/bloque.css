@@ -1,0 +1,30 @@
+/* Capa «componentes»: el bloque, la caja de cada grupo, y sus fondos pastel. */
+
+@layer componentes {
+  .bloque {
+    background: var(--superficie);
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-bloque);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    container: bloque / inline-size;
+  }
+
+  .bloque--melocoton {
+    background: var(--bloque-melocoton);
+  }
+
+  .bloque--menta {
+    background: var(--bloque-menta);
+  }
+
+  .bloque--cielo {
+    background: var(--bloque-cielo);
+  }
+
+  .bloque--limon {
+    background: var(--bloque-limon);
+  }
+}

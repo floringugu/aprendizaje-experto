@@ -4,11 +4,11 @@ import type { AddressInfo } from 'node:net';
 import type { Aplicacion } from '../aplicacion/comun/aplicacion.ts';
 import type { Ficheros } from '../aplicacion/comun/puertos.ts';
 import { dispositivoEmparejado } from '../aplicacion/pant/emparejamiento.ts';
-import type { NombreDePantalla, ModeloDePantalla } from '../aplicacion/pant/pantallas.ts';
-import type { Preferencias } from '../aplicacion/pant/preferencias.ts';
 import { buscarEstatico } from './estaticos.ts';
 import type { CarpetasEstaticas } from './estaticos.ts';
 import { direccionPermitida, esLoopback } from './filtro.ts';
+import { documento } from './render/documento.ts';
+import type { PantallaWeb } from './render/pantalla-web.ts';
 import {
   dispositivoDeLaPeticion,
   enviarEstatico,
@@ -27,17 +27,9 @@ import {
 // El servidor `node:http` (PANT, «El servidor»). Traduce HTTP a las llamadas de `Aplicacion` y un modelo de pantalla
 // a HTML; no sabe de qué va cada pantalla. La raíz de composición, que lo arranca con los adaptadores, es `servidor.ts`.
 
-/**
- * Una acción `POST`: recibe el cuerpo del formulario, hace lo que pide con la aplicación y devuelve la ruta a la
- * que se redirige después (303). Solo se llama con un dispositivo emparejado y un `Origin` del propio servidor.
- */
-export type Accion = (formulario: URLSearchParams) => string;
-
 export interface OpcionesServidor {
-  readonly aplicacion: Pick<
-    Aplicacion,
-    'abrirEmparejamiento' | 'abrirPantalla' | 'consultarPreferencias' | 'emparejar'
-  >;
+  /** Toda la aplicación: el servidor usa el emparejamiento y las preferencias, y se la pasa a cada pantalla. */
+  readonly aplicacion: Aplicacion;
   /** Para saber si el dispositivo de un `POST` está emparejado, con el mismo predicado que `abrirPantalla`. */
   readonly ficheros: Ficheros;
   /** El puerto en el que escuchar; `0` elige uno libre. */
@@ -47,10 +39,13 @@ export interface OpcionesServidor {
   readonly carpetas: CarpetasEstaticas;
   /** El QR de un texto, como `<svg>`. */
   readonly dibujarQr: (texto: string) => string;
-  /** La página completa de una pantalla, con el tema de las preferencias (`<html data-tema="…">`). */
-  readonly renderizar: (modelo: ModeloDePantalla, preferencias: Preferencias) => string;
-  /** Las acciones `POST`, por ruta. Sin ninguna, todo `POST` válido da 404. */
-  readonly acciones?: ReadonlyMap<string, Accion>;
+  /**
+   * Las pantallas, de `cargarPantallas`. Un `GET` a la ruta de una pide su página y la envuelve con `documento`, con
+   * el tema de `consultarPreferencias` (`<html data-tema="…">`); si la página rechaza, 404 sin datos. Un `POST` a la
+   * ruta de una de sus acciones la llama con el formulario y redirige (303) a lo que devuelva. Las dos cosas, solo
+   * con un dispositivo emparejado (`dispositivoEmparejado`): sin él, el 403 de siempre. Un `POST` a otra ruta, 404.
+   */
+  readonly pantallas: readonly PantallaWeb[];
   /** De dónde sale la dirección del otro lado; por defecto, la del socket. Un cambio solo lo hacen las pruebas. */
   readonly direccionRemota?: (peticion: IncomingMessage) => string | undefined;
   /** Página del PC con el QR, con el texto que se le pasa como SVG. */
@@ -64,12 +59,6 @@ export interface ServidorEnMarcha {
 
 const NOMBRES_DE_LOOPBACK: readonly string[] = ['localhost', '127.0.0.1', '[::1]'];
 
-const PANTALLAS: ReadonlyMap<string, NombreDePantalla> = new Map([
-  ['/', 'hoy'],
-  ['/practica', 'practica'],
-  ['/ajustes', 'ajustes'],
-]);
-
 /** El cuerpo más grande de un `POST` que se lee, en bytes (64 KiB), como texto: ESLint no admite números sueltos. */
 const MAXIMO_DEL_CUERPO = Number('65536');
 
@@ -79,10 +68,11 @@ const SEGUNDOS_DE_UN_ANIO = '31536000';
 const COOKIE_DEL_DISPOSITIVO = (token: string): string =>
   `dispositivo=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SEGUNDOS_DE_UN_ANIO}`;
 
-/** Una petición y la respuesta que se le da. */
+/** Una petición, la respuesta que se le da y su URL ya leída (la ruta y la consulta). */
 interface Intercambio {
   readonly peticion: IncomingMessage;
   readonly respuesta: ServerResponse;
+  readonly url: URL;
 }
 
 interface Contexto {
@@ -120,14 +110,34 @@ function entrar(contexto: Contexto, url: URL, respuesta: ServerResponse): void {
   redirigir(respuesta, '/', { 'Set-Cookie': COOKIE_DEL_DISPOSITIVO(emparejado.valor.dispositivo) });
 }
 
-function mostrarPantalla(contexto: Contexto, pantalla: NombreDePantalla, { peticion, respuesta }: Intercambio): void {
-  const { aplicacion, renderizar } = contexto.opciones;
-  const modelo = aplicacion.abrirPantalla({ dispositivo: dispositivoDeLaPeticion(peticion), pantalla });
-  if (!modelo.ok) {
+/**
+ * El token del dispositivo de la petición, solo si está emparejado; si no, `undefined`. `dispositivoEmparejado` da un
+ * `boolean` y no estrecha el tipo, y las pantallas necesitan el token como texto.
+ */
+function dispositivoDeConfianza(opciones: OpcionesServidor, peticion: IncomingMessage): string | undefined {
+  const dispositivo = dispositivoDeLaPeticion(peticion);
+  return dispositivoEmparejado(opciones.ficheros, dispositivo) ? dispositivo : undefined;
+}
+
+/**
+ * Un `GET` a la ruta de una pantalla: la puerta del dispositivo es la misma para todas y va antes de pedir su página.
+ * Si la página rechaza, 404 sin datos; si no, va envuelta en el documento con el tema de las preferencias.
+ */
+function mostrarPantalla(contexto: Contexto, pantalla: PantallaWeb, { peticion, respuesta, url }: Intercambio): void {
+  const { opciones } = contexto;
+  const dispositivo = dispositivoDeConfianza(opciones, peticion);
+  if (dispositivo === undefined) {
     enviarProhibido(respuesta, FRASE_SIN_EMPAREJAR);
     return;
   }
-  enviarHtml(respuesta, renderizar(modelo.valor, aplicacion.consultarPreferencias()));
+  const { aplicacion } = opciones;
+  const pagina = pantalla.pagina({ aplicacion, dispositivo, parametros: url.searchParams });
+  if (!pagina.ok) {
+    enviarNoEncontrado(respuesta);
+    return;
+  }
+  const { titulo, cuerpo, pestana } = pagina.valor;
+  enviarHtml(respuesta, documento({ tema: aplicacion.consultarPreferencias().tema, titulo, cuerpo, pestana }));
 }
 
 async function darEstatico(contexto: Contexto, ruta: string, respuesta: ServerResponse): Promise<void> {
@@ -139,9 +149,9 @@ async function darEstatico(contexto: Contexto, ruta: string, respuesta: ServerRe
   enviarEstatico(respuesta, estatico.tipo, estatico.cuerpo);
 }
 
-async function atenderGet(contexto: Contexto, intercambio: Intercambio, url: URL): Promise<void> {
-  const { respuesta } = intercambio;
-  const pantalla = PANTALLAS.get(url.pathname);
+async function atenderGet(contexto: Contexto, intercambio: Intercambio): Promise<void> {
+  const { respuesta, url } = intercambio;
+  const pantalla = contexto.opciones.pantallas.find((candidata) => candidata.ruta === url.pathname);
   if (pantalla !== undefined) {
     mostrarPantalla(contexto, pantalla, intercambio);
   } else if (url.pathname === '/emparejar') {
@@ -184,19 +194,30 @@ async function leerCuerpo(peticion: IncomingMessage): Promise<string | undefined
   return Buffer.concat(trozos).toString('utf8');
 }
 
-async function atenderPost(contexto: Contexto, { peticion, respuesta }: Intercambio, url: URL): Promise<void> {
-  const { acciones, ficheros } = contexto.opciones;
-  if (!origenDelServidor(peticion) || !dispositivoEmparejado(ficheros, dispositivoDeLaPeticion(peticion))) {
+/** Un `POST`: el `Origin` y el dispositivo, igual para todas las acciones; después, la acción de la ruta, de la pantalla que la tenga. */
+async function atenderPost(contexto: Contexto, { peticion, respuesta, url }: Intercambio): Promise<void> {
+  const { opciones } = contexto;
+  const dispositivo = dispositivoDeConfianza(opciones, peticion);
+  if (!origenDelServidor(peticion) || dispositivo === undefined) {
     enviarProhibido(respuesta, FRASE_SIN_EMPAREJAR);
     return;
   }
-  const accion = acciones?.get(url.pathname);
+  const accion = opciones.pantallas
+    .map((pantalla) => pantalla.acciones?.[url.pathname])
+    .find((buscada) => buscada !== undefined);
   const cuerpo = accion === undefined ? undefined : await leerCuerpo(peticion);
   if (accion === undefined || cuerpo === undefined) {
     enviarNoEncontrado(respuesta);
     return;
   }
-  redirigir(respuesta, accion(new URLSearchParams(cuerpo)));
+  redirigir(
+    respuesta,
+    accion({ aplicacion: opciones.aplicacion, dispositivo, parametros: new URLSearchParams(cuerpo) }),
+  );
+}
+
+function intercambioDe(peticion: IncomingMessage, respuesta: ServerResponse): Intercambio {
+  return { peticion, respuesta, url: new URL(peticion.url ?? '/', 'http://servidor') };
 }
 
 /** Filtro de direcciones, `Host` permitido y, después, el reparto por método. */
@@ -208,9 +229,9 @@ async function atender(contexto: Contexto, peticion: IncomingMessage, respuesta:
   } else if (!hostPermitido(contexto, peticion.headers.host, [...NOMBRES_DE_LOOPBACK, ...opciones.nombresPropios])) {
     enviarHostNoPermitido(respuesta);
   } else if (peticion.method === 'GET') {
-    await atenderGet(contexto, { peticion, respuesta }, new URL(peticion.url ?? '/', 'http://servidor'));
+    await atenderGet(contexto, intercambioDe(peticion, respuesta));
   } else if (peticion.method === 'POST') {
-    await atenderPost(contexto, { peticion, respuesta }, new URL(peticion.url ?? '/', 'http://servidor'));
+    await atenderPost(contexto, intercambioDe(peticion, respuesta));
   } else {
     enviarMetodoNoPermitido(respuesta);
   }

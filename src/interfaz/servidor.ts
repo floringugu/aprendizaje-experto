@@ -11,8 +11,9 @@ import { crearTemporizadorDelSistema } from '../infraestructura/mate/temporizado
 import { crearWebConFetch } from '../infraestructura/mate/web-con-fetch.ts';
 import { crearPlanificadorFsrs } from '../infraestructura/plan/planificador-fsrs.ts';
 import { primeraIPv4Privada } from './filtro.ts';
-import { paginaDeEmparejamiento, paginaProvisional } from './paginas.ts';
+import { paginaDeEmparejamiento } from './paginas.ts';
 import { qrEnSvg } from './qr.ts';
+import { cargarPantallas } from './registro-de-pantallas.ts';
 import { iniciarServidor } from './servidor-http.ts';
 
 // La raíz de composición (PANT, «El servidor»): lee `DATOS`, `PUERTO` y `DIRECCION`, compone las `Dependencias` con los
@@ -76,7 +77,7 @@ if (aplicacion.ok) {
       cliente: path.join(import.meta.dirname, 'cliente'),
     },
     dibujarQr: (texto) => qrEnSvg(texto, DESCRIPCION_DEL_QR),
-    renderizar: paginaProvisional,
+    pantallas: await cargarPantallas(path.join(import.meta.dirname, 'pantallas')),
     paginaDeEmparejamiento,
   });
   process.stdout.write(`Empareja el móvil desde el PC: http://localhost:${String(enMarcha.puerto)}/emparejar\n`);

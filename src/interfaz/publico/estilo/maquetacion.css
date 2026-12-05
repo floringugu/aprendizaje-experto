@@ -1,0 +1,69 @@
+/*
+ * Capa «maquetacion»: la columna de cada pantalla y sus grupos. Una columna del ancho de un móvil,
+ * fluida de 320 px a 30rem y centrada en el PC (plan §17.1). No hay diseño de escritorio.
+ */
+
+@layer maquetacion {
+  .pantalla {
+    max-width: var(--columna);
+    margin: 0 auto;
+    padding: 24px var(--margen) calc(var(--alto-pestanas) + 32px + env(safe-area-inset-bottom));
+    padding-inline: max(var(--margen), env(safe-area-inset-left)) max(var(--margen), env(safe-area-inset-right));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    /* Revisión del material con el aviso de «Deshacer» abierto, encima de la barra de pestañas. */
+    &.pantalla--con-aviso {
+      padding-bottom: calc(var(--alto-pestanas) + 96px + env(safe-area-inset-bottom));
+    }
+
+    &.pantalla--sin-pestanas {
+      padding-bottom: calc(32px + env(safe-area-inset-bottom));
+    }
+
+    /* Sesión de práctica con la banda del feedback abierta: el contenido no queda debajo de ella. */
+    &.pantalla--con-banda {
+      padding-bottom: calc(var(--alto-banda, 300px) + 24px + env(safe-area-inset-bottom));
+    }
+  }
+
+  .seccion {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .cabecera {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--tactil);
+
+    & h1 {
+      flex: 1;
+    }
+  }
+
+  /* Una fila: un texto a la izquierda y su control o su marca a la derecha. */
+  .fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: var(--tactil);
+
+    /* Un título con su marca: si no caben en una línea, la marca baja, sin partir el título. */
+    &:has(> .marca) {
+      flex-wrap: wrap;
+      row-gap: 6px;
+    }
+  }
+
+  /* La pregunta de Sesión de práctica: etiqueta, enunciado, opciones y botón, en una columna. */
+  .pregunta {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+}

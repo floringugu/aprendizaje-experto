@@ -42,7 +42,7 @@ describe('emparejar (@PANT-1.3, @PANT-1.4, @PANT-1.5)', () => {
     expect(dispositivo).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(app.abrirPantalla({ dispositivo, pantalla: 'hoy' })).toStrictEqual({
       ok: true,
-      valor: { pantalla: 'hoy' },
+      valor: { pantalla: 'hoy', dominios: [] },
     });
   });
 
