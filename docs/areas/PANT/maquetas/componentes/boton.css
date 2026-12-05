@@ -74,6 +74,12 @@
     }
   }
 
+  /* El botón principal pulsado se oscurece (o se aclara en el tema oscuro): --boton-pulsado. */
+  .boton:not(.boton--secundario, [aria-disabled='true'], .aviso *):active {
+    background: var(--boton-pulsado);
+    border-color: var(--boton-pulsado);
+  }
+
   .botones {
     display: flex;
     flex-wrap: wrap;

@@ -42,8 +42,8 @@
     }
 
     &[aria-current='page'] {
-      background: var(--bloque-limon);
-      color: var(--tinta);
+      background: var(--pestana-activa);
+      color: var(--pestana-activa-tinta);
       font-weight: 800;
     }
   }

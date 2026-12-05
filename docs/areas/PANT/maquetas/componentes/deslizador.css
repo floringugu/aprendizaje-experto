@@ -24,9 +24,9 @@
       position: absolute;
       inset-inline: 0;
       height: 12px;
-      border: var(--borde) solid var(--linea);
+      border: var(--borde) solid var(--pista-borde);
       border-radius: var(--radio-pastilla);
-      background: var(--superficie);
+      background: var(--pista);
     }
   }
 

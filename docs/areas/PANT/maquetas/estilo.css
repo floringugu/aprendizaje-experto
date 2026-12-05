@@ -7,6 +7,7 @@
 @layer tokens, base, maquetacion, componentes;
 
 @import url('tokens.css');
+@import url('medidas.css');
 @import url('base.css');
 @import url('maquetacion.css');
 @import url('componentes/bloque.css');

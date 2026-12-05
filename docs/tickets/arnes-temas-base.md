@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-interfaz]
 toca: [docs/plan.md, docs/areas/PANT/DESIGN.md, docs/areas/PANT/maquetas/, tests/unidad/interfaz/maquetas.test.ts, docs/tickets/arnes-temas-base.md]
-estado: abierto
+estado: hecho
 ---
 # ARNES: los cuatro temas base (Base, Mar, Arcilla y Prado) en las maquetas, en DESIGN.md y en el plan
 
@@ -32,3 +32,10 @@ El dueño vio las maquetas en su móvil el 05-12-2026 y dijo: «le faltan colore
 6. **La opción elegida lleva el color de su tema** y no se confunde con el acierto ni con el fallo, tampoco con daltonismo.
 7. **Sin selector todavía.** `pant-pantallas` lleva los cuatro temas en el CSS y empieza en Base. El selector de tema base va en Ajustes con los temas personales, en `specs-temas` y su ticket impl, después de `pant-pantallas`.
 8. **Las reglas de contraste no cambian y valen para los cuatro temas:** el texto a 4,5:1, el foco y los bordes de control a 3:1 (§17.1, «Accesibilidad»). El daltonismo se comprueba como en `/home/florin/paletas-pant/contraste.ts`: matrices de Machado, Oliveira y Fernandes (2009) y distancia en OKLab, con su umbral.
+
+## Cómo quedó (05-12-2026)
+
+- Los cuatro temas caben en `tokens.css` (141 líneas) porque la escala, las medidas, el movimiento, el modo fijado y «más contraste» pasaron a `medidas.css`, en la misma capa `tokens`: el tope de 150 líneas por módulo no deja los cuatro temas y todo lo demás en uno solo. Un tema solo cambia los colores, y la prueba lo comprueba.
+- Base es `:root`; Mar, Arcilla y Prado, `:root[data-paleta='mar'|'arcilla'|'prado']`. El velo opaco de «reducir transparencia» va dentro de cada tema.
+- Los colores son los de `tokens-actual.css`, `tokens-1.css`, `tokens-2.css` y `tokens-3.css`, tal cual (Prado con la elegida en amarillo limón, `#f2dc4e` · `#cdbd3a`); los cuatro componentes son los de `componentes/`.
+- Las fotos (40, a 412 px) están en `reports/maquetas/temas/` (`<tema>-<modo>-<pantalla>.png`), fuera de git, y ninguna de las 15 maquetas desborda a 320 px ni a 412 px en los ocho casos.
