@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: PANT
-depende: [pant, pant-servidor, pant-maquetas, arnes-diseno, arnes-interfaz]
+depende: [pant, pant-servidor, pant-maquetas, arnes-diseno, arnes-interfaz, arnes-temas-base]
 toca: [src/interfaz/render/, src/interfaz/pantallas/, src/interfaz/servidor.ts, src/interfaz/publico/, src/aplicacion/pant/pantallas.ts, src/aplicacion/pant/casos-de-pantallas.ts, src/aplicacion/pant/pantalla-*.ts, tests/unidad/interfaz/, tests/unidad/aplicacion/pant/pantallas*.test.ts, docs/areas/PANT.md, docs/tickets/ayud.md, docs/tickets/inte.md, docs/tickets/hora.md, docs/tickets/tare.md, docs/tickets/bucl.md, docs/tickets/cali.md, docs/tickets/inst.md, docs/tickets/pant-pantallas-material.md, docs/tickets/pant-pantallas.md, docs/deuda-diseno.md]
 estado: abierto
 ---
@@ -32,3 +32,4 @@ El ticket `pant` era grueso (su «Qué» pedía dividirlo en la primera conversa
    - muelles `linear()` como tokens (`--muelle-banda`, `--muelle`, `--muelle-hoja`), con los parámetros que se decidan para las pantallas;
    - el deslizador de confianza declara también en `pointerup`, porque un toque en el valor de partida no dispara `input`, y el cliente pone el `aria-disabled` de «Comprobar la respuesta».
 5. **La compresión y la caché de los estáticos sin compilar las mide este ticket** (`docs/areas/PANT/prototipo-interfaz.md`, «Lo que A paga»), con sus pantallas reales en el móvil. Si compensa, abre un ticket PANT para ello.
+6. **Los cuatro temas base van en el CSS y la app empieza en Base** (`arnes-temas-base`, 05-12-2026). Copia de `docs/areas/PANT/maquetas/tokens.css` los cuatro temas (Base, Mar, Arcilla y Prado, en claro y en oscuro) y sus tokens nuevos. Sin selector: el selector de tema base va en Ajustes con los temas personales (`specs-temas` y `pant-temas`).

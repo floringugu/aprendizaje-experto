@@ -94,7 +94,7 @@ Hace falta:
 La hoja es un `<dialog>` que se abre y se cierra sin JS: el botón lleva `command="show-modal"` y `commandfor="<id de la hoja>"`; el de cerrar, `command="close"`; y el `<dialog>` lleva `closedby="any"`, que lo cierra con Escape o con un toque fuera.
 
 - El **arrastre** lo lleva el cliente: sigue el dedo y, al soltar, anima con la curva de `--muelle-hoja` desde donde lo dejó.
-- Cerrar con «Cerrar» o con Escape no anima: el `<dialog>` se cierra sin más. El muelle solo actúa al soltar el arrastre.
+- Al cerrarse (con «Cerrar», con Escape o con un toque fuera) la hoja baja con la misma curva, solo con CSS (`@starting-style` y `transition-behavior: allow-discrete` en `display` y `overlay`), por decisión del dueño del 05-12-2026 (decisión 5 de `pant-pantallas-material`). Con «reducir movimiento» no se anima.
 - El `<dialog>` trae estilos del navegador (margen, borde, fondo): hay que reiniciarlos, y el reinicio va sin capa o en una propia para que gane a las capas de las maquetas.
 
 ### 5. El deslizador de confianza declara también en `pointerup`
