@@ -19,6 +19,7 @@ import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
 import type { Revision } from '../../../src/aplicacion/mate/revision.ts';
 import { BorradorContenido, criterioPorDefecto, ejemploPorDefecto } from './contenido.ts';
 import type { ItemDePrueba } from './contenido.ts';
+import type { Descarga } from './descarga.ts';
 import type { Externos } from './externos.ts';
 
 // Estado y utilidades de los escenarios de MATE: el borrador que ya estaba en el disco, el PDF de los
@@ -83,6 +84,10 @@ export class EscenarioMaterial {
   inicioSesion: InicioSesionEnCurso | undefined;
   /** Los ids que se le presentaron a la persona en la última sesión, o las tareas que pidió (MATE-6). */
   vistos: readonly string[] = [];
+  /** Lo que descargó la persona y de qué forma (MATE-9). */
+  descarga: Descarga | undefined;
+  /** El ítem de cuya respuesta o tarjeta habló el último paso, para el «lleva el feedback…» de MATE-9.15. */
+  itemEnCurso = '';
   /** El código o el token que no debe aparecer en ningún sitio (MATE-8.6, MATE-8.7). */
   secreto = '';
   /** Lo que escribió el proceso en la consola mientras se capturaba (MATE-8.6, MATE-8.7). */

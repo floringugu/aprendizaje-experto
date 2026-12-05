@@ -204,8 +204,8 @@ When('la persona abre la exportación', () => {
   mundo().instrumentacion.exportaciones = aceptado(mundo().listo().listarExportaciones());
 });
 
-// «a.csv, b.csv y c.csv» → los tres nombres
-Then(/^puede descargar (.+)$/, (lista: string) => {
+// «a.csv, b.csv y c.csv» → los tres nombres. Solo ficheros .csv: «puede descargar «ficticio» para leer» es de MATE-9.
+Then(/^puede descargar ([a-z_]+\.csv.*)$/, (lista: string) => {
   assert.deepEqual(
     presente(mundo().instrumentacion.exportaciones, 'la lista de exportaciones').toSorted(),
     FICHEROS_EXPORTABLES.toSorted(),

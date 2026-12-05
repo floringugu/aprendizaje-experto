@@ -2,6 +2,7 @@ import type { CasosDeAutoexplicaciones } from '../ayud/autoexplicaciones.ts';
 import type { CasosDeBucle } from '../bucl/bucle.ts';
 import { crearCasosDeAutoexplicaciones } from '../ayud/casos-de-autoexplicaciones.ts';
 import { crearCasosDeBucle } from '../bucl/casos-de-bucle.ts';
+import { crearCasosDeDescarga } from '../mate/casos-de-descarga.ts';
 import { crearCasosDeDominio } from '../mast/casos-de-dominio.ts';
 import { crearCasosDeEmparejamiento } from '../pant/casos-de-emparejamiento.ts';
 import { crearCasosDeExperimento } from '../cali/casos-de-experimento.ts';
@@ -14,6 +15,7 @@ import { crearCasosDeSesiones } from '../recu/casos-de-sesiones.ts';
 import { crearCasosDeTareas } from '../tare/casos-de-tareas.ts';
 import type { CasosDeClaudeCode } from '../mate/claude-code.ts';
 import type { Dependencias } from './dependencias.ts';
+import type { CasosDeDescarga } from '../mate/descarga.ts';
 import type { CasosDeDominio } from '../mast/dominio.ts';
 import type { CasosDeEmparejamiento } from '../pant/emparejamiento.ts';
 import type { Entorno } from './estado.ts';
@@ -45,6 +47,7 @@ type GruposDeCasos = [
   CasosDeAutoexplicaciones,
   CasosDeBucle,
   CasosDeClaudeCode,
+  CasosDeDescarga,
   CasosDeDominio,
   CasosDeEmparejamiento,
   CasosDeExperimento,
@@ -99,6 +102,7 @@ function reunirCasos(entorno: Entorno): Aplicacion {
     ...crearCasosDeAutoexplicaciones(entorno),
     ...crearCasosDeBucle(entorno),
     ...crearInicioSesion(dependencias.claudeCode, dependencias.temporizador),
+    ...crearCasosDeDescarga(entorno),
     ...crearCasosDeDominio(entorno),
     ...crearCasosDeEmparejamiento(entorno),
     ...crearCasosDeExperimento(entorno),
