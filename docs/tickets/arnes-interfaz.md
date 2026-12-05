@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: []
 toca: [docs/plan.md, docs/areas/PANT/prototipo-interfaz.md, docs/tickets/arnes-interfaz.md, docs/tickets/pant-pantallas.md, docs/tickets/pant-pantallas-material.md, docs/tickets/specs-tutor-socratico.md]
-estado: abierto
+estado: hecho
 ---
 # ARNES: la interfaz, sin framework ni compilación, con las técnicas del prototipo en los tickets de pantallas
 
@@ -47,3 +47,15 @@ Los tickets `pant-pantallas` y `pant-pantallas-material` esperan, en su decisió
      - el deslizador de confianza declara también en `pointerup`, porque un toque en el valor de partida no dispara `input`.
    - En `pant-pantallas-material`: la hoja de la fuente es un `<dialog>` que se abre y se cierra sin JS (`closedby="any"`, `command`/`commandfor`), y su arrastre lo lleva el cliente.
 5. **El informe entra resumido** en `docs/areas/PANT/prototipo-interfaz.md`. Lleva los datos de la decisión y lo que hace falta para hacer las cinco técnicas, sin el código del prototipo y sin cómo se hizo el prototipo. El texto no menciona agentes ni IA de desarrollo.
+
+## Dudas
+
+**¿Qué hace que el prototipo del chat «sirva»?** Respuesta (dueño, 05-12-2026): la propuesta recomendada. El ticket impl del chat escribe el criterio antes de hacer el prototipo, con la misma forma que el de la Sesión de práctica; no sirve si salta el desplazamiento al llegar cada trozo, si se pierden fotogramas al escribir o si el dueño lo nota peor que la Sesión de práctica, y los umbrales numéricos salen de los datos del propio prototipo.
+- **Hallazgo.** La decisión 3 dice «si no sirve, se reabre solo entonces si hace falta framework o compilación», pero no fija el criterio. Para las tres variantes de la Sesión de práctica el informe tenía una regla escrita antes de probar (4 de 5 a ciegas, sin empeorar INP ni fotogramas perdidos); para el chat no hay ninguna, y `specs-tutor-socratico` no la lleva.
+- **Propuesta (recomendada).** Que el ticket impl del chat la escriba antes de hacer el prototipo, con la misma forma: el dueño lo prueba en su móvil con un turno simulado que llega por trozos, y «no sirve» si salta el desplazamiento al llegar cada trozo, si se pierden fotogramas al escribir o si el dueño lo nota peor que la Sesión de práctica. Los umbrales numéricos, con los datos del propio prototipo.
+- **Alternativa.** Fijar el criterio ya, en `specs-tutor-socratico`. Costaría una decisión sin haber visto el chat y obligaría a cambiar el ticket specs, que está aparcado hasta después del primer release.
+
+**¿Quién decide la compresión y la caché de los estáticos sin compilar?** Respuesta (dueño, 05-12-2026): la propuesta recomendada. Lo mide `pant-pantallas` con sus pantallas reales en el móvil y, si compensa, abre un ticket PANT.
+- **Hallazgo.** Sin compilar, el servidor sirve el CSS y el JS tal cual, con `no-cache` y `ETag`: 36 peticiones 304 por pregunta y 388 KB en frío (`docs/areas/PANT/prototipo-interfaz.md`, «Lo que A paga»). Comprimir al vuelo con `node:zlib` no añade dependencias ni compilación. `pant-servidor` ya está hecho y ningún ticket abierto lo lleva.
+- **Propuesta (recomendada).** Que lo mida `pant-pantallas`, con sus pantallas reales y en el móvil, y, si compensa, abra un ticket PANT para ello. En el prototipo la diferencia con compilar eran milisegundos por cable y en local.
+- **Alternativa.** Un ticket PANT ahora, antes de `pant-pantallas`. Se haría con los 12 ítems de prueba, no con las pantallas reales.
