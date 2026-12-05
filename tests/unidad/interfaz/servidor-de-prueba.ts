@@ -27,6 +27,8 @@ export interface AjustesDelServidor {
   readonly acciones?: ReadonlyMap<string, Accion>;
   readonly direccionRemota?: (peticion: IncomingMessage) => string | undefined;
   readonly carpetas?: OpcionesServidor['carpetas'];
+  /** El puerto en el que escuchar; por defecto, uno libre. */
+  readonly puerto?: number;
 }
 
 async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<ServidorDePrueba> {
@@ -35,7 +37,7 @@ async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<Servi
   const enMarcha = await iniciarServidor({
     aplicacion,
     ficheros,
-    puerto: 0,
+    puerto: ajustes.puerto ?? 0,
     nombresPropios: [NOMBRE_PROPIO],
     carpetas: ajustes.carpetas ?? { publica: path.join(RAIZ, 'publico'), cliente: path.join(RAIZ, 'cliente') },
     dibujarQr: (texto) => `<svg data-texto="${texto}"></svg>`,
@@ -86,13 +88,14 @@ export function pedirConHost(url: string, host: string): Promise<Contestacion> {
 
 /** Registra el cierre tras cada prueba y devuelve la función que arranca el servidor de esa prueba. */
 export function servidorPorTest(): (ajustes?: AjustesDelServidor) => Promise<ServidorDePrueba> {
-  let servidor: ServidorDePrueba | undefined;
+  let servidores: ServidorDePrueba[] = [];
   afterEach(async () => {
-    await servidor?.cerrar();
-    servidor = undefined;
+    await Promise.all(servidores.map((servidor) => servidor.cerrar()));
+    servidores = [];
   });
   return async (ajustes) => {
-    servidor = await arrancarServidor(ajustes);
+    const servidor = await arrancarServidor(ajustes);
+    servidores.push(servidor);
     return servidor;
   };
 }

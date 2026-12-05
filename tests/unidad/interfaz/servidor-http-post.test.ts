@@ -95,7 +95,8 @@ describe('los otros métodos y los fallos', () => {
       body: 'a=b',
     });
     expect(respuesta.status).toBe(500);
-    expect(await respuesta.text()).not.toContain('secreto');
+    expect(respuesta.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(await respuesta.text()).toBe('Ha fallado el servidor.');
     expect((await fetch(`${movil.url}/no-existe`)).status).toBe(404);
   });
 });

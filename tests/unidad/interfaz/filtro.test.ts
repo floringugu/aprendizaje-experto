@@ -113,6 +113,15 @@ describe('primeraIPv4Privada', () => {
     expect(primeraIPv4Privada(interfaces)).toBe('10.1.2.3');
   });
 
+  it('salta una IPv6 aunque sea una IPv4 privada escrita como ::ffff:… (no es la dirección que lee el móvil)', () => {
+    const interfaces = {
+      eth0: [interfaz('::ffff:10.1.2.3', { family: 'IPv6' })],
+      wlan0: [interfaz('192.168.1.20')],
+    };
+    expect(primeraIPv4Privada(interfaces)).toBe('192.168.1.20');
+    expect(primeraIPv4Privada({ eth0: [interfaz('::ffff:10.1.2.3', { family: 'IPv6' })] })).toBeUndefined();
+  });
+
   it('da undefined si no hay ninguna', () => {
     expect(primeraIPv4Privada({ eth0: [interfaz('8.8.8.8')] })).toBeUndefined();
     expect(primeraIPv4Privada({})).toBeUndefined();
