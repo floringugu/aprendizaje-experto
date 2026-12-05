@@ -3,7 +3,7 @@ fase: impl
 area: PANT
 depende: [pant-adaptadores, pant-persistencia, pant-emparejamiento, pant-cliente]
 toca: [src/interfaz/*.ts, src/interfaz/publico/, tests/unidad/interfaz/*.ts, package.json, package-lock.json, docs/tickets/pant-servidor.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # PANT: el servidor `node:http`, con el QR y su seguridad
 

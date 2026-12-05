@@ -1,20 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { arrancarServidor } from './servidor-de-prueba.ts';
+import { describe, expect, it } from 'vitest';
+import { servidorPorTest } from './servidor-de-prueba.ts';
 import type { ServidorDePrueba } from './servidor-de-prueba.ts';
 
 // Los `POST` del servidor real: el `Origin`, el dispositivo y los fallos (PANT, «Cómo se prueban las pantallas», 2).
 
-let servidor: ServidorDePrueba | undefined;
-
-afterEach(async () => {
-  await servidor?.cerrar();
-  servidor = undefined;
-});
-
-async function arrancar(...argumentos: Parameters<typeof arrancarServidor>): Promise<ServidorDePrueba> {
-  servidor = await arrancarServidor(...argumentos);
-  return servidor;
-}
+const arrancar = servidorPorTest();
 
 describe('POST (el Origen y el dispositivo)', () => {
   const acciones = new Map([
