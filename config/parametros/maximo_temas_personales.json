@@ -1,0 +1,8 @@
+{
+  "descripcion": "Número máximo de temas personales que puede tener una instalación. Con el tope alcanzado no se guarda ni se importa otro hasta borrar alguno.",
+  "valor": 12,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El informe no dice nada de la interfaz ni de los temas. Una persona por instalación (plan §0) no necesita muchos: 12 deja sitio de sobra y acota el selector y el fichero de preferencias. Decisión del dueño (05-12-2026, ticket specs-temas, decisión 11); el número es del autor, sin evidencia propia."
+}

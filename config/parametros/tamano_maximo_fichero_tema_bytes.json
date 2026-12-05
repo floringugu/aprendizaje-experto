@@ -1,0 +1,8 @@
+{
+  "descripcion": "Tamaño máximo, en bytes, del fichero de tema que se importa. Un fichero más grande no se importa.",
+  "valor": 4096,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El informe no dice nada de la interfaz ni de los ficheros que se importan. El fichero lleva un nombre, el tema base, el fondo, el acento y unos pocos bloques de color, que caben en unos cientos de bytes; 4096 deja un margen amplio y corta lo que no es un tema. Lo que se importa viene de fuera, y por eso tiene tope: decisión del dueño (05-12-2026, ticket specs-temas, decisión 11). El número es del autor, sin evidencia propia."
+}
