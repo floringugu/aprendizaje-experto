@@ -1,6 +1,6 @@
 # El sistema de diseño de PANT
 
-Las maquetas de `maquetas/` son este sistema dibujado, y `maquetas/estilo.css` es su versión en CSS: las pantallas de verdad (`pant-pantallas`, `pant-pantallas-material`) copian sus variables y sus clases. Este fichero manda sobre el §17.1 y el §17.2 del plan mientras estos digan Frutiger Aero y Selawik (decisión 11 del ticket `pant-maquetas`).
+Las maquetas de `maquetas/` son este sistema dibujado, y sus módulos de CSS (sección «Los ficheros del CSS») son su versión en CSS: las pantallas de verdad (`pant-pantallas`, `pant-pantallas-material`) copian sus variables y sus clases. Este fichero manda sobre el §17.1 y el §17.2 del plan mientras estos digan Frutiger Aero y Selawik (decisión 11 del ticket `pant-maquetas`).
 
 ## Tema y ambiente
 
@@ -46,17 +46,17 @@ Inter (SIL OFL 1.1), la variable `InterVariable.woff2` con todos los pesos en un
 
 | Uso | Tamaño | Peso | Interlineado |
 | --- | --- | --- | --- |
-| `h1`, el título de la pantalla | 2rem (32 px) | 800, tracking −0,02em | 1,15 |
+| `h1`, el título de la pantalla | 2rem (32 px) desde 412 px; fluido hasta 1,625rem (26 px) | 800, tracking −0,02em | 1,15 |
 | `h2`, el título de un bloque; el título de Sesión de práctica | 1,25rem (20 px) | 750 | 1,25 |
 | `h3` | 1,0625rem (17 px) | 700 | 1,3 |
-| Enunciado de un ítem | 1,375rem (22 px) | 700 | 1,35 |
-| Título de la banda de feedback | 1,5rem (24 px) | 800 | 1,5 |
+| Enunciado de un ítem | 1,375rem (22 px) desde 412 px; fluido hasta 1,25rem (20 px) | 700 | 1,35 |
+| Título de la banda de feedback | 1,5rem (24 px) desde 412 px; fluido hasta 1,3125rem (21 px) | 800 | 1,5 |
 | Valor del deslizador de confianza | 1,75rem (28 px) | 800, cifras tabulares | 1,5 |
 | Cuerpo | 1rem (16 px) | 400 | 1,5 |
 | Botón | 1,0625rem (17 px) | 700 | 1,2 |
 | Etiqueta, marca, escala, pestaña | 0,8125-0,875rem (13-14 px) | 650-700 | 1,5 |
 
-Una sola escala de títulos: cada pantalla tiene un `h1` y los títulos van en orden, sin saltos.
+Una sola escala de títulos: cada pantalla tiene un `h1` y los títulos van en orden, sin saltos. Los tres pasos grandes son fluidos (`clamp()` en `tokens.css`): llegan a su tamaño a 412 px y encogen hacia 320 px, para que un título largo no se parta palabra a palabra.
 
 ## Componentes
 
@@ -72,12 +72,12 @@ Una sola escala de títulos: cada pantalla tiene un `h1` y los títulos van en o
 
 **Hoja.** Sube desde abajo encima de un velo (`--velo`): fondo `--superficie`, el radio del bloque arriba, un asa de 44 × 5 px, como mucho el 85 % del alto y con desplazamiento propio. Se usa para la fuente de una pieza en Revisión del material: la cita con el trozo resaltado (`mark`) y su página.
 
-**Otros controles.** El interruptor (60 × 36 px, dentro de una fila de 44 px), el control segmentado (segmentos de 44 px; el elegido con los colores del botón), los filtros en pastilla (44 px), los campos (52 px, con la etiqueta siempre a la vista y el error debajo del campo, solo tras un envío real) y las marcas (pastillas de 13 px que dicen un estado: «Dominado», «Diagnóstico pendiente»). El aviso de «Deshacer», tras descartar una pieza, es una barra oscura con su botón, fija encima de la barra de pestañas.
+**Otros controles.** El interruptor (60 × 36 px, con una zona táctil invisible de 44 px de alto, dentro de una fila de 44 px), el control segmentado (segmentos de 44 px; el elegido con los colores del botón; en un bloque estrecho, cada segmento mide lo que su palabra), los filtros en pastilla (44 px), los campos (52 px, con la etiqueta siempre a la vista y el error debajo del campo, solo tras un envío real) y las marcas (pastillas de 13 px que dicen un estado: «Dominado», «Diagnóstico pendiente»). El aviso de «Deshacer», tras descartar una pieza, es una barra oscura con su botón, fija encima de la barra de pestañas.
 
 ## Maquetación
 
 - **Una columna** de hasta 30rem (480 px), centrada en el PC (§17.1); en el móvil ocupa todo el ancho.
-- **Márgenes:** 20 px a los lados; 24 px arriba; 16 px entre bloques y 12 px dentro de un bloque.
+- **Márgenes:** 20 px a los lados desde 412 px, fluidos hasta unos 18 px a 320 px (`--margen`, nunca menos que el área segura del sistema); 24 px arriba; 16 px entre bloques y 12 px dentro de un bloque.
 - **Separación de los controles:** 8 px entre zonas táctiles (`--hueco`).
 - **Abajo:** la página deja libre el alto de la barra fija que tenga (pestañas, aviso o banda) más el área segura del sistema (`env(safe-area-inset-bottom)`), para que nada quede debajo.
 - **Radios:** una escala de tres: 14 px los controles, 22 px los bloques, la banda y la hoja, y pastilla (999 px) las marcas, los filtros y los botones de icono.
@@ -107,6 +107,31 @@ Plana. La profundidad la dan los bordes de tinta de 1,5 px y el color del fondo,
 
 ## Según el ancho
 
-- **320 px:** nada se sale de la pantalla. Los botones de una fila se apilan (`flex-wrap`, base de 9rem), los filtros y las marcas pasan a otra línea, y las palabras largas se parten (`overflow-wrap: anywhere`; el enlace de emparejar, en monoespaciada y partido por cualquier letra).
-- **412 px** (el móvil del dueño, Chrome en Android): el ancho de las fotos de `reports/maquetas/`. Los cuatro botones de una pieza de Revisión del material van en dos filas de dos.
-- **PC:** la misma columna de 30rem, centrada; la barra de pestañas, la banda y la hoja miden lo mismo que la columna y se centran con ella.
+Todos los móviles, sin diseño de escritorio (decisión 13 del ticket y §17.1 del plan): ningún ancho desborda en horizontal, ningún texto queda cortado y las zonas táctiles miden 44 px.
+
+- **320 px** (el más estrecho): los títulos, el enunciado y los márgenes encogen con `clamp()`. Los botones de una fila se apilan (`flex-wrap`, base de 9rem), los filtros y las marcas pasan a otra línea, y la marca de un título baja debajo de él en vez de partirlo. En un bloque de menos de 20rem, el control segmentado deja a cada segmento el ancho de su palabra (consulta de contenedor `bloque`). Las palabras largas se parten (`overflow-wrap: anywhere`; el enlace de emparejar, en monoespaciada y partido por cualquier letra). Un campo con una dirección más larga que él la corta con puntos suspensivos mientras no se edita.
+- **412 px** (el móvil del dueño, Chrome en Android): el ancho de las fotos de `reports/maquetas/`; todo está ya a su tamaño máximo. Los cuatro botones de una pieza de Revisión del material van en dos filas de dos, y en uno por fila si no caben dos de 8rem.
+- **Móviles grandes y en horizontal** (hasta 915 × 412): la columna llega a 30rem y se centra; la barra de pestañas, la banda, el aviso y la hoja miden lo mismo que la columna y se centran con ella. La hoja no pasa del 85 % del alto y se desplaza por dentro.
+- **PC:** la misma columna de 30rem, centrada.
+
+## Los ficheros del CSS
+
+`maquetas/estilo.css` es el punto de entrada: declara las capas (`@layer tokens, base, maquetacion, componentes;`) e importa los módulos en ese orden. Cada módulo va entero dentro de su capa y mide como mucho 150 líneas, así que unirlos en ese orden, sin compilar, da lo mismo que importarlos (decisión 12 del ticket). La anidación nativa se usa donde acorta.
+
+| Fichero | Capa | Qué lleva |
+| --- | --- | --- |
+| `tokens.css` | `tokens` | Las variables: colores con `light-dark()`, la escala tipográfica, los espacios, los radios y el movimiento; el tema fijado (`data-tema`) y las preferencias que solo cambian variables (más contraste, reducir transparencia). |
+| `base.css` | `base` | La `@font-face` de Inter, el reinicio, la tipografía (`h1`-`h3`, etiqueta, enunciado, enlaces, `mark`), el foco, las transiciones entre pantallas y «reducir movimiento». |
+| `maquetacion.css` | `maquetacion` | La columna (`.pantalla` y sus variantes), las secciones, la cabecera, las filas y la pregunta. |
+| `componentes/bloque.css` | `componentes` | El bloque, sus pastel y el hueco reservado; es el contenedor (`container: bloque`) de las consultas de contenedor. |
+| `componentes/boton.css` | `componentes` | El botón y sus variantes, los iconos, la pulsación de todos los controles y los grupos de botones. |
+| `componentes/opciones.css` | `componentes` | Las opciones de un ítem, antes y después de comprobar. |
+| `componentes/deslizador.css` | `componentes` | El deslizador de confianza. |
+| `componentes/banda.css` | `componentes` | La banda de feedback. |
+| `componentes/pestanas.css` | `componentes` | La barra de pestañas. |
+| `componentes/formularios.css` | `componentes` | El control segmentado, el interruptor y los campos. |
+| `componentes/listas.css` | `componentes` | Las listas, las marcas, los filtros y los pasos numerados. |
+| `componentes/fuente.css` | `componentes` | La cita y el diagrama del material. |
+| `componentes/aviso.css` | `componentes` | El aviso de «Deshacer». |
+| `componentes/hoja.css` | `componentes` | El velo y la hoja. |
+| `componentes/qr.css` | `componentes` | El QR y el enlace para escribir a mano. |

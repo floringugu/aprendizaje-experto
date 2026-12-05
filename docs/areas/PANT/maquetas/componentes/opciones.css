@@ -1,0 +1,82 @@
+/* Capa «componentes»: las opciones de un ítem, antes y después de comprobar. */
+
+@layer componentes {
+  .opciones {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .opcion {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 60px;
+    padding: 10px 16px;
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-control);
+    background: var(--superficie);
+    font-size: var(--texto-opcion);
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform var(--vuelta) var(--muelle);
+
+    & input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    &:has(input:focus-visible) {
+      outline: 3px solid var(--foco);
+      outline-offset: 3px;
+    }
+  }
+
+  .opcion__marca {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--linea);
+    border-radius: var(--radio-pastilla);
+    background: var(--superficie);
+  }
+
+  .opcion:has(input:checked),
+  .opcion--elegida {
+    background: var(--bloque-cielo);
+    border-width: 3px;
+    padding: 8.5px 14.5px;
+  }
+
+  .opcion:has(input:checked) .opcion__marca,
+  .opcion--elegida .opcion__marca {
+    border: 8px solid var(--tinta);
+  }
+
+  /* Después de comprobar: la correcta en verde y la elegida, si falló, en rojo. */
+  .opcion--correcta,
+  .opcion--correcta.opcion--elegida {
+    background: var(--acierto);
+    color: var(--acierto-tinta);
+  }
+
+  .opcion--fallada,
+  .opcion--fallada.opcion--elegida {
+    background: var(--fallo);
+    color: var(--fallo-tinta);
+  }
+
+  .opcion__nota {
+    margin-left: auto;
+    font-size: var(--texto-pequeno);
+    font-weight: 700;
+  }
+
+  .opciones--cerradas .opcion {
+    cursor: default;
+  }
+}
