@@ -3,9 +3,9 @@ import { dominioValido } from '../../aplicacion/comun/dominio-valido.ts';
 import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { LimiteDeUsoDeLaIa } from '../../aplicacion/mate/limite-de-uso.ts';
-import type { MaterialAnadido } from '../../aplicacion/mate/material.ts';
 import { escapar } from '../render/documento.ts';
 import type { PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
+import { apuntarLoAnadido, fragmentoDe, gastarLosAnadidos, resultadoDeAnadir } from './material/anadidos.ts';
 import { cuerpoDeElegirDominio } from './material/elegir-dominio.ts';
 import {
   RUTA_DE_LA_URL,
@@ -119,9 +119,14 @@ function avisoDeAnadido(nombre: string, paginasSinTexto: readonly number[]): str
   return `<p role="status" id="anadido" tabindex="-1">Se ha añadido «${escapar(nombre)}».</p>${sinTexto}`;
 }
 
-/** El motivo de un rechazo del origen dado, o `undefined` si el último resultado no es un rechazo de ese origen. */
-function rechazoDe(anadido: ResultadoDeAnadir | undefined, origen: 'fichero' | 'url'): string | undefined {
-  return anadido?.ok === false && anadido.origen === origen ? anadido.motivo : undefined;
+/** El rechazo del origen dado, o `undefined` si ese origen no se ha rechazado. */
+function rechazoDe(
+  anadidos: readonly ResultadoDeAnadir[],
+  origen: 'fichero' | 'url',
+): Extract<ResultadoDeAnadir, { ok: false }> | undefined {
+  return anadidos.find(
+    (anadido): anadido is Extract<ResultadoDeAnadir, { ok: false }> => !anadido.ok && anadido.origen === origen,
+  );
 }
 
 /**
@@ -154,11 +159,11 @@ function formularioDeSubir(dominio: string, motivo: string | undefined): string 
   );
 }
 
-function formularioDeLaUrl(dominio: string, anadido: ResultadoDeAnadir | undefined): string {
-  const motivo = rechazoDe(anadido, 'url');
+function formularioDeLaUrl(dominio: string, rechazo: Extract<ResultadoDeAnadir, { ok: false }> | undefined): string {
+  const motivo = rechazo?.motivo;
   const error = errorDelCampo('error-direccion', motivo);
   const clase = motivo === undefined ? 'campo' : 'campo campo--error';
-  const conservada = anadido?.ok === false && anadido.url !== undefined ? ` value="${escapar(anadido.url)}"` : '';
+  const conservada = rechazo?.url === undefined ? '' : ` value="${escapar(rechazo.url)}"`;
   return (
     `<form class="${clase}" method="post" action="${RUTA_DE_LA_URL}">${campoOcultoDelDominio(dominio)}` +
     '<label for="direccion">Dirección de una página</label>' +
@@ -167,11 +172,12 @@ function formularioDeLaUrl(dominio: string, anadido: ResultadoDeAnadir | undefin
   );
 }
 
-function bloqueDeAnadir(dominio: string, anadido: ResultadoDeAnadir | undefined): string {
-  const aviso = anadido?.ok === true ? avisoDeAnadido(anadido.nombre, anadido.paginasSinTexto) : '';
+function bloqueDeAnadir(dominio: string, anadidos: readonly ResultadoDeAnadir[]): string {
+  const exito = anadidos.findLast((anadido) => anadido.ok);
+  const aviso = exito?.ok === true ? avisoDeAnadido(exito.nombre, exito.paginasSinTexto) : '';
   return (
     '<section class="bloque" aria-labelledby="titulo-anadir"><h2 id="titulo-anadir">Añadir material</h2>' +
-    `${aviso}${formularioDeSubir(dominio, rechazoDe(anadido, 'fichero'))}${formularioDeLaUrl(dominio, anadido)}</section>`
+    `${aviso}${formularioDeSubir(dominio, rechazoDe(anadidos, 'fichero')?.motivo)}${formularioDeLaUrl(dominio, rechazoDe(anadidos, 'url'))}</section>`
   );
 }
 
@@ -198,7 +204,7 @@ function bloqueDeAnadir(dominio: string, anadido: ResultadoDeAnadir | undefined)
  *    solo hay uno; si hay varios, un `select name="documento"` con su `label` «Documento») y el botón
  *    `boton boton--secundario boton--ancho` «Redactar un borrador».
  * 3. El bloque «Añadir material» (`titulo-anadir`):
- *    - el aviso de `anadido` si es un éxito: `<p role="status" id="anadido" tabindex="-1">Se ha añadido «<nombre>».</p>` y, si hay
+ *    - el aviso del último éxito de `anadidos`: `<p role="status" id="anadido" tabindex="-1">Se ha añadido «<nombre>».</p>` y, si hay
  *      `paginasSinTexto`, `<p>` con «La página 2 no tiene texto.» / «Las páginas 2, 5 y 7 no tienen texto.» (las frases de
  *      @MATE-1.7);
  *    - el formulario de subir: `POST` a `RUTA_DE_SUBIR`, `enctype="multipart/form-data"`, `dominio` oculto, `label`
@@ -207,7 +213,7 @@ function bloqueDeAnadir(dominio: string, anadido: ResultadoDeAnadir | undefined)
  *      (`texto-suave`, `id="pista-fichero"`) y el botón «Subir el fichero»;
  *    - el formulario de la URL, como la maqueta: `POST` a `RUTA_DE_LA_URL`, `dominio` oculto, `label` «Dirección de una
  *      página», `input type="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" required`, y el botón «Añadir la página». Con un
- *      `anadido` rechazado de origen `url`, el campo conserva su `url`, lleva `campo--error`, `aria-invalid="true"` y
+ *      `anadidos` con un rechazo de origen `url`, el campo conserva su `url`, lleva `campo--error`, `aria-invalid="true"` y
  *      el `motivo` en `p.campo__error` (`tabindex="-1"`, `aria-describedby`); el de origen `fichero` hace lo mismo en el formulario de
  *      subir, sin valor.
  * 4. Un enlace `a.boton.boton--secundario.boton--ancho` «Cambiar de dominio» a `/material`.
@@ -221,7 +227,7 @@ export function cuerpoDeMaterial(vista: VistaDeMaterial): string {
     '<main class="pantalla"><h1>Material</h1>' +
     avisoDelBorrador(dominio, vista.borrador) +
     bloqueDelMaterial(vista, dominio) +
-    bloqueDeAnadir(dominio, vista.anadido) +
+    bloqueDeAnadir(dominio, vista.anadidos ?? []) +
     `<a class="boton boton--secundario boton--ancho" href="${RUTA_DE_MATERIAL}">Cambiar de dominio</a></main>`
   );
 }
@@ -237,9 +243,6 @@ export function textoDelFallo(error: unknown): string {
 
 /** Lo que dicen del borrador las redacciones de este proceso: `redactando` o `fallo`. Un reinicio lo pierde. */
 const redacciones = new Map<string, EstadoDelBorrador>();
-
-/** El último resultado de añadir material de cada dominio, hasta el siguiente intento. */
-const ultimosAnadidos = new Map<string, ResultadoDeAnadir>();
 
 function terminarLaRedaccion(dominio: string, resultado: Resultado<unknown>): void {
   if (resultado.ok) {
@@ -311,13 +314,13 @@ function vistaDelDominio(
     const sinDominio = { dominios, documentos: [], borrador: { estado: 'ninguno' } } as const;
     return material.campo === 'dominio' ? aceptar({ ...sinDominio, errorDelDominio: material.motivo }) : material;
   }
-  const anadido = ultimosAnadidos.get(dominio);
+  const anadidos = gastarLosAnadidos(dominio);
   return aceptar({
     dominio,
     dominios,
     documentos: material.valor,
     borrador: borradorDe(aplicacion, dominio),
-    ...(anadido === undefined ? {} : { anadido }),
+    ...(anadidos.length === 0 ? {} : { anadidos }),
   });
 }
 
@@ -352,32 +355,6 @@ function accionSobreElDominio(
   };
 }
 
-/**
- * El resultado de la aplicación como lo pinta la página. `nombre` es el del fichero o la URL: con la URL, un rechazo
- * la conserva para devolverla al campo.
- */
-function resultadoDeAnadir(
-  origen: 'fichero' | 'url',
-  nombre: string,
-  resultado: Resultado<MaterialAnadido>,
-): ResultadoDeAnadir {
-  if (resultado.ok) {
-    return { origen, ok: true, nombre, paginasSinTexto: resultado.valor.paginasSinTexto };
-  }
-  return { origen, ok: false, motivo: resultado.motivo, ...(origen === 'url' ? { url: nombre } : {}) };
-}
-
-/**
- * El fragmento al que redirige añadir material: el aviso del éxito o el error del campo, que llevan `tabindex="-1"` para
- * que el navegador les dé el foco y la página no cargue arriba con el resultado bajo el pliegue.
- */
-function fragmentoDe(anadido: ResultadoDeAnadir): string {
-  if (anadido.ok) {
-    return '#anadido';
-  }
-  return anadido.origen === 'fichero' ? '#error-fichero' : '#error-direccion';
-}
-
 async function subirElFichero({ aplicacion, archivos }: PeticionDePantalla, dominio: string): Promise<string> {
   const fichero = archivos?.get('fichero');
   const resultado =
@@ -385,7 +362,7 @@ async function subirElFichero({ aplicacion, archivos }: PeticionDePantalla, domi
       ? rechazar(MOTIVO_SIN_FICHERO)
       : await aplicacion.anadirMaterial({ dominio, nombre: fichero.nombre, bytes: fichero.bytes });
   const anadido = resultadoDeAnadir('fichero', fichero?.nombre ?? '', resultado);
-  ultimosAnadidos.set(dominio, anadido);
+  apuntarLoAnadido(dominio, anadido);
   return fragmentoDe(anadido);
 }
 
@@ -393,7 +370,7 @@ async function anadirLaPagina({ aplicacion, parametros }: PeticionDePantalla, do
   const url = (parametros.get('url') ?? '').trim();
   const resultado = url === '' ? rechazar(MOTIVO_SIN_URL) : await aplicacion.anadirMaterial({ dominio, url });
   const anadido = resultadoDeAnadir('url', url, resultado);
-  ultimosAnadidos.set(dominio, anadido);
+  apuntarLoAnadido(dominio, anadido);
   return fragmentoDe(anadido);
 }
 
@@ -418,10 +395,13 @@ function pedirElBorrador({ aplicacion, parametros }: PeticionDePantalla, dominio
  * redirigiendo a `/material?dominio=<encodeURIComponent(dominio)>` y, las dos que añaden material, al fragmento del
  * resultado para que el navegador le dé el foco: `#anadido` (éxito), `#error-fichero` o `#error-direccion` (rechazo):
  * - `RUTA_DE_SUBIR`: el fichero de `archivos.get('fichero')` a `anadirMaterial`, y guarda el resultado como
- *   `ResultadoDeAnadir` (de origen `fichero`); sin fichero, un rechazo con el motivo «Elige un fichero.»;
+ *   `ResultadoDeAnadir` (de origen `fichero`); sin fichero, un rechazo con el motivo «Elige un fichero.»; si el rechazo
+ *   es de causa `tipo_no_admitido`, el motivo es «Solo se admiten PDF, PPTX y DOCX.» (sin «y URL»);
  * - `RUTA_DE_LA_URL`: `url` (sin espacios de los lados) a `anadirMaterial`, y guarda el resultado (de origen `url`, con
  *   la `url` si se rechaza); sin url, un rechazo con «Escribe la dirección de una página.»;
  * - `RUTA_DE_REDACTAR`: `redactarEnSegundoPlano` con el `documento` del formulario, solo si está en `listarMaterial`.
+ * Los resultados guardados son uno por origen y dominio, y el `GET` que los lee los gasta: un rechazo sale una vez, no
+ * reaparece al recargar, y el de la URL sigue ahí si antes de abrir la página se sube un fichero.
  * Una acción con un dominio que no vale redirige a `/material` sin hacer nada.
  */
 export const pantalla: PantallaWeb = {

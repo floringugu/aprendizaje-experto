@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { aceptar, rechazar } from '../../../../src/aplicacion/comun/resultado.ts';
+import { aceptar, rechazar, rechazarPorCausa } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { MaterialAnadido } from '../../../../src/aplicacion/mate/material.ts';
 import { pantalla } from '../../../../src/interfaz/pantallas/mate-material.ts';
@@ -58,6 +58,14 @@ describe('POST /material/subir', () => {
     expect(cuerpo).not.toContain('error-direccion');
   });
 
+  it('el rechazo de un fichero de otro tipo no habla de URL en el campo del fichero', async () => {
+    const { peticion } = conResultado(rechazarPorCausa('tipo_no_admitido', 'Solo se admiten PDF, PPTX, DOCX y URL.'));
+    await enviar(RUTA_DE_SUBIR, conFormulario(peticion, { dominio: 'subir-tipo' }, { fichero: FICHERO }));
+    const cuerpo = cuerpoDe(peticion, 'subir-tipo');
+    expect(cuerpo).toContain('id="error-fichero" tabindex="-1">Solo se admiten PDF, PPTX y DOCX.</p>');
+    expect(cuerpo).not.toContain('y URL');
+  });
+
   it('sin fichero no llama a la aplicación y dice «Elige un fichero.»', async () => {
     const { peticion, anadirMaterial } = conResultado(aceptar({ paginasSinTexto: [] }));
     const destino = await enviar(RUTA_DE_SUBIR, conFormulario(peticion, { dominio: 'subir-nada' }));
@@ -68,14 +76,42 @@ describe('POST /material/subir', () => {
     );
   });
 
-  it('el resultado queda hasta el siguiente intento, que lo sustituye', async () => {
+  it('el resultado sale una vez: pedir la página lo gasta y recargar ya no lo enseña', async () => {
     const { peticion } = conResultado(aceptar({ paginasSinTexto: [] }));
     await enviar(RUTA_DE_SUBIR, conFormulario(peticion, { dominio: 'subir-dos' }, { fichero: FICHERO }));
-    // Pedir la página no lo gasta: sigue ahí en el segundo `GET`.
     expect(cuerpoDe(peticion, 'subir-dos')).toContain('Se ha añadido «apuntes.pdf».');
-    expect(cuerpoDe(peticion, 'subir-dos')).toContain('Se ha añadido «apuntes.pdf».');
-    await enviar(RUTA_DE_SUBIR, conFormulario(peticion, { dominio: 'subir-dos' }));
     expect(cuerpoDe(peticion, 'subir-dos')).not.toContain('Se ha añadido');
+  });
+
+  it('un rechazo tampoco reaparece al recargar', async () => {
+    const { peticion } = conResultado(rechazar('No vale.'));
+    await enviar(RUTA_DE_SUBIR, conFormulario(peticion, { dominio: 'subir-recarga' }, { fichero: FICHERO }));
+    expect(cuerpoDe(peticion, 'subir-recarga')).toContain('No vale.');
+    expect(cuerpoDe(peticion, 'subir-recarga')).not.toContain('No vale.');
+  });
+
+  it('el siguiente intento del mismo origen sustituye al anterior', async () => {
+    const { peticion } = conResultado(aceptar({ paginasSinTexto: [] }));
+    await enviar(RUTA_DE_SUBIR, conFormulario(peticion, { dominio: 'subir-tres' }, { fichero: FICHERO }));
+    await enviar(RUTA_DE_SUBIR, conFormulario(peticion, { dominio: 'subir-tres' }));
+    const cuerpo = cuerpoDe(peticion, 'subir-tres');
+    expect(cuerpo).not.toContain('Se ha añadido');
+    expect(cuerpo).toContain('Elige un fichero.');
+  });
+
+  it('el rechazo de la URL sigue ahí, con lo escrito, si luego se sube un fichero', async () => {
+    const anadirMaterial = vi.fn((peticionDeMaterial: { readonly dominio: string }) =>
+      Promise.resolve(
+        'url' in peticionDeMaterial ? rechazar('La página no tiene texto.') : aceptar({ paginasSinTexto: [] }),
+      ),
+    );
+    const peticion = conCasos(peticionEmparejada(), { anadirMaterial });
+    await enviar(RUTA_DE_LA_URL, conFormulario(peticion, { dominio: 'subir-url', url: 'https://e.org/x' }));
+    await enviar(RUTA_DE_SUBIR, conFormulario(peticion, { dominio: 'subir-url' }, { fichero: FICHERO }));
+    const cuerpo = cuerpoDe(peticion, 'subir-url');
+    expect(cuerpo).toContain('Se ha añadido «apuntes.pdf».');
+    expect(cuerpo).toContain('La página no tiene texto.');
+    expect(cuerpo).toContain('value="https://e.org/x"');
   });
 
   it('el resultado de un dominio no sale en la página de otro', async () => {

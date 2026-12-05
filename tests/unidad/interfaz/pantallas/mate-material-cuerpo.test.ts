@@ -176,7 +176,7 @@ describe('cuerpoDeMaterial: el material', () => {
 
 describe('cuerpoDeMaterial: añadir material', () => {
   const aviso = (anadido: ResultadoDeAnadir): string =>
-    (cuerpoDeMaterial(vistaDe({ anadido })).split(ABRIR_ANADIR)[1] ?? '').split('<form')[0] ?? '';
+    (cuerpoDeMaterial(vistaDe({ anadidos: [anadido] })).split(ABRIR_ANADIR)[1] ?? '').split('<form')[0] ?? '';
 
   // @MATE-1.7
   it('un fichero añadido dice su nombre, escapado, y nada más si todas las páginas tienen texto', () => {
@@ -202,13 +202,13 @@ describe('cuerpoDeMaterial: añadir material', () => {
 
   it('el éxito no marca ningún campo como erróneo', () => {
     const cuerpo = cuerpoDeMaterial(
-      vistaDe({ anadido: { origen: 'url', ok: true, nombre: 'https://e.org', paginasSinTexto: [] } }),
+      vistaDe({ anadidos: [{ origen: 'url', ok: true, nombre: 'https://e.org', paginasSinTexto: [] }] }),
     );
     expect(cuerpo).toContain(FORMULARIO_DE_SUBIR + FORMULARIO_DE_LA_URL);
   });
 
   it('un fichero rechazado marca el campo del fichero, con el motivo escapado y sin valor', () => {
-    const cuerpo = cuerpoDeMaterial(vistaDe({ anadido: { origen: 'fichero', ok: false, motivo: 'Mal <b> "x"' } }));
+    const cuerpo = cuerpoDeMaterial(vistaDe({ anadidos: [{ origen: 'fichero', ok: false, motivo: 'Mal <b> "x"' }] }));
     expect(cuerpo).toContain(
       `<form class="campo campo--error" method="post" action="/material/subir" enctype="multipart/form-data">${OCULTO}` +
         '<label for="fichero">Subir un fichero</label>' +
@@ -221,7 +221,7 @@ describe('cuerpoDeMaterial: añadir material', () => {
 
   it('una URL rechazada marca el campo de la URL, que conserva lo escrito, escapado', () => {
     const cuerpo = cuerpoDeMaterial(
-      vistaDe({ anadido: { origen: 'url', ok: false, motivo: 'No <hay>', url: 'https://e.org/?a="1"&b' } }),
+      vistaDe({ anadidos: [{ origen: 'url', ok: false, motivo: 'No <hay>', url: 'https://e.org/?a="1"&b' }] }),
     );
     expect(cuerpo).toContain(
       `<form class="campo campo--error" method="post" action="/material/url">${OCULTO}` +
@@ -233,7 +233,7 @@ describe('cuerpoDeMaterial: añadir material', () => {
   });
 
   it('una URL rechazada sin url no pone valor', () => {
-    const cuerpo = cuerpoDeMaterial(vistaDe({ anadido: { origen: 'url', ok: false, motivo: 'Mal' } }));
+    const cuerpo = cuerpoDeMaterial(vistaDe({ anadidos: [{ origen: 'url', ok: false, motivo: 'Mal' }] }));
     expect(cuerpo).toContain(
       'type="url" inputmode="url" autocomplete="off" spellcheck="false" required aria-invalid="true"',
     );
