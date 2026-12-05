@@ -9,12 +9,12 @@ export const RUTA = 'progreso.json';
 
 export const LUNES = new Date('2026-03-02T09:00:00Z');
 export const MARTES = new Date('2026-03-03T09:00:00Z');
-export const MIERCOLES = new Date('2026-03-04T09:00:00Z');
+const MIERCOLES = new Date('2026-03-04T09:00:00Z');
 
 export const MEMORIA = { repeticiones: 2, intervaloDias: 6, factor: 2.5 };
 
 /** Una tarjeta de FSRS como la deja el adaptador de `ts-fsrs`: JSON con las fechas en texto. */
-export const TARJETA = {
+const TARJETA = {
   due: '2026-03-09T09:00:00.000Z',
   stability: 3.17,
   difficulty: 5.28,
