@@ -1,0 +1,141 @@
+/*
+ * Capa «tokens», los colores: las variables del sistema de diseño (../DESIGN.md). Nada más usa valores sueltos.
+ *
+ * Cada color lleva sus dos modos en `light-dark(claro, oscuro)`. Hay cuatro temas base: Base, el de `:root`, y los que
+ * elige `<html data-paleta="mar">` (también `arcilla` y `prado`). Un tema solo cambia los colores; la escala, las medidas
+ * y el movimiento (medidas.css) son los mismos. El modo sigue al sistema, o lo fija `data-tema` (medidas.css).
+ */
+
+@layer tokens {
+  /* Base: la paleta de hoy, el tema por defecto (sin atributo). Papel crema, tinta casi negra y botón oscuro en claro. */
+  :root {
+    --papel: light-dark(#f6f1e7, #171512);
+    --superficie: light-dark(#fffdf8, #23201b);
+    --tinta: light-dark(#1c1a17, #f3eee4);
+    --tinta-suave: light-dark(#5a5348, #bdb5a6);
+    --linea: light-dark(#1c1a17, #847c6e);
+    --linea-suave: light-dark(#d8cfbe, #3a362f);
+    --bloque-melocoton: light-dark(#ffd8c2, #4a2c1f);
+    --bloque-menta: light-dark(#cdebd8, #1d3a2a);
+    --bloque-cielo: light-dark(#cfe3f6, #1c2f45);
+    --bloque-limon: light-dark(#f6e8a8, #3b3416);
+    --elegida: light-dark(#cfe3f6, #1d3350);
+    --elegida-tinta: light-dark(#1c1a17, #f3eee4);
+    --boton: light-dark(#1c1a17, #f3eee4);
+    --boton-texto: light-dark(#fffdf8, #171512);
+    --boton-pulsado: light-dark(#1c1a17, #f3eee4);
+    --pestana-activa: light-dark(#f6e8a8, #3b3416);
+    --pestana-activa-tinta: light-dark(#1c1a17, #f3eee4);
+    --pista: light-dark(#fffdf8, #23201b);
+    --pista-borde: light-dark(#1c1a17, #847c6e);
+    --acierto: light-dark(#9ff5b7, #296d40);
+    --acierto-tinta: light-dark(#0c2416, #e6faec);
+    --fallo: light-dark(#ee9781, #611f0e);
+    --fallo-tinta: light-dark(#2e0c04, #ffeae3);
+    --error: light-dark(#a1260e, #ffa38c);
+    --foco: light-dark(#014ec4, #96befe);
+    --velo: light-dark(rgb(28 26 23 / 45%), rgb(0 0 0 / 60%));
+    @media (prefers-reduced-transparency: reduce) {
+      --velo: light-dark(#5a5348, #000);
+    }
+  }
+
+  /* Mar: agua clara y tinta de petróleo; acento petróleo en claro y aguamarina en oscuro. */
+  :root[data-paleta='mar'] {
+    --papel: light-dark(#d0f1f5, #0a2933);
+    --superficie: light-dark(#e6fbfc, #153944);
+    --tinta: light-dark(#022330, #e9f7f7);
+    --tinta-suave: light-dark(#2f596a, #b3d3d7);
+    --linea: light-dark(#025066, #76b3be);
+    --linea-suave: light-dark(#b1d5dc, #325660);
+    --bloque-melocoton: light-dark(#fec8b3, #6a3829);
+    --bloque-menta: light-dark(#a2ebd3, #195344);
+    --bloque-cielo: light-dark(#aeddfc, #244b6b);
+    --bloque-limon: light-dark(#f7e890, #564d20);
+    --elegida: light-dark(#89beeb, #2b568b);
+    --elegida-tinta: light-dark(#022330, #e9f7f7);
+    --boton: light-dark(#04596b, #5edada);
+    --boton-texto: light-dark(#f3fcfd, #011922);
+    --boton-pulsado: light-dark(#034251, #3abdbf);
+    --pestana-activa: light-dark(#8ae2e7, #02646d);
+    --pestana-activa-tinta: light-dark(#022e3a, #dcf9f8);
+    --pista: light-dark(#b4eaee, #124e57);
+    --pista-borde: light-dark(#04596b, #5edada);
+    --acierto: light-dark(#a6f8b7, #2c6d3e);
+    --acierto-tinta: light-dark(#0d2814, #ecf9ee);
+    --fallo: light-dark(#f6a97a, #582401);
+    --fallo-tinta: light-dark(#42170a, #fef2ee);
+    --error: light-dark(#a82418, #fea28b);
+    --foco: light-dark(#145ec1, #80c5ff);
+    --velo: light-dark(rgb(16 44 56 / 50%), rgb(2 12 18 / 65%));
+    @media (prefers-reduced-transparency: reduce) {
+      --velo: light-dark(#2f596a, #00090e);
+    }
+  }
+
+  /* Arcilla: barro cocido, ocre y salvia; cálida y de tierra. */
+  :root[data-paleta='arcilla'] {
+    --papel: light-dark(#fae4cc, #342017);
+    --superficie: light-dark(#fff4e6, #452e23);
+    --tinta: light-dark(#321b13, #faf2e9);
+    --tinta-suave: light-dark(#6d4c3f, #ddc8b5);
+    --linea: light-dark(#683e2f, #c69e84);
+    --linea-suave: light-dark(#e2c9b4, #62493d);
+    --bloque-melocoton: light-dark(#ffc1a5, #6e3a26);
+    --bloque-menta: light-dark(#c1e3ba, #365030);
+    --bloque-cielo: light-dark(#c3dae6, #354b58);
+    --bloque-limon: light-dark(#fad77e, #614c1d);
+    --elegida: light-dark(#cf8b74, #c79170);
+    --elegida-tinta: light-dark(#321b13, #281109);
+    --boton: light-dark(#a73b15, #f4a16d);
+    --boton-texto: light-dark(#fef9f3, #281109);
+    --boton-pulsado: light-dark(#87270a, #de844f);
+    --pestana-activa: light-dark(#febd97, #8c431f);
+    --pestana-activa-tinta: light-dark(#5e1d06, #ffefde);
+    --pista: light-dark(#f9d2b4, #603a29);
+    --pista-borde: light-dark(#a73b15, #f4a16d);
+    --acierto: light-dark(#b3f6ab, #396839);
+    --acierto-tinta: light-dark(#132810, #edf9ed);
+    --fallo: light-dark(#f4b175, #5d3502);
+    --fallo-tinta: light-dark(#421519, #fff2f1);
+    --error: light-dark(#a51e24, #ffa697);
+    --foco: light-dark(#015ba6, #78c7fd);
+    --velo: light-dark(rgb(50 28 16 / 50%), rgb(14 6 2 / 65%));
+    @media (prefers-reduced-transparency: reduce) {
+      --velo: light-dark(#6d4c3f, #0f0502);
+    }
+  }
+
+  /* Prado: hoja verde y flor de limón; acento verde hoja en claro y verde lima en oscuro. */
+  :root[data-paleta='prado'] {
+    --papel: light-dark(#ebf1cf, #162b1b);
+    --superficie: light-dark(#f8f9e2, #233b28);
+    --tinta: light-dark(#0e2513, #f3f5e6);
+    --tinta-suave: light-dark(#3c5b42, #c5d2b2);
+    --linea: light-dark(#295233, #91b389);
+    --linea-suave: light-dark(#c9d7b4, #3e5743);
+    --bloque-melocoton: light-dark(#fec6a8, #673b26);
+    --bloque-menta: light-dark(#b0ebca, #28523c);
+    --bloque-cielo: light-dark(#bfe0e4, #2d4e54);
+    --bloque-limon: light-dark(#f6e87c, #58511a);
+    --elegida: light-dark(#f2dc4e, #cdbd3a);
+    --elegida-tinta: light-dark(#0e2513, #0e2513);
+    --boton: light-dark(#0d6332, #b9eb72);
+    --boton-texto: light-dark(#fafbf0, #09200f);
+    --boton-pulsado: light-dark(#034a23, #a2d060);
+    --pestana-activa: light-dark(#efe26b, #46712b);
+    --pestana-activa-tinta: light-dark(#112e13, #ebf7da);
+    --pista: light-dark(#dbe9b5, #304e31);
+    --pista-borde: light-dark(#0d6332, #b9eb72);
+    --acierto: light-dark(#b2f5b5, #346c42);
+    --acierto-tinta: light-dark(#102812, #ecf9ee);
+    --fallo: light-dark(#faad7d, #592300);
+    --fallo-tinta: light-dark(#42170a, #fef2ee);
+    --error: light-dark(#a9231e, #fea28f);
+    --foco: light-dark(#145ec1, #80c5ff);
+    --velo: light-dark(rgb(20 44 24 / 50%), rgb(4 14 6 / 65%));
+    @media (prefers-reduced-transparency: reduce) {
+      --velo: light-dark(#3c5b42, #020a03);
+    }
+  }
+}

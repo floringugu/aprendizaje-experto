@@ -1,6 +1,7 @@
 import type { ContenidoValidado } from '../comun/contenido.ts';
 import { lugarDelFallo, validarContenido } from '../comun/formato-contenido.ts';
 import { idRepetido, type BorradorDominio, type Mesa } from './mesa.ts';
+import { apuntarDominio } from './indice-de-dominios.ts';
 import type { Ficheros } from '../comun/puertos.ts';
 import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
 
@@ -174,10 +175,14 @@ export function bytesDeLaMesa(mesa: Mesa): ParDeBytes {
   return { borrador: codificarJson(mesa.borrador), aprobado: codificarJson(mesa.aprobado) };
 }
 
-/** Escribe los dos ficheros del dominio, primero el borrador. */
+/**
+ * Escribe los dos ficheros del dominio, primero el borrador, y después lo apunta en el índice de dominios si
+ * aún no está: así el índice nunca apunta a un dominio sin contenido aprobado.
+ */
 export function escribirPar(ficheros: Ficheros, dominio: string, par: ParDeBytes): void {
   ficheros.escribir(rutaDelBorrador(dominio), par.borrador);
   ficheros.escribir(rutaDelAprobado(dominio), par.aprobado);
+  apuntarDominio(ficheros, dominio);
 }
 
 /**

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { paginaDeEmparejamiento, paginaProvisional } from '../../../src/interfaz/paginas.ts';
+import { paginaDeEmparejamiento } from '../../../src/interfaz/paginas.ts';
 
-// Las páginas que da el servidor por sí mismo (PANT, «El servidor»).
+// Las páginas que da el servidor por sí mismo (PANT, «El servidor»). Las de las pantallas se prueban en
+// tests/unidad/interfaz/pantallas/.
 
 describe('paginaDeEmparejamiento', () => {
   it('lleva el QR tal cual y el enlace escapado', () => {
@@ -11,31 +12,15 @@ describe('paginaDeEmparejamiento', () => {
     expect(html).toContain('<title>Emparejar el móvil</title>');
   });
 
-  it('es una página móvil en español, con el tema automático', () => {
+  it('es una página móvil en español, con el tema automático y la hoja de estilo', () => {
     const html = paginaDeEmparejamiento('<svg></svg>', 'x');
     expect(html.startsWith('<!doctype html><html lang="es" data-tema="automatico">')).toBe(true);
-    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
     expect(html).toContain('<meta charset="utf-8">');
-  });
-});
-
-describe('paginaProvisional', () => {
-  it.each([
-    ['hoy', 'Hoy'],
-    ['practica', 'Sesión de práctica'],
-    ['ajustes', 'Ajustes'],
-  ] as const)('la pantalla %s lleva su título', (pantalla, titulo) => {
-    const modelo =
-      pantalla === 'ajustes'
-        ? ({ pantalla, preferencias: { tema: 'claro', vibracion: true } } as const)
-        : ({ pantalla } as const);
-    const html = paginaProvisional(modelo, { tema: 'claro', vibracion: true });
-    expect(html).toContain(`<title>${titulo}</title>`);
-    expect(html).toContain(`<h1>${titulo}</h1>`);
+    expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css">');
   });
 
-  it.each(['automatico', 'claro', 'oscuro'] as const)('pone el tema %s en <html data-tema>', (tema) => {
-    const html = paginaProvisional({ pantalla: 'hoy' }, { tema, vibracion: false });
-    expect(html).toContain(`<html lang="es" data-tema="${tema}">`);
+  it('no lleva barra de pestañas: el PC no es el móvil', () => {
+    expect(paginaDeEmparejamiento('<svg></svg>', 'x')).not.toContain('<nav');
   });
 });

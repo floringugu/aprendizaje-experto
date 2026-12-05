@@ -5,9 +5,12 @@ import type { IncomingMessage } from 'node:http';
 import path from 'node:path';
 import { afterEach } from 'vitest';
 import { crearAplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
-import { paginaDeEmparejamiento, paginaProvisional } from '../../../src/interfaz/paginas.ts';
+import { paginaDeEmparejamiento } from '../../../src/interfaz/paginas.ts';
+import { cargarPantallas } from '../../../src/interfaz/registro-de-pantallas.ts';
+import type { AccionDePantalla, PantallaWeb } from '../../../src/interfaz/render/pantalla-web.ts';
+import { rechazar } from '../../../src/aplicacion/comun/resultado.ts';
 import { iniciarServidor } from '../../../src/interfaz/servidor-http.ts';
-import type { Accion, OpcionesServidor, ServidorEnMarcha } from '../../../src/interfaz/servidor-http.ts';
+import type { OpcionesServidor, ServidorEnMarcha } from '../../../src/interfaz/servidor-http.ts';
 import { dependenciasDePrueba } from '../aplicacion/comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../aplicacion/comun/ficheros-en-memoria.ts';
 
@@ -24,7 +27,8 @@ export interface ServidorDePrueba extends ServidorEnMarcha {
 }
 
 export interface AjustesDelServidor {
-  readonly acciones?: ReadonlyMap<string, Accion>;
+  /** Pantallas de prueba, en lugar de las de verdad (`src/interfaz/pantallas/`), que son las de por defecto. */
+  readonly pantallas?: readonly PantallaWeb[];
   readonly direccionRemota?: (peticion: IncomingMessage) => string | undefined;
   readonly carpetas?: OpcionesServidor['carpetas'];
   /** El puerto en el que escuchar; por defecto, uno libre. */
@@ -41,9 +45,8 @@ async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<Servi
     nombresPropios: [NOMBRE_PROPIO],
     carpetas: ajustes.carpetas ?? { publica: path.join(RAIZ, 'publico'), cliente: path.join(RAIZ, 'cliente') },
     dibujarQr: (texto) => `<svg data-texto="${texto}"></svg>`,
-    renderizar: paginaProvisional,
+    pantallas: ajustes.pantallas ?? (await cargarPantallas(path.join(RAIZ, 'pantallas'))),
     paginaDeEmparejamiento,
-    ...(ajustes.acciones === undefined ? {} : { acciones: ajustes.acciones }),
     ...(ajustes.direccionRemota === undefined ? {} : { direccionRemota: ajustes.direccionRemota }),
   });
   return {
@@ -59,6 +62,11 @@ async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<Servi
       return resultado.valor.dispositivo;
     },
   };
+}
+
+/** Una pantalla de prueba con una sola acción `POST` en `ruta`; su página siempre rechaza. */
+export function pantallaConAccion(ruta: string, accion: AccionDePantalla): PantallaWeb {
+  return { ruta, pagina: () => rechazar('Sin página'), acciones: { [ruta]: accion } };
 }
 
 export interface Contestacion {

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { aceptar, rechazar } from '../../../src/aplicacion/comun/resultado.ts';
+import type { Pagina, PantallaWeb } from '../../../src/interfaz/render/pantalla-web.ts';
 import { NOMBRE_PROPIO, pedirConHost, servidorPorTest } from './servidor-de-prueba.ts';
 
 // El servidor real de `node:http` en un puerto libre, con `fetch` (PANT, «Cómo se prueban las pantallas», 2).
@@ -158,16 +160,36 @@ describe('las páginas exigen dispositivo emparejado (PANT-1.2)', () => {
   });
 
   it.each([
-    ['/', 'Hoy'],
-    ['/practica', 'Sesión de práctica'],
-    ['/ajustes', 'Ajustes'],
-  ])('%s da su pantalla al dispositivo emparejado, con el tema', async (ruta, titulo) => {
+    ['/', '<h1>Hoy</h1>'],
+    ['/practica', '<h1 class="titulo-barra">Sesión de práctica</h1>'],
+    ['/ajustes', '<h1>Ajustes</h1>'],
+  ])('%s da su pantalla al dispositivo emparejado, con el tema de las preferencias', async (ruta, titulo) => {
     const movil = await arrancar();
     const token = movil.emparejarMovil();
     movil.aplicacion.cambiarPreferencias({ tema: 'oscuro' });
     const html = await (await fetch(`${movil.url}${ruta}`, { headers: { Cookie: `dispositivo=${token}` } })).text();
-    expect(html).toContain(`<h1>${titulo}</h1>`);
+    expect(html).toContain(titulo);
     expect(html).toContain('<html lang="es" data-tema="oscuro">');
+    expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css">');
+  });
+
+  it.each([
+    ['/', '<a class="pestana" href="/" aria-current="page">'],
+    ['/ajustes', '<a class="pestana" href="/ajustes" aria-current="page">'],
+  ])('%s lleva la barra de pestañas con la suya marcada', async (ruta, marcada) => {
+    const movil = await arrancar();
+    const token = movil.emparejarMovil();
+    const html = await (await fetch(`${movil.url}${ruta}`, { headers: { Cookie: `dispositivo=${token}` } })).text();
+    expect(html).toContain('<nav class="pestanas" aria-label="Pantallas">');
+    expect(html).toContain(marcada);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+  });
+
+  it('la Sesión de práctica no lleva barra de pestañas', async () => {
+    const movil = await arrancar();
+    const token = movil.emparejarMovil();
+    const html = await (await fetch(`${movil.url}/practica`, { headers: { Cookie: `dispositivo=${token}` } })).text();
+    expect(html).not.toContain('<nav');
   });
 
   it('una cookie entre otras se encuentra', async () => {
@@ -180,6 +202,55 @@ describe('las páginas exigen dispositivo emparejado (PANT-1.2)', () => {
   it('una ruta que no existe da 404', async () => {
     const { url } = await arrancar();
     expect((await fetch(`${url}/no-existe`)).status).toBe(404);
+  });
+});
+
+describe('las pantallas del registro', () => {
+  const llamadas: string[] = [];
+  const hola: PantallaWeb = {
+    ruta: '/hola',
+    pagina: ({ dispositivo, parametros }) => {
+      llamadas.push(dispositivo);
+      const pagina: Pagina = { titulo: 'Hola <b>', cuerpo: `<main>${parametros.get('nombre') ?? 'nadie'}</main>` };
+      return aceptar(pagina);
+    },
+  };
+  const cerrada: PantallaWeb = { ruta: '/cerrada', pagina: () => rechazar('No hay nada que enseñar') };
+
+  it('un GET a su ruta da su página dentro del documento, con la consulta y el dispositivo de la petición', async () => {
+    llamadas.length = 0;
+    const movil = await arrancar({ pantallas: [hola] });
+    const token = movil.emparejarMovil();
+    const respuesta = await fetch(`${movil.url}/hola?nombre=Ana`, { headers: { Cookie: `dispositivo=${token}` } });
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    const html = await respuesta.text();
+    expect(html).toContain('<title>Hola &lt;b&gt;</title>');
+    expect(html).toContain('<body><main>Ana</main></body>');
+    expect(llamadas).toEqual([token]);
+  });
+
+  it('sin dispositivo emparejado da el 403 de siempre y no pide la página', async () => {
+    llamadas.length = 0;
+    const { url } = await arrancar({ pantallas: [hola] });
+    const respuesta = await fetch(`${url}/hola`);
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.text()).toBe('Este móvil no está emparejado: abre /emparejar en el PC y lee el QR.');
+    expect(llamadas).toEqual([]);
+  });
+
+  it('si la página rechaza, da 404 sin datos', async () => {
+    const movil = await arrancar({ pantallas: [cerrada] });
+    const token = movil.emparejarMovil();
+    const respuesta = await fetch(`${movil.url}/cerrada`, { headers: { Cookie: `dispositivo=${token}` } });
+    expect(respuesta.status).toBe(404);
+    expect(await respuesta.text()).toBe('No hay nada aquí.');
+  });
+
+  it('una ruta que no es de ninguna pantalla da 404, aunque el dispositivo esté emparejado', async () => {
+    const movil = await arrancar({ pantallas: [hola] });
+    const token = movil.emparejarMovil();
+    expect((await fetch(`${movil.url}/otra`, { headers: { Cookie: `dispositivo=${token}` } })).status).toBe(404);
   });
 });
 

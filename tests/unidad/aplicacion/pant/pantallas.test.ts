@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
-import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
+import { EstadoPersona, type Entorno } from '../../../../src/aplicacion/comun/estado.ts';
+import type { Ficheros } from '../../../../src/aplicacion/comun/puertos.ts';
+import { apuntarDominio } from '../../../../src/aplicacion/mate/indice-de-dominios.ts';
+import { bytesDeLaMesa, escribirPar } from '../../../../src/aplicacion/mate/mesa-guardada.ts';
+import { modeloDeHoy } from '../../../../src/aplicacion/pant/pantalla-hoy.ts';
+import { MS_POR_SEMANA } from '../../../../src/dominio/comun/unidades.ts';
+import { AHORA, dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
+import { escribirMesa, item, mesaDe, objetivo } from '../comun/revision-fabricas.ts';
 
 function appEmparejada() {
   const { ficheros, contenidos } = ficherosEnMemoria();
@@ -9,7 +16,7 @@ function appEmparejada() {
   const clave = app.abrirEmparejamiento().texto.split('clave=')[1] ?? '';
   const resultado = app.emparejar({ clave });
   const dispositivo = resultado.ok ? resultado.valor.dispositivo : '';
-  return { app, contenidos, dispositivo };
+  return { app, ficheros, contenidos, dispositivo };
 }
 
 describe('abrirPantalla (@PANT-1.2)', () => {
@@ -37,7 +44,7 @@ describe('abrirPantalla (@PANT-1.2)', () => {
     const { app, dispositivo } = appEmparejada();
     expect(app.abrirPantalla({ dispositivo, pantalla: 'hoy' })).toStrictEqual({
       ok: true,
-      valor: { pantalla: 'hoy' },
+      valor: { pantalla: 'hoy', dominios: [] },
     });
     expect(app.abrirPantalla({ dispositivo, pantalla: 'practica' })).toStrictEqual({
       ok: true,
@@ -61,6 +68,252 @@ describe('Ajustes (@PANT-3.1, @PANT-3.2)', () => {
     expect(app.abrirPantalla({ dispositivo, pantalla: 'ajustes' })).toStrictEqual({
       ok: true,
       valor: { pantalla: 'ajustes', preferencias: { tema: 'oscuro', vibracion: false } },
+    });
+  });
+});
+
+// Hoy (PANT, `pant-pantallas`): cada dominio del índice con lo que dicen los casos de uso de DIAG, MAST y PLAN.
+// Ningún escenario de la feature cubre el contenido de Hoy, así que los tests citan la regla en la que se apoyan.
+
+const DOMINIO = 'ficticio';
+const RUTA_DEL_CONTENIDO = `contenido/${DOMINIO}.json`;
+const UNA_SEMANA = MS_POR_SEMANA;
+
+/** El contenido de los dominios de estos tests: tres objetivos, en este orden (no el alfabético), y el ítem H1 de O1. */
+const MESA = mesaDe({}, { objetivos: [objetivo('O3'), objetivo('O1'), objetivo('O2')], items: [item('H1')] });
+
+/** Guarda el contenido del dominio y lo apunta en el índice, como lo deja la revisión del material. */
+function guardarDominio(ficheros: Ficheros, dominio: string): void {
+  escribirMesa(ficheros, MESA, dominio);
+  apuntarDominio(ficheros, dominio);
+}
+
+/** Un entorno sobre esos ficheros, con la persona recién llegada y una prueba de retención a la semana de dominar. */
+function entornoSobre(ficheros: Ficheros): Entorno {
+  const dependencias = dependenciasDePrueba(ficheros, () => ({ retencion_diferida_semanas: { valor: [1] } }));
+  return { dependencias, persona: new EstadoPersona() };
+}
+
+/** Un entorno con `ficticio` guardado y apuntado, y la persona en la fase dada. */
+function entornoEnFase(fase: 'diagnostico' | 'novato' | 'intermedio'): Entorno {
+  const { ficheros } = ficherosEnMemoria();
+  guardarDominio(ficheros, DOMINIO);
+  const entorno = entornoSobre(ficheros);
+  entorno.persona.estadoDe(DOMINIO).avance.cambiarFase(AHORA, fase);
+  return entorno;
+}
+
+/**
+ * Los mismos ficheros, contando las lecturas del contenido de `ficticio`. Las que pasan de `lecturasQueVen` ya no
+ * lo encuentran, como si alguien lo hubiera borrado entre dos casos de uso.
+ */
+function ficherosContandoLecturas(ficheros: Ficheros, lecturasQueVen = Number.POSITIVE_INFINITY) {
+  let lecturas = 0;
+  const contando: Ficheros = {
+    leer: (ruta) => {
+      if (ruta !== RUTA_DEL_CONTENIDO) {
+        return ficheros.leer(ruta);
+      }
+      lecturas += 1;
+      return lecturas <= lecturasQueVen ? ficheros.leer(ruta) : undefined;
+    },
+    escribir: (ruta, bytes) => {
+      ficheros.escribir(ruta, bytes);
+    },
+  };
+  return { ficheros: contando, lecturas: () => lecturas };
+}
+
+describe('modeloDeHoy: los dominios del índice (decisión 7 de pant-pantallas)', () => {
+  it('sin dominios en el índice no hay ninguno, aunque haya contenido guardado sin apuntar', () => {
+    const { ficheros } = ficherosEnMemoria();
+    expect(modeloDeHoy(entornoSobre(ficheros))).toStrictEqual({ pantalla: 'hoy', dominios: [] });
+    escribirMesa(ficheros, MESA, DOMINIO);
+    expect(modeloDeHoy(entornoSobre(ficheros))).toStrictEqual({ pantalla: 'hoy', dominios: [] });
+  });
+
+  it('varios dominios salen en el orden del índice, cada uno con su estado', () => {
+    const { ficheros } = ficherosEnMemoria();
+    ['zeta', 'alfa', 'mu'].forEach((dominio) => {
+      guardarDominio(ficheros, dominio);
+    });
+    const entorno = entornoSobre(ficheros);
+    entorno.persona.estadoDe('alfa').avance.cambiarFase(AHORA, 'novato');
+    const { dominios } = modeloDeHoy(entorno);
+    expect(dominios.map(({ dominio, estado }) => [dominio, estado])).toStrictEqual([
+      ['zeta', 'diagnostico_pendiente'],
+      ['alfa', 'en_curso'],
+      ['mu', 'diagnostico_pendiente'],
+    ]);
+  });
+});
+
+describe('modeloDeHoy: el diagnóstico pendiente (@DIAG-1.1)', () => {
+  it('un dominio que la persona aún no ha abierto sale con el diagnóstico pendiente y nada más de él', () => {
+    const entorno = entornoEnFase('diagnostico');
+    expect(modeloDeHoy(entorno).dominios).toStrictEqual([{ dominio: DOMINIO, estado: 'diagnostico_pendiente' }]);
+  });
+
+  it('con el diagnóstico pendiente solo se lee el contenido una vez, para saberlo: no se consulta nada más', () => {
+    const { ficheros } = ficherosEnMemoria();
+    guardarDominio(ficheros, DOMINIO);
+    const { ficheros: contando, lecturas } = ficherosContandoLecturas(ficheros);
+    modeloDeHoy(entornoSobre(contando));
+    expect(lecturas()).toBe(1);
+  });
+
+  it('mirar Hoy no cambia nada del progreso', () => {
+    const entorno = entornoEnFase('novato');
+    const antes = entorno.persona.cambios;
+    modeloDeHoy(entorno);
+    expect(entorno.persona.cambios).toBe(antes);
+  });
+});
+
+describe('modeloDeHoy: un dominio en curso (@MAST-1.1)', () => {
+  it('da la fase y los objetivos en el orden del contenido: el primero abierto y los demás cerrados', () => {
+    expect(modeloDeHoy(entornoEnFase('novato')).dominios).toStrictEqual([
+      {
+        dominio: DOMINIO,
+        estado: 'en_curso',
+        fase: 'novato',
+        objetivos: [
+          { objetivo: 'O3', estado: 'abierto' },
+          { objetivo: 'O1', estado: 'cerrado' },
+          { objetivo: 'O2', estado: 'cerrado' },
+        ],
+        repasosPendientes: false,
+      },
+    ]);
+  });
+
+  it('un objetivo dominado abre el siguiente, y la fase es la de la persona', () => {
+    const entorno = entornoEnFase('intermedio');
+    entorno.persona
+      .estadoDe(DOMINIO)
+      .avance.cambiarDominado({ fecha: AHORA, objetivo: 'O3', dominado: true, acierto: 1 });
+    expect(modeloDeHoy(entorno).dominios).toStrictEqual([
+      {
+        dominio: DOMINIO,
+        estado: 'en_curso',
+        fase: 'intermedio',
+        objetivos: [
+          { objetivo: 'O3', estado: 'dominado' },
+          { objetivo: 'O1', estado: 'abierto' },
+          { objetivo: 'O2', estado: 'cerrado' },
+        ],
+        // La prueba de retención de O3 es dentro de una semana: todavía no toca.
+        repasosPendientes: false,
+      },
+    ]);
+  });
+});
+
+// Una fecha de repaso de «ahora o anterior» está pendiente, también la de este mismo instante (@MAST-8.6, @PLAN-1.1).
+const SEGUN_LA_FECHA = [
+  ['un milisegundo antes de ahora', -1, true],
+  ['justo ahora', 0, true],
+  ['un milisegundo después de ahora', 1, false],
+] as const;
+
+describe('modeloDeHoy: los repasos pendientes (@MAST-7.1, @PLAN-1.1)', () => {
+  it.each(SEGUN_LA_FECHA)('un repaso de un ítem con fecha %s: pendiente %s', (_cuando, desfase, pendiente) => {
+    const entorno = entornoEnFase('novato');
+    entorno.persona.estadoDe(DOMINIO).repasos.programar('H1', { fecha: new Date(AHORA.getTime() + desfase) });
+    expect(modeloDeHoy(entorno).dominios).toMatchObject([{ estado: 'en_curso', repasosPendientes: pendiente }]);
+  });
+
+  it.each(SEGUN_LA_FECHA)('una prueba de retención con fecha %s: pendiente %s', (_cuando, desfase, pendiente) => {
+    const entorno = entornoEnFase('novato');
+    // La prueba es a la semana de dominar el objetivo: dominado hace una semana más el desfase, toca en `desfase`.
+    const dominadoEl = new Date(AHORA.getTime() - UNA_SEMANA + desfase);
+    entorno.persona
+      .estadoDe(DOMINIO)
+      .avance.cambiarDominado({ fecha: dominadoEl, objetivo: 'O3', dominado: true, acierto: 1 });
+    expect(modeloDeHoy(entorno).dominios).toMatchObject([{ estado: 'en_curso', repasosPendientes: pendiente }]);
+  });
+
+  it('basta un repaso pendiente entre varios que no lo están', () => {
+    const entorno = entornoEnFase('novato');
+    const { repasos } = entorno.persona.estadoDe(DOMINIO);
+    repasos.programar('H1', { fecha: new Date(AHORA.getTime() + UNA_SEMANA) });
+    expect(modeloDeHoy(entorno).dominios).toMatchObject([{ repasosPendientes: false }]);
+    entorno.persona.estadoDe(DOMINIO).avance.cambiarDominado({
+      fecha: new Date(AHORA.getTime() - 2 * UNA_SEMANA),
+      objetivo: 'O3',
+      dominado: true,
+      acierto: 1,
+    });
+    expect(modeloDeHoy(entorno).dominios).toMatchObject([{ repasosPendientes: true }]);
+  });
+});
+
+describe('modeloDeHoy: un dominio que no se puede abrir', () => {
+  it('un dominio del índice sin contenido sale como no se puede abrir, con el motivo', () => {
+    const { ficheros } = ficherosEnMemoria();
+    apuntarDominio(ficheros, 'sin-contenido');
+    expect(modeloDeHoy(entornoSobre(ficheros)).dominios).toStrictEqual([
+      { dominio: 'sin-contenido', estado: 'no_se_puede_abrir', motivo: 'No existe el dominio «sin-contenido».' },
+    ]);
+  });
+
+  it('si el contenido no cumple el formato, sale con el motivo y no tumba a los demás', () => {
+    const { ficheros } = ficherosEnMemoria();
+    guardarDominio(ficheros, 'roto');
+    guardarDominio(ficheros, DOMINIO);
+    ficheros.escribir('contenido/roto.json', new TextEncoder().encode('{"dominio": "roto"}'));
+    const { dominios } = modeloDeHoy(entornoSobre(ficheros));
+    expect(dominios[0]).toStrictEqual({
+      dominio: 'roto',
+      estado: 'no_se_puede_abrir',
+      motivo: expect.stringContaining('El contenido de «roto» no cumple el formato') as string,
+    });
+    expect(dominios[1]).toStrictEqual({ dominio: DOMINIO, estado: 'diagnostico_pendiente' });
+  });
+
+  it('si el contenido no es JSON, sale como un contenido que no cumple el formato', () => {
+    const { ficheros } = ficherosEnMemoria();
+    guardarDominio(ficheros, DOMINIO);
+    ficheros.escribir(RUTA_DEL_CONTENIDO, new TextEncoder().encode('esto no es JSON'));
+    expect(modeloDeHoy(entornoSobre(ficheros)).dominios).toMatchObject([
+      { dominio: DOMINIO, estado: 'no_se_puede_abrir' },
+    ]);
+  });
+
+  it('un nombre del índice que no vale como dominio sale con el motivo de `dominioValido`', () => {
+    const { ficheros } = ficherosEnMemoria();
+    ficheros.escribir('dominios.json', new TextEncoder().encode('["../fuera"]'));
+    expect(modeloDeHoy(entornoSobre(ficheros)).dominios).toMatchObject([
+      {
+        dominio: '../fuera',
+        estado: 'no_se_puede_abrir',
+        motivo: expect.stringContaining('solo puede llevar') as string,
+      },
+    ]);
+  });
+
+  it.each([
+    ['el progreso', 1],
+    ['los repasos', 2],
+  ])('si el contenido desaparece al consultar %s, sale como no se puede abrir', (_consulta, lecturasQueVen) => {
+    const { ficheros } = ficherosEnMemoria();
+    guardarDominio(ficheros, DOMINIO);
+    const { ficheros: contando } = ficherosContandoLecturas(ficheros, lecturasQueVen);
+    const entorno = entornoSobre(contando);
+    entorno.persona.estadoDe(DOMINIO).avance.cambiarFase(AHORA, 'novato');
+    expect(modeloDeHoy(entorno).dominios).toStrictEqual([
+      { dominio: DOMINIO, estado: 'no_se_puede_abrir', motivo: `No existe el dominio «${DOMINIO}».` },
+    ]);
+  });
+});
+
+describe('abrirPantalla de Hoy con los dominios que guarda la revisión (@PANT-1.3)', () => {
+  it('un dominio guardado con `escribirPar` sale en Hoy, con el diagnóstico pendiente', () => {
+    const { app, ficheros, dispositivo } = appEmparejada();
+    escribirPar(ficheros, DOMINIO, bytesDeLaMesa(MESA));
+    expect(app.abrirPantalla({ dispositivo, pantalla: 'hoy' })).toStrictEqual({
+      ok: true,
+      valor: { pantalla: 'hoy', dominios: [{ dominio: DOMINIO, estado: 'diagnostico_pendiente' }] },
     });
   });
 });

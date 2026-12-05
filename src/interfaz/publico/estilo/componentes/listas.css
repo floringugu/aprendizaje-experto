@@ -1,0 +1,98 @@
+/* Capa «componentes»: las listas con filas, las marcas de estado y los filtros en pastilla. */
+
+@layer componentes {
+  .lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+
+    & > li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: var(--tactil);
+      padding: 8px 0;
+      border-top: var(--borde) solid var(--linea-suave);
+    }
+
+    & > li:first-child {
+      border-top: 0;
+    }
+  }
+
+  .marca {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-pastilla);
+    background: var(--superficie);
+    font-size: var(--texto-mini);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .marca--aviso {
+    background: var(--bloque-melocoton);
+  }
+
+  .marca--hecho {
+    background: var(--bloque-menta);
+  }
+
+  .marcas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hueco);
+    margin: 0;
+  }
+
+  .filtro {
+    position: relative;
+    min-height: var(--tactil);
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-pastilla);
+    background: var(--superficie);
+    font-weight: 650;
+    cursor: pointer;
+    transition: transform var(--vuelta) var(--muelle);
+
+    & input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    &:has(input:checked) {
+      background: var(--boton);
+      color: var(--boton-texto);
+      border-color: var(--boton);
+    }
+
+    &:has(input:focus-visible) {
+      outline: 3px solid var(--foco);
+      outline-offset: 3px;
+    }
+  }
+
+  /* Los pasos numerados (Emparejar y el 403). */
+  .pasos {
+    margin: 0;
+    padding-left: 1.4em;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+}

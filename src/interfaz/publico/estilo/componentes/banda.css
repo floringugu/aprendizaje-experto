@@ -1,0 +1,94 @@
+/* Capa «componentes»: la banda del feedback de acierto y de fallo, abajo, encima del contenido. */
+
+@layer componentes {
+  .banda {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    max-width: var(--columna);
+    margin: 0 auto;
+    padding: 22px var(--margen) calc(20px + env(safe-area-inset-bottom));
+    border: var(--borde) solid var(--linea);
+    border-bottom: 0;
+    border-radius: var(--radio-bloque) var(--radio-bloque) 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    & .boton {
+      background: var(--boton);
+      color: var(--boton-texto);
+      border-color: var(--boton);
+    }
+
+    & .botones {
+      flex-direction: column;
+    }
+
+    & .botones > .boton {
+      flex: none;
+    }
+
+    & .boton--secundario {
+      background: transparent;
+      color: inherit;
+      border-color: currentcolor;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: subir 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    }
+  }
+
+  .banda--acierto {
+    background: var(--acierto);
+    color: var(--acierto-tinta);
+  }
+
+  .banda--fallo {
+    background: var(--fallo);
+    color: var(--fallo-tinta);
+  }
+
+  .banda__titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--texto-banda);
+    font-weight: 800;
+  }
+
+  .banda__signo {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radio-pastilla);
+    background: currentcolor;
+
+    & svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  .banda--acierto .banda__signo svg {
+    stroke: var(--acierto);
+  }
+
+  .banda--fallo .banda__signo svg {
+    stroke: var(--fallo);
+  }
+
+  .banda__feedback {
+    font-size: var(--texto-boton);
+    font-weight: 550;
+  }
+
+  @keyframes subir {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}

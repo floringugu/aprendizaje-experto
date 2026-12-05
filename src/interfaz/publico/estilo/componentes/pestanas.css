@@ -1,0 +1,50 @@
+/* Capa «componentes»: la barra de pestañas de abajo (Hoy · Material · Ajustes). */
+
+@layer componentes {
+  .pestanas {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    max-width: var(--columna);
+    margin: 0 auto;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    background: var(--superficie);
+    border-top: var(--borde) solid var(--linea);
+    display: flex;
+    gap: var(--hueco);
+    view-transition-name: pestanas;
+  }
+
+  .pestana {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border-radius: var(--radio-control);
+    color: var(--tinta-suave);
+    font-size: var(--texto-mini);
+    font-weight: 650;
+    text-decoration: none;
+    transition: transform var(--vuelta) var(--muelle);
+
+    & svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &[aria-current='page'] {
+      background: var(--pestana-activa);
+      color: var(--pestana-activa-tinta);
+      font-weight: 800;
+    }
+  }
+}

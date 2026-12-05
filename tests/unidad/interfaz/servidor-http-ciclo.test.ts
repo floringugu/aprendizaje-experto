@@ -1,8 +1,8 @@
 import { once } from 'node:events';
 import { connect } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { servidorPorTest } from './servidor-de-prueba.ts';
-import type { Accion } from '../../../src/interfaz/servidor-http.ts';
+import { pantallaConAccion, servidorPorTest } from './servidor-de-prueba.ts';
+import type { AccionDePantalla } from '../../../src/interfaz/render/pantalla-web.ts';
 
 // Arrancar y cerrar el servidor, y el borde del tamaño del cuerpo (PANT, «El servidor»).
 
@@ -44,11 +44,11 @@ describe('el tamaño del cuerpo de un POST', () => {
 
   async function enviarDe(bytes: number): Promise<{ estado: number; llamadas: number }> {
     let llamadas = 0;
-    const accion: Accion = () => {
+    const accion: AccionDePantalla = () => {
       llamadas += 1;
       return '/';
     };
-    const movil = await arrancar({ acciones: new Map([['/ajustes', accion]]) });
+    const movil = await arrancar({ pantallas: [pantallaConAccion('/ajustes', accion)] });
     const token = movil.emparejarMovil();
     const respuesta = await fetch(`${movil.url}/ajustes`, {
       method: 'POST',

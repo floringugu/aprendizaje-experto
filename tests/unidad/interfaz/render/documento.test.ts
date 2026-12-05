@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { barraDePestanas, documento, escapar } from '../../../../src/interfaz/render/documento.ts';
+import type { Pestana } from '../../../../src/interfaz/render/documento.ts';
+
+// Las piezas comunes de las páginas (PANT, «Una pantalla por fichero»): el documento y la barra de pestañas.
+
+describe('escapar', () => {
+  it('escapa los cinco caracteres que importan en el cuerpo y en los atributos', () => {
+    expect(escapar(`<a href="x" onclick='y'>&</a>`)).toBe(
+      '&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&lt;/a&gt;',
+    );
+  });
+
+  it('no vuelve a escapar lo que ya escapó: el & va el primero', () => {
+    expect(escapar('<')).toBe('&lt;');
+    expect(escapar('&lt;')).toBe('&amp;lt;');
+  });
+
+  it('deja igual un texto sin nada que escapar, con tildes', () => {
+    expect(escapar('Sesión de práctica 2')).toBe('Sesión de práctica 2');
+  });
+});
+
+describe('documento', () => {
+  it('es una página en español con el tema en <html data-tema>, el viewport del móvil y la hoja de estilo (@PANT-3.2)', () => {
+    const html = documento({ tema: 'oscuro', titulo: 'Hoy', cuerpo: '<main>x</main>' });
+    expect(html.startsWith('<!doctype html><html lang="es" data-tema="oscuro"><head><meta charset="utf-8">')).toBe(
+      true,
+    );
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
+    expect(html).toContain('<title>Hoy</title>');
+    expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css">');
+    expect(html.endsWith('<body><main>x</main></body></html>')).toBe(true);
+  });
+
+  it.each(['automatico', 'claro', 'oscuro'] as const)('pone el tema %s', (tema) => {
+    expect(documento({ tema, titulo: 't', cuerpo: '' })).toContain(`<html lang="es" data-tema="${tema}">`);
+  });
+
+  it('escapa el título y deja el cuerpo tal cual, que ya es HTML', () => {
+    const html = documento({ tema: 'claro', titulo: 'a <b> & "c"', cuerpo: '<p class="x">&amp;</p>' });
+    expect(html).toContain('<title>a &lt;b&gt; &amp; &quot;c&quot;</title>');
+    expect(html).toContain('<body><p class="x">&amp;</p></body>');
+  });
+
+  it('con pestaña, detrás del cuerpo va la barra con esa pestaña marcada', () => {
+    const html = documento({ tema: 'claro', titulo: 'Ajustes', cuerpo: '<main>x</main>', pestana: 'ajustes' });
+    expect(html).toContain(`<body><main>x</main>${barraDePestanas('ajustes')}</body>`);
+  });
+
+  it('sin pestaña no lleva barra', () => {
+    expect(documento({ tema: 'claro', titulo: 't', cuerpo: '' })).not.toContain('<nav');
+    expect(documento({ tema: 'claro', titulo: 't', cuerpo: '', pestana: undefined })).not.toContain('<nav');
+  });
+});
+
+describe('barraDePestanas', () => {
+  const PESTANAS: readonly (readonly [Pestana, string])[] = [
+    ['hoy', '/'],
+    ['material', '/material'],
+    ['ajustes', '/ajustes'],
+  ];
+
+  it('es el <nav class="pestanas" aria-label="Pantallas"> con Hoy, Material y Ajustes, en ese orden', () => {
+    const html = barraDePestanas('hoy');
+    expect(html.startsWith('<nav class="pestanas" aria-label="Pantallas">')).toBe(true);
+    expect(html.endsWith('</nav>')).toBe(true);
+    const enlaces = [...html.matchAll(/<a class="pestana" href="([^"]+)"[^>]*>.*?<\/svg>(\w+)<\/a>/g)];
+    expect(enlaces.map(([, ruta, texto]) => [ruta, texto])).toEqual([
+      ['/', 'Hoy'],
+      ['/material', 'Material'],
+      ['/ajustes', 'Ajustes'],
+    ]);
+  });
+
+  it.each(PESTANAS)('marca solo la pestaña %s con aria-current="page"', (marcada, ruta) => {
+    const html = barraDePestanas(marcada);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).toContain(`<a class="pestana" href="${ruta}" aria-current="page">`);
+  });
+
+  it('cada enlace lleva su icono, escondido a los lectores de pantalla', () => {
+    const html = barraDePestanas('hoy');
+    expect(html.match(/<svg viewBox="0 0 24 24" aria-hidden="true">/g)).toHaveLength(3);
+  });
+});

@@ -1,0 +1,61 @@
+import type { Entorno } from '../comun/estado.ts';
+import { abrirDominio } from '../diag/diagnostico.ts';
+import { leerDominios } from '../mate/indice-de-dominios.ts';
+import { consultarProgreso } from '../mast/progreso.ts';
+import { consultarRepasos } from '../plan/repasos.ts';
+import type { DominioDeHoy, ModeloDeHoy } from './pantallas.ts';
+
+/**
+ * El modelo de Hoy: cada dominio de `leerDominios`, en su orden. Para cada uno, con los casos de uso que ya
+ * existen y sin cambiar nada del estado:
+ * - `abrirDominio` dice si el diagnóstico está pendiente (la regla del diagnóstico, D9); si lo está, el
+ *   dominio sale como `diagnostico_pendiente` y no se consulta nada más;
+ * - si no, `consultarProgreso` da la fase y cada objetivo con su estado, en el orden del contenido, y
+ *   `consultarRepasos` dice si hay algún repaso con fecha de ahora (`reloj.ahora()`) o anterior;
+ * - si alguno de ellos rechaza (el contenido falta o no cumple el formato), sale como `no_se_puede_abrir` con
+ *   su motivo.
+ */
+export function modeloDeHoy(entorno: Entorno): ModeloDeHoy {
+  const dominios = leerDominios(entorno.dependencias.ficheros);
+  return { pantalla: 'hoy', dominios: dominios.map((dominio) => dominioDeHoy(entorno, dominio)) };
+}
+
+function dominioDeHoy(entorno: Entorno, dominio: string): DominioDeHoy {
+  const apertura = abrirDominio(entorno, { dominio });
+  if (!apertura.ok) {
+    return noSePuedeAbrir(dominio, apertura.motivo);
+  }
+  // Con el diagnóstico pendiente no se enseña nada más del dominio: lo primero es el diagnóstico (DIAG-1.1).
+  if (apertura.valor.diagnosticoPendiente) {
+    return { dominio, estado: 'diagnostico_pendiente' };
+  }
+  return dominioEnCurso(entorno, dominio);
+}
+
+// Un dominio cuyo contenido no se pudo leer: sale con el motivo, para que la persona sepa qué fichero revisar.
+function noSePuedeAbrir(dominio: string, motivo: string): DominioDeHoy {
+  return { dominio, estado: 'no_se_puede_abrir', motivo };
+}
+
+// Un dominio con el diagnóstico hecho. `abrirDominio` ya leyó el contenido, y aun así se comprueba el rechazo de
+// cada consulta: son casos de uso distintos y cada uno puede rechazar, así que ninguno se da por seguro.
+function dominioEnCurso(entorno: Entorno, dominio: string): DominioDeHoy {
+  const progreso = consultarProgreso(entorno, { dominio });
+  if (!progreso.ok) {
+    return noSePuedeAbrir(dominio, progreso.motivo);
+  }
+  const repasos = consultarRepasos(entorno, { dominio });
+  if (!repasos.ok) {
+    return noSePuedeAbrir(dominio, repasos.motivo);
+  }
+  const ahora = entorno.dependencias.reloj.ahora().getTime();
+  return {
+    dominio,
+    estado: 'en_curso',
+    fase: progreso.valor.fase,
+    // Solo el estado de cada objetivo, en el orden del contenido: lo demás del progreso no sale en Hoy.
+    objetivos: progreso.valor.objetivos.map(({ objetivo, estado }) => ({ objetivo, estado })),
+    // Una fecha igual a ahora ya toca: «de ahora o anterior».
+    repasosPendientes: repasos.valor.some((repaso) => repaso.fecha.getTime() <= ahora),
+  };
+}

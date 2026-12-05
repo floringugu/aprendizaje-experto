@@ -1,0 +1,24 @@
+/* Capa «componentes»: el QR de Emparejar y el enlace para escribir a mano. */
+
+@layer componentes {
+  .qr {
+    align-self: center;
+    width: min(100%, 280px);
+    padding: 16px;
+    background: #fff;
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-bloque);
+
+    & svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  }
+
+  .enlace-largo {
+    font-family: ui-monospace, 'Roboto Mono', monospace;
+    font-size: 0.9375rem;
+    word-break: break-all;
+  }
+}

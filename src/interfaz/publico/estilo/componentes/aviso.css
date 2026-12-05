@@ -1,0 +1,31 @@
+/* Capa «componentes»: el aviso de «Deshacer» tras descartar. Va encima de la barra de pestañas, no debajo. */
+
+@layer componentes {
+  .aviso {
+    position: fixed;
+    inset-inline: 0;
+    bottom: calc(var(--alto-pestanas) + 12px + env(safe-area-inset-bottom));
+    max-width: calc(var(--columna) - 2 * var(--margen));
+    margin: 0 auto;
+    width: calc(100% - 2 * var(--margen));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 6px 6px 16px;
+    border-radius: var(--radio-control);
+    background: var(--boton);
+    color: var(--boton-texto);
+    font-weight: 600;
+
+    & .boton {
+      flex: none;
+      min-height: var(--tactil);
+      padding: 8px 14px;
+      background: var(--boton-texto);
+      color: var(--boton);
+      border-color: var(--boton-texto);
+      font-size: 0.9375rem;
+    }
+  }
+}
