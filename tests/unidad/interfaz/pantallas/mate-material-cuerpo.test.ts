@@ -1,0 +1,228 @@
+import { describe, expect, it } from 'vitest';
+import { cuerpoDeMaterial } from '../../../../src/interfaz/pantallas/mate-material.ts';
+import type { ResultadoDeAnadir, VistaDeMaterial } from '../../../../src/interfaz/pantallas/mate-material.ts';
+
+// El HTML de Material con un dominio abierto (PANT, `pant-pantallas-material`): cada estado del aviso del borrador, el
+// material, el resultado de añadir y los dos formularios. `cuerpoDeMaterial` es pura: la vista ya viene reunida.
+
+const SIN_DOMINIO = 'sin implementar: elegir dominio, pendiente de la decisión del dueño';
+
+/** La vista de un dominio vacío, sin borrador ni resultado de añadir; cada prueba cambia lo suyo. */
+function vistaDe(cambios: Partial<VistaDeMaterial> = {}): VistaDeMaterial {
+  return { dominio: 'ficticio', dominios: [], documentos: [], borrador: { estado: 'ninguno' }, ...cambios };
+}
+
+const CABECERA = '<main class="pantalla"><h1>Material</h1>';
+const SIN_AVISO = '<div id="aviso-del-borrador"></div>';
+const SIN_MATERIAL =
+  '<section class="bloque" aria-labelledby="titulo-material"><h2 id="titulo-material">Material de ficticio</h2>' +
+  '<p>Aún no hay material de este dominio.</p></section>';
+const OCULTO = '<input type="hidden" name="dominio" value="ficticio">';
+const CAMBIAR_DE_DOMINIO =
+  '<a class="boton boton--secundario boton--ancho" href="/material">Cambiar de dominio</a></main>';
+
+const FORMULARIO_DE_SUBIR =
+  `<form class="campo" method="post" action="/material/subir" enctype="multipart/form-data">${OCULTO}` +
+  '<label for="fichero">Subir un fichero</label>' +
+  '<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" required>' +
+  '<p class="texto-suave">PDF, PPTX o DOCX.</p>' +
+  '<button class="boton boton--ancho" type="submit">Subir el fichero</button></form>';
+const FORMULARIO_DE_LA_URL =
+  `<form class="campo" method="post" action="/material/url">${OCULTO}` +
+  '<label for="direccion">Dirección de una página</label>' +
+  '<input id="direccion" name="url" type="url" inputmode="url" required>' +
+  '<button class="boton boton--ancho" type="submit">Añadir la página</button></form>';
+const ABRIR_ANADIR =
+  '<section class="bloque" aria-labelledby="titulo-anadir"><h2 id="titulo-anadir">Añadir material</h2>';
+const BOTON_DE_REDACTAR =
+  '<button class="boton boton--secundario boton--ancho" type="submit">Redactar un borrador</button>';
+
+/** La sección del aviso del borrador, con los atributos de su estado entre el `id` y el `aria-labelledby`. */
+const avisoCon = (atributos: string, parrafo: string): string =>
+  `<section class="bloque bloque--limon" id="aviso-del-borrador"${atributos} aria-labelledby="titulo-borrador">` +
+  `<h2 id="titulo-borrador">Borrador de ficticio</h2>${parrafo}</section>`;
+
+describe('cuerpoDeMaterial: la página entera', () => {
+  it('de un dominio sin material ni borrador es la cabecera, el aviso vacío, los dos bloques y el enlace', () => {
+    expect(cuerpoDeMaterial(vistaDe())).toBe(
+      CABECERA +
+        SIN_AVISO +
+        SIN_MATERIAL +
+        ABRIR_ANADIR +
+        FORMULARIO_DE_SUBIR +
+        FORMULARIO_DE_LA_URL +
+        '</section>' +
+        CAMBIAR_DE_DOMINIO,
+    );
+  });
+
+  it('sin dominio es la página de elegir dominio, que aún no está hecha', () => {
+    expect(() => cuerpoDeMaterial({ dominios: ['ficticio'], documentos: [], borrador: { estado: 'ninguno' } })).toThrow(
+      SIN_DOMINIO,
+    );
+  });
+
+  it('escapa el dominio en los títulos y en los campos ocultos', () => {
+    const cuerpo = cuerpoDeMaterial(vistaDe({ dominio: 'a"<b>&' }));
+    expect(cuerpo).toContain('<h2 id="titulo-material">Material de a&quot;&lt;b&gt;&amp;</h2>');
+    expect(cuerpo).toContain('<input type="hidden" name="dominio" value="a&quot;&lt;b&gt;&amp;">');
+    expect(cuerpo).not.toContain('a"<b>');
+  });
+});
+
+describe('cuerpoDeMaterial: el aviso del borrador', () => {
+  const aviso = (borrador: VistaDeMaterial['borrador']): string =>
+    cuerpoDeMaterial(vistaDe({ borrador }))
+      .slice(CABECERA.length)
+      .split('<section class="bloque" aria-labelledby')[0] ?? '';
+
+  it('sin borrador es un elemento vacío, pero con su id: el sondeo lo busca por él', () => {
+    expect(aviso({ estado: 'ninguno' })).toBe(SIN_AVISO);
+  });
+
+  it('con piezas pendientes lo dice, sin enlace, y no se sondea', () => {
+    expect(aviso({ estado: 'pendiente_de_revisar' })).toBe(avisoCon('', '<p>Tiene piezas pendientes de revisar.</p>'));
+  });
+
+  it('redactando lleva data-sondear y role status', () => {
+    expect(aviso({ estado: 'redactando' })).toBe(
+      avisoCon(' data-sondear role="status"', '<p>Redactando el borrador…</p>'),
+    );
+  });
+
+  it('con un fallo dice su texto, escapado, con role status y sin data-sondear', () => {
+    expect(aviso({ estado: 'fallo', texto: 'No <va> & "nada"' })).toBe(
+      avisoCon(' role="status"', '<p>No &lt;va&gt; &amp; &quot;nada&quot;</p>'),
+    );
+  });
+});
+
+describe('cuerpoDeMaterial: el material', () => {
+  const marcasDe = (documentos: readonly string[]): string[] =>
+    [...cuerpoDeMaterial(vistaDe({ documentos })).matchAll(/<span class="marca">([^<]*)<\/span>/g)].map(
+      (coincidencia) => coincidencia[1] ?? '',
+    );
+
+  it.each([
+    ['apuntes.pdf', 'PDF'],
+    ['tema.PPTX', 'PPTX'],
+    ['notas.docx', 'DOCX'],
+    ['http://ejemplo.org/a.pdf', 'URL'],
+    ['https://ejemplo.org/tema3', 'URL'],
+  ])('%s lleva la marca %s', (documento, marca) => {
+    expect(cuerpoDeMaterial(vistaDe({ documentos: [documento] }))).toContain(
+      `<ul class="lista"><li><span>${documento}</span><span class="marca">${marca}</span></li></ul>`,
+    );
+  });
+
+  it('pone una marca por documento, en el orden dado', () => {
+    expect(marcasDe(['a.pdf', 'https://e.org/x', 'b.docx'])).toEqual(['PDF', 'URL', 'DOCX']);
+  });
+
+  it('escapa el nombre de un documento', () => {
+    expect(cuerpoDeMaterial(vistaDe({ documentos: ['<i>.pdf'] }))).toContain('<li><span>&lt;i&gt;.pdf</span>');
+  });
+
+  it('con un solo documento lo manda en un campo oculto', () => {
+    const redactar =
+      `<form method="post" action="/material/redactar">${OCULTO}` +
+      `<input type="hidden" name="documento" value="a&quot;.pdf">${BOTON_DE_REDACTAR}</form></section>`;
+    expect(cuerpoDeMaterial(vistaDe({ documentos: ['a".pdf'] }))).toContain(`</ul>${redactar}`);
+  });
+
+  it('con varios documentos deja elegir en un select con su etiqueta', () => {
+    const redactar =
+      `<form method="post" action="/material/redactar">${OCULTO}` +
+      '<div class="campo"><label for="documento">Documento</label><select id="documento" name="documento">' +
+      `<option>a.pdf</option><option>https://e.org/x?a=1&amp;b=2</option></select></div>${BOTON_DE_REDACTAR}</form>`;
+    expect(cuerpoDeMaterial(vistaDe({ documentos: ['a.pdf', 'https://e.org/x?a=1&b=2'] }))).toContain(
+      `</ul>${redactar}</section>`,
+    );
+  });
+
+  it('redactando oculta el formulario de redactar, pero deja la lista', () => {
+    const cuerpo = cuerpoDeMaterial(vistaDe({ documentos: ['a.pdf'], borrador: { estado: 'redactando' } }));
+    expect(cuerpo).toContain(
+      '<ul class="lista"><li><span>a.pdf</span><span class="marca">PDF</span></li></ul></section>',
+    );
+    expect(cuerpo).not.toContain('/material/redactar');
+  });
+
+  it('sin documentos no ofrece redactar', () => {
+    expect(cuerpoDeMaterial(vistaDe())).not.toContain('/material/redactar');
+  });
+
+  it.each(['ninguno', 'pendiente_de_revisar'] as const)('con el borrador «%s» sí ofrece redactar', (estado) => {
+    expect(cuerpoDeMaterial(vistaDe({ documentos: ['a.pdf'], borrador: { estado } }))).toContain(BOTON_DE_REDACTAR);
+  });
+});
+
+describe('cuerpoDeMaterial: añadir material', () => {
+  const aviso = (anadido: ResultadoDeAnadir): string =>
+    (cuerpoDeMaterial(vistaDe({ anadido })).split(ABRIR_ANADIR)[1] ?? '').split('<form')[0] ?? '';
+
+  // @MATE-1.7
+  it('un fichero añadido dice su nombre, escapado, y nada más si todas las páginas tienen texto', () => {
+    expect(aviso({ origen: 'fichero', ok: true, nombre: '<a>.pdf', paginasSinTexto: [] })).toBe(
+      '<p role="status">Se ha añadido «&lt;a&gt;.pdf».</p>',
+    );
+  });
+
+  // @MATE-1.7
+  it('con una página sin texto la nombra en singular y avisa de las imágenes', () => {
+    expect(aviso({ origen: 'fichero', ok: true, nombre: 'a.pdf', paginasSinTexto: [2] })).toBe(
+      '<p role="status">Se ha añadido «a.pdf».</p><p>Sin texto: página 2. La aplicación no lee texto de imágenes.</p>',
+    );
+  });
+
+  // @MATE-1.7
+  it.each([
+    [[2, 5], 'páginas 2 y 5'],
+    [[2, 5, 7], 'páginas 2, 5 y 7'],
+  ])('con las páginas %j sin texto dice «%s»', (paginasSinTexto, texto) => {
+    expect(aviso({ origen: 'url', ok: true, nombre: 'a.pdf', paginasSinTexto })).toContain(
+      `<p>Sin texto: ${texto}. La aplicación no lee texto de imágenes.</p>`,
+    );
+  });
+
+  it('el éxito no marca ningún campo como erróneo', () => {
+    const cuerpo = cuerpoDeMaterial(
+      vistaDe({ anadido: { origen: 'url', ok: true, nombre: 'https://e.org', paginasSinTexto: [] } }),
+    );
+    expect(cuerpo).toContain(FORMULARIO_DE_SUBIR + FORMULARIO_DE_LA_URL);
+  });
+
+  it('un fichero rechazado marca el campo del fichero, con el motivo escapado y sin valor', () => {
+    const cuerpo = cuerpoDeMaterial(vistaDe({ anadido: { origen: 'fichero', ok: false, motivo: 'Mal <b> "x"' } }));
+    expect(cuerpo).toContain(
+      `<form class="campo campo--error" method="post" action="/material/subir" enctype="multipart/form-data">${OCULTO}` +
+        '<label for="fichero">Subir un fichero</label>' +
+        '<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" required aria-invalid="true" aria-describedby="error-fichero">' +
+        '<p class="campo__error" id="error-fichero">Mal &lt;b&gt; &quot;x&quot;</p>' +
+        '<p class="texto-suave">PDF, PPTX o DOCX.</p>',
+    );
+    expect(cuerpo).toContain(FORMULARIO_DE_LA_URL);
+  });
+
+  it('una URL rechazada marca el campo de la URL, que conserva lo escrito, escapado', () => {
+    const cuerpo = cuerpoDeMaterial(
+      vistaDe({ anadido: { origen: 'url', ok: false, motivo: 'No <hay>', url: 'https://e.org/?a="1"&b' } }),
+    );
+    expect(cuerpo).toContain(
+      `<form class="campo campo--error" method="post" action="/material/url">${OCULTO}` +
+        '<label for="direccion">Dirección de una página</label>' +
+        '<input id="direccion" name="url" type="url" inputmode="url" value="https://e.org/?a=&quot;1&quot;&amp;b" required aria-invalid="true" aria-describedby="error-direccion">' +
+        '<p class="campo__error" id="error-direccion">No &lt;hay&gt;</p>',
+    );
+    expect(cuerpo).toContain(FORMULARIO_DE_SUBIR);
+  });
+
+  it('una URL rechazada sin url no pone valor', () => {
+    const cuerpo = cuerpoDeMaterial(vistaDe({ anadido: { origen: 'url', ok: false, motivo: 'Mal' } }));
+    expect(cuerpo).toContain('type="url" inputmode="url" required aria-invalid="true"');
+  });
+
+  it('acaba con el enlace para cambiar de dominio', () => {
+    expect(cuerpoDeMaterial(vistaDe()).endsWith(`</section>${CAMBIAR_DE_DOMINIO}`)).toBe(true);
+  });
+});
