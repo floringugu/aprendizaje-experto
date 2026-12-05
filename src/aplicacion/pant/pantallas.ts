@@ -1,5 +1,8 @@
 import type { EstadoEnRuta } from '../../dominio/mast/ruta.ts';
 import type { Fase } from '../mast/dominio.ts';
+import type { PeticionDominio } from '../comun/peticiones.ts';
+import type { PeticionPieza } from '../mate/revision-del-material.ts';
+import type { FichaDePieza } from './fichas-del-borrador.ts';
 import type { Preferencias } from './preferencias.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import type { ContextoRespuesta, ItemPresentado, Sesion } from '../comun/sesiones.ts';
@@ -82,4 +85,17 @@ export interface CasosDePantallas {
    * toca: lo deja en curso (MATE-7.1), igual que `presentarItem`.
    */
   abrirPantalla(peticion: PeticionPantalla): Resultado<ModeloDePantalla>;
+  /**
+   * Las fichas de las piezas pendientes del borrador del dominio, para la pantalla «Revisión del material»
+   * (`fichasDelBorrador`, fichas-del-borrador.ts). No escribe nada. Rechaza con `campo` `dominio` el que no pasa
+   * `dominioValido`, antes de leer; y con los mismos rechazos que la revisión (`leerMesa`, de MATE) si el contenido
+   * no sirve para revisar.
+   */
+  fichasDelBorrador(peticion: PeticionDominio): Resultado<readonly FichaDePieza[]>;
+  /**
+   * El SVG del `diagrama` de una pieza pendiente del borrador, tal como lo escribió la IA (`diagramaDeLaPieza`). Rechaza
+   * como `fichasDelBorrador` y, además, con `causa` `pieza_no_encontrada` si la pieza no está en el borrador y con
+   * `sin_diagrama` si no trae diagrama. Es lo que sirve la ruta de la imagen del diagrama.
+   */
+  diagramaDeLaPieza(peticion: PeticionPieza): Resultado<string>;
 }

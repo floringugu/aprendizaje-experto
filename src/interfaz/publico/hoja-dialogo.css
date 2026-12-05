@@ -1,0 +1,80 @@
+/*
+ * Lo que la hoja servida (`estilo/`, idéntica a la de las maquetas: `tests/unidad/interfaz/estilo.test.ts`) no tiene
+ * porque las maquetas no son HTML real: la hoja de la fuente como `<dialog>` y el diagrama como `<img>`. Va sin capa,
+ * para ganar al reinicio del navegador y a las capas de la hoja (decisiones 4, 5 y 8 de `pant-pantallas-material`;
+ * `docs/areas/PANT/prototipo-interfaz.md`, técnica 4).
+ */
+
+/* El `display: flex` de `.hoja` ganaría al `display: none` de un `<dialog>` cerrado: aquí se vuelve a esconder. */
+dialog.hoja:not([open]) {
+  display: none;
+}
+
+/* Reinicio de lo que trae el navegador (`dialog`, `dialog:modal`): ancho, arriba, color y fondo. */
+dialog.hoja {
+  inset-block: auto 0;
+  width: 100%;
+  height: fit-content;
+  color: var(--tinta);
+  translate: 0 100%;
+  transition:
+    translate var(--vuelta-hoja) var(--muelle-hoja),
+    overlay var(--vuelta-hoja) allow-discrete,
+    display var(--vuelta-hoja) allow-discrete;
+}
+
+/* Sube desde abajo al abrirse (decisión 5) y, al quitar `open`, baja con la misma curva antes de esconderse. */
+dialog.hoja[open] {
+  translate: 0 0;
+}
+
+@starting-style {
+  dialog.hoja[open] {
+    translate: 0 100%;
+  }
+}
+
+dialog.hoja::backdrop {
+  background: var(--velo);
+  opacity: 0;
+  transition:
+    opacity var(--vuelta-hoja) ease,
+    overlay var(--vuelta-hoja) allow-discrete,
+    display var(--vuelta-hoja) allow-discrete;
+}
+
+dialog.hoja[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.hoja[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Con «reducir movimiento» no se anima (`DESIGN.md`, «Qué sí y qué no»). */
+@media (prefers-reduced-motion: reduce) {
+  dialog.hoja,
+  dialog.hoja::backdrop {
+    transition: none;
+  }
+}
+
+/* El diagrama es un `<img>` con un SVG que no hereda `currentcolor` de la página: en oscuro se invierten sus colores. */
+.diagrama > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) .diagrama > img {
+    filter: invert(1) hue-rotate(180deg);
+  }
+}
+
+:root[data-tema='oscuro'] .diagrama > img {
+  filter: invert(1) hue-rotate(180deg);
+}

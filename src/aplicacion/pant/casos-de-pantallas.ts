@@ -1,10 +1,51 @@
 import type { Entorno } from '../comun/estado.ts';
-import { aceptar, rechazar, rechazarPorCausa } from '../comun/resultado.ts';
+import { dominioValido } from '../comun/dominio-valido.ts';
+import type { Ficheros } from '../comun/puertos.ts';
+import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
+import { leerMesa } from '../mate/mesa-guardada.ts';
 import { dispositivoEmparejado } from './emparejamiento.ts';
+import { diagramaDeLaPieza, fichasDelBorrador, type FichaDePieza } from './fichas-del-borrador.ts';
 import { modeloDeHoy } from './pantalla-hoy.ts';
 import { modeloDePractica } from './pantalla-practica.ts';
 import type { CasosDePantallas } from './pantallas.ts';
 import { leerPreferencias } from './preferencias.ts';
+
+/**
+ * Las fichas del borrador de un dominio. Primero se valida el dominio, que va dentro de una ruta, y después se lee la
+ * mesa con los mismos rechazos que la revisión de MATE (`leerMesa`).
+ */
+function fichasDeUnDominio(ficheros: Ficheros, dominio: string): Resultado<readonly FichaDePieza[]> {
+  const valido = dominioValido(dominio);
+  if (!valido.ok) {
+    return valido;
+  }
+  const lectura = leerMesa(ficheros, valido.valor);
+  return lectura.ok ? aceptar(fichasDelBorrador(lectura.valor.mesa.borrador)) : lectura;
+}
+
+/** El SVG del diagrama de una pieza del borrador; rechaza si la pieza no existe o si existe sin diagrama. */
+function diagramaDeUnaPieza(ficheros: Ficheros, dominio: string, pieza: string): Resultado<string> {
+  const valido = dominioValido(dominio);
+  if (!valido.ok) {
+    return valido;
+  }
+  const lectura = leerMesa(ficheros, valido.valor);
+  if (!lectura.ok) {
+    return lectura;
+  }
+  const { borrador } = lectura.valor.mesa;
+  // Las fichas distinguen una pieza que no existe de una que existe sin diagrama: `diagramaDeLaPieza` da `undefined` en las dos.
+  if (!fichasDelBorrador(borrador).some(({ id }) => id === pieza)) {
+    return rechazarPorCausa(
+      'pieza_no_encontrada',
+      `No hay ninguna pieza pendiente «${pieza}» en el borrador de «${dominio}».`,
+    );
+  }
+  const diagrama = diagramaDeLaPieza(borrador, pieza);
+  return diagrama !== undefined
+    ? aceptar(diagrama)
+    : rechazarPorCausa('sin_diagrama', `La pieza «${pieza}» no trae diagrama.`);
+}
 
 /** Los casos de las pantallas (PANT-1.2): sin dispositivo emparejado no se ve nada. */
 export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (entorno) => {
@@ -26,5 +67,7 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
         ? rechazar('Falta el dominio de la Sesión de práctica.')
         : modeloDePractica(entorno, dominio);
     },
+    fichasDelBorrador: ({ dominio }) => fichasDeUnDominio(ficheros, dominio),
+    diagramaDeLaPieza: ({ dominio, pieza }) => diagramaDeUnaPieza(ficheros, dominio, pieza),
   };
 };

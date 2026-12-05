@@ -73,8 +73,20 @@ describe('cuerpoDeMaterial: el aviso del borrador', () => {
     expect(aviso({ estado: 'ninguno' })).toBe(SIN_AVISO);
   });
 
-  it('con piezas pendientes lo dice, sin enlace, y no se sondea', () => {
-    expect(aviso({ estado: 'pendiente_de_revisar' })).toBe(avisoCon('', '<p>Tiene piezas pendientes de revisar.</p>'));
+  it('con piezas pendientes lo dice, enlaza la Revisión del dominio y no se sondea', () => {
+    expect(aviso({ estado: 'pendiente_de_revisar' })).toBe(
+      avisoCon(
+        '',
+        '<p>Tiene piezas pendientes de revisar.</p>' +
+          '<a class="boton boton--secundario boton--ancho" href="/material/revision?dominio=ficticio">Revisar el borrador</a>',
+      ),
+    );
+  });
+
+  it('solo con piezas pendientes enlaza la Revisión', () => {
+    for (const estado of ['redactando', 'ninguno'] as const) {
+      expect(aviso({ estado })).not.toContain('Revisar el borrador');
+    }
   });
 
   it('redactando lleva data-sondear', () => {

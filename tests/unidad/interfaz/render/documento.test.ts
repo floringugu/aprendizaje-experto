@@ -34,6 +34,7 @@ describe('documento', () => {
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
     expect(html).toContain('<title>Hoy</title>');
     expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css">');
+    expect(html).toContain('<link rel="stylesheet" href="/hoja-dialogo.css">');
     expect(html.endsWith('<body><main>x</main></body></html>')).toBe(true);
   });
 
@@ -53,7 +54,7 @@ describe('documento', () => {
   it('carga el módulo del cliente en <head>, detrás de la hoja de estilo y antes del cuerpo', () => {
     const html = documento({ ...BASE, cuerpo: '<main>x</main>' });
     expect(html).toContain(
-      '<link rel="stylesheet" href="/estilo/estilo.css"><script type="module" src="/cliente/principal.ts"></script></head><body>',
+      '<link rel="stylesheet" href="/estilo/estilo.css"><link rel="stylesheet" href="/hoja-dialogo.css"><script type="module" src="/cliente/principal.ts"></script></head><body>',
     );
     expect(html.match(/<script/g)).toHaveLength(1);
   });
