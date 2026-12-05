@@ -135,19 +135,18 @@ function bloqueDelMaterial(vista: VistaDeMaterial, dominio: string): string {
   );
 }
 
-/** «página 2» o «páginas 2, 5 y 7»: el último número va con «y». */
+/** «La página 2 no tiene texto» o «Las páginas 2, 5 y 7 no tienen texto» (@MATE-1.7): el último número va con «y». */
 function paginasEnTexto(paginas: readonly number[]): string {
   const ultima = String(paginas.at(-1));
   const anteriores = paginas.slice(0, -1).join(', ');
-  return paginas.length === 1 ? `página ${ultima}` : `páginas ${anteriores} y ${ultima}`;
+  return paginas.length === 1
+    ? `La página ${ultima} no tiene texto`
+    : `Las páginas ${anteriores} y ${ultima} no tienen texto`;
 }
 
 /** El aviso de un fichero o una página añadidos, con las páginas sin texto si las hay. */
 function avisoDeAnadido(nombre: string, paginasSinTexto: readonly number[]): string {
-  const sinTexto =
-    paginasSinTexto.length === 0
-      ? ''
-      : `<p>Sin texto: ${paginasEnTexto(paginasSinTexto)}. La aplicación no lee texto de imágenes.</p>`;
+  const sinTexto = paginasSinTexto.length === 0 ? '' : `<p>${paginasEnTexto(paginasSinTexto)}.</p>`;
   return `<p role="status">Se ha añadido «${escapar(nombre)}».</p>${sinTexto}`;
 }
 
@@ -237,8 +236,8 @@ function cuerpoDeElegirDominio(vista: VistaDeMaterial): string {
  *    `boton boton--secundario boton--ancho` «Redactar un borrador».
  * 3. El bloque «Añadir material» (`titulo-anadir`):
  *    - el aviso de `anadido` si es un éxito: `<p role="status">Se ha añadido «<nombre>».</p>` y, si hay
- *      `paginasSinTexto`, `<p>` con «Sin texto: página 2.» / «Sin texto: páginas 2, 5 y 7.» más «La aplicación no lee
- *      texto de imágenes.»;
+ *      `paginasSinTexto`, `<p>` con «La página 2 no tiene texto.» / «Las páginas 2, 5 y 7 no tienen texto.» (las frases de
+ *      @MATE-1.7);
  *    - el formulario de subir: `POST` a `RUTA_DE_SUBIR`, `enctype="multipart/form-data"`, `dominio` oculto, `label`
  *      «Subir un fichero» y `input type="file" name="fichero" accept=".pdf,.pptx,.docx" required`, «PDF, PPTX o DOCX.»
  *      (`texto-suave`) y el botón «Subir el fichero»;

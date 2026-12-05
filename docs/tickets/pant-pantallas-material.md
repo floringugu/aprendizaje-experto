@@ -30,11 +30,29 @@ El ticket `pant` era grueso (su «Qué» pedía dividirlo en la primera conversa
 
 ## Hecho y lo que falta (05-12-2026)
 
-**Hecho (primer PR):** pendiente de rellenar al cerrar el corte.
+**Hecho (este corte):**
+- Material con dominio (`/material?dominio=<dominio>`, `src/interfaz/pantallas/mate-material.ts`): aviso del borrador (`#aviso-del-borrador`), material del dominio, subir un fichero con el campo nativo, añadir una URL con su rechazo y «Redactar un borrador» en segundo plano. Las páginas sin texto salen con las frases de @MATE-1.7 (`revisor-evidencia`).
+- Decisión 6: el aviso se sondea (`[data-sondear]`, `pasoDelSondeo` y su pegamento en `principal.ts`); el servidor espera acciones asíncronas y lee `multipart/form-data` con tope de descarga.
+- Decisión 7: `LimiteDeUsoDeLaIa` y el adaptador de Claude Code reconocen el límite de uso; Material dice `TEXTO_DEL_LIMITE` o `TEXTO_DEL_FALLO` sin filtrar lo que escribió `claude`.
+
+**Falta:**
+- La página de Material sin `dominio` (elegir o abrir un dominio): espera la respuesta de la duda de abajo. Mientras tanto `GET /material` sin `dominio` da 500. Al hacerla, `mate-material.ts` está en el tope de `max-lines`: hay que sacar a `src/interfaz/pantallas/material/` las constantes `RUTA_DE_*` y los tipos de la vista (las subcarpetas no las carga el registro), y reescribir los tres tests que hoy esperan el `throw` de `cuerpoDeElegirDominio`.
+- Revisión del material entera, con el enlace «Revisar el borrador» de Material (en este corte es solo texto).
+- El diagrama como `<img>` en su ruta `image/svg+xml`, con la inversión de colores en oscuro (decisión 8).
+- El inicio de sesión de Claude Code en Ajustes con sondeo (decisión 6) y `pant-ajustes.ts`.
+- `web-design-guidelines` y `agent-browser` de Ajustes y de la Revisión; las de Material con dominio ya están hechas (05-12-2026, 412 px, claro y oscuro: sin desbordes, toques de 48 a 52 px, contraste y foco bien). De ellas quedan por hacer, en este ticket:
+  - los formularios planos de Material dan 403 en Chrome (`Origin: null` por `Referrer-Policy: no-referrer`): es el ticket `pant-origen-formularios` (PR #150), también afecta a la práctica; hasta que se fusione, Material no se puede probar de punta a punta en un navegador;
+  - `aria-describedby` del campo de fichero con la pista «PDF, PPTX o DOCX.» (`id="pista-fichero"`), `autocomplete="off"` y `spellcheck="false"` en el de la URL;
+  - `#aviso-del-borrador` vacío no lleva `role`: un `role="status"` que aparece ya con contenido suele no anunciarse. Valorar un contenedor permanente con `role="status"` y el sondeo cambiando solo su contenido;
+  - tras el `POST` la página carga arriba y el éxito o el error queda bajo el pliegue, sin foco: redirigir a `#error-fichero` o `#error-direccion` con `tabindex="-1"`;
+  - `ultimosAnadidos` guarda un resultado por dominio y no se consume al leerlo: un rechazo reaparece al recargar, y un rechazo de URL se pierde si luego se sube un fichero;
+  - el rechazo de un fichero con otra extensión dice «Solo se admiten PDF, PPTX, DOCX y URL.», y «y URL» sobra en el campo de fichero (es el motivo de `anadirMaterial`, de MATE, área cerrada).
+- Contrastar `LIMITE_DE_USO` (`claude-code-en-pc.ts`) con la CLI real al cerrar el área: `pant-cierre` debe añadirlo a su «Hecho cuando» (no está en este `toca`).
 
 ## Dudas
 
 **¿Cómo se elige el dominio en Material, y cómo se sube un fichero sin estilo nuevo?** Respuesta: pendiente.
+- **Dato nuevo (05-12-2026, `agent-browser`).** El campo de fichero nativo no rompe la caja, pero el texto sale truncado («Seleccionar archivo Ningún ...ccionado») y su botón es gris del sistema, que en oscuro desentona; la maqueta tiene un solo botón «Subir un fichero» y la pantalla tiene dos pasos (elegir, y «Subir el fichero»). La alternativa de abajo lo arreglaría con un `::file-selector-button` en la hoja.
 - **Hallazgo.** La maqueta `material.html` enseña un solo dominio («Material de ficticio») y no dice cómo se llega a él ni cómo se crea el primero. Hoy manda a «tu material en la pestaña Material» cuando no hay dominios, y un dominio solo entra en `dominios.json` cuando se aprueba su primera pieza (`escribirPar`), así que el primer dominio no está en ningún índice. `Ficheros` no sabe listar carpetas, así que tampoco se pueden listar los que solo tienen material. La maqueta tampoco tiene el selector de fichero: «Subir un fichero» es un enlace.
 - **Propuesta (recomendada).** `/material?dominio=<dominio>` es la pantalla de la maqueta. Sin `dominio`, Material enseña los dominios del índice como enlaces y un campo «Nombre del dominio» para abrir uno nuevo (un `GET`). Para subir, el campo de fichero nativo con su etiqueta y el botón «Subir el fichero», sin CSS nuevo, para que la hoja siga igual a la de las maquetas (`tests/unidad/interfaz/estilo.test.ts`).
 - **Alternativa.** Añadir a la maqueta y a la hoja servida un selector de dominio y un botón de fichero con el estilo de la maqueta, en un PR que toque `docs/areas/PANT/maquetas/`. Cambia la maqueta aprobada.
