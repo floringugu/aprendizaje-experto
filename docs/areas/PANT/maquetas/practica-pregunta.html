@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sesión de práctica</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main class="pantalla pantalla--sin-pestanas">
+  <div class="cabecera">
+    <a class="boton boton--secundario boton--icono" href="hoy.html" aria-label="Terminar la sesión">
+      <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </a>
+    <h1 class="titulo-barra">Sesión de práctica</h1>
+  </div>
+
+  <form class="pregunta" action="practica-confianza.html">
+    <p class="etiqueta texto-suave">Pregunta</p>
+    <h2 class="enunciado">¿Qué opción cumple la regla R1?</h2>
+    <fieldset>
+      <legend class="etiqueta">Elige una respuesta</legend>
+      <ul class="opciones">
+        <li><label class="opcion"><input type="radio" name="respuesta" value="a"><span class="opcion__marca" aria-hidden="true"></span>a</label></li>
+        <li><label class="opcion"><input type="radio" name="respuesta" value="b"><span class="opcion__marca" aria-hidden="true"></span>b</label></li>
+        <li><label class="opcion"><input type="radio" name="respuesta" value="c"><span class="opcion__marca" aria-hidden="true"></span>c</label></li>
+      </ul>
+    </fieldset>
+    <button class="boton boton--ancho" type="submit">Enviar la respuesta</button>
+  </form>
+</main>
+</body>
+</html>

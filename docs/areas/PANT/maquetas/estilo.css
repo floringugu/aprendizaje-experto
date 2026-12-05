@@ -1,0 +1,991 @@
+/*
+ * Las maquetas de PANT (ticket pant-maquetas). El sistema de diseño está en ../DESIGN.md:
+ * este fichero es su versión en CSS, y las pantallas de verdad copian sus variables.
+ *
+ * Cada color es una variable con sus dos temas en `light-dark(claro, oscuro)`. El tema sigue al sistema
+ * (`automatico`), y `<html data-tema="claro">` o `data-tema="oscuro"` lo fija, como hace el servidor.
+ */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../../../../src/interfaz/publico/fuentes/InterVariable.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Colores: el papel, la tinta y las líneas. */
+  --papel: light-dark(#f6f1e7, #171512);
+  --superficie: light-dark(#fffdf8, #23201b);
+  --tinta: light-dark(#1c1a17, #f3eee4);
+  --tinta-suave: light-dark(#5a5348, #bdb5a6);
+  --linea: light-dark(#1c1a17, #847c6e);
+  --linea-suave: light-dark(#d8cfbe, #3a362f);
+
+  /* Los bloques de color: fondo de los grupos y de la pestaña activa. Llevan --tinta encima. */
+  --bloque-melocoton: light-dark(#ffd8c2, #4a2c1f);
+  --bloque-menta: light-dark(#cdebd8, #1d3a2a);
+  --bloque-cielo: light-dark(#cfe3f6, #1c2f45);
+  --bloque-limon: light-dark(#f6e8a8, #3b3416);
+
+  /* El botón principal: oscuro en el tema claro y claro en el oscuro. */
+  --boton: light-dark(#1c1a17, #f3eee4);
+  --boton-texto: light-dark(#fffdf8, #171512);
+
+  /* La banda del feedback. */
+  --acierto: light-dark(#8fdca6, #1f5a35);
+  --acierto-tinta: light-dark(#0c2416, #e6faec);
+  --fallo: light-dark(#ffb39f, #6e2617);
+  --fallo-tinta: light-dark(#2e0c04, #ffeae3);
+
+  /* Los avisos y el foco. */
+  --error: light-dark(#a1260e, #ffa38c);
+  --foco: light-dark(#0b57d0, #8ab4f8);
+  --velo: light-dark(rgb(28 26 23 / 45%), rgb(0 0 0 / 60%));
+
+  /* Medidas. */
+  --radio-control: 14px;
+  --radio-bloque: 22px;
+  --radio-pastilla: 999px;
+  --borde: 1.5px;
+  --tactil: 44px;
+  --hueco: 8px;
+  --margen: 20px;
+  --columna: 30rem;
+  --alto-pestanas: 64px;
+
+  /* Movimiento (plan §17.3): al pulsar encoge a 0,97 y vuelve con un muelle. */
+  --muelle: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --vuelta: 380ms;
+  --pulsar: 90ms;
+
+  font-family: 'Inter', 'Roboto', 'Segoe UI', system-ui, sans-serif;
+  font-feature-settings: 'cv11', 'ss03';
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--tinta);
+  background: var(--papel);
+  -webkit-text-size-adjust: 100%;
+}
+
+:root[data-tema='claro'] {
+  color-scheme: light;
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--papel);
+  overflow-wrap: anywhere;
+}
+
+/* Transiciones entre pantallas (Chrome en Android): solo si no se pide reducir el movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+/* --- Maquetación --------------------------------------------------------------------------------- */
+
+/* Una columna del ancho de un móvil, centrada en el PC (plan §17.1). */
+.pantalla {
+  max-width: var(--columna);
+  margin: 0 auto;
+  padding: 24px var(--margen) calc(var(--alto-pestanas) + 32px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Revisión del material con el aviso de «Deshacer» abierto, encima de la barra de pestañas. */
+.pantalla--con-aviso {
+  padding-bottom: calc(var(--alto-pestanas) + 96px + env(safe-area-inset-bottom));
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pantalla--sin-pestanas {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
+}
+
+/* Sesión de práctica con la banda del feedback abierta: el contenido no queda debajo de ella. */
+.pantalla--con-banda {
+  padding-bottom: calc(var(--alto-banda, 300px) + 24px + env(safe-area-inset-bottom));
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tactil);
+}
+
+.cabecera h1 {
+  flex: 1;
+}
+
+/* La pregunta de Sesión de práctica: etiqueta, enunciado, opciones y botón, en una columna. */
+.pregunta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* --- Tipografía ---------------------------------------------------------------------------------- */
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 2rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.texto-suave {
+  color: var(--tinta-suave);
+}
+
+/* El título de una pantalla con botón de cerrar (Sesión de práctica): el paso h2 de la escala. */
+.titulo-barra {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.etiqueta {
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.enunciado {
+  font-size: 1.375rem;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* --- Bloque -------------------------------------------------------------------------------------- */
+
+.bloque {
+  background: var(--superficie);
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-bloque);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bloque--melocoton {
+  background: var(--bloque-melocoton);
+}
+
+.bloque--menta {
+  background: var(--bloque-menta);
+}
+
+.bloque--cielo {
+  background: var(--bloque-cielo);
+}
+
+.bloque--limon {
+  background: var(--bloque-limon);
+}
+
+/* El hueco de las rachas y los puntos, que tendrán su ticket specs: sin números. */
+.bloque--reservado {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--tinta-suave);
+  color: var(--tinta-suave);
+  align-items: center;
+  text-align: center;
+  min-height: 88px;
+  justify-content: center;
+}
+
+/* --- Botón --------------------------------------------------------------------------------------- */
+
+.boton {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  min-width: var(--tactil);
+  padding: 12px 20px;
+  border-radius: var(--radio-control);
+  border: var(--borde) solid var(--boton);
+  background: var(--boton);
+  color: var(--boton-texto);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--vuelta) var(--muelle);
+}
+
+.boton--secundario {
+  background: transparent;
+  color: var(--tinta);
+  border-color: var(--linea);
+}
+
+.boton--ancho {
+  width: 100%;
+}
+
+.boton--icono {
+  min-height: var(--tactil);
+  width: var(--tactil);
+  padding: 0;
+  border-radius: var(--radio-pastilla);
+}
+
+.icono {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.boton[aria-disabled='true'] {
+  background: transparent;
+  color: var(--tinta-suave);
+  border-color: var(--tinta-suave);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+/* La respuesta visible a la pulsación (§17.3). Nada se inclina: solo encoge. */
+.boton:active,
+.opcion:active,
+.pestana:active,
+.filtro:active,
+.segmento:active {
+  transform: scale(0.97);
+  transition-duration: var(--pulsar);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hueco);
+}
+
+.botones > .boton {
+  flex: 1 1 9rem;
+}
+
+/* Los cuatro botones de una pieza de la revisión, en dos filas de dos. */
+.botones--pieza > .boton {
+  flex-basis: 8rem;
+  min-height: 48px;
+  padding: 10px 12px;
+  font-size: 1rem;
+}
+
+.boton--volver {
+  align-self: flex-start;
+  min-height: var(--tactil);
+  padding: 8px 16px 8px 10px;
+  font-size: 0.9375rem;
+}
+
+/* --- Foco ---------------------------------------------------------------------------------------- */
+
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+/* --- Opciones de un ítem ------------------------------------------------------------------------- */
+
+.opciones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--vuelta) var(--muelle);
+}
+
+.opcion input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.opcion__marca {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--linea);
+  border-radius: var(--radio-pastilla);
+  background: var(--superficie);
+}
+
+.opcion:has(input:checked),
+.opcion--elegida {
+  background: var(--bloque-cielo);
+  border-width: 3px;
+  padding: 8.5px 14.5px;
+}
+
+.opcion:has(input:checked) .opcion__marca,
+.opcion--elegida .opcion__marca {
+  border: 8px solid var(--tinta);
+}
+
+.opcion:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+/* Después de comprobar: la correcta en verde y la elegida, si falló, en rojo. */
+.opcion--correcta,
+.opcion--correcta.opcion--elegida {
+  background: var(--acierto);
+  color: var(--acierto-tinta);
+}
+
+.opcion--fallada,
+.opcion--fallada.opcion--elegida {
+  background: var(--fallo);
+  color: var(--fallo-tinta);
+}
+
+.opcion__nota {
+  margin-left: auto;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.opciones--cerradas .opcion {
+  cursor: default;
+}
+
+/* --- Deslizador de confianza -------------------------------------------------------------------- */
+
+/* Empieza vacío (§17.7): sin pulgar y sin valor hasta que la persona toca la barra. */
+.confianza {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.confianza__valor {
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.confianza__pista {
+  position: relative;
+  height: var(--tactil);
+  display: flex;
+  align-items: center;
+}
+
+.confianza__pista::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 12px;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-pastilla);
+  background: var(--superficie);
+}
+
+.confianza__escala {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Banda de feedback --------------------------------------------------------------------------- */
+
+.banda {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  max-width: var(--columna);
+  margin: 0 auto;
+  padding: 22px var(--margen) calc(20px + env(safe-area-inset-bottom));
+  border: var(--borde) solid var(--linea);
+  border-bottom: 0;
+  border-radius: var(--radio-bloque) var(--radio-bloque) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.banda--acierto {
+  background: var(--acierto);
+  color: var(--acierto-tinta);
+}
+
+.banda--fallo {
+  background: var(--fallo);
+  color: var(--fallo-tinta);
+}
+
+.banda__titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.banda__signo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radio-pastilla);
+  background: currentcolor;
+}
+
+.banda__signo svg {
+  width: 20px;
+  height: 20px;
+}
+
+.banda--acierto .banda__signo svg {
+  stroke: var(--acierto);
+}
+
+.banda--fallo .banda__signo svg {
+  stroke: var(--fallo);
+}
+
+.banda .boton {
+  background: var(--boton);
+  color: var(--boton-texto);
+  border-color: var(--boton);
+}
+
+.banda .botones {
+  flex-direction: column;
+}
+
+.banda .botones > .boton {
+  flex: none;
+}
+
+.banda .boton--secundario {
+  background: transparent;
+  color: inherit;
+  border-color: currentcolor;
+}
+
+.banda__feedback {
+  font-size: 1.0625rem;
+  font-weight: 550;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .banda {
+    animation: subir 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* --- Barra de pestañas --------------------------------------------------------------------------- */
+
+.pestanas {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  max-width: var(--columna);
+  margin: 0 auto;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: var(--superficie);
+  border-top: var(--borde) solid var(--linea);
+  display: flex;
+  gap: var(--hueco);
+  view-transition-name: pestanas;
+}
+
+.pestana {
+  flex: 1;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: var(--radio-control);
+  color: var(--tinta-suave);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform var(--vuelta) var(--muelle);
+}
+
+.pestana svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pestana[aria-current='page'] {
+  background: var(--bloque-limon);
+  color: var(--tinta);
+  font-weight: 800;
+}
+
+/* --- Formularios: interruptor, control segmentado y campos ---------------------------------------- */
+
+.fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--tactil);
+}
+
+.segmentos {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-control);
+  background: var(--papel);
+  margin: 0;
+}
+
+.segmento {
+  flex: 1;
+  position: relative;
+  min-height: var(--tactil);
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform var(--vuelta) var(--muelle);
+}
+
+.segmento input {
+  position: absolute;
+  opacity: 0;
+}
+
+.segmento:has(input:checked) {
+  background: var(--boton);
+  color: var(--boton-texto);
+  font-weight: 750;
+}
+
+.segmento:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.interruptor {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 60px;
+  height: 36px;
+  margin: 4px 0;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-pastilla);
+  background: var(--papel);
+  cursor: pointer;
+}
+
+.interruptor::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 25px;
+  height: 25px;
+  border-radius: var(--radio-pastilla);
+  background: var(--tinta-suave);
+  transition: transform 300ms var(--muelle);
+}
+
+.interruptor:checked {
+  background: var(--boton);
+}
+
+.interruptor:checked::after {
+  background: var(--boton-texto);
+  transform: translateX(24px);
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 10px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo label {
+  font-weight: 650;
+}
+
+.campo input {
+  min-height: 52px;
+  padding: 12px 14px;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--tinta);
+  font: inherit;
+}
+
+.campo--error input {
+  border-color: var(--error);
+  border-width: 3px;
+  padding: 10.5px 12.5px;
+}
+
+.campo__error {
+  color: var(--error);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+/* --- Listas, marcas y filtros -------------------------------------------------------------------- */
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lista > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--tactil);
+  padding: 8px 0;
+  border-top: var(--borde) solid var(--linea-suave);
+}
+
+.lista > li:first-child {
+  border-top: 0;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-pastilla);
+  background: var(--superficie);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.marca--aviso {
+  background: var(--bloque-melocoton);
+}
+
+.marca--hecho {
+  background: var(--bloque-menta);
+}
+
+.marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hueco);
+  margin: 0;
+}
+
+.filtro {
+  position: relative;
+  min-height: var(--tactil);
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-pastilla);
+  background: var(--superficie);
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform var(--vuelta) var(--muelle);
+}
+
+.filtro input {
+  position: absolute;
+  opacity: 0;
+}
+
+.filtro:has(input:checked) {
+  background: var(--boton);
+  color: var(--boton-texto);
+  border-color: var(--boton);
+}
+
+.filtro:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+.cita {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 4px solid var(--linea);
+  background: var(--papel);
+  border-radius: 0 var(--radio-control) var(--radio-control) 0;
+}
+
+mark {
+  background: var(--bloque-limon);
+  color: var(--tinta);
+  font-weight: 650;
+  padding: 0 2px;
+  border-radius: 4px;
+}
+
+.diagrama {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--borde) solid var(--linea-suave);
+  border-radius: var(--radio-control);
+  background: var(--papel);
+}
+
+/* El aviso de «Deshacer» tras descartar: va encima de la barra de pestañas, no debajo. */
+.aviso {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--alto-pestanas) + 12px + env(safe-area-inset-bottom));
+  max-width: calc(var(--columna) - 2 * var(--margen));
+  margin: 0 auto;
+  width: calc(100% - 2 * var(--margen));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 6px 6px 16px;
+  border-radius: var(--radio-control);
+  background: var(--boton);
+  color: var(--boton-texto);
+  font-weight: 600;
+}
+
+.aviso .boton {
+  min-height: var(--tactil);
+  padding: 8px 14px;
+  background: var(--boton-texto);
+  color: var(--boton);
+  border-color: var(--boton-texto);
+  font-size: 0.9375rem;
+}
+
+.pasos {
+  margin: 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+a:not([class]) {
+  color: var(--tinta);
+  font-weight: 650;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* --- Hoja ---------------------------------------------------------------------------------------- */
+
+.velo {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  background: var(--velo);
+}
+
+.hoja {
+  position: fixed;
+  z-index: 11;
+  inset-inline: 0;
+  bottom: 0;
+  max-width: var(--columna);
+  max-height: 85dvh;
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: 10px var(--margen) calc(24px + env(safe-area-inset-bottom));
+  background: var(--superficie);
+  border: var(--borde) solid var(--linea);
+  border-bottom: 0;
+  border-radius: var(--radio-bloque) var(--radio-bloque) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hoja__asa {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  border-radius: var(--radio-pastilla);
+  background: var(--tinta-suave);
+}
+
+/* --- QR ------------------------------------------------------------------------------------------ */
+
+.qr {
+  align-self: center;
+  width: min(100%, 280px);
+  padding: 16px;
+  background: #fff;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-bloque);
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.enlace-largo {
+  font-family: ui-monospace, 'Roboto Mono', monospace;
+  font-size: 0.9375rem;
+  word-break: break-all;
+}
+
+/* --- Preferencias del sistema (§17.1) ------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .boton:active,
+  .opcion:active,
+  .pestana:active,
+  .filtro:active,
+  .segmento:active {
+    transform: none;
+    outline: 3px solid var(--foco);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --velo: light-dark(#5a5348, #000);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --tinta-suave: var(--tinta);
+    --linea-suave: var(--linea);
+    --borde: 2px;
+  }
+
+  .bloque--reservado {
+    border-color: var(--tinta);
+  }
+}

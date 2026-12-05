@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sesión de práctica</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main class="pantalla pantalla--sin-pestanas pantalla--con-banda">
+  <div class="cabecera">
+    <a class="boton boton--secundario boton--icono" href="hoy.html" aria-label="Terminar la sesión">
+      <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </a>
+    <h1 class="titulo-barra">Sesión de práctica</h1>
+  </div>
+
+  <div class="pregunta">
+    <p class="etiqueta texto-suave">Pregunta</p>
+    <h2 class="enunciado">¿Qué opción cumple la regla R1?</h2>
+    <ul class="opciones opciones--cerradas" aria-label="Respuestas">
+      <li><div class="opcion"><span class="opcion__marca" aria-hidden="true"></span>a</div></li>
+      <li><div class="opcion opcion--correcta opcion--elegida"><span class="opcion__marca" aria-hidden="true"></span>b<span class="opcion__nota">Tu respuesta · Correcta</span></div></li>
+      <li><div class="opcion"><span class="opcion__marca" aria-hidden="true"></span>c</div></li>
+    </ul>
+  </div>
+</main>
+
+<section class="banda banda--acierto" role="status" aria-labelledby="titulo-banda">
+  <h2 class="banda__titulo" id="titulo-banda">
+    <span class="banda__signo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    Tu respuesta es correcta
+  </h2>
+  <p>La respuesta correcta es «b».</p>
+  <p class="banda__feedback">Porque b cumple la regla R1.</p>
+  <div class="botones">
+    <a class="boton" href="practica-pregunta.html">Pasar al siguiente ítem</a>
+  </div>
+</section>
+</body>
+</html>

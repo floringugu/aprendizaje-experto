@@ -44,6 +44,15 @@ El dueño descartó el estilo Frutiger Aero del §17.1 y pidió uno más parecid
     - **Si pide cambios:** se rehacen las maquetas y las fotos, y se vuelve a pedir.
 11. **El §17.1, el §17.2 y la tabla de decisiones del plan siguen diciendo Frutiger Aero y Selawik.** Este ticket no los toca, porque solo un carril `ARNES` escribe el plan: los actualiza `arnes-diseno`. Mientras tanto, mandan estas decisiones.
 
+## La fuente Inter (decisión 3)
+
+- **Versión:** Inter 4.1, de la publicación oficial de `rsms/inter` (publicada el 16-11-2024), fichero `Inter-4.1.zip`. Se usa `web/InterVariable.woff2` (352 240 bytes) con su `LICENSE.txt` (SIL OFL 1.1). Sin cursiva: ninguna maqueta la usa.
+- **SHA-256:**
+  - `Inter-4.1.zip`: `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`.
+  - `InterVariable.woff2`: `693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3`.
+  - `LICENSE.txt`: `262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a`.
+- **Los signos:** Inter tiene −, → y ≈, los tres que le faltaban a Selawik (y también ✓, «», ¿, ¡ y las tildes). Comprobado en la tabla `cmap` de `InterVariable.ttf`, del mismo zip.
+
 ## Aprobación
 
 Pendiente: el dueño aprueba las maquetas desde el móvil y este carril escribe aquí la fecha y lo aprobado.
