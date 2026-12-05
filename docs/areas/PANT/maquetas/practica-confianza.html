@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sesión de práctica</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main class="pantalla pantalla--sin-pestanas">
+  <div class="cabecera">
+    <a class="boton boton--secundario boton--icono" href="hoy.html" aria-label="Terminar la sesión">
+      <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </a>
+    <h1 class="titulo-barra">Sesión de práctica</h1>
+  </div>
+
+  <div class="pregunta">
+    <p class="etiqueta texto-suave">Pregunta</p>
+    <h2 class="enunciado">¿Qué opción cumple la regla R1?</h2>
+    <ul class="opciones opciones--cerradas" aria-label="Respuestas">
+      <li><div class="opcion"><span class="opcion__marca" aria-hidden="true"></span>a</div></li>
+      <li><div class="opcion opcion--elegida"><span class="opcion__marca" aria-hidden="true"></span>b<span class="opcion__nota">Tu respuesta</span></div></li>
+      <li><div class="opcion"><span class="opcion__marca" aria-hidden="true"></span>c</div></li>
+    </ul>
+  </div>
+
+  <form class="bloque" action="practica-acierto.html" aria-labelledby="titulo-confianza">
+    <h2 id="titulo-confianza">Tu confianza en esta respuesta</h2>
+    <div class="confianza">
+      <p class="confianza__valor" id="valor-confianza">Sin declarar</p>
+      <div class="confianza__pista" role="slider" tabindex="0" aria-labelledby="titulo-confianza"
+           aria-valuemin="0" aria-valuemax="100" aria-valuetext="Sin declarar"
+           aria-describedby="pista-confianza"></div>
+      <div class="confianza__escala" aria-hidden="true"><span>0 %</span><span>100 %</span></div>
+      <p class="texto-suave" id="pista-confianza">Toca la barra para declararla. La corrección sale después.</p>
+    </div>
+    <button class="boton boton--ancho" type="submit" aria-disabled="true">Comprobar la respuesta</button>
+  </form>
+</main>
+</body>
+</html>
