@@ -51,3 +51,7 @@ Lo que distingue este tutor de los modos de estudio existentes (p. ej., el de Ch
 - El valor de N y si ceder cuenta como «con ayuda» en el siguiente intento del ítem.
 - Qué hace el tutor en la fase avanzada, donde se practica con tareas y rúbrica.
 - Abandono: si el canal frustra, la persona puede irse a un chat sin restricciones fuera de la app y la subcontratación pasa igual. Qué se mide en el CSV para verlo (turnos, salidas sin ceder).
+
+## Decisión del dueño (05-12-2026)
+
+**El chat se prueba antes con un prototipo pequeño sin framework** (`arnes-interfaz`; plan §2, «Interfaz web local»). Es la única modalidad con varios turnos seguidos y respuestas que llegan poco a poco, y las pruebas de la interfaz no la cubrieron (`docs/areas/PANT/prototipo-interfaz.md`). El ticket impl que salga de estas specs empieza por ese prototipo; si no sirve, se reabre solo entonces si hace falta framework o compilación. Este ticket (specs) no lo hace: no toca `src/`.

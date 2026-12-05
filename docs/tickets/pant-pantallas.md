@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: PANT
-depende: [pant, pant-servidor, pant-maquetas, arnes-diseno]
+depende: [pant, pant-servidor, pant-maquetas, arnes-diseno, arnes-interfaz]
 toca: [src/interfaz/render/, src/interfaz/pantallas/, src/interfaz/servidor.ts, src/interfaz/publico/, src/aplicacion/pant/pantallas.ts, src/aplicacion/pant/casos-de-pantallas.ts, src/aplicacion/pant/pantalla-*.ts, tests/unidad/interfaz/, tests/unidad/aplicacion/pant/pantallas*.test.ts, docs/areas/PANT.md, docs/tickets/ayud.md, docs/tickets/inte.md, docs/tickets/hora.md, docs/tickets/tare.md, docs/tickets/bucl.md, docs/tickets/cali.md, docs/tickets/inst.md, docs/tickets/pant-pantallas-material.md, docs/tickets/pant-pantallas.md, docs/deuda-diseno.md]
 estado: abierto
 ---
@@ -25,4 +25,9 @@ El ticket `pant` era grueso (su «Qué» pedía dividirlo en la primera conversa
 
 1. **Las maquetas de `pant-maquetas` son la referencia.** El estilo, la fuente Inter y los colores salen de `docs/areas/PANT/DESIGN.md`, no del Frutiger Aero ni de la Selawik del §17.1 y el §17.2, que actualiza `arnes-diseno`.
 2. **`web-design-guidelines` revisa las pantallas.** Cada hallazgo se arregla o se justifica en el PR. Si choca con el §17, manda el §17.
-3. **Espera al ticket que decida el framework.** El dueño está valorando si el cliente usa un framework (la línea «sin framework» del §17.1). Si cambia, este ticket se reescribe antes de abrir su carril.
+3. **Resuelta: sin framework ni compilación** (`arnes-interfaz`, 05-12-2026; plan §2, «Interfaz web local»). Este ticket no se reescribe. Los datos y las técnicas, en `docs/areas/PANT/prototipo-interfaz.md`.
+4. **Las técnicas del prototipo de la Sesión de práctica** (`docs/areas/PANT/prototipo-interfaz.md`, que dice qué hace falta para cada una):
+   - View Transitions entre documentos con `@view-transition { navigation: auto }` en el CSS de base; funcionan también tras `POST` → 303;
+   - precarga de la pregunta siguiente con la cabecera `Speculation-Rules` en la fase de feedback, con la regla servida como `application/speculationrules+json` (con otro tipo, Chrome la ignora sin avisar);
+   - muelles `linear()` como tokens (`--muelle-banda`, `--muelle`, `--muelle-hoja`), con los parámetros que se decidan para las pantallas;
+   - el deslizador de confianza declara también en `pointerup`, porque un toque en el valor de partida no dispara `input`, y el cliente pone el `aria-disabled` de «Comprobar la respuesta».
