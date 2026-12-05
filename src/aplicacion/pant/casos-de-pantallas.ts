@@ -1,7 +1,8 @@
 import type { Entorno } from '../comun/estado.ts';
-import { aceptar, rechazarPorCausa } from '../comun/resultado.ts';
+import { aceptar, rechazar, rechazarPorCausa } from '../comun/resultado.ts';
 import { dispositivoEmparejado } from './emparejamiento.ts';
 import { modeloDeHoy } from './pantalla-hoy.ts';
+import { modeloDePractica } from './pantalla-practica.ts';
 import type { CasosDePantallas } from './pantallas.ts';
 import { leerPreferencias } from './preferencias.ts';
 
@@ -10,17 +11,20 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
   const { ficheros } = entorno.dependencias;
 
   return {
-    abrirPantalla: ({ dispositivo, pantalla }) => {
+    abrirPantalla: ({ dispositivo, pantalla, dominio }) => {
       if (!dispositivoEmparejado(ficheros, dispositivo)) {
         return rechazarPorCausa('sin_emparejar', 'Este dispositivo no está emparejado: abre el QR en el PC');
       }
       if (pantalla === 'hoy') {
         return aceptar(modeloDeHoy(entorno));
       }
-      // Los datos de `practica` son de la siguiente parte de `pant-pantallas`: de momento solo dice qué pantalla es.
-      return pantalla === 'ajustes'
-        ? aceptar({ pantalla, preferencias: leerPreferencias(ficheros) })
-        : aceptar({ pantalla });
+      if (pantalla === 'ajustes') {
+        return aceptar({ pantalla, preferencias: leerPreferencias(ficheros) });
+      }
+      // `practica` es de un dominio: sin él no hay nada que presentar.
+      return dominio === undefined
+        ? rechazar('Falta el dominio de la Sesión de práctica.')
+        : modeloDePractica(entorno, dominio);
     },
   };
 };
