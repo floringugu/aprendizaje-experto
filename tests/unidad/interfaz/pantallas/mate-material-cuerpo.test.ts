@@ -11,7 +11,7 @@ function vistaDe(cambios: Partial<VistaDeMaterial> = {}): VistaDeMaterial {
 }
 
 const CABECERA = '<main class="pantalla"><h1>Material</h1>';
-const SIN_AVISO = '<div id="aviso-del-borrador"></div>';
+const SIN_AVISO = '<div id="aviso-del-borrador" role="status"></div>';
 const SIN_MATERIAL =
   '<section class="bloque" aria-labelledby="titulo-material"><h2 id="titulo-material">Material de ficticio</h2>' +
   '<p>Aún no hay material de este dominio.</p></section>';
@@ -22,23 +22,24 @@ const CAMBIAR_DE_DOMINIO =
 const FORMULARIO_DE_SUBIR =
   `<form class="campo" method="post" action="/material/subir" enctype="multipart/form-data">${OCULTO}` +
   '<label for="fichero">Subir un fichero</label>' +
-  '<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" required>' +
-  '<p class="texto-suave">PDF, PPTX o DOCX.</p>' +
+  '<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" required aria-describedby="pista-fichero">' +
+  '<p class="texto-suave" id="pista-fichero">PDF, PPTX o DOCX.</p>' +
   '<button class="boton boton--ancho" type="submit">Subir el fichero</button></form>';
 const FORMULARIO_DE_LA_URL =
   `<form class="campo" method="post" action="/material/url">${OCULTO}` +
   '<label for="direccion">Dirección de una página</label>' +
-  '<input id="direccion" name="url" type="url" inputmode="url" required>' +
+  '<input id="direccion" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" required>' +
   '<button class="boton boton--ancho" type="submit">Añadir la página</button></form>';
 const ABRIR_ANADIR =
   '<section class="bloque" aria-labelledby="titulo-anadir"><h2 id="titulo-anadir">Añadir material</h2>';
 const BOTON_DE_REDACTAR =
   '<button class="boton boton--secundario boton--ancho" type="submit">Redactar un borrador</button>';
 
-/** La sección del aviso del borrador, con los atributos de su estado entre el `id` y el `aria-labelledby`. */
+/** El contenedor del aviso del borrador, con `atributos` tras el `role` (solo `redactando` lleva `data-sondear`). */
 const avisoCon = (atributos: string, parrafo: string): string =>
-  `<section class="bloque bloque--limon" id="aviso-del-borrador"${atributos} aria-labelledby="titulo-borrador">` +
-  `<h2 id="titulo-borrador">Borrador de ficticio</h2>${parrafo}</section>`;
+  `<div id="aviso-del-borrador" role="status"${atributos}>` +
+  '<section class="bloque bloque--limon" aria-labelledby="titulo-borrador">' +
+  `<h2 id="titulo-borrador">Borrador de ficticio</h2>${parrafo}</section></div>`;
 
 describe('cuerpoDeMaterial: la página entera', () => {
   it('de un dominio sin material ni borrador es la cabecera, el aviso vacío, los dos bloques y el enlace', () => {
@@ -76,16 +77,28 @@ describe('cuerpoDeMaterial: el aviso del borrador', () => {
     expect(aviso({ estado: 'pendiente_de_revisar' })).toBe(avisoCon('', '<p>Tiene piezas pendientes de revisar.</p>'));
   });
 
-  it('redactando lleva data-sondear y role status', () => {
-    expect(aviso({ estado: 'redactando' })).toBe(
-      avisoCon(' data-sondear role="status"', '<p>Redactando el borrador…</p>'),
+  it('redactando lleva data-sondear', () => {
+    expect(aviso({ estado: 'redactando' })).toBe(avisoCon(' data-sondear', '<p>Redactando el borrador…</p>'));
+  });
+
+  it('con un fallo dice su texto, escapado, y no lleva data-sondear', () => {
+    expect(aviso({ estado: 'fallo', texto: 'No <va> & "nada"' })).toBe(
+      avisoCon('', '<p>No &lt;va&gt; &amp; &quot;nada&quot;</p>'),
     );
   });
 
-  it('con un fallo dice su texto, escapado, con role status y sin data-sondear', () => {
-    expect(aviso({ estado: 'fallo', texto: 'No <va> & "nada"' })).toBe(
-      avisoCon(' role="status"', '<p>No &lt;va&gt; &amp; &quot;nada&quot;</p>'),
-    );
+  it('lleva role status en todos los estados, también vacío, y solo redactando lleva data-sondear', () => {
+    const estados: readonly VistaDeMaterial['borrador'][] = [
+      { estado: 'ninguno' },
+      { estado: 'pendiente_de_revisar' },
+      { estado: 'redactando' },
+      { estado: 'fallo', texto: 'No va.' },
+    ];
+    for (const borrador of estados) {
+      const abierto = aviso(borrador).split('>')[0];
+      expect(abierto).toContain(' role="status"');
+      expect(abierto?.includes(' data-sondear')).toBe(borrador.estado === 'redactando');
+    }
   });
 });
 
@@ -156,14 +169,14 @@ describe('cuerpoDeMaterial: añadir material', () => {
   // @MATE-1.7
   it('un fichero añadido dice su nombre, escapado, y nada más si todas las páginas tienen texto', () => {
     expect(aviso({ origen: 'fichero', ok: true, nombre: '<a>.pdf', paginasSinTexto: [] })).toBe(
-      '<p role="status">Se ha añadido «&lt;a&gt;.pdf».</p>',
+      '<p role="status" id="anadido" tabindex="-1">Se ha añadido «&lt;a&gt;.pdf».</p>',
     );
   });
 
   // @MATE-1.7
   it('con una página sin texto la nombra en singular', () => {
     expect(aviso({ origen: 'fichero', ok: true, nombre: 'a.pdf', paginasSinTexto: [2] })).toBe(
-      '<p role="status">Se ha añadido «a.pdf».</p><p>La página 2 no tiene texto.</p>',
+      '<p role="status" id="anadido" tabindex="-1">Se ha añadido «a.pdf».</p><p>La página 2 no tiene texto.</p>',
     );
   });
 
@@ -187,9 +200,9 @@ describe('cuerpoDeMaterial: añadir material', () => {
     expect(cuerpo).toContain(
       `<form class="campo campo--error" method="post" action="/material/subir" enctype="multipart/form-data">${OCULTO}` +
         '<label for="fichero">Subir un fichero</label>' +
-        '<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" required aria-invalid="true" aria-describedby="error-fichero">' +
-        '<p class="campo__error" id="error-fichero">Mal &lt;b&gt; &quot;x&quot;</p>' +
-        '<p class="texto-suave">PDF, PPTX o DOCX.</p>',
+        '<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" required aria-invalid="true" aria-describedby="pista-fichero error-fichero">' +
+        '<p class="campo__error" id="error-fichero" tabindex="-1">Mal &lt;b&gt; &quot;x&quot;</p>' +
+        '<p class="texto-suave" id="pista-fichero">PDF, PPTX o DOCX.</p>',
     );
     expect(cuerpo).toContain(FORMULARIO_DE_LA_URL);
   });
@@ -201,15 +214,24 @@ describe('cuerpoDeMaterial: añadir material', () => {
     expect(cuerpo).toContain(
       `<form class="campo campo--error" method="post" action="/material/url">${OCULTO}` +
         '<label for="direccion">Dirección de una página</label>' +
-        '<input id="direccion" name="url" type="url" inputmode="url" value="https://e.org/?a=&quot;1&quot;&amp;b" required aria-invalid="true" aria-describedby="error-direccion">' +
-        '<p class="campo__error" id="error-direccion">No &lt;hay&gt;</p>',
+        '<input id="direccion" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" value="https://e.org/?a=&quot;1&quot;&amp;b" required aria-invalid="true" aria-describedby="error-direccion">' +
+        '<p class="campo__error" id="error-direccion" tabindex="-1">No &lt;hay&gt;</p>',
     );
     expect(cuerpo).toContain(FORMULARIO_DE_SUBIR);
   });
 
   it('una URL rechazada sin url no pone valor', () => {
     const cuerpo = cuerpoDeMaterial(vistaDe({ anadido: { origen: 'url', ok: false, motivo: 'Mal' } }));
-    expect(cuerpo).toContain('type="url" inputmode="url" required aria-invalid="true"');
+    expect(cuerpo).toContain(
+      'type="url" inputmode="url" autocomplete="off" spellcheck="false" required aria-invalid="true"',
+    );
+  });
+
+  it('el campo del fichero sin error se describe con su pista, y el de la URL no autocompleta ni corrige', () => {
+    const cuerpo = cuerpoDeMaterial(vistaDe());
+    expect(cuerpo).toContain('type="file" accept=".pdf,.pptx,.docx" required aria-describedby="pista-fichero">');
+    expect(cuerpo).toContain('<p class="texto-suave" id="pista-fichero">PDF, PPTX o DOCX.</p>');
+    expect(cuerpo).toContain('type="url" inputmode="url" autocomplete="off" spellcheck="false"');
   });
 
   it('acaba con el enlace para cambiar de dominio', () => {

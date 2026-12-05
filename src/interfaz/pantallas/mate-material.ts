@@ -27,31 +27,31 @@ function campoOcultoDelDominio(dominio: string): string {
   return `<input type="hidden" name="dominio" value="${escapar(dominio)}">`;
 }
 
-/** Los atributos del aviso: solo `redactando` lleva `data-sondear`, y al dejar de llevarlo el cliente deja de sondear. */
-const ATRIBUTOS_DEL_AVISO = {
-  pendiente_de_revisar: '',
-  redactando: ' data-sondear role="status"',
-  fallo: ' role="status"',
-} as const;
-
 const TEXTO_DEL_AVISO = {
   pendiente_de_revisar: 'Tiene piezas pendientes de revisar.',
   redactando: 'Redactando el borrador…',
 } as const;
 
-/**
- * El elemento `#aviso-del-borrador` según el estado. Siempre existe, aunque esté vacío: el sondeo del cliente lo
- * busca por su `id` y, si faltara, no podría ponerlo cuando aparezca el aviso.
- */
-function avisoDelBorrador(dominio: string, borrador: EstadoDelBorrador): string {
+/** El bloque del aviso con el texto del estado: `ninguno` no lleva bloque. */
+function bloqueDelAviso(dominio: string, borrador: EstadoDelBorrador): string {
   if (borrador.estado === 'ninguno') {
-    return '<div id="aviso-del-borrador"></div>';
+    return '';
   }
   const texto = borrador.estado === 'fallo' ? borrador.texto : TEXTO_DEL_AVISO[borrador.estado];
   return (
-    `<section class="bloque bloque--limon" id="aviso-del-borrador"${ATRIBUTOS_DEL_AVISO[borrador.estado]} aria-labelledby="titulo-borrador">` +
+    '<section class="bloque bloque--limon" aria-labelledby="titulo-borrador">' +
     `<h2 id="titulo-borrador">Borrador de ${escapar(dominio)}</h2><p>${escapar(texto)}</p></section>`
   );
+}
+
+/**
+ * El contenedor `#aviso-del-borrador`: siempre existe y siempre lleva `role="status"`, aunque esté vacío, porque una
+ * región viva que aparece ya con contenido suele no anunciarse. El sondeo del cliente cambia solo su contenido. Solo
+ * `redactando` lleva `data-sondear`, y al dejar de llevarlo el cliente deja de sondear.
+ */
+function avisoDelBorrador(dominio: string, borrador: EstadoDelBorrador): string {
+  const sondear = borrador.estado === 'redactando' ? ' data-sondear' : '';
+  return `<div id="aviso-del-borrador" role="status"${sondear}>${bloqueDelAviso(dominio, borrador)}</div>`;
 }
 
 /** La marca de un documento: «URL» si es una dirección y, si no, su extensión en mayúsculas (PDF, PPTX, DOCX). */
@@ -111,7 +111,7 @@ function paginasEnTexto(paginas: readonly number[]): string {
 /** El aviso de un fichero o una página añadidos, con las páginas sin texto si las hay. */
 function avisoDeAnadido(nombre: string, paginasSinTexto: readonly number[]): string {
   const sinTexto = paginasSinTexto.length === 0 ? '' : `<p>${paginasEnTexto(paginasSinTexto)}.</p>`;
-  return `<p role="status">Se ha añadido «${escapar(nombre)}».</p>${sinTexto}`;
+  return `<p role="status" id="anadido" tabindex="-1">Se ha añadido «${escapar(nombre)}».</p>${sinTexto}`;
 }
 
 /** El motivo de un rechazo del origen dado, o `undefined` si el último resultado no es un rechazo de ese origen. */
@@ -119,25 +119,32 @@ function rechazoDe(anadido: ResultadoDeAnadir | undefined, origen: 'fichero' | '
   return anadido?.ok === false && anadido.origen === origen ? anadido.motivo : undefined;
 }
 
-/** Los atributos del campo con error y su párrafo: `aria-invalid` y `aria-describedby` apuntan al mismo `id`. */
-function errorDelCampo(idDelError: string, motivo: string | undefined): { atributos: string; parrafo: string } {
+/**
+ * Los atributos del campo con error y su párrafo: `aria-invalid` y `aria-describedby` apuntan al `id` del error y, si hay,
+ * a la `pista` del campo (que va antes).
+ */
+function errorDelCampo(
+  idDelError: string,
+  motivo: string | undefined,
+  pista?: string,
+): { atributos: string; parrafo: string } {
   if (motivo === undefined) {
-    return { atributos: '', parrafo: '' };
+    return { atributos: pista === undefined ? '' : ` aria-describedby="${pista}"`, parrafo: '' };
   }
   return {
-    atributos: ` aria-invalid="true" aria-describedby="${idDelError}"`,
-    parrafo: `<p class="campo__error" id="${idDelError}">${escapar(motivo)}</p>`,
+    atributos: ` aria-invalid="true" aria-describedby="${pista === undefined ? '' : `${pista} `}${idDelError}"`,
+    parrafo: `<p class="campo__error" id="${idDelError}" tabindex="-1">${escapar(motivo)}</p>`,
   };
 }
 
 function formularioDeSubir(dominio: string, motivo: string | undefined): string {
-  const error = errorDelCampo('error-fichero', motivo);
+  const error = errorDelCampo('error-fichero', motivo, 'pista-fichero');
   const clase = motivo === undefined ? 'campo' : 'campo campo--error';
   return (
     `<form class="${clase}" method="post" action="${RUTA_DE_SUBIR}" enctype="multipart/form-data">${campoOcultoDelDominio(dominio)}` +
     '<label for="fichero">Subir un fichero</label>' +
     `<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" required${error.atributos}>${error.parrafo}` +
-    '<p class="texto-suave">PDF, PPTX o DOCX.</p>' +
+    '<p class="texto-suave" id="pista-fichero">PDF, PPTX o DOCX.</p>' +
     '<button class="boton boton--ancho" type="submit">Subir el fichero</button></form>'
   );
 }
@@ -150,7 +157,7 @@ function formularioDeLaUrl(dominio: string, anadido: ResultadoDeAnadir | undefin
   return (
     `<form class="${clase}" method="post" action="${RUTA_DE_LA_URL}">${campoOcultoDelDominio(dominio)}` +
     '<label for="direccion">Dirección de una página</label>' +
-    `<input id="direccion" name="url" type="url" inputmode="url"${conservada} required${error.atributos}>${error.parrafo}` +
+    `<input id="direccion" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false"${conservada} required${error.atributos}>${error.parrafo}` +
     '<button class="boton boton--ancho" type="submit">Añadir la página</button></form>'
   );
 }
@@ -171,13 +178,14 @@ function bloqueDeAnadir(dominio: string, anadido: ResultadoDeAnadir | undefined)
  * Sin `vista.dominio`: la página de elegir dominio (`material/elegir-dominio.ts`).
  *
  * Con `vista.dominio`, en este orden:
- * 1. `#aviso-del-borrador`: SIEMPRE presente, porque el sondeo lo busca por su `id`. Según `borrador`:
- *    - `ninguno`: `<div id="aviso-del-borrador"></div>`, vacío;
- *    - `pendiente_de_revisar`: `<section class="bloque bloque--limon" id="aviso-del-borrador" aria-labelledby="titulo-borrador">`
- *      con `<h2 id="titulo-borrador">Borrador de <dominio></h2>` y «Tiene piezas pendientes de revisar.» (sin enlace
- *      todavía: la pantalla de revisión no existe en este corte);
- *    - `redactando`: la misma sección con `data-sondear`, `role="status"`, y «Redactando el borrador…»;
- *    - `fallo`: la misma sección con `role="status"` y `texto`, escapado.
+ * 1. `<div id="aviso-del-borrador" role="status">`: SIEMPRE presente y siempre con `role="status"` (una región viva que
+ *    aparece ya con contenido suele no anunciarse), y con `data-sondear` solo si `redactando`. Su contenido, según
+ *    `borrador`: `ninguno`, vacío; en los demás, `<section class="bloque bloque--limon" aria-labelledby="titulo-borrador">`
+ *    con `<h2 id="titulo-borrador">Borrador de <dominio></h2>` y un `<p>`:
+ *    - `pendiente_de_revisar`: «Tiene piezas pendientes de revisar.» (sin enlace todavía: la pantalla de revisión no
+ *      existe en este corte);
+ *    - `redactando`: «Redactando el borrador…»;
+ *    - `fallo`: `texto`, escapado.
  * 2. El bloque del material (`titulo-material`, «Material de <dominio>»): la `ul.lista` de `documentos`, una `li` por
  *    documento con su nombre y su `span.marca` («URL» si empieza por `http://` o `https://`; si no, la extensión en
  *    mayúsculas: PDF, PPTX, DOCX), o «Aún no hay material de este dominio.» sin documentos. Con documentos y sin
@@ -185,16 +193,17 @@ function bloqueDeAnadir(dominio: string, anadido: ResultadoDeAnadir | undefined)
  *    solo hay uno; si hay varios, un `select name="documento"` con su `label` «Documento») y el botón
  *    `boton boton--secundario boton--ancho` «Redactar un borrador».
  * 3. El bloque «Añadir material» (`titulo-anadir`):
- *    - el aviso de `anadido` si es un éxito: `<p role="status">Se ha añadido «<nombre>».</p>` y, si hay
+ *    - el aviso de `anadido` si es un éxito: `<p role="status" id="anadido" tabindex="-1">Se ha añadido «<nombre>».</p>` y, si hay
  *      `paginasSinTexto`, `<p>` con «La página 2 no tiene texto.» / «Las páginas 2, 5 y 7 no tienen texto.» (las frases de
  *      @MATE-1.7);
  *    - el formulario de subir: `POST` a `RUTA_DE_SUBIR`, `enctype="multipart/form-data"`, `dominio` oculto, `label`
- *      «Subir un fichero» y `input type="file" name="fichero" accept=".pdf,.pptx,.docx" required`, «PDF, PPTX o DOCX.»
- *      (`texto-suave`) y el botón «Subir el fichero»;
+ *      «Subir un fichero» y `input type="file" name="fichero" accept=".pdf,.pptx,.docx" required` con
+ *      `aria-describedby="pista-fichero"` (con rechazo: `"pista-fichero error-fichero"`), «PDF, PPTX o DOCX.»
+ *      (`texto-suave`, `id="pista-fichero"`) y el botón «Subir el fichero»;
  *    - el formulario de la URL, como la maqueta: `POST` a `RUTA_DE_LA_URL`, `dominio` oculto, `label` «Dirección de una
- *      página», `input type="url" name="url" inputmode="url" required`, y el botón «Añadir la página». Con un
+ *      página», `input type="url" name="url" inputmode="url" autocomplete="off" spellcheck="false" required`, y el botón «Añadir la página». Con un
  *      `anadido` rechazado de origen `url`, el campo conserva su `url`, lleva `campo--error`, `aria-invalid="true"` y
- *      el `motivo` en `p.campo__error` (`aria-describedby`); el de origen `fichero` hace lo mismo en el formulario de
+ *      el `motivo` en `p.campo__error` (`tabindex="-1"`, `aria-describedby`); el de origen `fichero` hace lo mismo en el formulario de
  *      subir, sin valor.
  * 4. Un enlace `a.boton.boton--secundario.boton--ancho` «Cambiar de dominio» a `/material`.
  */
@@ -323,19 +332,18 @@ function materialDe(dominio: string): string {
 }
 
 /**
- * Una acción sobre el dominio del formulario que redirige a su Material. Con un dominio que no vale no hace nada y
- * redirige a la página de elegir dominio.
+ * Una acción sobre el dominio del formulario que redirige a su Material, con el fragmento que devuelve `hacer` (vacío o
+ * `#id`). Con un dominio que no vale no hace nada y redirige a la página de elegir dominio.
  */
 function accionSobreElDominio(
-  hacer: (peticion: PeticionDePantalla, dominio: string) => Promise<void>,
+  hacer: (peticion: PeticionDePantalla, dominio: string) => Promise<string>,
 ): (peticion: PeticionDePantalla) => Promise<string> {
   return async (peticion) => {
     const dominio = peticion.parametros.get('dominio') ?? '';
     if (!dominioValido(dominio).ok) {
       return RUTA_DE_MATERIAL;
     }
-    await hacer(peticion, dominio);
-    return materialDe(dominio);
+    return materialDe(dominio) + (await hacer(peticion, dominio));
   };
 }
 
@@ -354,29 +362,44 @@ function resultadoDeAnadir(
   return { origen, ok: false, motivo: resultado.motivo, ...(origen === 'url' ? { url: nombre } : {}) };
 }
 
-async function subirElFichero({ aplicacion, archivos }: PeticionDePantalla, dominio: string): Promise<void> {
+/**
+ * El fragmento al que redirige añadir material: el aviso del éxito o el error del campo, que llevan `tabindex="-1"` para
+ * que el navegador les dé el foco y la página no cargue arriba con el resultado bajo el pliegue.
+ */
+function fragmentoDe(anadido: ResultadoDeAnadir): string {
+  if (anadido.ok) {
+    return '#anadido';
+  }
+  return anadido.origen === 'fichero' ? '#error-fichero' : '#error-direccion';
+}
+
+async function subirElFichero({ aplicacion, archivos }: PeticionDePantalla, dominio: string): Promise<string> {
   const fichero = archivos?.get('fichero');
   const resultado =
     fichero === undefined
       ? rechazar(MOTIVO_SIN_FICHERO)
       : await aplicacion.anadirMaterial({ dominio, nombre: fichero.nombre, bytes: fichero.bytes });
-  ultimosAnadidos.set(dominio, resultadoDeAnadir('fichero', fichero?.nombre ?? '', resultado));
+  const anadido = resultadoDeAnadir('fichero', fichero?.nombre ?? '', resultado);
+  ultimosAnadidos.set(dominio, anadido);
+  return fragmentoDe(anadido);
 }
 
-async function anadirLaPagina({ aplicacion, parametros }: PeticionDePantalla, dominio: string): Promise<void> {
+async function anadirLaPagina({ aplicacion, parametros }: PeticionDePantalla, dominio: string): Promise<string> {
   const url = (parametros.get('url') ?? '').trim();
   const resultado = url === '' ? rechazar(MOTIVO_SIN_URL) : await aplicacion.anadirMaterial({ dominio, url });
-  ultimosAnadidos.set(dominio, resultadoDeAnadir('url', url, resultado));
+  const anadido = resultadoDeAnadir('url', url, resultado);
+  ultimosAnadidos.set(dominio, anadido);
+  return fragmentoDe(anadido);
 }
 
 /** Solo redacta un documento del material del dominio: lo que no está en la lista no llega a la IA. */
-function pedirElBorrador({ aplicacion, parametros }: PeticionDePantalla, dominio: string): Promise<void> {
+function pedirElBorrador({ aplicacion, parametros }: PeticionDePantalla, dominio: string): Promise<string> {
   const documento = parametros.get('documento') ?? '';
   const material = aplicacion.listarMaterial({ dominio });
   if (material.ok && material.valor.includes(documento)) {
     redactarEnSegundoPlano(aplicacion, dominio, documento);
   }
-  return Promise.resolve();
+  return Promise.resolve('');
 }
 
 /**
@@ -387,7 +410,8 @@ function pedirElBorrador({ aplicacion, parametros }: PeticionDePantalla, dominio
  * - el borrador: `redactando` o `fallo` de la memoria; si no hay apunte, `pendiente_de_revisar` si `abrirRevision`
  *   acepta y alguno de sus grupos tiene piezas, y `ninguno` en los demás casos.
  * Con la pestaña Material marcada y el título «Material». Las acciones, todas con `dominio` en el formulario y
- * redirigiendo a `/material?dominio=<encodeURIComponent(dominio)>`:
+ * redirigiendo a `/material?dominio=<encodeURIComponent(dominio)>` y, las dos que añaden material, al fragmento del
+ * resultado para que el navegador le dé el foco: `#anadido` (éxito), `#error-fichero` o `#error-direccion` (rechazo):
  * - `RUTA_DE_SUBIR`: el fichero de `archivos.get('fichero')` a `anadirMaterial`, y guarda el resultado como
  *   `ResultadoDeAnadir` (de origen `fichero`); sin fichero, un rechazo con el motivo «Elige un fichero.»;
  * - `RUTA_DE_LA_URL`: `url` (sin espacios de los lados) a `anadirMaterial`, y guarda el resultado (de origen `url`, con

@@ -78,7 +78,7 @@ describe('GET /material?dominio=<dominio>', () => {
   it('con la aplicación de verdad y un dominio sin material, dice que no hay material ni borrador', () => {
     const pagina = pedir(peticionReal(), `dominio=${DOMINIO_DE_PRUEBA}`);
     expect(pagina.ok && pagina.valor.cuerpo).toContain('<p>Aún no hay material de este dominio.</p>');
-    expect(pagina.ok && pagina.valor.cuerpo).toContain('<div id="aviso-del-borrador"></div>');
+    expect(pagina.ok && pagina.valor.cuerpo).toContain('<div id="aviso-del-borrador" role="status"></div>');
   });
 
   it('un rechazo que no es del dominio se devuelve tal cual: el servidor contesta 404', () => {
@@ -102,13 +102,13 @@ describe('el aviso del borrador de la página', () => {
     ['con grupos sin piezas', [{ piezas: [] }]],
   ])('%s, no hay aviso', (_caso, grupos) => {
     const pagina = pedir(conRevision(grupos), 'dominio=ficticio');
-    expect(pagina.ok && pagina.valor.cuerpo).toContain('<div id="aviso-del-borrador"></div>');
+    expect(pagina.ok && pagina.valor.cuerpo).toContain('<div id="aviso-del-borrador" role="status"></div>');
   });
 
   it('si la revisión rechaza, no hay aviso', () => {
     const peticion = conCasos(peticionReal(), { abrirRevision: () => rechazar('Sin contenido.') });
     const pagina = pedir(peticion, 'dominio=ficticio');
-    expect(pagina.ok && pagina.valor.cuerpo).toContain('<div id="aviso-del-borrador"></div>');
+    expect(pagina.ok && pagina.valor.cuerpo).toContain('<div id="aviso-del-borrador" role="status"></div>');
   });
 
   it('con la aplicación de verdad, un borrador guardado con piezas avisa de que hay que revisar', () => {

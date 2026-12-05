@@ -37,28 +37,34 @@ describe('POST /material/subir', () => {
       RUTA_DE_SUBIR,
       conFormulario(peticion, { dominio: 'subir-bien' }, { fichero: FICHERO }),
     );
-    expect(destino).toBe('/material?dominio=subir-bien');
+    expect(destino).toBe('/material?dominio=subir-bien#anadido');
     expect(anadirMaterial).toHaveBeenCalledExactlyOnceWith({ dominio: 'subir-bien', ...FICHERO });
     const cuerpo = cuerpoDe(peticion, 'subir-bien');
-    expect(cuerpo).toContain('<p role="status">Se ha añadido «apuntes.pdf».</p>');
+    expect(cuerpo).toContain('<p role="status" id="anadido" tabindex="-1">Se ha añadido «apuntes.pdf».</p>');
     expect(cuerpo).toContain('<p>Las páginas 2, 5 y 7 no tienen texto.</p>');
   });
 
   it('un rechazo de la aplicación queda en el campo del fichero, con su motivo', async () => {
     const { peticion } = conResultado(rechazar('Solo se admiten PDF, PPTX y DOCX.'));
-    await enviar(RUTA_DE_SUBIR, conFormulario(peticion, { dominio: 'subir-mal' }, { fichero: FICHERO }));
+    const destino = await enviar(
+      RUTA_DE_SUBIR,
+      conFormulario(peticion, { dominio: 'subir-mal' }, { fichero: FICHERO }),
+    );
+    expect(destino).toBe('/material?dominio=subir-mal#error-fichero');
     const cuerpo = cuerpoDe(peticion, 'subir-mal');
-    expect(cuerpo).toContain('<p class="campo__error" id="error-fichero">Solo se admiten PDF, PPTX y DOCX.</p>');
+    expect(cuerpo).toContain(
+      '<p class="campo__error" id="error-fichero" tabindex="-1">Solo se admiten PDF, PPTX y DOCX.</p>',
+    );
     expect(cuerpo).not.toContain('error-direccion');
   });
 
   it('sin fichero no llama a la aplicación y dice «Elige un fichero.»', async () => {
     const { peticion, anadirMaterial } = conResultado(aceptar({ paginasSinTexto: [] }));
     const destino = await enviar(RUTA_DE_SUBIR, conFormulario(peticion, { dominio: 'subir-nada' }));
-    expect(destino).toBe('/material?dominio=subir-nada');
+    expect(destino).toBe('/material?dominio=subir-nada#error-fichero');
     expect(anadirMaterial).not.toHaveBeenCalled();
     expect(cuerpoDe(peticion, 'subir-nada')).toContain(
-      '<p class="campo__error" id="error-fichero">Elige un fichero.</p>',
+      '<p class="campo__error" id="error-fichero" tabindex="-1">Elige un fichero.</p>',
     );
   });
 
@@ -86,18 +92,26 @@ describe('POST /material/url', () => {
       RUTA_DE_LA_URL,
       conFormulario(peticion, { dominio: 'url-bien', url: '  https://ejemplo.org/tema3 \n' }),
     );
-    expect(destino).toBe('/material?dominio=url-bien');
+    expect(destino).toBe('/material?dominio=url-bien#anadido');
     expect(anadirMaterial).toHaveBeenCalledExactlyOnceWith({ dominio: 'url-bien', url: 'https://ejemplo.org/tema3' });
-    expect(cuerpoDe(peticion, 'url-bien')).toContain('<p role="status">Se ha añadido «https://ejemplo.org/tema3».</p>');
+    expect(cuerpoDe(peticion, 'url-bien')).toContain(
+      '<p role="status" id="anadido" tabindex="-1">Se ha añadido «https://ejemplo.org/tema3».</p>',
+    );
   });
 
   it('un rechazo queda en el campo de la dirección, que conserva lo escrito', async () => {
     const { peticion } = conResultado(rechazar('La página no tiene texto: no se ha añadido.'));
-    await enviar(RUTA_DE_LA_URL, conFormulario(peticion, { dominio: 'url-mal', url: 'https://e.org/x' }));
+    const destino = await enviar(
+      RUTA_DE_LA_URL,
+      conFormulario(peticion, { dominio: 'url-mal', url: 'https://e.org/x' }),
+    );
+    expect(destino).toBe('/material?dominio=url-mal#error-direccion');
     const cuerpo = cuerpoDe(peticion, 'url-mal');
-    expect(cuerpo).toContain('inputmode="url" value="https://e.org/x" required aria-invalid="true"');
     expect(cuerpo).toContain(
-      '<p class="campo__error" id="error-direccion">La página no tiene texto: no se ha añadido.</p>',
+      'inputmode="url" autocomplete="off" spellcheck="false" value="https://e.org/x" required aria-invalid="true"',
+    );
+    expect(cuerpo).toContain(
+      '<p class="campo__error" id="error-direccion" tabindex="-1">La página no tiene texto: no se ha añadido.</p>',
     );
     expect(cuerpo).not.toContain('error-fichero');
   });
@@ -107,10 +121,11 @@ describe('POST /material/url', () => {
     ['   ', 'solo espacios'],
   ])('una dirección vacía (%j, %s) no llama a la aplicación y pide que se escriba', async (url) => {
     const { peticion, anadirMaterial } = conResultado(aceptar({ paginasSinTexto: [] }));
-    await enviar(RUTA_DE_LA_URL, conFormulario(peticion, { dominio: 'url-nada', url }));
+    const destino = await enviar(RUTA_DE_LA_URL, conFormulario(peticion, { dominio: 'url-nada', url }));
+    expect(destino).toBe('/material?dominio=url-nada#error-direccion');
     expect(anadirMaterial).not.toHaveBeenCalled();
     expect(cuerpoDe(peticion, 'url-nada')).toContain(
-      '<p class="campo__error" id="error-direccion">Escribe la dirección de una página.</p>',
+      '<p class="campo__error" id="error-direccion" tabindex="-1">Escribe la dirección de una página.</p>',
     );
   });
 

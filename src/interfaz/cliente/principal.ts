@@ -21,7 +21,8 @@
 //   (`requestSubmit`).
 // - Sondeo: cada elemento con `data-sondear` y `id` (un aviso que cambia solo, como «Redactando el borrador…»)
 //   se vuelve a pedir cada `INTERVALO_DE_SONDEO_MS`: `fetch` de la misma página, `DOMParser` y búsqueda del elemento
-//   por su `id`. Si su HTML es distinto, se sustituye; si ya no existe, o el nuevo no lleva `data-sondear`, el sondeo
+//   por su `id`. Si su HTML es distinto, se sustituye su contenido y su `data-sondear` (el elemento sigue siendo el
+//   mismo, para que una región viva `role="status"` anuncie el cambio); si ya no existe, o el nuevo no lleva `data-sondear`, el sondeo
 //   para; también para tras `FALLOS_SEGUIDOS_QUE_PARAN_EL_SONDEO` fallos seguidos (decide `pasoDelSondeo`).
 import { SIN_DECLARAR, textoDeLaConfianza } from './confianza.ts';
 import { INTERVALO_DE_SONDEO_MS } from './constantes.ts';
@@ -216,6 +217,15 @@ function compararConLaPagina(
   return { respuesta: { tipo, llevaMarca }, nuevo };
 }
 
+/**
+ * Pone en `actual` el contenido y la marca `data-sondear` de `nuevo`, sin cambiar el elemento: una región viva
+ * (`role="status"`) sustituida por otra nueva no se anuncia, y una que cambia por dentro sí.
+ */
+function sustituirElContenido(actual: HTMLElement, nuevo: HTMLElement): void {
+  actual.replaceChildren(...document.importNode(nuevo, true).childNodes);
+  actual.toggleAttribute('data-sondear', nuevo.hasAttribute('data-sondear'));
+}
+
 /** Una vuelta del sondeo: pide, decide con `pasoDelSondeo`, sustituye si toca y, si hay que seguir, programa la siguiente. */
 async function vueltaDelSondeo(id: string, fallosSeguidos: number): Promise<void> {
   const pagina = await traerLaPagina();
@@ -224,7 +234,7 @@ async function vueltaDelSondeo(id: string, fallosSeguidos: number): Promise<void
   if (!actual) return;
   const { respuesta, nuevo } = compararConLaPagina(actual, pagina);
   const paso = pasoDelSondeo(respuesta, fallosSeguidos);
-  if (paso.sustituir && nuevo) actual.replaceWith(document.importNode(nuevo, true));
+  if (paso.sustituir && nuevo) sustituirElContenido(actual, nuevo);
   if (paso.seguir) programarElSondeo(id, paso.fallosSeguidos);
 }
 
