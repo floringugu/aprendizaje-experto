@@ -33,6 +33,9 @@ function avisoDe(peticion: PeticionDePantalla, dominio: string): string {
   return resto.split('<section class="bloque" aria-labelledby="titulo-material">')[0] ?? '';
 }
 
+/** El aviso vacío: el contenedor siempre existe y es una región viva, aunque no haya nada que decir. */
+const AVISO_VACIO = '<div id="aviso-del-borrador" role="status"></div>';
+
 /** Cede el turno hasta que se hayan atendido todas las promesas que ya están resueltas. */
 const esperar = (): Promise<void> => new Promise((resolver) => setTimeout(resolver));
 
@@ -73,8 +76,9 @@ describe('redactarEnSegundoPlano', () => {
     redactarEnSegundoPlano(peticion.aplicacion, 'redacta-uno', 'a.pdf');
     expect(redactarBorrador).toHaveBeenCalledExactlyOnceWith({ dominio: 'redacta-uno', documento: 'a.pdf' });
     expect(avisoDe(peticion, 'redacta-uno')).toBe(
-      '<section class="bloque bloque--limon" id="aviso-del-borrador" data-sondear role="status" aria-labelledby="titulo-borrador">' +
-        '<h2 id="titulo-borrador">Borrador de redacta-uno</h2><p>Redactando el borrador…</p></section>',
+      '<div id="aviso-del-borrador" role="status" data-sondear>' +
+        '<section class="bloque bloque--limon" aria-labelledby="titulo-borrador">' +
+        '<h2 id="titulo-borrador">Borrador de redacta-uno</h2><p>Redactando el borrador…</p></section></div>',
     );
   });
 
@@ -84,7 +88,7 @@ describe('redactarEnSegundoPlano', () => {
     redactarEnSegundoPlano(peticion.aplicacion, 'redacta-bien', 'a.pdf');
     espera.terminar(BORRADOR);
     await esperar();
-    expect(avisoDe(peticion, 'redacta-bien')).toBe('<div id="aviso-del-borrador"></div>');
+    expect(avisoDe(peticion, 'redacta-bien')).toBe(AVISO_VACIO);
   });
 
   it('con piezas en el borrador guardado, el aviso pasa a pendiente de revisar', async () => {
@@ -106,8 +110,9 @@ describe('redactarEnSegundoPlano', () => {
     redactarEnSegundoPlano(peticion.aplicacion, 'redacta-sin-ia', 'a.pdf');
     await esperar();
     expect(avisoDe(peticion, 'redacta-sin-ia')).toBe(
-      '<section class="bloque bloque--limon" id="aviso-del-borrador" role="status" aria-labelledby="titulo-borrador">' +
-        '<h2 id="titulo-borrador">Borrador de redacta-sin-ia</h2><p>No hay &lt;IA&gt; configurada.</p></section>',
+      '<div id="aviso-del-borrador" role="status">' +
+        '<section class="bloque bloque--limon" aria-labelledby="titulo-borrador">' +
+        '<h2 id="titulo-borrador">Borrador de redacta-sin-ia</h2><p>No hay &lt;IA&gt; configurada.</p></section></div>',
     );
   });
 
@@ -154,7 +159,7 @@ describe('redactarEnSegundoPlano', () => {
     redactarEnSegundoPlano(peticion.aplicacion, 'redacta-x', 'a.pdf');
     redactarEnSegundoPlano(peticion.aplicacion, 'redacta-y', 'a.pdf');
     expect(redactarBorrador).toHaveBeenCalledTimes(2);
-    expect(avisoDe(peticion, 'redacta-z')).toBe('<div id="aviso-del-borrador"></div>');
+    expect(avisoDe(peticion, 'redacta-z')).toBe(AVISO_VACIO);
   });
 
   it('tras un fallo, un nuevo intento vuelve a «redactando»', async () => {
@@ -189,7 +194,7 @@ describe('POST /material/redactar', () => {
     const destino = await enviar(conFormulario(peticion, { dominio: 'accion-dos', documento }));
     expect(destino).toBe('/material?dominio=accion-dos');
     expect(redactarBorrador).not.toHaveBeenCalled();
-    expect(avisoDe(peticion, 'accion-dos')).toBe('<div id="aviso-del-borrador"></div>');
+    expect(avisoDe(peticion, 'accion-dos')).toBe(AVISO_VACIO);
   });
 
   it('sin el campo documento tampoco redacta', async () => {
