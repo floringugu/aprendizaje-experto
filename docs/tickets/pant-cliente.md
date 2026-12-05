@@ -3,7 +3,7 @@ fase: impl
 area: PANT
 depende: [pant-pasos, MAST, plan, mate-num-borrador, mate-primer-release]
 toca: [src/interfaz/cliente/, tests/unidad/interfaz/cliente/, tsconfig.json, knip.json, .dependency-cruiser.cjs, eslint.config.js, stryker.config.json, package.json, docs/tickets/pant-cliente.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # PANT: el código del navegador en TypeScript, con su lint, `knip`, capas y mutación
 

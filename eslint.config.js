@@ -68,9 +68,10 @@ export default defineConfig(
   },
   {
     // Código de la aplicación: sin números sueltos. Los umbrales pedagógicos se leen de
-    // config/parametros/; las constantes técnicas (unidades) viven en src/dominio/comun/unidades.ts.
+    // config/parametros/; las constantes técnicas (unidades) viven en src/dominio/comun/unidades.ts, y las
+    // del navegador (movimiento y vibración del plan §17.3 y §17.4), en src/interfaz/cliente/constantes.ts.
     files: ['src/**/*.ts'],
-    ignores: ['src/dominio/comun/unidades.ts'],
+    ignores: ['src/dominio/comun/unidades.ts', 'src/interfaz/cliente/constantes.ts'],
     rules: {
       'no-console': 'error',
       'no-restricted-syntax': [
@@ -85,7 +86,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/dominio/comun/unidades.ts'],
+    files: ['src/dominio/comun/unidades.ts', 'src/interfaz/cliente/constantes.ts'],
     rules: { 'no-console': 'error' },
   },
   {

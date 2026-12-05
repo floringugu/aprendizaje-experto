@@ -1,0 +1,29 @@
+// Las constantes del movimiento y la vibración del navegador (docs/plan.md §17.3 y §17.4). Salen del plan y
+// no del informe, así que no van a config/parametros/, que además el navegador no puede leer. Junto con
+// src/dominio/comun/unidades.ts, es el único fichero de src/ donde se permiten números sueltos.
+
+/** El arrastre de una hoja empieza cuando el dedo se ha movido tanto (§17.3). */
+export const UMBRAL_DE_ARRASTRE_PX = 10;
+
+/** Hacia arriba la hoja resiste: se mueve este factor de lo que se mueve el dedo (§17.3). */
+export const FACTOR_DE_RESISTENCIA_ELASTICA = 0.55;
+
+/** Al soltar, la velocidad es la de los últimos milisegundos del arrastre (§17.3). */
+export const VENTANA_DE_VELOCIDAD_MS = 100;
+
+/** La deceleración con la que se proyecta dónde acabaría la hoja (§17.3). */
+export const DECELERACION = 0.998;
+
+/** Se cierra si lo proyectado pasa de esta fracción de la altura de la hoja: la mitad (§17.3). */
+export const FRACCION_DE_CIERRE = 0.5;
+
+/** El muelle de la hoja al soltarla, ya cierre o vuelva a su sitio (§17.3). */
+export const AMORTIGUAMIENTO_AL_SOLTAR = 0.8;
+export const RESPUESTA_AL_SOLTAR_S = 0.3;
+
+/** El muelle al cerrar con el velo, «Cerrar» o Escape (§17.3). */
+export const AMORTIGUAMIENTO_AL_CERRAR = 1;
+export const RESPUESTA_AL_CERRAR_S = 0.35;
+
+/** La duración del toque de `navigator.vibrate` (§17.4). */
+export const DURACION_DE_VIBRACION_MS = 15;

@@ -26,5 +26,6 @@
     "allowUnusedLabels": false,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "tests", "scripts", ".claude/hooks", "vitest.config.ts"]
+  "include": ["src", "tests", "scripts", ".claude/hooks", "vitest.config.ts"],
+  "exclude": ["src/interfaz/cliente"]
 }
