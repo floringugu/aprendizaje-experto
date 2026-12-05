@@ -15,7 +15,7 @@ const HTML = 'text/html; charset=utf-8';
 const CABECERAS_DE_SEGURIDAD: Readonly<Record<string, string>> = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
+  'Referrer-Policy': 'same-origin',
   'Content-Security-Policy': "default-src 'self'",
 };
 

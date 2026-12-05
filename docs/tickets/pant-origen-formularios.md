@@ -3,7 +3,7 @@ fase: impl
 area: PANT
 depende: [pant-servidor]
 toca: [src/interfaz/respuestas.ts, src/interfaz/servidor-http.ts, tests/unidad/interfaz/servidor-http.test.ts, tests/unidad/interfaz/servidor-http-post.test.ts, tests/unidad/interfaz/respuestas.test.ts, docs/areas/PANT.md, docs/tickets/pant-origen-formularios.md]
-estado: abierto
+estado: hecho
 ---
 # Los formularios HTML planos llegan al servidor con un Origin que vale
 
