@@ -137,7 +137,7 @@ describe('/practica/responder', () => {
     expect(enviar(base, RESPONDER, { ...CAMPOS, item: 'I1', respuesta: 'a' })).toBe(RUTA_DEL_FEEDBACK);
     const html = cuerpoDe(base, `dominio=${DOMINIO_DE_PRUEBA}&paso=feedback`);
     expect(html).toContain('class="banda banda--acierto"');
-    expect(html).toContain('<h2 class="enunciado">Enunciado de I1</h2>');
+    expect(html).toContain('<h2 class="enunciado" id="enunciado">Enunciado de I1</h2>');
   });
 });
 

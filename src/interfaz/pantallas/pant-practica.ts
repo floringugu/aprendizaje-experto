@@ -131,9 +131,12 @@ function camposOcultos(dominio: string, item?: string): string {
   return `<input type="hidden" name="dominio" value="${escapar(dominio)}">${delItem}`;
 }
 
-/** El enunciado con su etiqueta, igual en la pregunta, en la confianza y en el feedback. */
+/**
+ * El enunciado con su etiqueta, igual en la pregunta, en la confianza y en el feedback. Lleva `id="enunciado"`: solo
+ * hay uno por página, y el `fieldset` de las opciones y el campo de texto lo usan en `aria-describedby`.
+ */
 function enunciadoDelItem(item: ItemPresentado): string {
-  return `<p class="etiqueta texto-suave">Pregunta</p><h2 class="enunciado">${escapar(item.enunciado)}</h2>`;
+  return `<p class="etiqueta texto-suave">Pregunta</p><h2 class="enunciado" id="enunciado">${escapar(item.enunciado)}</h2>`;
 }
 
 function opcionAbierta(opcion: string): string {
@@ -145,16 +148,19 @@ function opcionAbierta(opcion: string): string {
 }
 
 /**
- * El campo de un ítem sin opciones. Con `entrada` (numérico) lleva debajo la ayuda de qué escribir, enlazada con
- * `aria-describedby`; un ítem de respuesta escrita (sin `entrada`) no la lleva: la especificación no dice qué ayuda darle.
+ * El campo de un ítem sin opciones. Enlaza con `aria-describedby` al enunciado y, con `entrada` (numérico), también a la
+ * ayuda de qué escribir que lleva debajo; un ítem de respuesta escrita (sin `entrada`) no la lleva: la especificación
+ * no dice qué ayuda darle. El `pattern` exige algún carácter que no sea un espacio (`required` solo no lo exige), y los
+ * atributos de `spellcheck` a `autocorrect` evitan que el teclado corrija o ponga mayúsculas a una respuesta literal.
  */
 function campoDeLaRespuesta(entrada: ItemPresentado['entrada']): string {
   const ayuda =
     entrada === undefined ? '' : `<p class="texto-suave" id="ayuda-respuesta">${AYUDA_DE_LA_ENTRADA[entrada]}</p>`;
-  const enlazada = entrada === undefined ? '' : ' aria-describedby="ayuda-respuesta"';
+  const descritoPor = entrada === undefined ? 'enunciado' : 'enunciado ayuda-respuesta';
   return (
     '<div class="campo"><label for="respuesta">Tu respuesta</label>' +
-    `<input id="respuesta" name="respuesta" type="text" required autocomplete="off" inputmode="text"${enlazada}>${ayuda}</div>`
+    '<input id="respuesta" name="respuesta" type="text" required pattern=".*\\S.*" autocomplete="off" inputmode="text" ' +
+    `spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="${descritoPor}">${ayuda}</div>`
   );
 }
 
@@ -163,7 +169,7 @@ function respuestaDelFormulario(item: ItemPresentado): string {
     return campoDeLaRespuesta(item.entrada);
   }
   return (
-    '<fieldset><legend class="etiqueta">Elige una respuesta</legend>' +
+    '<fieldset aria-describedby="enunciado"><legend class="etiqueta">Elige una respuesta</legend>' +
     `<ul class="opciones">${item.opciones.map(opcionAbierta).join('')}</ul></fieldset>`
   );
 }
@@ -213,9 +219,9 @@ function formularioDeLaConfianza(dominio: string, item: ItemPresentado): string 
     '<div class="confianza"><p class="confianza__valor" id="valor-confianza">Sin declarar</p>' +
     `<div class="confianza__pista"><input class="confianza__control" type="range" min="0" max="${maxima}" step="1" ` +
     'aria-labelledby="titulo-confianza" aria-valuetext="Sin declarar" aria-describedby="pista-confianza"></div>' +
-    `<input type="hidden" name="confianza" value=""><div class="confianza__escala" aria-hidden="true"><span>0 %</span><span>${maxima} %</span></div>` +
+    `<input type="hidden" name="confianza" value=""><div class="confianza__escala" aria-hidden="true"><span>0&nbsp;%</span><span>${maxima}&nbsp;%</span></div>` +
     '<p class="texto-suave" id="pista-confianza">Toca la barra para declararla. La corrección sale después.</p></div>' +
-    '<button class="boton boton--ancho" type="submit">Comprobar la respuesta</button></form>'
+    '<button class="boton boton--ancho" type="submit" aria-describedby="pista-confianza">Comprobar la respuesta</button></form>'
   );
 }
 
@@ -246,18 +252,23 @@ function pasoDeLaPractica(dominio: string, sesion: Sesion['tipo'], paso: PasoDeP
  * y el `<h1 class="titulo-barra">` con el nombre de la sesión: «Diagnóstico», «Sesión de práctica», «Repaso» o
  * «Prueba de retención». Debajo, según el paso:
  * - `pregunta`: el `<form class="pregunta" method="post" action="/practica/responder">` de `practica-pregunta.html`,
- *   con `dominio` e `item` ocultos. Con `opciones`: «Pregunta», el enunciado en `h2.enunciado`, el `fieldset` con
- *   «Elige una respuesta» y un radio `respuesta` (`required`) por opción, con su texto como `value`. Con `entrada`
- *   (numérico): un `div.campo` con la etiqueta «Tu respuesta» y un `input` de texto `respuesta` (`required`,
- *   `autocomplete="off"`, `inputmode="text"`), y bajo él, en `texto-suave` y enlazado con `aria-describedby`,
- *   «Escribe el número y la unidad.» (`numero_con_unidad`) o «Escribe el número.» (`numero`). El botón «Enviar la
- *   respuesta». Nunca la respuesta correcta ni nada que la delate (RECU-1.2).
+ *   con `dominio` e `item` ocultos. «Pregunta» y el enunciado en `<h2 class="enunciado" id="enunciado">`. Con
+ *   `opciones`: el `fieldset` con «Elige una respuesta», `aria-describedby="enunciado"` (un lector de pantalla dice
+ *   el enunciado al entrar en el grupo) y un radio `respuesta` (`required`) por opción, con su texto como `value`.
+ *   Sin opciones: un `div.campo` con la etiqueta «Tu respuesta» y un `input` de texto `respuesta` (`required`,
+ *   `pattern=".*\S.*"` para que solo espacios no valga, `autocomplete="off"`, `inputmode="text"`, `spellcheck="false"`,
+ *   `autocapitalize="off"`, `autocorrect="off"`), enlazado con `aria-describedby` al enunciado y, con `entrada`
+ *   (numérico), a la ayuda que va bajo él en `texto-suave` (`ayuda-respuesta`): «Escribe el número y la unidad.»
+ *   (`numero_con_unidad`) o «Escribe el número.» (`numero`). El botón «Enviar la respuesta». Nunca la respuesta
+ *   correcta ni nada que la delate (RECU-1.2).
  * - `confianza`: la pregunta de `practica-confianza.html` (`div.pregunta`, opciones cerradas con la elegida marcada
  *   `opcion--elegida` y su nota «Tu respuesta»; en un numérico, «Tu respuesta: <respuesta>» en un `<p>`), y el
  *   `<form class="bloque" method="post" action="/practica/confianza" aria-labelledby="titulo-confianza">` con
  *   `dominio` e `item` ocultos, «Tu confianza en esta respuesta», el `div.confianza` de la maqueta (con el `input
- *   type="range"` sin `name` y el `input type="hidden" name="confianza" value=""`, que llena el cliente: decisión 9)
- *   y el botón «Comprobar la respuesta». El `aria-disabled` del botón lo pone el cliente, no el HTML.
+ *   type="range"` sin `name` y el `input type="hidden" name="confianza" value=""`, que llena el cliente: decisión 9;
+ *   en la escala, «0&nbsp;%» y «100&nbsp;%», que no se parten) y el botón «Comprobar la respuesta», con
+ *   `aria-describedby="pista-confianza"`, para que el lector de pantalla diga cómo se declara. El `aria-disabled` del
+ *   botón lo pone el cliente, no el HTML.
  * - `sin_items`: «No hay preguntas pendientes ahora.» (vale sin sesión en curso y con la sesión acabada) y, en el
  *   diagnóstico, un `<form method="post"
  *   action="/practica/terminar-diagnostico">` con `dominio` oculto y el botón «Terminar el diagnóstico»; en las
@@ -283,7 +294,7 @@ function bandaDelFeedback(dominio: string, feedback: Feedback): string {
   const frasesDelFallo =
     !correcta && feedback.numerico !== undefined ? frasesDelFalloNumerico(feedback.numerico, respuestaCorrecta) : [];
   return (
-    `<section class="banda banda--${correcta ? 'acierto' : 'fallo'}" role="status" aria-labelledby="titulo-banda">` +
+    `<section class="banda banda--${correcta ? 'acierto' : 'fallo'}" role="status" aria-labelledby="titulo-banda" tabindex="-1">` +
     `<h2 class="banda__titulo" id="titulo-banda">${correcta ? SIGNO_DE_ACIERTO : SIGNO_DE_FALLO}` +
     `${correcta ? 'Tu respuesta es correcta' : 'Tu respuesta es incorrecta'}</h2><p>La respuesta correcta es «${escapar(respuestaCorrecta)}».</p>` +
     frasesDelFallo.map((frase) => `<p>${escapar(frase)}</p>`).join('') +
@@ -297,7 +308,8 @@ function bandaDelFeedback(dominio: string, feedback: Feedback): string {
  * misma cabecera que `cuerpoDePractica` y la pregunta con las opciones cerradas (la correcta, la que es igual a
  * `respuestaCorrecta`, con `opcion--correcta`; la elegida con `opcion--elegida`, y con `opcion--fallada` si falló;
  * notas «Tu respuesta · Correcta», «Tu respuesta» y «Correcta»; en un numérico, «Tu respuesta: <respuesta>»).
- * Detrás del `<main>`, la `section.banda.banda--acierto|banda--fallo` (`role="status"`, `aria-labelledby`) con el
+ * Detrás del `<main>`, la `section.banda.banda--acierto|banda--fallo` (`role="status"`, `aria-labelledby` y
+ * `tabindex="-1"`, para que el cliente le dé el foco al cargar y el lector de pantalla lea el veredicto) con el
  * signo de la maqueta y «Tu respuesta es correcta» o «Tu respuesta es incorrecta»; siempre, acierte o falle, «La
  * respuesta correcta es «<respuestaCorrecta>».» (RECU-2.1, §17.7); si falló un numérico, las
  * `frasesDelFalloNumerico`, cada una en su `<p>`; el `p.banda__feedback`

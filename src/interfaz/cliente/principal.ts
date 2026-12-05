@@ -3,13 +3,22 @@
 //
 // Al cargar:
 // - El deslizador de confianza (`.confianza`, si la página lo tiene): el botón de su formulario lleva
-//   `aria-disabled="true"` hasta que se declara. Se declara con `input` y también con `pointerup`, porque un toque en
-//   el valor de partida no dispara `input` (decisión 4). Al declarar: `data-declarada` en `.confianza`, el valor en
-//   el `input` oculto `confianza`, `textoDeLaConfianza` en `.confianza__valor` y en el `aria-valuetext` del control,
-//   y se quita `aria-disabled`. Mientras no se declare, el envío del formulario se cancela.
+//   `aria-disabled="true"` hasta que se declara. Se declara con `input` y también con `pointerup` del botón principal
+//   (`button === 0`), porque un toque en el valor de partida no dispara `input` (decisión 4). Al declarar:
+//   `data-declarada` en `.confianza`, el valor en el `input` oculto `confianza`, `textoDeLaConfianza` en
+//   `.confianza__valor` y en el `aria-valuetext` del control, y se quita `aria-disabled`. Mientras no se declare, el
+//   envío del formulario se cancela y el foco va al deslizador.
 // - Al enviar ese formulario con la confianza declarada, vibra con `toqueDeVibracion`, con la vibración que dice
 //   `data-vibracion` de `<html>` y si `navigator.vibrate` existe (§17.4).
-// - Ajustes (`form[action="/ajustes"]`): al cambiar cualquier control, envía el formulario (`requestSubmit`).
+// - Cualquier formulario `method="post"` que sí se envía se envía una vez: su botón pasa a `aria-disabled="true"` y
+//   los envíos siguientes se cancelan (un doble toque en «Empezar la práctica» empezaría dos sesiones).
+// - La banda del feedback (`.banda`, si la página la tiene) recibe el foco, sin desplazar la página, para que el
+//   lector de pantalla lea el veredicto.
+// - Ajustes (`form[action="/ajustes"]`, uno por bloque): al cambiar un control, envía su formulario con `fetch`
+//   (`POST`, el cuerpo de `FormData` como `URLSearchParams`), sin recargar, así que el foco se queda en el control y
+//   las flechas recorren los temas; si responde bien, pone en `<html>` el `data-tema` del tema marcado o el
+//   `data-vibracion` (`si`/`no`) del interruptor. Si `fetch` falla, envía el formulario como siempre
+//   (`requestSubmit`).
 import { SIN_DECLARAR, textoDeLaConfianza } from './confianza.ts';
 import { toqueDeVibracion } from './vibracion.ts';
 
@@ -63,19 +72,50 @@ function vibrarAlComprobar(): void {
 }
 
 /**
- * El envío del formulario: sin confianza declarada se cancela (el botón solo avisa con `aria-disabled`, que no impide
- * el clic); con ella declarada, vibra y sigue.
+ * El envío sin la confianza declarada se cancela (el botón solo avisa con `aria-disabled`, que no impide el clic) y
+ * el foco va al deslizador, que es lo que falta por tocar.
  */
-function alEnviar(evento: Event, deslizador: Deslizador): void {
-  if (estaDeclarada(deslizador)) {
-    vibrarAlComprobar();
-  } else {
+function cancelarPorFaltaDeConfianza(evento: SubmitEvent, deslizador: Deslizador): void {
+  evento.preventDefault();
+  deslizador.control.focus();
+}
+
+/** Los formularios `post` que ya se han enviado una vez; el propio DOM no basta, porque `aria-disabled` ya vale en la confianza. */
+const enviados = new WeakSet<HTMLFormElement>();
+
+/**
+ * Un formulario `post` se envía una vez: el primer envío marca el formulario y pone `aria-disabled="true"` a su botón (si
+ * lo tiene: los de Ajustes no lo tienen con JavaScript); los siguientes se cancelan. Devuelve si este envío sigue adelante.
+ */
+function dejarPasarElEnvio(evento: SubmitEvent, formulario: HTMLFormElement): boolean {
+  if (formulario.method !== 'post') return true;
+  if (enviados.has(formulario)) {
     evento.preventDefault();
+    return false;
   }
+  enviados.add(formulario);
+  formulario.querySelector('button[type="submit"]')?.setAttribute('aria-disabled', 'true');
+  return true;
+}
+
+/**
+ * Todos los envíos pasan por aquí, en un solo `submit` de `document` en fase de captura. Un solo oyente fija el orden:
+ * primero se mira si la confianza lo cancela, y solo si sigue adelante se cuenta como enviado (un envío cancelado por
+ * falta de confianza no debe gastar el único que le queda al formulario) y, si es el de la confianza, se vibra.
+ */
+function alEnviar(evento: SubmitEvent, deslizador: Deslizador | undefined): void {
+  const formulario = evento.target;
+  if (!(formulario instanceof HTMLFormElement)) return;
+  const deLaConfianza = deslizador?.formulario === formulario ? deslizador : undefined;
+  if (deLaConfianza && !estaDeclarada(deLaConfianza)) {
+    cancelarPorFaltaDeConfianza(evento, deLaConfianza);
+    return;
+  }
+  if (dejarPasarElEnvio(evento, formulario) && deLaConfianza) vibrarAlComprobar();
 }
 
 function prepararElDeslizador(deslizador: Deslizador): void {
-  const { control, formulario, boton } = deslizador;
+  const { control, boton } = deslizador;
   boton.setAttribute('aria-disabled', 'true');
   // El HTML ya lo trae; esto cubre que un cambio del marcado lo pierda y el lector de pantalla diga «50» sin que nadie lo haya tocado.
   if (!control.hasAttribute('aria-valuetext')) control.setAttribute('aria-valuetext', SIN_DECLARAR);
@@ -83,22 +123,76 @@ function prepararElDeslizador(deslizador: Deslizador): void {
     declarar(deslizador);
   };
   control.addEventListener('input', declararElValor);
-  // Un toque justo en el valor de partida no cambia el valor y `input` no salta (decisión 4).
-  control.addEventListener('pointerup', declararElValor);
-  formulario.addEventListener('submit', (evento) => {
-    alEnviar(evento, deslizador);
+  // Un toque justo en el valor de partida no cambia el valor y `input` no salta (decisión 4). Solo el botón principal
+  // (`button === 0`: el dedo, el lápiz o el clic izquierdo): un clic derecho o del medio no es tocar la barra.
+  control.addEventListener('pointerup', (evento) => {
+    if (evento.button === 0) declararElValor();
   });
 }
 
-/** Ajustes se guarda al cambiar cualquier control: no hay botón de guardar. */
-function enviarAjustesAlCambiar(): void {
-  const formulario = document.querySelector<HTMLFormElement>('form[action="/ajustes"]');
-  if (!formulario) return;
-  formulario.addEventListener('change', () => {
+/** La banda del feedback recibe el foco, sin desplazar la página, para que el lector de pantalla lea el veredicto. */
+function enfocarLaBanda(): void {
+  document.querySelector<HTMLElement>('.banda')?.focus({ preventScroll: true });
+}
+
+/**
+ * El cuerpo del formulario como `URLSearchParams`, que `fetch` manda como `application/x-www-form-urlencoded`, lo que
+ * lee el servidor; con el `FormData` tal cual iría como `multipart/form-data`.
+ */
+function cuerpoDelFormulario(formulario: HTMLFormElement): URLSearchParams {
+  const cuerpo = new URLSearchParams();
+  new FormData(formulario).forEach((valor, nombre) => {
+    if (typeof valor === 'string') cuerpo.append(nombre, valor);
+  });
+  return cuerpo;
+}
+
+/** Manda el formulario con `fetch`, sin recargar. Sin red, o con una respuesta que no es `ok`, devuelve `false`. */
+async function seGuardo(formulario: HTMLFormElement): Promise<boolean> {
+  try {
+    const respuesta = await fetch(formulario.action, { method: 'POST', body: cuerpoDelFormulario(formulario) });
+    return respuesta.ok;
+  } catch {
+    // `fetch` solo rechaza si no llega a hablar con el servidor; el envío de siempre lo vuelve a intentar y enseña el fallo.
+    return false;
+  }
+}
+
+/** Pone en `<html>` lo que se acaba de guardar: el tema marcado, o si el interruptor de vibración está encendido. */
+function reflejarEnLaPagina(formulario: HTMLFormElement): void {
+  const raiz = document.documentElement;
+  const tema = formulario.querySelector<HTMLInputElement>('input[name="tema"]:checked');
+  if (tema) raiz.setAttribute('data-tema', tema.value);
+  const interruptor = formulario.querySelector<HTMLInputElement>('input[type="checkbox"][name="vibracion"]');
+  if (interruptor) raiz.setAttribute('data-vibracion', interruptor.checked ? 'si' : 'no');
+}
+
+/** Guarda el bloque de Ajustes sin recargar (el foco se queda en el control); si no se guarda, envía el formulario como siempre. */
+async function guardarAjustes(formulario: HTMLFormElement): Promise<void> {
+  if (await seGuardo(formulario)) {
+    reflejarEnLaPagina(formulario);
+  } else {
     formulario.requestSubmit();
+  }
+}
+
+/** Ajustes se guarda al cambiar cualquier control de cualquiera de sus formularios: con JavaScript no hay botón de guardar. */
+function prepararAjustes(): void {
+  document.querySelectorAll<HTMLFormElement>('form[action="/ajustes"]').forEach((formulario) => {
+    formulario.addEventListener('change', () => {
+      void guardarAjustes(formulario);
+    });
   });
 }
 
 const deslizador = buscarElDeslizador();
 if (deslizador) prepararElDeslizador(deslizador);
-enviarAjustesAlCambiar();
+document.addEventListener(
+  'submit',
+  (evento) => {
+    alEnviar(evento, deslizador);
+  },
+  true,
+);
+enfocarLaBanda();
+prepararAjustes();

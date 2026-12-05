@@ -20,6 +20,9 @@
     color: var(--tinta);
     background: var(--papel);
     -webkit-text-size-adjust: 100%;
+    /* Lo enfocado no queda bajo la barra de pestañas; sin el recuadro gris del toque (cada control tiene su estado). */
+    scroll-padding-bottom: calc(var(--alto-pestanas) + 16px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
   }
 
   *,
@@ -49,6 +52,24 @@
   h3,
   p {
     margin: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a,
+  button,
+  label,
+  input,
+  summary {
+    touch-action: manipulation; /* sin el zoom del doble toque: el toque responde enseguida */
   }
 
   h1 {
