@@ -2,7 +2,7 @@
 fase: impl
 area: MATE
 depende: [mate-pasos-descarga, pant-pantallas-material]
-toca: [src/aplicacion/mate/descarga*.ts, src/aplicacion/comun/aplicacion.ts, src/interfaz/pantallas/mate-*.ts, src/interfaz/render/, src/interfaz/cliente/, src/interfaz/publico/estilo/, docs/areas/PANT/maquetas/, tests/unidad/aplicacion/mate/descarga*.test.ts, tests/unidad/interfaz/pantallas/mate-*.test.ts, tests/unidad/interfaz/render/, config/en-rojo/MATE-*, docs/areas/MATE.md, docs/deuda-diseno.md, docs/tickets/mate-descarga.md]
+toca: [src/aplicacion/mate/descarga*.ts, src/aplicacion/mate/casos-de-descarga.ts, src/aplicacion/comun/aplicacion.ts, src/interfaz/pantallas/mate-*.ts, src/interfaz/render/, src/interfaz/cliente/, src/interfaz/publico/estilo/, docs/areas/PANT/maquetas/, tests/unidad/aplicacion/mate/descarga*.test.ts, tests/unidad/interfaz/pantallas/mate-*.test.ts, tests/unidad/interfaz/render/, config/en-rojo/MATE-*, docs/areas/MATE.md, docs/deuda-diseno.md, docs/tickets/mate-descarga.md]
 estado: abierto
 ---
 # Lo aprobado se descarga desde Material, para leerlo y para Anki

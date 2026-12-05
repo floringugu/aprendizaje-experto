@@ -2,8 +2,8 @@
 fase: aceptacion
 area: MATE
 depende: [specs-descarga]
-toca: [tests/aceptacion/pasos/descarga.ts, tests/aceptacion/soporte/escenario-material.ts, tests/aceptacion/soporte/contenido.ts, tests/aceptacion/soporte/mundo.ts, src/aplicacion/comun/aplicacion.ts, config/en-rojo/MATE-*, docs/tickets/mate-pasos-descarga.md]
-estado: abierto
+toca: [tests/aceptacion/pasos/descarga.ts, tests/aceptacion/pasos/descarga-comprobaciones.ts, tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/soporte/descarga.ts, tests/aceptacion/soporte/descarga-en-curso.ts, tests/aceptacion/soporte/tipos-de-descarga.ts, src/aplicacion/mate/descarga.ts, src/aplicacion/mate/casos-de-descarga.ts, tests/aceptacion/soporte/escenario-material.ts, tests/aceptacion/soporte/contenido.ts, tests/aceptacion/soporte/mundo.ts, src/aplicacion/comun/aplicacion.ts, config/en-rojo/MATE-*, docs/tickets/mate-pasos-descarga.md]
+estado: hecho
 ---
 # Los escenarios de la descarga de lo aprobado tienen pasos y fallan en rojo
 

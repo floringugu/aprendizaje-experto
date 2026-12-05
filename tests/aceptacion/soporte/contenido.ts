@@ -123,6 +123,25 @@ export class BorradorContenido {
     );
   }
 
+  /** Cambia en el objetivo lo que diga `cambios`: su instrucción, su diagrama o su fuente. */
+  cambiarObjetivo(id: string, cambios: Partial<ObjetivoContenido>): void {
+    this.objetivos = this.objetivos.map((objetivo) => (objetivo.id === id ? { ...objetivo, ...cambios } : objetivo));
+  }
+
+  /** Cambia en su objetivo el ejemplo resuelto `id`: sus pasos, su diagrama o su fuente. */
+  cambiarEjemplo(id: string, cambios: Partial<EjemploResueltoContenido>): void {
+    this.objetivos = this.objetivos.map((objetivo) => ({
+      ...objetivo,
+      ejemplos_resueltos: objetivo.ejemplos_resueltos.map((ejemplo) =>
+        ejemplo.id === id ? { ...ejemplo, ...cambios } : ejemplo,
+      ),
+    }));
+  }
+
+  cambiarTarea(id: string, cambios: Partial<TareaContenido>): void {
+    this.tareas = this.tareas.map((tarea) => (tarea.id === id ? { ...tarea, ...cambios } : tarea));
+  }
+
   fijarCategorias(categorias: readonly CategoriaContenido[]): void {
     this.categorias = categorias;
   }
