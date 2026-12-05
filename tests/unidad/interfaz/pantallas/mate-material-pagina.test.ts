@@ -3,7 +3,7 @@ import { aceptar, rechazar, rechazarElCampo } from '../../../../src/aplicacion/c
 import { apuntarDominio } from '../../../../src/aplicacion/mate/indice-de-dominios.ts';
 import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
 import { cuerpoDeMaterial, pantalla } from '../../../../src/interfaz/pantallas/mate-material.ts';
-import type { VistaDeMaterial } from '../../../../src/interfaz/pantallas/mate-material.ts';
+import type { VistaDeMaterial } from '../../../../src/interfaz/pantallas/material/vista.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
@@ -18,8 +18,8 @@ import {
 } from './peticion-de-prueba.ts';
 
 // `GET /material` (PANT, `pant-pantallas-material`): cómo reúne la vista con los casos de uso de MATE y el modelo de Hoy.
-// La página de elegir dominio aún no está hecha (decisión del dueño pendiente): `cuerpoDeElegirDominio` lanza con la
-// vista como `cause`, y es lo que se lee aquí para comprobar la vista de esa rama.
+// Sin un dominio que valga, la página es la de elegir dominio: aquí se compara con `cuerpoDeMaterial` de la vista que
+// debía reunir. El HTML de esa página se prueba en `mate-material-elegir-dominio.test.ts`.
 
 const SIN_BORRADOR = { estado: 'ninguno' } as const;
 
@@ -43,16 +43,10 @@ function pedir(peticion: PeticionDePantalla, consulta: string) {
   return pantalla.pagina({ ...peticion, parametros: new URLSearchParams(consulta) });
 }
 
-/** La vista con la que `GET /material` llega a la página de elegir dominio, que de momento lanza con ella en `cause`. */
-function vistaDeElegirDominio(peticion: PeticionDePantalla, consulta: string): unknown {
-  try {
-    pedir(peticion, consulta);
-  } catch (error) {
-    if (error instanceof Error) {
-      return error.cause;
-    }
-  }
-  throw new Error('La página de elegir dominio debía lanzar mientras no esté hecha');
+/** La página de `GET /material` sin dominio que valga, tal como la sirve la pantalla: `cuerpoDeMaterial` de su vista. */
+function paginaDeElegir(vista: Partial<VistaDeMaterial>) {
+  const completa: VistaDeMaterial = { dominios: [], documentos: [], borrador: SIN_BORRADOR, ...vista };
+  return aceptar({ titulo: 'Material', cuerpo: cuerpoDeMaterial(completa), pestana: 'material' });
 }
 
 describe('GET /material?dominio=<dominio>', () => {
@@ -124,27 +118,32 @@ describe('el aviso del borrador de la página', () => {
 });
 
 describe('GET /material sin un dominio que valga', () => {
-  const SIN_DOMINIO = { dominios: ['ficticio', 'otro'], documentos: [], borrador: SIN_BORRADOR };
+  const MOTIVO =
+    'El nombre del dominio solo puede llevar letras minúsculas sin tilde, números, «_» y «-», y empezar por una letra o un número.';
 
-  it('sin dominio es la vista de elegir, con los dominios del índice de Hoy', () => {
-    expect(vistaDeElegirDominio(peticionReal(['ficticio', 'otro']), '')).toEqual(SIN_DOMINIO);
+  it('sin dominio es la página de elegir, con los dominios del índice de Hoy', () => {
+    const pagina = pedir(peticionReal(['ficticio', 'otro']), '');
+    expect(pagina).toEqual(paginaDeElegir({ dominios: ['ficticio', 'otro'] }));
+    expect(pagina.ok && pagina.valor.cuerpo).toContain('<li><a href="/material?dominio=ficticio">ficticio</a></li>');
+    expect(pagina.ok && pagina.valor.cuerpo).toContain('<li><a href="/material?dominio=otro">otro</a></li>');
   });
 
-  it('con un dominio que no vale, la misma vista con el motivo en errorDelDominio, no un 404', () => {
-    const vista = vistaDeElegirDominio(peticionReal(['ficticio', 'otro']), 'dominio=../x');
-    expect(vista).toEqual({
-      ...SIN_DOMINIO,
-      errorDelDominio:
-        'El nombre del dominio solo puede llevar letras minúsculas sin tilde, números, «_» y «-», y empezar por una letra o un número.',
-    });
+  it('con un dominio que no vale, la misma página con el motivo en el campo, no un 404', () => {
+    const pagina = pedir(peticionReal(['ficticio', 'otro']), 'dominio=../x');
+    expect(pagina).toEqual(paginaDeElegir({ dominios: ['ficticio', 'otro'], errorDelDominio: MOTIVO }));
+    expect(pagina.ok && pagina.valor.cuerpo).toContain(`<p class="campo__error" id="error-dominio">${MOTIVO}</p>`);
   });
 
-  it('el campo de un rechazo de listarMaterial decide: con campo dominio es el motivo de la vista', () => {
+  it('el campo de un rechazo de listarMaterial decide: con campo dominio es el motivo de la página', () => {
     const peticion = conCasos(peticionReal(), { listarMaterial: () => rechazarElCampo('dominio', 'No vale.') });
-    expect(vistaDeElegirDominio(peticion, 'dominio=x')).toMatchObject({ errorDelDominio: 'No vale.' });
+    const pagina = pedir(peticion, 'dominio=x');
+    expect(pagina).toEqual(paginaDeElegir({ dominios: [DOMINIO_DE_PRUEBA], errorDelDominio: 'No vale.' }));
+    expect(pagina.ok && pagina.valor.cuerpo).toContain('<p class="campo__error" id="error-dominio">No vale.</p>');
   });
 
   it('si Hoy rechaza (dispositivo sin emparejar), no hay dominios que elegir', () => {
-    expect(vistaDeElegirDominio(peticionSinEmparejar(), '')).toEqual({ ...SIN_DOMINIO, dominios: [] });
+    const pagina = pedir(peticionSinEmparejar(), '');
+    expect(pagina).toEqual(paginaDeElegir({ dominios: [] }));
+    expect(pagina.ok && pagina.valor.cuerpo).toContain('<p>Aún no hay ningún dominio con contenido aprobado.</p>');
   });
 });
