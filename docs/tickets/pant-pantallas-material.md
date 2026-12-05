@@ -2,12 +2,12 @@
 fase: impl
 area: PANT
 depende: [pant-pantallas, pant-adaptadores, pant-maquetas, arnes-diseno, arnes-interfaz]
-toca: [src/interfaz/, tests/unidad/interfaz/, docs/tickets/pant-pantallas-material.md, docs/deuda-diseno.md]
+toca: [src/interfaz/pantallas/mate-*.ts, src/interfaz/pantallas/pant-ajustes.ts, src/interfaz/render/, src/interfaz/cliente/, src/interfaz/publico/estilo/, tests/unidad/interfaz/pantallas/mate-*.test.ts, tests/unidad/interfaz/pantallas/pant-ajustes.test.ts, tests/unidad/interfaz/render/, tests/unidad/interfaz/cliente/, docs/tickets/pant-pantallas-material.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # PANT: las pantallas de MATE y el inicio de sesión de Claude Code en Ajustes
 
-**Qué:** las pantallas de MATE del plan §17.6: el material (subir PDF, PPTX y DOCX, o una URL, y verlo), redactar un borrador, Revisión del material (los filtros Pendientes, No está en tu material y Cita no encontrada; «Ver fuente» en una hoja con el gesto de `pant-cliente`; aprobar, corregir y descartar una a una, con deshacer; el `diagrama` como imagen; «Va antes de T3»), y en Ajustes el inicio de sesión de Claude Code (el enlace y, si hace falta, la casilla del código; corta a los 5 minutos y tiene «Cancelar»; nunca muestra credenciales). Usan los casos de uso de MATE que ya existen, registradas como fija `pant-pantallas`, que le cambia `src/interfaz/` por sus ficheros en `toca`. Sale del ticket `pant` (dividido el 30-11-2026).
+**Qué:** las pantallas de MATE del plan §17.6: el material (subir PDF, PPTX y DOCX, o una URL, y verlo), redactar un borrador, Revisión del material (los filtros Pendientes, No está en tu material y Cita no encontrada; «Ver fuente» en una hoja con el gesto de `pant-cliente`; aprobar, corregir y descartar una a una, con deshacer; el `diagrama` como imagen; «Va antes de T3»), y en Ajustes el inicio de sesión de Claude Code (el enlace y, si hace falta, la casilla del código; corta a los 5 minutos y tiene «Cancelar»; nunca muestra credenciales). Usan los casos de uso de MATE que ya existen, cada una en su fichero `src/interfaz/pantallas/mate-<pantalla>.ts`, como fija `pant-pantallas` (PANT, «Una pantalla por fichero»). Sale del ticket `pant` (dividido el 30-11-2026).
 
 **Hecho cuando:** cada pantalla está en su fichero, con pruebas de `render/` y de sus acciones (también la subida de un fichero por el servidor); `revisor-evidencia` ha revisado los textos; `web-design-guidelines` no deja ningún hallazgo sin arreglar o sin justificar en el PR (si choca con el §17, manda el §17); Material, Revisión del material y el inicio de sesión de Ajustes, vistos con `agent-browser` a 412 px en claro y en oscuro, coinciden con sus maquetas de `docs/areas/PANT/maquetas/`, y `make check` da verde.
 

@@ -2,7 +2,7 @@
 fase: impl
 area: TARE
 depende: [PANT, HORA, mast-pasos-fase-avanzada, tare-pasos]
-toca: [src/aplicacion/tare/tareas.ts, src/aplicacion/mate/orden-de-las-tareas.ts, src/aplicacion/tare/nivel-experto.ts, src/aplicacion/comun/sesiones.ts, src/aplicacion/tare/casos-de-tareas.ts, src/dominio/tare/tareas.ts, src/interfaz/, tests/unidad/aplicacion/tare/tareas*.test.ts, tests/unidad/dominio/tare/tareas*.test.ts, tests/unidad/aplicacion/mate/orden-de-las-tareas.test.ts, config/cerradas/TARE, config/en-rojo/TARE-*, docs/areas/TARE.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/tare/tareas.ts, src/aplicacion/mate/orden-de-las-tareas.ts, src/aplicacion/tare/nivel-experto.ts, src/aplicacion/comun/sesiones.ts, src/aplicacion/tare/casos-de-tareas.ts, src/dominio/tare/tareas.ts, src/interfaz/pantallas/tare-*.ts, tests/unidad/interfaz/pantallas/tare-*.test.ts, tests/unidad/aplicacion/tare/tareas*.test.ts, tests/unidad/dominio/tare/tareas*.test.ts, tests/unidad/aplicacion/mate/orden-de-las-tareas.test.ts, config/cerradas/TARE, config/en-rojo/TARE-*, docs/areas/TARE.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # TARE: tareas representativas
