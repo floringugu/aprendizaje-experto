@@ -1,0 +1,127 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { describe, expect, it, vi } from 'vitest';
+import { dispositivoDeLaPeticion, enviarFallo } from '../../../src/interfaz/respuestas.ts';
+import { pedirConHost, servidorPorTest } from './servidor-de-prueba.ts';
+
+// Cómo contesta el servidor (PANT, «El servidor»): el tipo y el cuerpo exactos de cada respuesta fija.
+
+const arrancar = servidorPorTest();
+
+const TEXTO = 'text/plain; charset=utf-8';
+const HTML = 'text/html; charset=utf-8';
+
+async function contestar(url: string, init?: RequestInit): Promise<{ estado: number; tipo: string; cuerpo: string }> {
+  const respuesta = await fetch(url, { redirect: 'manual', ...init });
+  return {
+    estado: respuesta.status,
+    tipo: respuesta.headers.get('content-type') ?? '',
+    cuerpo: await respuesta.text(),
+  };
+}
+
+describe('las respuestas fijas', () => {
+  it('404: «No hay nada aquí.»', async () => {
+    const { url } = await arrancar();
+    expect(await contestar(`${url}/no-existe`)).toEqual({ estado: 404, tipo: TEXTO, cuerpo: 'No hay nada aquí.' });
+  });
+
+  it('405: «Método no permitido.»', async () => {
+    const { url } = await arrancar();
+    expect(await contestar(`${url}/`, { method: 'PUT' })).toEqual({
+      estado: 405,
+      tipo: TEXTO,
+      cuerpo: 'Método no permitido.',
+    });
+  });
+
+  it('421: «Host no permitido.»', async () => {
+    const { url, puerto } = await arrancar();
+    const respuesta = await pedirConHost(`${url}/`, `mala.example:${String(puerto)}`);
+    expect(respuesta.estado).toBe(421);
+    expect(respuesta.cabeceras['content-type']).toBe(TEXTO);
+    expect(respuesta.cuerpo).toBe('Host no permitido.');
+  });
+
+  it('403 sin emparejar: la frase de /emparejar en el PC', async () => {
+    const { url } = await arrancar({ direccionRemota: () => '8.8.8.8' });
+    expect(await contestar(`${url}/`)).toEqual({
+      estado: 403,
+      tipo: TEXTO,
+      cuerpo: 'Este móvil no está emparejado: abre /emparejar en el PC y lee el QR.',
+    });
+  });
+
+  it('403 con una clave que no vale', async () => {
+    const { url } = await arrancar();
+    expect(await contestar(`${url}/entrar?clave=otra`)).toEqual({
+      estado: 403,
+      tipo: TEXTO,
+      cuerpo: 'Esta clave no vale: abre otro QR en el PC',
+    });
+  });
+
+  it('303 al emparejar: sin cuerpo y como texto', async () => {
+    const { url, aplicacion } = await arrancar();
+    const clave = aplicacion.abrirEmparejamiento().texto.split('clave=')[1] ?? '';
+    expect(await contestar(`${url}/entrar?clave=${clave}`)).toEqual({ estado: 303, tipo: TEXTO, cuerpo: '' });
+  });
+});
+
+describe('las páginas y los estáticos', () => {
+  it('una pantalla y la página del QR son HTML', async () => {
+    const movil = await arrancar();
+    const token = movil.emparejarMovil();
+    const pantalla = await contestar(`${movil.url}/`, { headers: { Cookie: `dispositivo=${token}` } });
+    expect(pantalla.estado).toBe(200);
+    expect(pantalla.tipo).toBe(HTML);
+    expect((await contestar(`${movil.url}/emparejar`)).tipo).toBe(HTML);
+  });
+
+  it('un estático lleva el tipo de su extensión', async () => {
+    const { url } = await arrancar();
+    expect((await contestar(`${url}/fuentes/LICENSE.txt`)).tipo).toBe(TEXTO);
+  });
+});
+
+describe('dispositivoDeLaPeticion', () => {
+  function conCookie(cookie: string | undefined): IncomingMessage {
+    return { headers: cookie === undefined ? {} : { cookie } } as IncomingMessage;
+  }
+
+  it.each([
+    ['dispositivo=abc', 'abc'],
+    ['a=1; dispositivo=abc; b=2', 'abc'],
+    ['dispositivo=a=b=', 'a=b='],
+    ['  dispositivo=abc', 'abc'],
+    ['dispositivo=', ''],
+  ])('de «%s» saca «%s»', (cookie, esperado) => {
+    expect(dispositivoDeLaPeticion(conCookie(cookie))).toBe(esperado);
+  });
+
+  it.each([undefined, '', 'dispositivo', 'otro=abc', 'dispositivos=abc', 'a=dispositivo=abc'])(
+    'de «%s» no saca nada',
+    (cookie) => {
+      expect(dispositivoDeLaPeticion(conCookie(cookie))).toBeUndefined();
+    },
+  );
+});
+
+describe('enviarFallo', () => {
+  it('con la cabecera ya enviada corta la conexión en vez de escribir otra respuesta', () => {
+    const destroy = vi.fn();
+    const end = vi.fn();
+    enviarFallo({ headersSent: true, destroy, end, setHeader: vi.fn() } as unknown as ServerResponse);
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(end).not.toHaveBeenCalled();
+  });
+
+  it('con la cabecera sin enviar contesta 500 y no corta nada', () => {
+    const destroy = vi.fn();
+    const end = vi.fn();
+    const respuesta = { headersSent: false, destroy, end, setHeader: vi.fn(), statusCode: 0 };
+    enviarFallo(respuesta as unknown as ServerResponse);
+    expect(respuesta.statusCode).toBe(500);
+    expect(end).toHaveBeenCalledWith('Ha fallado el servidor.');
+    expect(destroy).not.toHaveBeenCalled();
+  });
+});

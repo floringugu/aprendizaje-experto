@@ -70,6 +70,11 @@ describe('qrEnSvg', () => {
     expect(svg.endsWith('"/></svg>')).toBe(true);
   });
 
+  it('el trazo es solo cuadrados pegados, uno por módulo oscuro, sin nada entre ellos', () => {
+    const trazo = /<path fill="#000" d="([^"]*)"\/>/.exec(qrEnSvg('hola', 'x'))?.[1] ?? '';
+    expect(trazo).toMatch(/^(M\d+ \d+h1v1h-1z)+$/);
+  });
+
   it('dibuja el primer módulo del patrón de posición donde la matriz lo pone', () => {
     expect(qrEnSvg('hola', 'x')).toContain(`M${String(ZONA)} ${String(ZONA)}h1v1h-1z`);
   });
