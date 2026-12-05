@@ -8,7 +8,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "tipos": "tsc --noEmit",
+    "tipos": "tsc --noEmit && tsc --noEmit -p src/interfaz/cliente",
     "lint": "node scripts/arnes/lint.ts",
     "formato": "prettier --check .",
     "duplicacion": "jscpd .",

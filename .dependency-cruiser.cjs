@@ -31,6 +31,15 @@ module.exports = {
       to: { path: '^src/interfaz/' },
     },
     {
+      name: 'cliente-aislado',
+      comment:
+        'El código del navegador (src/interfaz/cliente/) importa solo del cliente: ni node:, ni paquetes de npm, ' +
+        'ni otras capas. Se sirve tal cual al navegador (docs/areas/PANT.md, decisión 2).',
+      severity: 'error',
+      from: { path: '^src/interfaz/cliente/' },
+      to: { pathNot: '^src/interfaz/cliente/' },
+    },
+    {
       name: 'aplicacion-sin-tests-ni-arnes',
       comment: 'El código de la aplicación no importa tests, scripts ni hooks.',
       severity: 'error',
