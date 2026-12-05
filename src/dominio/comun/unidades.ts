@@ -43,3 +43,9 @@ export const SM2_SEGUNDO_INTERVALO_DIAS = 6;
 
 /** El inicio de sesión de Claude Code se corta solo a los 5 minutos (MATE-8.3). */
 export const MS_PARA_INICIAR_SESION = 5 * SEGUNDOS_POR_MINUTO * MS_POR_SEGUNDO;
+
+/** La clave de un solo uso del QR tiene 128 bits (PANT-1, `docs/areas/PANT.md`). */
+export const BYTES_DE_LA_CLAVE_DE_EMPAREJAMIENTO = 16;
+
+/** El token de un dispositivo emparejado tiene 256 bits (PANT-1, `docs/areas/PANT.md`). */
+export const BYTES_DEL_TOKEN_DE_DISPOSITIVO = 32;
