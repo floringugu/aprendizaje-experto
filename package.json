@@ -22,7 +22,8 @@
     "specs": "node scripts/arnes/cobertura-ids.ts --solo-specs",
     "estado-aceptacion": "node scripts/arnes/estado-aceptacion.ts",
     "tickets": "node scripts/arnes/tickets.ts comprobar",
-    "mutacion": "stryker run"
+    "mutacion": "stryker run",
+    "servidor": "node src/interfaz/servidor.ts"
   },
   "devDependencies": {
     "@cucumber/cucumber": "13.3.0",
