@@ -156,8 +156,9 @@ Característica: Servidor y pantallas
     La persona se hace sus temas en Ajustes. El editor cambia tres cosas: el fondo, el acento y los
     bloques de color. La aplicación calcula el resto de los colores para el modo claro y para el
     oscuro, y el acierto y el fallo salen del tema base del que parte, porque ya se distinguen con
-    daltonismo (plan §17.1). Los temas personales son de la instalación: no hay cuentas ni perfiles
-    (plan §0).
+    daltonismo (plan §17.1). Cada color se elige una vez, el del modo claro, y la aplicación calcula
+    el del oscuro como en los temas base. Los temas personales son de la instalación: no hay cuentas
+    ni perfiles (plan §0).
 
     @PANT-5.1 @extrapolacion
     Escenario: El editor parte de un tema base y enseña sus colores
@@ -170,20 +171,22 @@ Característica: Servidor y pantallas
       Cuando la persona empieza un tema personal a partir de «Arcilla»
       Entonces puede cambiar el fondo, el acento y los bloques
       Y no puede cambiar el acierto, el fallo, la fuente, los tamaños ni las formas
+      Y elige un solo color de cada uno, el del modo claro, y la aplicación calcula el del modo oscuro
 
     @PANT-5.3 @extrapolacion
     Escenario: La vista previa cambia al momento, en claro y en oscuro
       Dado que la persona empieza un tema personal a partir de «Mar»
       Cuando cambia el acento a «#1d6a4f»
       Entonces la vista previa enseña el botón principal con ese acento sin que la persona guarde nada
-      Y la vista previa se puede ver en claro y en oscuro
+      Y la vista previa tiene un interruptor para verla en claro o en oscuro
 
     @PANT-5.4 @extrapolacion
     Escenario: Salir del editor sin guardar no cambia nada
       Dado que la persona tiene elegido el tema «Mar»
       Y que empieza un tema personal a partir de «Mar» y cambia el acento a «#1d6a4f»
       Cuando sale del editor sin guardar
-      Entonces el tema elegido sigue siendo «Mar»
+      Entonces la aplicación no pregunta si quiere descartar los cambios
+      Y el tema elegido sigue siendo «Mar»
       Y no hay ningún tema personal
 
     @PANT-5.5 @extrapolacion
@@ -193,6 +196,7 @@ Característica: Servidor y pantallas
       Entonces «Bosque» aparece en el selector de tema
       Y la persona puede elegirlo
       Y al elegirlo, las pantallas usan sus colores en el modo claro y en el oscuro
+      Y el nombre «Bosque» es el que escribió la persona
 
     @PANT-5.6 @extrapolacion
     Escenario: El acierto y el fallo de un tema personal son los de su tema base
@@ -209,12 +213,32 @@ Característica: Servidor y pantallas
       Entonces «Bosque» sigue en el selector de tema
       Y el tema elegido es «Bosque»
 
+    @PANT-5.8 @extrapolacion
+    Escenario: Un tema personal no se guarda sin nombre
+      Dado que la persona empieza un tema personal a partir de «Mar» y cambia el acento a «#1d6a4f»
+      Cuando pide guardarlo sin escribir un nombre
+      Entonces el tema no se guarda
+      Y la aplicación dice que el tema necesita un nombre
+
+    @PANT-5.9 @extrapolacion
+    Escenario: Un nombre que ya tiene otro tema no se acepta
+      Dado que la persona tiene guardado el tema personal «Bosque», que parte de «Mar»
+      Y que empieza otro tema personal a partir de «Prado» y cambia el acento a «#1d6a4f»
+      Cuando pide guardarlo como «Bosque»
+      Entonces la aplicación dice que ya hay un tema con ese nombre
+      Y el tema no se guarda
+      Y «Bosque» conserva los colores que tenía
+
   @PANT-6 @extrapolacion
-  Regla: Un tema personal que no se lee bien no se guarda: la aplicación dice qué falla y propone un color válido
+  Regla: Un tema personal que no se lee bien no se guarda: la aplicación dice qué falla y, para el texto, propone un color válido
     El contraste no se negocia (plan §17.1, «Accesibilidad», y `DESIGN.md`, «Colores»). Un tema vale si
     cada texto llega al contraste mínimo sobre sus fondos, el foco y los bordes de los controles llegan
     al suyo, el acierto, el fallo y la opción elegida se distinguen entre sí, y la opción elegida se
     distingue de una opción sin elegir, todo con visión normal, deuteranopia y protanopia. La comprobación mira el modo claro y el oscuro.
+    La aplicación calcula la opción elegida y el foco a partir del acento y del fondo, y han de pasar
+    la comprobación. «El fondo» es el papel, y la superficie se calcula de él. «El color válido más
+    cercano» es el de menor distancia ΔE en OKLab, la de la comprobación de daltonismo. La propuesta
+    de color solo está en el editor.
 
     Antecedentes:
       Dado que el contraste mínimo del texto configurado es 4,5:1
@@ -246,7 +270,7 @@ Característica: Servidor y pantallas
       Cuando cambia el bloque «cielo» a «#1f3a5f»
       Entonces el editor propone un color para el bloque «cielo»
       Y con ese color el texto sobre el bloque llega al contraste mínimo
-      Y ningún otro color con el que el texto llegue al contraste mínimo está más cerca de «#1f3a5f»
+      Y ningún otro color con el que el texto llegue al contraste mínimo tiene una distancia ΔE en OKLab menor a «#1f3a5f»
 
     @PANT-6.4 @extrapolacion
     Escenario: Con la propuesta aceptada, el tema se guarda
@@ -273,35 +297,40 @@ Característica: Servidor y pantallas
 
   @PANT-7 @extrapolacion
   Regla: Un tema personal se exporta y se importa en un fichero que solo lleva colores
-    El fichero lleva el tema base del que parte el tema, el fondo, el acento y los bloques: lo que la
-    persona decidió. El resto lo calcula la aplicación al importarlo, como en el editor, y el acierto
-    y el fallo son los del tema base. No lleva CSS ni código. Un tema importado pasa la misma
-    comprobación que uno hecho en el editor (PANT-6).
+    El fichero lleva el nombre del tema, un texto sin formato que se enseña como texto, el tema base
+    del que parte, el fondo, el acento y los bloques: lo que la persona decidió. El resto lo calcula
+    la aplicación al importarlo, como en el editor, y el acierto y el fallo son los del tema base. No
+    lleva CSS ni código. Un tema importado pasa la misma comprobación que uno hecho en el editor
+    (PANT-6), pero la aplicación no propone colores al importar: avisa de lo que falla y no importa
+    el fichero. El fichero tiene un tamaño máximo, y la instalación un número máximo de temas
+    personales (PANT-8).
 
     Antecedentes:
       Dado que el contraste mínimo del texto configurado es 4,5:1
       Y que el contraste mínimo del foco y de los bordes de los controles configurado es 3:1
       Y que la distancia mínima de color por daltonismo configurada es 8
+      Y que el tamaño máximo del fichero de tema configurado es 4096 bytes
 
     @PANT-7.1 @extrapolacion
     Escenario: El fichero exportado lleva solo colores
       Dado que la persona tiene guardado el tema personal «Bosque», que parte de «Mar» con el acento «#1d6a4f»
       Cuando lo exporta
-      Entonces recibe un fichero con el tema base «Mar», el fondo, el acento «#1d6a4f» y los bloques
+      Entonces recibe un fichero con el nombre «Bosque», el tema base «Mar», el fondo, el acento «#1d6a4f» y los bloques
+      Y el nombre va como texto sin formato
       Y el fichero no lleva CSS, ni código, ni los ajustes, ni el progreso
 
     @PANT-7.2 @extrapolacion
     Escenario: Importar un fichero válido añade un tema personal que se puede elegir
-      Dado que la persona tiene un fichero de tema que parte de «Mar» con el acento «#1d6a4f»
-      Cuando lo importa
-      Entonces hay un tema personal nuevo en el selector de tema
+      Dado que la persona tiene un fichero de tema llamado «Bosque» que parte de «Mar» con el acento «#1d6a4f»
+      Cuando lo importa y lo guarda con el nombre que propone la aplicación
+      Entonces hay un tema personal nuevo, «Bosque», en el selector de tema
       Y al elegirlo, las pantallas usan sus colores en el modo claro y en el oscuro
 
     @PANT-7.3 @extrapolacion
     Escenario: Exportar un tema y volver a importarlo da el mismo tema
       Dado que la persona tiene guardado el tema personal «Bosque», que parte de «Mar» con el acento «#1d6a4f»
-      Cuando lo exporta y después importa ese fichero
-      Entonces hay otro tema personal con los mismos colores que «Bosque», en claro y en oscuro
+      Cuando lo exporta, importa ese fichero y cambia el nombre a «Bosque 2» antes de guardar
+      Entonces hay otro tema personal, «Bosque 2», con los mismos colores que «Bosque», en claro y en oscuro
 
     @PANT-7.4 @extrapolacion
     Esquema del escenario: Un fichero que no es solo un tema de colores se rechaza
@@ -317,6 +346,8 @@ Característica: Servidor y pantallas
         | con una regla de CSS                                 |
         | con un fragmento de código                           |
         | con un valor que no es un color                      |
+        | sin el nombre                                        |
+        | con un nombre que no es un texto                     |
         | con un color del acierto o del fallo                 |
         | sin el fondo                                         |
         | de un tema base que no existe                        |
@@ -327,3 +358,114 @@ Característica: Servidor y pantallas
       Cuando lo importa
       Entonces no se importa ningún tema
       Y la aplicación avisa de que el texto sobre el bloque «cielo» no llega al contraste mínimo
+      Y la aplicación no propone ningún color
+
+    @PANT-7.6 @extrapolacion
+    Escenario: El nombre del fichero de tema es el del tema, no el del fichero en el disco
+      Dado que la persona tiene un fichero de tema llamado «Bosque» que parte de «Mar» con el acento «#1d6a4f», guardado en el disco como «tema-1.json»
+      Cuando lo importa
+      Entonces la aplicación propone el nombre «Bosque»
+      Y la persona puede cambiarlo antes de guardar
+
+    @PANT-7.7 @extrapolacion
+    Escenario: El nombre de un fichero se enseña como texto
+      Dado que la persona tiene un fichero de tema llamado «<b>Bosque</b>» que parte de «Mar» con el acento «#1d6a4f»
+      Cuando lo importa
+      Entonces la aplicación enseña el nombre «<b>Bosque</b>» tal cual, como texto, sin negrita ni otro formato
+      Y la persona puede cambiarlo antes de guardar
+
+    @PANT-7.8 @extrapolacion
+    Escenario: Un nombre que ya tiene otro tema no se acepta al importar
+      Dado que la persona tiene guardado el tema personal «Bosque», que parte de «Mar»
+      Y que tiene un fichero de tema llamado «Bosque» que parte de «Prado» con el acento «#1d6a4f»
+      Cuando lo importa y pide guardarlo con ese nombre
+      Entonces la aplicación dice que ya hay un tema con ese nombre
+      Y no se importa ningún tema
+      Y «Bosque» conserva los colores que tenía
+
+    @PANT-7.9 @extrapolacion
+    Escenario: Un fichero más grande que el tope no se importa
+      Dado que la persona tiene un fichero de tema de 4097 bytes
+      Cuando lo importa
+      Entonces no se importa ningún tema
+      Y la persona ve que el fichero es demasiado grande
+      Y los ajustes siguen igual
+
+    @PANT-7.10 @extrapolacion
+    Escenario: Un fichero del tamaño del tope se lee como cualquier otro
+      Dado que la persona tiene un fichero de tema válido de 4096 bytes que parte de «Mar» con el acento «#1d6a4f»
+      Cuando lo importa
+      Entonces la aplicación lo lee y propone su nombre para guardarlo
+
+  @PANT-8 @extrapolacion
+  Regla: Un tema personal se borra y se renombra desde Ajustes, y una instalación tiene un tope de temas
+    Sin borrar, un tema importado por error se quedaría para siempre. Si se borra el tema elegido,
+    vuelve Base. Los cuatro temas base no se borran ni se renombran. El nombre sigue las reglas de
+    PANT-5: lo escribe la persona y no puede repetirse.
+
+    Antecedentes:
+      Dado que el número máximo de temas personales configurado es 12
+
+    @PANT-8.1 @extrapolacion
+    Escenario: Se borra un tema personal desde Ajustes
+      Dado que la persona tiene guardados los temas personales «Bosque» y «Duna»
+      Cuando borra «Duna» desde Ajustes
+      Entonces «Duna» ya no está en el selector de tema
+      Y «Bosque» sigue con sus colores
+
+    @PANT-8.2 @extrapolacion
+    Escenario: Si se borra el tema elegido, vuelve Base
+      Dado que la persona tiene guardado el tema personal «Bosque» y lo ha elegido
+      Cuando borra «Bosque» desde Ajustes
+      Entonces el tema elegido es «Base»
+      Y las pantallas usan los colores de «Base»
+      Y el modo no cambia
+
+    @PANT-8.3 @extrapolacion
+    Escenario: Se renombra un tema personal sin cambiar sus colores
+      Dado que la persona tiene guardado el tema personal «Bosque» y lo ha elegido
+      Cuando lo renombra a «Selva»
+      Entonces «Selva» aparece en el selector de tema y «Bosque» ya no
+      Y el tema elegido es «Selva»
+      Y «Selva» tiene los mismos colores que tenía «Bosque», en claro y en oscuro
+
+    @PANT-8.4 @extrapolacion
+    Escenario: Un nombre que ya tiene otro tema no vale para renombrar
+      Dado que la persona tiene guardados los temas personales «Bosque» y «Duna»
+      Cuando renombra «Duna» a «Bosque»
+      Entonces la aplicación dice que ya hay un tema con ese nombre
+      Y «Duna» conserva su nombre
+
+    @PANT-8.9 @extrapolacion
+    Escenario: Un tema personal no se renombra sin nombre
+      Dado que la persona tiene guardado el tema personal «Bosque»
+      Cuando lo renombra dejando el nombre vacío
+      Entonces la aplicación dice que el tema necesita un nombre
+      Y «Bosque» conserva su nombre
+
+    @PANT-8.5 @extrapolacion
+    Escenario: Los temas base no se borran ni se renombran
+      Cuando la persona abre la pantalla «Ajustes»
+      Entonces no puede borrar ni renombrar «Base», «Mar», «Arcilla» ni «Prado»
+
+    @PANT-8.6 @extrapolacion
+    Escenario: Con el tope de temas personales, no se guarda otro
+      Dado que la persona tiene guardados 12 temas personales
+      Cuando empieza otro tema personal a partir de «Mar», cambia el acento a «#1d6a4f» y pide guardarlo como «Uno más»
+      Entonces la aplicación dice que ya tiene el máximo de temas personales y que borre alguno
+      Y el tema no se guarda
+      Y sigue habiendo 12 temas personales
+
+    @PANT-8.7 @extrapolacion
+    Escenario: Con el tope de temas personales, tampoco se importa otro
+      Dado que la persona tiene guardados 12 temas personales
+      Y que tiene un fichero de tema válido que parte de «Mar» con el acento «#1d6a4f»
+      Cuando lo importa
+      Entonces la aplicación dice que ya tiene el máximo de temas personales y que borre alguno
+      Y no se importa ningún tema
+
+    @PANT-8.8 @extrapolacion
+    Escenario: Borrar un tema personal deja sitio para otro
+      Dado que la persona tiene guardados 12 temas personales
+      Cuando borra uno y guarda un tema personal nuevo
+      Entonces hay 12 temas personales
