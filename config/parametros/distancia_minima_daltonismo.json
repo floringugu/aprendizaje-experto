@@ -1,0 +1,8 @@
+{
+  "descripcion": "Distancia mínima de color (ΔE en OKLab por cien) entre el acierto, el fallo y la opción elegida, y entre la opción elegida y una opción sin elegir, con visión normal, deuteranopia y protanopia. Un tema personal que no la cumple no se guarda ni se importa.",
+  "valor": 8,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El informe no dice nada de la interfaz ni del daltonismo. El 8 es el umbral con el que se comprobaron los cuatro temas base (DESIGN.md, «Colores»; tests/unidad/interfaz/maquetas.test.ts): por debajo de 3 dos colores casi se confunden (docs/tickets/arnes-temas-base.md, «Por qué»), con las matrices de Machado, Oliveira y Fernandes (2009). Es decisión del autor y la del dueño (05-12-2026, ticket specs-temas, decisión 4) la aplica a los temas personales; sin evidencia propia."
+}
