@@ -6,7 +6,7 @@ import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { ItemContenido } from '../../../../src/aplicacion/comun/contenido.ts';
 import type { Ficheros, ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
 import type { ModeloDePantalla } from '../../../../src/aplicacion/pant/pantallas.ts';
-import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
+import type { ArchivoSubido, PantallaWeb, PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
 import { escribirMesa, item, mesaDe, objetivo } from '../../aplicacion/comun/revision-fabricas.ts';
@@ -77,4 +77,39 @@ export function peticionSinEmparejar(): PeticionDePantalla {
 /** La misma petición, con una aplicación cuyo `abrirPantalla` devuelve siempre `modelo`, sea de la pantalla que sea. */
 export function conModelo(peticion: PeticionDePantalla, modelo: ModeloDePantalla): PeticionDePantalla {
   return { ...peticion, aplicacion: { ...peticion.aplicacion, abrirPantalla: () => aceptar(modelo) } };
+}
+
+/** La misma petición con algunos casos de uso de la aplicación cambiados: la prueba decide qué devuelve cada uno. */
+export function conCasos(peticion: PeticionDePantalla, casos: Partial<Aplicacion>): PeticionDePantalla {
+  return { ...peticion, aplicacion: { ...peticion.aplicacion, ...casos } };
+}
+
+/** La misma petición como el `POST` de un formulario: sus campos y, si los hay, los ficheros de un `multipart`. */
+export function conFormulario(
+  peticion: PeticionDePantalla,
+  campos: Readonly<Record<string, string>>,
+  archivos?: Readonly<Record<string, ArchivoSubido>>,
+): PeticionDePantalla {
+  const parametros = new URLSearchParams(campos);
+  return archivos === undefined
+    ? { ...peticion, parametros }
+    : { ...peticion, parametros, archivos: new Map(Object.entries(archivos)) };
+}
+
+/** Corre la acción `POST` de `ruta` de la pantalla y devuelve adónde redirige; falla si la pantalla no tiene esa acción. */
+export async function enviarAccion(pantalla: PantallaWeb, ruta: string, peticion: PeticionDePantalla): Promise<string> {
+  const accion = pantalla.acciones?.[ruta];
+  if (accion === undefined) {
+    throw new Error(`La pantalla ${pantalla.ruta} no tiene la acción ${ruta}`);
+  }
+  return await accion(peticion);
+}
+
+/** El cuerpo de la página de la pantalla para `GET <ruta>?dominio=<dominio>`; falla si la pantalla la rechaza. */
+export function cuerpoDelDominio(pantalla: PantallaWeb, peticion: PeticionDePantalla, dominio: string): string {
+  const pagina = pantalla.pagina({ ...peticion, parametros: new URLSearchParams({ dominio }) });
+  if (!pagina.ok) {
+    throw new Error(pagina.motivo);
+  }
+  return pagina.valor.cuerpo;
 }
