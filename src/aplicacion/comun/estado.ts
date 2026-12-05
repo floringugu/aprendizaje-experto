@@ -5,6 +5,7 @@ import { dominioValido } from './dominio-valido.ts';
 import * as PARTES from './estado-partes.ts';
 import { contenidoDeFicheros, contenidoValidado } from '../mate/mesa-guardada.ts';
 import type { Resultado } from './resultado.ts';
+import { sinImplementar } from './sin-implementar.ts';
 
 type Partes = typeof PARTES;
 
@@ -40,6 +41,16 @@ export class EstadoPersona {
   /** El estado de cada dominio que la persona ha abierto, en el orden en que los abrió. */
   get todosLosDominios(): ReadonlyMap<string, EstadoDominio> {
     return this.dominios;
+  }
+
+  /**
+   * Cuántos cambios que se guardan en `progreso.json` lleva la persona (PANT-2): la suma de los `cambios` de
+   * cada parte de cada dominio que los cuenta (`respuestas`, `avance`, `ayuda` y `repasos`; `sesion` no se
+   * guarda). Solo crece, así que quien guarda compara con el valor del último guardado para saber si hay algo
+   * nuevo. Una parte nueva que se guarde solo tiene que llevar su getter `cambios`: aquí no cambia nada.
+   */
+  get cambios(): number {
+    return sinImplementar();
   }
 }
 

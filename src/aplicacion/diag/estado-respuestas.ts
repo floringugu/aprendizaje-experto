@@ -1,6 +1,7 @@
 import { ultimoIntentoPorItem } from '../../dominio/mast/acierto.ts';
 import type { ContextoRespuesta } from '../comun/sesiones.ts';
 import { QUE_HACE_CADA_CONTEXTO } from '../comun/sesiones.ts';
+import { sinImplementar } from '../comun/sin-implementar.ts';
 
 /** Respuesta recogida que espera la confianza para corregirse. */
 export interface RespuestaPendiente {
@@ -38,6 +39,14 @@ export class RespuestasDelDominio {
   private readonly pendientes = new Map<string, RespuestaPendiente>();
   /** Los ítems en curso: presentados y sin intento registrado todavía. */
   private readonly itemsEnCurso = new Set<string>();
+
+  /**
+   * Los cambios que se guardan en `progreso.json` (PANT-2): uno por intento registrado. Presentar o responder
+   * un ítem no cuenta, porque ni los ítems en curso ni las respuestas pendientes se guardan (@PANT-2.3).
+   */
+  get cambios(): number {
+    return sinImplementar();
+  }
 
   /** Todos los intentos, en el orden en que se registraron: es lo que se exporta (INST). */
   get intentos(): readonly Intento[] {

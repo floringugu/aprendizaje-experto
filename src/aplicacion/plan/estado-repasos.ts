@@ -1,4 +1,5 @@
 import type { MemoriaSm2 } from '../../dominio/plan/planificador.ts';
+import { sinImplementar } from '../comun/sin-implementar.ts';
 
 /**
  * Lo que el planificador sabe de un ítem: su próximo repaso y la memoria de cada algoritmo, por separado.
@@ -19,6 +20,14 @@ export interface RepasoDeItem {
 export class RepasosDelDominio {
   private elegido: string | undefined = undefined;
   private readonly porItem = new Map<string, RepasoDeItem>();
+
+  /**
+   * Los cambios que se guardan en `progreso.json` (PANT-2): uno por cada `elegirHorizonte` y uno por cada
+   * `programar`, aunque dejen lo que había.
+   */
+  get cambios(): number {
+    return sinImplementar();
+  }
 
   /** El horizonte que eligió la persona para los problemas del dominio; `undefined` si no ha elegido. */
   get horizonte(): string | undefined {
