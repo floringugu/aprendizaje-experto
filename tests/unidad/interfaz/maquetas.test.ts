@@ -6,7 +6,16 @@ import { describe, expect, it } from 'vitest';
 
 const CARPETA = path.join(import.meta.dirname, '..', '..', '..', 'docs', 'areas', 'PANT');
 const MAQUETAS = path.join(CARPETA, 'maquetas');
-const CSS = readFileSync(path.join(MAQUETAS, 'estilo.css'), 'utf8');
+const ENTRADA = readFileSync(path.join(MAQUETAS, 'estilo.css'), 'utf8');
+
+/** Los módulos del CSS, con su ruta desde la carpeta de las maquetas: todos menos el punto de entrada. */
+const MODULOS = [
+  ...readdirSync(MAQUETAS).filter((nombre) => nombre.endsWith('.css') && nombre !== 'estilo.css'),
+  ...readdirSync(path.join(MAQUETAS, 'componentes')).map((nombre) => `componentes/${nombre}`),
+].map((ruta) => ({ ruta, css: readFileSync(path.join(MAQUETAS, ruta), 'utf8') }));
+
+const TOKENS = MODULOS.find(({ ruta }) => ruta === 'tokens.css')?.css ?? '';
+const CSS = MODULOS.map(({ css }) => css).join('\n');
 const DESIGN = readFileSync(path.join(CARPETA, 'DESIGN.md'), 'utf8');
 
 type Tema = 'claro' | 'oscuro';
@@ -14,7 +23,7 @@ type Tema = 'claro' | 'oscuro';
 /** Las variables de color con sus dos temas: `--nombre: light-dark(#claro, #oscuro);`. */
 function colores(): ReadonlyMap<string, Readonly<Record<Tema, string>>> {
   const encontrados = new Map<string, Record<Tema, string>>();
-  for (const [, nombre = '', claro = '', oscuro = ''] of CSS.matchAll(
+  for (const [, nombre = '', claro = '', oscuro = ''] of TOKENS.matchAll(
     /(--[\w-]+):\s*light-dark\((#[\da-f]{6}),\s*(#[\da-f]{6})\);/gu,
   )) {
     encontrados.set(nombre, { claro, oscuro });
@@ -78,6 +87,48 @@ function paresConContraste(
   );
 }
 
+describe('los módulos del CSS', () => {
+  const CAPAS = ['tokens', 'base', 'maquetacion', 'componentes'];
+
+  /** La capa de cada módulo: la de su nombre, o «componentes» si está en esa carpeta. */
+  function capa(ruta: string): string {
+    return ruta.startsWith('componentes/') ? 'componentes' : ruta.replace('.css', '');
+  }
+
+  it('estilo.css declara las capas en orden e importa todos los módulos, y nada más', () => {
+    expect(ENTRADA).toContain(`@layer ${CAPAS.join(', ')};`);
+    const importados = [...ENTRADA.matchAll(/@import url\('([^']+)'\);/gu)].map(([, ruta = '']) => ruta);
+    expect(importados.toSorted()).toEqual(MODULOS.map(({ ruta }) => ruta).toSorted());
+    const sinComentarios = ENTRADA.replaceAll(/\/\*[\s\S]*?\*\//gu, '');
+    expect(sinComentarios.replaceAll(/@(?:layer|import)[^;]+;/gu, '').trim()).toBe('');
+  });
+
+  it('importa los módulos en el orden de sus capas', () => {
+    const importados = [...ENTRADA.matchAll(/@import url\('([^']+)'\);/gu)].map(([, ruta = '']) => ruta);
+    const indices = importados.map((ruta) => CAPAS.indexOf(capa(ruta)));
+    expect(indices).toEqual(indices.toSorted((a, b) => a - b));
+  });
+
+  it.each(MODULOS)('$ruta mide como mucho 150 líneas', ({ css }) => {
+    expect(css.trimEnd().split('\n').length).toBeLessThanOrEqual(150);
+  });
+
+  it.each(MODULOS)(
+    '$ruta va entero dentro de su capa, para que unirlos dé lo mismo que importarlos',
+    ({ ruta, css }) => {
+      const sinComentarios = css.replaceAll(/\/\*[\s\S]*?\*\//gu, '').trim();
+      expect(sinComentarios.startsWith(`@layer ${capa(ruta)} {`), ruta).toBe(true);
+      // La llave que abre la capa solo se cierra en el último carácter.
+      let profundidad = 0;
+      const cierres = [...sinComentarios.matchAll(/[{}]/gu)].flatMap(({ 0: signo, index }) => {
+        profundidad += signo === '{' ? 1 : -1;
+        return profundidad === 0 ? [index] : [];
+      });
+      expect(cierres).toEqual([sinComentarios.length - 1]);
+    },
+  );
+});
+
 describe('los colores de las maquetas', () => {
   it('declara cada color de los pares en los dos temas', () => {
     const tabla = colores();
@@ -132,7 +183,7 @@ describe('las preferencias del sistema y los tamaños de las maquetas', () => {
   });
 
   it('la zona táctil mide 44 px y ningún control baja de ella', () => {
-    expect(CSS).toContain('--tactil: 44px;');
+    expect(TOKENS).toContain('--tactil: 44px;');
     for (const [, alto = ''] of CSS.matchAll(/min-height:\s*(\d+)px/gu)) {
       expect(Number(alto)).toBeGreaterThanOrEqual(44);
     }

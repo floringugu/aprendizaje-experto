@@ -1,0 +1,39 @@
+/* Capa «componentes»: la hoja que sube desde abajo sobre un velo (la fuente de Revisión del material). */
+
+@layer componentes {
+  .velo {
+    position: fixed;
+    z-index: 10;
+    inset: 0;
+    background: var(--velo);
+  }
+
+  .hoja {
+    position: fixed;
+    z-index: 11;
+    inset-inline: 0;
+    bottom: 0;
+    max-width: var(--columna);
+    max-height: 85dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0 auto;
+    padding: 10px var(--margen) calc(24px + env(safe-area-inset-bottom));
+    background: var(--superficie);
+    border: var(--borde) solid var(--linea);
+    border-bottom: 0;
+    border-radius: var(--radio-bloque) var(--radio-bloque) 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .hoja__asa {
+    flex: none;
+    align-self: center;
+    width: 44px;
+    height: 5px;
+    border-radius: var(--radio-pastilla);
+    background: var(--tinta-suave);
+  }
+}

@@ -1,0 +1,101 @@
+/* Capa «componentes»: el botón (principal, secundario, de icono y de volver) y los grupos de botones. */
+
+@layer componentes {
+  .boton {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    min-width: var(--tactil);
+    padding: 12px 20px;
+    border-radius: var(--radio-control);
+    border: var(--borde) solid var(--boton);
+    background: var(--boton);
+    color: var(--boton-texto);
+    font: inherit;
+    font-size: var(--texto-boton);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--vuelta) var(--muelle);
+  }
+
+  .boton--secundario {
+    background: transparent;
+    color: var(--tinta);
+    border-color: var(--linea);
+  }
+
+  .boton--ancho {
+    width: 100%;
+  }
+
+  .boton--icono {
+    min-height: var(--tactil);
+    width: var(--tactil);
+    padding: 0;
+    border-radius: var(--radio-pastilla);
+  }
+
+  .icono {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .boton[aria-disabled='true'] {
+    background: transparent;
+    color: var(--tinta-suave);
+    border-color: var(--tinta-suave);
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+
+  /* La respuesta visible a la pulsación (§17.3). Nada se inclina: solo encoge. */
+  :is(.boton, .opcion, .pestana, .filtro, .segmento):active {
+    transform: scale(0.97);
+    transition-duration: var(--pulsar);
+
+    /* Con «reducir movimiento», la pulsación se ve en el contorno, sin moverse. */
+    @media (prefers-reduced-motion: reduce) {
+      transform: none;
+      outline: 3px solid var(--foco);
+      outline-offset: 2px;
+    }
+  }
+
+  .botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hueco);
+
+    & > .boton {
+      flex: 1 1 9rem;
+    }
+  }
+
+  /* Los cuatro botones de una pieza de la revisión: dos filas de dos, o uno por fila si no caben dos de 8rem. */
+  .botones--pieza > .boton {
+    flex-basis: max(8rem, 50% - var(--hueco));
+    min-height: 48px;
+    padding: 10px 12px;
+    font-size: 1rem;
+  }
+
+  .boton--volver {
+    align-self: flex-start;
+    min-height: var(--tactil);
+    padding: 8px 16px 8px 10px;
+    font-size: 0.9375rem;
+  }
+}

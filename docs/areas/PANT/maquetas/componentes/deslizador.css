@@ -1,0 +1,41 @@
+/* Capa «componentes»: el deslizador de confianza. Empieza vacío (§17.7): sin pulgar y sin valor hasta que la persona toca la barra. */
+
+@layer componentes {
+  .confianza {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .confianza__valor {
+    font-size: 1.75rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .confianza__pista {
+    position: relative;
+    height: var(--tactil);
+    display: flex;
+    align-items: center;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      height: 12px;
+      border: var(--borde) solid var(--linea);
+      border-radius: var(--radio-pastilla);
+      background: var(--superficie);
+    }
+  }
+
+  .confianza__escala {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--texto-pequeno);
+    font-weight: 600;
+    color: var(--tinta-suave);
+    font-variant-numeric: tabular-nums;
+  }
+}

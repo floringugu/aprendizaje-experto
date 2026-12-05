@@ -1,0 +1,20 @@
+/* Capa «componentes»: lo que enseña el material de una fuente, la cita y el diagrama. */
+
+@layer componentes {
+  .cita {
+    margin: 0;
+    padding: 12px 14px;
+    border-left: 4px solid var(--linea);
+    background: var(--papel);
+    border-radius: 0 var(--radio-control) var(--radio-control) 0;
+  }
+
+  .diagrama {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: var(--borde) solid var(--linea-suave);
+    border-radius: var(--radio-control);
+    background: var(--papel);
+  }
+}
