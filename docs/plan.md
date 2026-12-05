@@ -96,7 +96,7 @@ He mantenido el stack por defecto que pediste, así que no hay desviaciones que 
 | Lenguaje | TypeScript 6.0.3 en modo estricto, ampliado: `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `noUnused*`, etc. | Es lo que pediste. Las opciones extra cazan los errores típicos de quien empieza: índices que no existen o campos opcionales mal tratados. |
 | Ejecución | Node 26 (tienes la 26.9.0), que ejecuta los `.ts` directamente (*type stripping*, con `erasableSyntaxOnly`). | Sin paso de compilación: lo que lees es lo que se ejecuta, y hay una herramienta menos que aprender. |
 | Base de datos | **Propuesta:** `node:sqlite`, que viene con Node y no añade dependencias. | Antes de usarlo en la etapa 4 compruebo su nivel de estabilidad en Node 26. |
-| Interfaz web local | **Propuesta:** `node:http` y HTML, CSS y JS sin framework. | No añade dependencias. Si la interfaz crece, lo replanteamos contigo. |
+| Interfaz web local | `node:http` y HTML, CSS y JS sin framework y sin compilar (decidido el 05-12-2026 tras probar tres prototipos de la Sesión de práctica en tu móvil; datos y técnicas en `docs/areas/PANT/prototipo-interfaz.md`). El chat del tutor socrático se prueba antes con un prototipo pequeño sin framework; solo si no sirve se reabre si hace falta framework o compilación. | No añade dependencias, y no notaste diferencia entre sin framework, compilado con Vite y Preact. El chat es la única modalidad con varios turnos seguidos y respuestas que llegan poco a poco. |
 | Tests | Cucumber.js 13.3 (Gherkin en español), Vitest 5.0.5 y Stryker 10. | Es lo que pediste. |
 | Sensores | ESLint 10.13 con typescript-eslint 8.71.2 (`strictTypeChecked`), jscpd 5.4.1, knip 6.42 y dependency-cruiser 18.6. | Es lo que pediste. |
 | Formato | Prettier 3.9.10. | Lo usan el hook PostToolUse («formatea el fichero editado») y el paso `formato` de `make check` (§4). |
@@ -1068,7 +1068,7 @@ Aprobado el 20-10-2026. El 05-12-2026 el dueño cambió el estilo y la fuente (�
 ### 17.1 Forma
 
 - **Solo móvil.** En el PC se ven las mismas pantallas, en una columna centrada del ancho de un móvil. No hay diseño de escritorio.
-- **Servidor.** `src/interfaz/servidor.ts` (`node:http`) corre en el PC y el móvil entra por la wifi de casa. HTML, CSS y JS sin framework (§2 y decisión 17).
+- **Servidor.** `src/interfaz/servidor.ts` (`node:http`) corre en el PC y el móvil entra por la wifi de casa. HTML, CSS y JS sin framework ni compilación (§2 y decisión 17; decidido el 05-12-2026 con los datos de `docs/areas/PANT/prototipo-interfaz.md`).
 - **Estilo (05-12-2026).** Limpio y fácil de entender de un vistazo: papel cálido de fondo, tinta casi negra, Inter en pesos altos, bordes finos, bloques de colores pastel, botones oscuros y una barra de pestañas abajo, con la banda de color del feedback como toque de juego. La base es la de jellykit.site, sin copiar ninguna marca; el detalle está en `docs/areas/PANT/DESIGN.md`. (El 20-10-2026 era Frutiger Aero, con cristal, brillos y degradados de cielo.)
 - **Tema.** En Ajustes: automático (sigue al sistema; es el valor por defecto), claro u oscuro. Los colores son variables CSS, con un juego para cada modo.
 - **Accesibilidad:**

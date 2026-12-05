@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: PANT
-depende: [pant-pantallas, pant-adaptadores, pant-maquetas, arnes-diseno]
+depende: [pant-pantallas, pant-adaptadores, pant-maquetas, arnes-diseno, arnes-interfaz]
 toca: [src/interfaz/, tests/unidad/interfaz/, docs/tickets/pant-pantallas-material.md, docs/deuda-diseno.md]
 estado: abierto
 ---
@@ -21,4 +21,5 @@ El ticket `pant` era grueso (su «Qué» pedía dividirlo en la primera conversa
 
 1. **Las maquetas de `pant-maquetas` son la referencia.** El estilo, la fuente Inter y los colores salen de `docs/areas/PANT/DESIGN.md`, no del Frutiger Aero ni de la Selawik del §17.1 y el §17.2, que actualiza `arnes-diseno`.
 2. **`web-design-guidelines` revisa las pantallas.** Cada hallazgo se arregla o se justifica en el PR. Si choca con el §17, manda el §17.
-3. **Espera al ticket que decida el framework.** El dueño está valorando si el cliente usa un framework (la línea «sin framework» del §17.1). Si cambia, este ticket se reescribe antes de abrir su carril.
+3. **Resuelta: sin framework ni compilación** (`arnes-interfaz`, 05-12-2026; plan §2, «Interfaz web local»). Este ticket no se reescribe. Los datos y las técnicas, en `docs/areas/PANT/prototipo-interfaz.md`.
+4. **La hoja de la fuente es un `<dialog>`** que se abre y se cierra sin JS (`closedby="any"`, `command` y `commandfor`); su arrastre lo lleva el cliente, con la curva `--muelle-hoja` que fija `pant-pantallas`. Qué hace falta y qué no anima (cerrar con «Cerrar» o Escape), en `docs/areas/PANT/prototipo-interfaz.md`, técnica 4.
