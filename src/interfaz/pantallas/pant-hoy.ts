@@ -11,6 +11,7 @@ import type { PantallaWeb } from '../render/pantalla-web.ts';
 const COLORES = ['menta', 'melocoton', 'cielo', 'limon'] as const;
 
 const TEXTO_DE_LA_FASE: Readonly<Record<Fase, string>> = {
+  // Inalcanzable: con el diagnóstico pendiente el dominio sale como `diagnostico_pendiente` (DIAG-1.1). El tipo la pide.
   diagnostico: 'Fase: diagnóstico',
   novato: 'Fase: novato',
   intermedio: 'Fase: intermedio',
