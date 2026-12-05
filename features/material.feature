@@ -712,3 +712,177 @@ Característica: Material del dominio y borradores
       Entonces el móvil muestra el enlace «https://ejemplo.org/acceso»
       Pero no muestra «sk-prueba-0000»
       Y «sk-prueba-0000» no aparece en ningún fichero que escriba la aplicación ni en lo que el servidor escribe en la consola
+
+  @MATE-9 @evidencia-2.5 @evidencia-3 @evidencia-4 @evidencia-5 @extrapolacion
+  Regla: Lo aprobado de un dominio se descarga para leerlo y para Anki, después del diagnóstico
+    La persona puede sacar de la aplicación lo que aprobó de un dominio de dos formas: un documento
+    para leer o imprimir, que el navegador guarda como PDF y que la persona puede usar también como
+    fuente de NotebookLM, y un fichero de texto con campos separados por tabuladores, que Anki
+    importa como tarjetas. El informe no trata NotebookLM ni Anki, ni el formato de estos ficheros:
+    que el documento vaya en PDF y el fichero de Anki en texto, y no como un paquete, es decisión del
+    autor.
+
+    Solo sale lo aprobado: el borrador puede llevar errores y la persona no lo ha revisado (MATE-6).
+    Tampoco salen los ítems reservados, que el diagnóstico y la práctica nunca presentan y que la
+    prueba de transferencia presenta una sola vez (MAST-8), para que se midan con casos nuevos no
+    vistos (sección 4, definición operativa): verlos antes estropearía la medida. Es decisión del
+    autor.
+
+    El documento va por objetivo, como las sesiones: la instrucción con su diagrama, los ejemplos
+    resueltos y las preguntas sin su respuesta, y todas las respuestas, con las rúbricas de las
+    tareas, al final, como un solucionario. Releer da sensación de dominio sin dominio y recordar sin
+    mirar es lo que funciona (secciones 2.5, 3 y 5), así que el papel tiene que servir para ponerse a
+    prueba y no solo para releer; la respuesta debajo de cada pregunta invita a releer. Que el
+    documento siga ese orden y que sea un solucionario es decisión del autor. Que la rúbrica de una
+    tarea vaya también al final es una analogía del autor con la respuesta de una pregunta: el informe
+    no trata las rúbricas. El diagrama junto a su texto viene de la codificación dual (sección 3,
+    «Prometedor», sin metaanálisis verificado); que se vea como imagen es una decisión técnica del
+    autor. Cada pieza dice el documento y la página de su fuente (o el apartado o la diapositiva, como
+    en la fuente que guarda el contenido), sin el fragmento, para no inflarlo.
+
+    En Anki, las tarjetas son preguntas con su respuesta, que es el formato de recordar sin mirar
+    (sección 3: «flashcards»). El informe recomienda un SRS para los hechos (secciones 3 y 4), no para
+    los problemas; llevar a Anki una tarjeta por cada pregunta, sea de tipo «hecho» o «problema», con
+    una etiqueta del dominio y el objetivo, es decisión del autor. Los ejemplos
+    resueltos y las tareas no son pregunta y respuesta, y no entran.
+
+    Antes de terminar el diagnóstico del dominio no se descarga nada: si la persona leyera antes las
+    preguntas y sus respuestas, el diagnóstico la daría por dominada de lo que solo ha leído y se
+    saltaría la instrucción y los ejemplos (el diagnóstico mide con pruebas, secciones 2.5 y 4).
+    Es decisión del autor. Pasado el diagnóstico, el documento y las tarjetas llevan todo lo aprobado
+    y no reservado, también los ítems del diagnóstico: quitárselos dejaría el documento incompleto, y
+    el autor acepta que leer las respuestas después pueda dar sensación de dominio sin dominio.
+
+    Antecedentes:
+      Dado que la persona ha terminado el diagnóstico del dominio «ficticio»
+      Y que contenido/ficticio.json tiene aprobados los objetivos O1 y O2, en ese orden
+      Y que O1 tiene la instrucción «Aplica R1 a los casos límite.» con un diagrama, el ejemplo resuelto E1 con un diagrama, el ítem I1 y el ítem I2
+      Y que O2 tiene la instrucción «Aplica R2 a los casos nuevos.», el ejemplo resuelto E2 y el ítem I3
+      Y que I1 tiene el enunciado «¿Cuál cumple la regla R1?», las opciones «a», «b» y «c» y la correcta «b»
+      Y que I2 tiene el enunciado «¿Qué regla se aplica a una razón constante?» y las respuestas aceptadas «regla de tres» y «proporción»
+      Y que I3 tiene el enunciado «¿Cuánto vale la gravedad en la Tierra?» y la respuesta numérica «9,81 m/s²»
+      Y que contenido/ficticio.json tiene las tareas T1 y T2, cada una con su rúbrica
+
+    @MATE-9.1 @evidencia-3 @extrapolacion
+    Escenario: El documento lleva, por objetivo, la instrucción, los ejemplos resueltos y las preguntas
+      Cuando la persona descarga «ficticio» para leer
+      Entonces el documento tiene, en este orden: la instrucción de O1, el ejemplo resuelto E1 y los enunciados de I1 e I2
+      Y después la instrucción de O2, el ejemplo resuelto E2 y el enunciado de I3
+      Y I1 aparece con sus opciones «a», «b» y «c», sin señalar cuál es la correcta
+
+    @MATE-9.2 @evidencia-2.5 @evidencia-3 @evidencia-5 @extrapolacion
+    Escenario: Las respuestas y las rúbricas van al final, no junto a su pregunta
+      Cuando la persona descarga «ficticio» para leer
+      Entonces ninguna pregunta lleva su respuesta junto a ella
+      Y el documento termina con las respuestas de I1, I2 e I3 y las rúbricas de T1 y T2
+      Y la respuesta de cada pregunta lleva el mismo número que la pregunta
+
+    @MATE-9.3 @extrapolacion
+    Escenario: Una tarea va con su enunciado y sin su rúbrica
+      Cuando la persona descarga «ficticio» para leer
+      Entonces el documento tiene las tareas T1 y T2, en el orden del contenido, cada una con su enunciado
+      Y las rúbricas de T1 y T2 no están junto a su tarea, sino al final con las respuestas
+
+    @MATE-9.4 @evidencia-3 @extrapolacion
+    Escenario: El diagrama del documento es una imagen junto a su texto
+      Cuando la persona descarga «ficticio» para leer
+      Entonces la instrucción de O1 y el ejemplo resuelto E1 aparecen cada uno junto a su diagrama
+      Y cada diagrama se ve como imagen, no como el texto del SVG
+
+    @MATE-9.5 @extrapolacion
+    Esquema del escenario: Cada pieza dice el documento y la página de su fuente, sin el fragmento
+      Dado que <pieza> cita «apuntes.pdf», página 12, «La regla R1 también se aplica a los casos límite.»
+      Cuando la persona descarga «ficticio» para leer
+      Entonces <pieza> dice que su fuente es «apuntes.pdf», página 12
+      Pero el documento no contiene «La regla R1 también se aplica a los casos límite.»
+
+      Ejemplos:
+        | pieza                     |
+        | la instrucción de O1      |
+        | el ejemplo resuelto E1    |
+        | el ítem I1                |
+        | la tarea T1               |
+
+    @MATE-9.6 @extrapolacion
+    Escenario: Una pieza escrita a mano, sin fuente, no dice ninguna
+      Dado que I2 está escrito a mano y no tiene fuente
+      Cuando la persona descarga «ficticio» para leer
+      Entonces el documento tiene I2 sin ninguna fuente
+
+    @MATE-9.7 @evidencia-3 @extrapolacion
+    Esquema del escenario: Cada tarjeta de Anki es una pregunta, con su respuesta detrás y una etiqueta
+      Cuando la persona descarga «ficticio» para Anki
+      Entonces el fichero tiene 3 tarjetas, una por pregunta
+      Y la tarjeta de <ítem> lleva delante <delante>, detrás <detrás> y una etiqueta que dice el dominio «ficticio» y el objetivo «<objetivo>»
+
+      Ejemplos:
+        | ítem | delante                                                              | detrás         | objetivo |
+        | I1   | «¿Cuál cumple la regla R1?» y las opciones «a», «b» y «c»            | «b»            | O1       |
+        | I3   | «¿Cuánto vale la gravedad en la Tierra?», sin opciones               | «9,81 m/s²»    | O2       |
+
+    @MATE-9.8 @extrapolacion
+    Escenario: Ni los ejemplos resueltos ni las tareas ni las instrucciones son tarjetas
+      Cuando la persona descarga «ficticio» para Anki
+      Entonces el fichero no tiene ninguna tarjeta de E1, de E2, de T1 ni de T2
+      Y no tiene ninguna tarjeta con la instrucción de O1 ni la de O2
+
+    @MATE-9.9 @extrapolacion
+    Escenario: Un enunciado con un tabulador o un salto de línea sigue siendo una sola tarjeta
+      Dado que el enunciado de I1 tiene un tabulador y un salto de línea
+      Cuando la persona descarga «ficticio» para Anki
+      Entonces el fichero sigue teniendo 3 tarjetas
+      Y la tarjeta de I1 tiene el enunciado completo delante, y su respuesta y su etiqueta en sus campos
+
+    @MATE-9.10 @extrapolacion
+    Esquema del escenario: Lo que está en el borrador no se descarga
+      Dado que contenido/borradores/ficticio.json tiene, sin aprobar, el objetivo O4, el ejemplo resuelto E9 de O1, la tarea T9 y el ítem I9 de O1
+      Cuando la persona descarga «ficticio» <forma>
+      Entonces lo descargado no tiene O4, E9, T9 ni I9
+
+      Ejemplos:
+        | forma     |
+        | para leer |
+        | para Anki |
+
+    @MATE-9.11 @evidencia-4 @extrapolacion
+    Esquema del escenario: Un ítem reservado no se descarga, ni su respuesta
+      Dado que contenido/ficticio.json tiene también el ítem I4 de O1, aprobado y reservado
+      Cuando la persona descarga «ficticio» <forma>
+      Entonces lo descargado no tiene I4 ni su respuesta
+
+      Ejemplos:
+        | forma     |
+        | para leer |
+        | para Anki |
+
+    @MATE-9.12 @extrapolacion
+    Esquema del escenario: Un ítem del diagnóstico también se descarga
+      Dado que I1 está marcado para el diagnóstico
+      Cuando la persona descarga «ficticio» <forma>
+      Entonces lo descargado tiene I1
+
+      Ejemplos:
+        | forma     |
+        | para leer |
+        | para Anki |
+
+    @MATE-9.13 @evidencia-2.5 @evidencia-4 @extrapolacion
+    Esquema del escenario: Antes de terminar el diagnóstico no se descarga nada
+      Dado que la persona <situación> el diagnóstico del dominio «ficticio»
+      Cuando intenta descargar «ficticio» <forma>
+      Entonces no obtiene nada
+      Y la aplicación le dice «Se puede descargar después del diagnóstico»
+
+      Ejemplos:
+        | situación       | forma     |
+        | no ha empezado  | para leer |
+        | no ha empezado  | para Anki |
+        | no ha terminado | para leer |
+        | no ha terminado | para Anki |
+
+    @MATE-9.14 @extrapolacion
+    Escenario: Al terminar el diagnóstico ya se puede descargar de las dos formas
+      Dado que la persona no ha terminado el diagnóstico del dominio «ficticio»
+      Cuando la persona termina el diagnóstico del dominio «ficticio»
+      Entonces puede descargar «ficticio» para leer
+      Y puede descargar «ficticio» para Anki

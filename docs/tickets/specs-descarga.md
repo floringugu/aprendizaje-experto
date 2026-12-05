@@ -29,3 +29,15 @@ El dueño lo pidió el 05-12-2026: quiere leer o imprimir lo que aprobó y usarl
 8. **El diagrama va como imagen** (`pant-pantallas-material`, decisión 8 del 05-12-2026).
 
 Dónde está el botón (Material, junto a cada dominio con contenido aprobado: «Descargar para leer» y «Descargar para Anki») es de la pantalla y lo fija `mate-descarga`; los escenarios hablan de lo que la persona obtiene, no de la pantalla.
+
+## Dudas
+
+**¿Dónde van las tareas en el documento, si no cuelgan de ningún objetivo?** Respuesta: pendiente.
+- **Hallazgo.** El «Hecho cuando» y la decisión 3 las listan «por objetivo», pero en el formato del contenido una tarea no lleva `objetivo` (`TareaContenido` en `src/aplicacion/comun/contenido.ts:110`, plan §0, fila «Formato del contenido»): las tareas son del dominio y se presentan en el orden del contenido (TARE-1.1). MATE-9.3 dice solo que van con su enunciado, en el orden del contenido, y con la rúbrica al final; no dice dónde están respecto a los objetivos.
+- **Propuesta (recomendada).** Una sección «Tareas» después del último objetivo y antes del solucionario, en el orden del contenido. Es lo que cuelga del formato y mantiene el orden de las sesiones (instrucción, ejemplos y preguntas de cada objetivo, y las tareas de la fase avanzada después).
+- **Alternativa.** Las tareas al final de cada objetivo: pide un campo `objetivo` en las tareas, es decir, cambiar el formato del contenido y la petición a la IA, y es otro ticket.
+
+**¿Qué más llevan el reverso de la tarjeta y el solucionario: el feedback, la fuente, todas las respuestas aceptadas?** Respuesta: pendiente.
+- **Hallazgo.** La decisión 5 dice «detrás, la respuesta», y la 3, «las respuestas». Un ítem de respuesta escrita puede tener varias aceptadas (`aceptadas`, RECU) y todo ítem lleva `feedback`. MATE-9.7 fija la respuesta de un ítem de opciones («b») y la de uno numérico («9,81 m/s²»), y no dice nada del feedback, de la fuente en Anki ni de qué respuesta sale de un ítem escrito con varias aceptadas (I2 de los Antecedentes).
+- **Propuesta (recomendada).** El reverso y el solucionario llevan la respuesta, todas las aceptadas de un ítem escrito, y el feedback del contenido, que es lo que la persona ve al corregirse en la práctica (RECU-2.1); sin fuente en Anki, porque la tarjeta no la pide. Un escenario más en MATE-9 por cada cosa.
+- **Alternativa.** Solo la respuesta, la primera aceptada: el documento y las tarjetas salen más cortos y quedan como dicen las decisiones al pie de la letra, a costa de perder la explicación al estudiar.
