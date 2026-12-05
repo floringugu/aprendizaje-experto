@@ -79,10 +79,14 @@ const PATRONES_PROHIBIDOS: readonly { readonly patron: RegExp; readonly motivo: 
   },
   { patron: /disableAllHooks/, motivo: 'No se pueden desactivar los hooks de Claude Code.' },
   {
-    patron: /\b(npm|pnpm|yarn)\s+(install|i|add|uninstall|un|remove|rm|update|up|upgrade|link)\b/,
+    // Las órdenes que rehacen node_modules (ci, prune, dedupe, rebuild…) entran con las que cambian dependencias.
+    patron:
+      /\b(npm|pnpm|yarn)\s+(install|i|add|uninstall|un|remove|rm|update|up|upgrade|link|ci|clean-install|install-clean|ic|cit|install-test|install-ci-test|prune|dedupe|ddp|rebuild|rb)\b/,
     motivo:
       'Las dependencias las cambia el dueño: los carriles comparten el node_modules de la carpeta principal. ' +
-      'Propón la dependencia (tamaño, licencia y beneficio) y espera su aprobación.',
+      'Propón la dependencia (tamaño, licencia y beneficio) y espera su aprobación. ' +
+      'Ci, prune, dedupe y rebuild también rehacen el node_modules compartido de la carpeta principal: ' +
+      'el npm ci tras una fusión lo ejecuta el dueño.',
   },
 ];
 

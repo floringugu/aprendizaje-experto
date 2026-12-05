@@ -226,9 +226,28 @@ describe('motivoBloqueoBash', () => {
     ['claude --settings \'{"disableAllHooks":true}\'', /hooks/],
     ['npm install left-pad', /comparten el node_modules/],
     ['npm i -D left-pad', /comparten el node_modules/],
+    ['npm ci', /rehacen el node_modules compartido/],
+    ['npm ci --silent', /rehacen el node_modules compartido/],
+    ['cd ../principal-otro && npm ci --silent', /rehacen el node_modules compartido/],
+    ['npm clean-install', /rehacen el node_modules compartido/],
+    ['npm install-clean', /rehacen el node_modules compartido/],
+    ['npm prune', /rehacen el node_modules compartido/],
+    ['npm dedupe', /rehacen el node_modules compartido/],
+    ['npm rebuild', /rehacen el node_modules compartido/],
+    ['pnpm prune', /rehacen el node_modules compartido/],
+    ['pnpm dedupe', /rehacen el node_modules compartido/],
+    ['pnpm rebuild', /rehacen el node_modules compartido/],
+    ['yarn dedupe', /rehacen el node_modules compartido/],
   ])('bloquea las salidas del arnés: %s', (comando, motivo) => {
     expect(motivoBloqueoBash(comando, desde(pasos))).toMatch(motivo);
   });
+
+  it.each(['npm run ci', 'npm run lint', 'npm test', 'git log --oneline -- package-lock.json'])(
+    'deja pasar lo que no toca node_modules: %s',
+    (comando) => {
+      expect(motivoBloqueoBash(comando, desde(pasos))).toBeUndefined();
+    },
+  );
 
   it.each([
     `cat ${otro}/src/a.ts`,

@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-diseno]
 toca: [scripts/arnes/comun/guardia.ts, tests/arnes/guardia.test.ts, docs/plan.md, docs/tickets/arnes-npm-ci.md]
-estado: abierto
+estado: hecho
 ---
 # ARNES: la guardia de Bash niega también `npm ci` y las órdenes que rehacen `node_modules`
 
