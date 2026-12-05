@@ -3,7 +3,7 @@ fase: impl
 area: PANT
 depende: [pant, pant-pasos, MAST, plan, mate-num-borrador, mate-primer-release]
 toca: [src/aplicacion/comun/aplicacion.ts, src/aplicacion/comun/estado.ts, src/aplicacion/comun/estado-partes.ts, src/aplicacion/mast/estado-avance.ts, src/aplicacion/diag/estado-respuestas.ts, src/aplicacion/ayud/estado-ayuda.ts, src/aplicacion/plan/estado-repasos.ts, src/aplicacion/comun/persistencia.ts, tests/unidad/aplicacion/comun/persistencia*.test.ts, tests/unidad/aplicacion/comun/persistencia-fabricas.ts, tests/unidad/aplicacion/mast/estado-*.test.ts, tests/unidad/aplicacion/diag/estado-*.test.ts, tests/unidad/aplicacion/ayud/estado-*.test.ts, tests/unidad/aplicacion/plan/estado-*.test.ts, tests/unidad/aplicacion/recu/estado-*.test.ts, docs/tickets/pant-persistencia.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # PANT: el progreso sobrevive a un reinicio (PANT-2)
 
