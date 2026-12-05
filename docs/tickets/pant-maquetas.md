@@ -3,7 +3,7 @@ fase: impl
 area: PANT
 depende: [pant-servidor]
 toca: [docs/areas/PANT/, docs/areas/PANT.md, src/interfaz/publico/fuentes/, tests/unidad/interfaz/, docs/tickets/pant-maquetas.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # PANT: las maquetas nuevas de las siete pantallas, su DESIGN.md y la fuente Inter
 
@@ -47,6 +47,8 @@ El dueño descartó el estilo Frutiger Aero del §17.1 y pidió uno más parecid
 13. **Responsive en todos los móviles, sin escritorio.** De 320 px a los móviles grandes y en horizontal, con tamaños fluidos (`clamp()`) y consultas de contenedor donde un componente cambie de forma. Sin desbordamiento horizontal a ningún ancho y con zonas táctiles de 44 px como mínimo. En el PC sigue la columna centrada: el §17.1 del plan (`docs/plan.md:1070`, «Solo móvil») no se reabre. Porque las maquetas solo se habían mirado a 412 px, y la app se usará en cualquier móvil, también girado. Fuente: el dueño, al revisar el PR #138.
 14. **El botón que cierra la hoja de la fuente dice «Cerrar».** Es el texto del §17.3 del plan (`docs/plan.md:1098`), y la hoja ya enseña la fuente. Fuente: el dueño, al revisar el PR #138 (05-12-2026).
 15. **Hoy no reserva hueco para la racha y los puntos.** La caja vacía de rayas parecía un error en el móvil. Hoy empieza por los dominios, y la racha y los puntos añadirán su bloque cuando llegue su ticket specs. Cambia la decisión 5. Fuente: el dueño, al revisar el PR #138 (05-12-2026).
+16. **La barra de confianza con valor la decide `pant-pantallas`.** Las maquetas solo dibujan la barra vacía del §17.7. Cómo queda después de tocarla (el pulgar, la parte rellena de la pista, el valor y «Comprobar la respuesta» activado) no se dibuja aquí: lo decide `pant-pantallas`, con el mismo sistema de `DESIGN.md`. Porque la barra con valor es estado de la pantalla, no maqueta. Fuente: el dueño, al revisar el PR #138 (05-12-2026).
+17. **Los colores se revisan después de los prototipos de interfaz.** Al dueño le gustan las maquetas, pero les falta color: en claro hay mucho blanco y en oscuro mucho negro. Lo decidirá al probar en el móvil los prototipos de la Sesión de práctica (el informe de framework). Los colores están todos en `tokens.css`, así que el cambio irá en un ticket propio o en `pant-pantallas`, y no bloquea esta aprobación. Porque juzgar el color en una maqueta estática vale menos que probarlo en una pantalla que se usa. Fuente: el dueño, al revisar el PR #138 (05-12-2026).
 
 ## La fuente Inter (decisión 3)
 
@@ -59,4 +61,4 @@ El dueño descartó el estilo Frutiger Aero del §17.1 y pidió uno más parecid
 
 ## Aprobación
 
-Pendiente: el dueño aprueba las maquetas desde el móvil y este carril escribe aquí la fecha y lo aprobado.
+Aprobado por el dueño el 05-12-2026, desde el móvil: las once pantallas de `docs/areas/PANT/maquetas/` en los dos temas, con el CSS modular y adaptable de 320 px a 915 px en horizontal, tras los cambios del PR #138 (decisiones 12 a 15). Los colores se revisan después (decisión 17).
