@@ -49,3 +49,30 @@ export const BYTES_DE_LA_CLAVE_DE_EMPAREJAMIENTO = 16;
 
 /** El token de un dispositivo emparejado tiene 256 bits (PANT-1, `docs/areas/PANT.md`). */
 export const BYTES_DEL_TOKEN_DE_DISPOSITIVO = 32;
+
+// Plazos y límites de los adaptadores de `src/infraestructura/mate/` (ticket `pant-adaptadores`): decisiones
+// técnicas, no pedagógicas.
+
+/** `soffice --version` no tarda: si pasa de aquí, se da por no instalado. */
+export const MS_PLAZO_VERSION_LIBREOFFICE = 10 * MS_POR_SEGUNDO;
+
+/** Una conversión a PDF de un PPTX o un DOCX grande puede tardar un par de minutos. */
+export const MS_PLAZO_CONVERSION_LIBREOFFICE = 2 * SEGUNDOS_POR_MINUTO * MS_POR_SEGUNDO;
+
+/** Plazo de una descarga entera, redirecciones incluidas. */
+export const MS_PLAZO_DESCARGA_WEB = 30 * MS_POR_SEGUNDO;
+
+const BYTES_POR_KIBIBYTE = 1024;
+const BYTES_POR_MEBIBYTE = BYTES_POR_KIBIBYTE * BYTES_POR_KIBIBYTE;
+
+/** El documento más grande que se descarga: 50 MiB. */
+export const BYTES_MAXIMOS_DESCARGA_WEB = 50 * BYTES_POR_MEBIBYTE;
+
+/** Las redirecciones que se siguen antes de rendirse. */
+export const REDIRECCIONES_MAXIMAS_WEB = 5;
+
+/** Plazo de una redacción con Claude Code: leer un PDF largo y escribir las piezas lleva minutos. */
+export const MS_PLAZO_REDACCION_CLAUDE_CODE = 10 * SEGUNDOS_POR_MINUTO * MS_POR_SEGUNDO;
+
+/** `claude auth status --json` solo mira las credenciales guardadas: si tarda más, se da por sin sesión. */
+export const MS_PLAZO_ESTADO_CLAUDE_CODE = 30 * MS_POR_SEGUNDO;
