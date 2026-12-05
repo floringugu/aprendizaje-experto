@@ -169,20 +169,18 @@ describe('cuerpoDeMaterial: añadir material', () => {
   });
 
   // @MATE-1.7
-  it('con una página sin texto la nombra en singular y avisa de las imágenes', () => {
+  it('con una página sin texto la nombra en singular', () => {
     expect(aviso({ origen: 'fichero', ok: true, nombre: 'a.pdf', paginasSinTexto: [2] })).toBe(
-      '<p role="status">Se ha añadido «a.pdf».</p><p>Sin texto: página 2. La aplicación no lee texto de imágenes.</p>',
+      '<p role="status">Se ha añadido «a.pdf».</p><p>La página 2 no tiene texto.</p>',
     );
   });
 
   // @MATE-1.7
   it.each([
-    [[2, 5], 'páginas 2 y 5'],
-    [[2, 5, 7], 'páginas 2, 5 y 7'],
+    [[2, 5], 'Las páginas 2 y 5 no tienen texto'],
+    [[2, 5, 7], 'Las páginas 2, 5 y 7 no tienen texto'],
   ])('con las páginas %j sin texto dice «%s»', (paginasSinTexto, texto) => {
-    expect(aviso({ origen: 'url', ok: true, nombre: 'a.pdf', paginasSinTexto })).toContain(
-      `<p>Sin texto: ${texto}. La aplicación no lee texto de imágenes.</p>`,
-    );
+    expect(aviso({ origen: 'url', ok: true, nombre: 'a.pdf', paginasSinTexto })).toContain(`<p>${texto}.</p>`);
   });
 
   it('el éxito no marca ningún campo como erróneo', () => {

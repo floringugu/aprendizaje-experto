@@ -45,7 +45,7 @@ describe('POST /material/subir', () => {
     expect(anadirMaterial).toHaveBeenCalledExactlyOnceWith({ dominio: 'subir-bien', ...FICHERO });
     const cuerpo = cuerpoDe(peticion, 'subir-bien');
     expect(cuerpo).toContain('<p role="status">Se ha añadido «apuntes.pdf».</p>');
-    expect(cuerpo).toContain('<p>Sin texto: páginas 2, 5 y 7. La aplicación no lee texto de imágenes.</p>');
+    expect(cuerpo).toContain('<p>Las páginas 2, 5 y 7 no tienen texto.</p>');
   });
 
   it('un rechazo de la aplicación queda en el campo del fichero, con su motivo', async () => {
