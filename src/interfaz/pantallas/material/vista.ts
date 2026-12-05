@@ -24,7 +24,7 @@ export type EstadoDelBorrador =
   | { readonly estado: 'redactando' }
   | { readonly estado: 'fallo'; readonly texto: string };
 
-/** El último resultado de añadir material a un dominio, hasta el siguiente intento (como el feedback de la práctica). */
+/** El resultado de añadir material a un dominio por un origen: la página lo enseña una vez y no vuelve a salir. */
 export type ResultadoDeAnadir =
   | {
       readonly origen: 'fichero' | 'url';
@@ -45,5 +45,6 @@ export interface VistaDeMaterial {
   /** El material del dominio, tal como se añadió (`listarMaterial`). */
   readonly documentos: readonly string[];
   readonly borrador: EstadoDelBorrador;
-  readonly anadido?: ResultadoDeAnadir;
+  /** Lo añadido desde la última vez que se abrió la página, como mucho uno por origen (el último de cada uno). */
+  readonly anadidos?: readonly ResultadoDeAnadir[];
 }
