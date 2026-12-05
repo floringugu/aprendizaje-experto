@@ -31,3 +31,4 @@ El ticket `pant` era grueso (su «Qué» pedía dividirlo en la primera conversa
    - precarga de la pregunta siguiente con la cabecera `Speculation-Rules` en la fase de feedback, con la regla servida como `application/speculationrules+json` (con otro tipo, Chrome la ignora sin avisar);
    - muelles `linear()` como tokens (`--muelle-banda`, `--muelle`, `--muelle-hoja`), con los parámetros que se decidan para las pantallas;
    - el deslizador de confianza declara también en `pointerup`, porque un toque en el valor de partida no dispara `input`, y el cliente pone el `aria-disabled` de «Comprobar la respuesta».
+5. **La compresión y la caché de los estáticos sin compilar las mide este ticket** (`docs/areas/PANT/prototipo-interfaz.md`, «Lo que A paga»), con sus pantallas reales en el móvil. Si compensa, abre un ticket PANT para ello.

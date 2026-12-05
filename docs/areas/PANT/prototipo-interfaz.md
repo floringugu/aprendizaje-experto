@@ -107,4 +107,4 @@ Con JS, la confianza se declaraba en `input`, y un toque justo en el valor de pa
 ## Lo que queda abierto
 
 - **El chat del tutor socrático.** Es la única modalidad con varios turnos seguidos y respuestas que llegan poco a poco, y no está en estas pruebas. Se prueba con un prototipo pequeño sin framework antes de implementarlo (plan §2, `specs-tutor-socratico`).
-- **Compresión y caché de los estáticos** (el apartado «Lo que A paga»): lo decide el carril que haga el servidor de las pantallas, con la medida en el móvil.
+- **Compresión y caché de los estáticos** (el apartado «Lo que A paga»): la mide `pant-pantallas` con sus pantallas reales en el móvil y, si compensa, abre un ticket PANT.
