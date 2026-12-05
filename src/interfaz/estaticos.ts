@@ -25,6 +25,8 @@ const TIPOS_POR_EXTENSION: ReadonlyMap<string, string> = new Map([
   ['.txt', 'text/plain; charset=utf-8'],
   ['.svg', 'image/svg+xml'],
   ['.js', 'text/javascript; charset=utf-8'],
+  // La regla de precarga (`reglas/precarga.json`): con otro tipo, Chrome la ignora sin avisar (decisión 4).
+  ['.json', 'application/speculationrules+json'],
 ]);
 
 const TIPO_DEL_CLIENTE = 'text/javascript; charset=utf-8';

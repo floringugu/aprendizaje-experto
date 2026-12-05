@@ -1,4 +1,8 @@
-/* Capa «componentes»: el deslizador de confianza. Empieza vacío (§17.7): sin pulgar y sin valor hasta que la persona toca la barra. */
+/*
+ * Capa «componentes»: el deslizador de confianza. Empieza vacío (§17.7): sin pulgar y sin valor hasta que la persona
+ * toca la barra. El control es un `input type="range"` transparente sobre la pista, que da el teclado y el lector de
+ * pantalla; el cliente marca `.confianza[data-declarada]` cuando la persona la declara, y solo entonces se ve el pulgar.
+ */
 
 @layer componentes {
   .confianza {
@@ -27,6 +31,57 @@
       border: var(--borde) solid var(--pista-borde);
       border-radius: var(--radio-pastilla);
       background: var(--pista);
+    }
+  }
+
+  .confianza__control {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+
+    &::-webkit-slider-runnable-track {
+      height: 100%;
+      background: transparent;
+    }
+
+    &::-moz-range-track {
+      background: transparent;
+    }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      margin-top: 8px;
+      border: 3px solid var(--pista);
+      border-radius: var(--radio-pastilla);
+      background: var(--pista-borde);
+      opacity: 0;
+    }
+
+    &::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border: 3px solid var(--pista);
+      border-radius: var(--radio-pastilla);
+      background: var(--pista-borde);
+      opacity: 0;
+    }
+  }
+
+  .confianza[data-declarada] .confianza__control {
+    &::-webkit-slider-thumb {
+      opacity: 1;
+    }
+
+    &::-moz-range-thumb {
+      opacity: 1;
     }
   }
 

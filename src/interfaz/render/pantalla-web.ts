@@ -22,6 +22,11 @@ export interface Pagina {
   readonly cuerpo: string;
   /** La pestaña marcada en la barra Hoy · Material · Ajustes; sin ella, la página no lleva barra. */
   readonly pestana?: Pestana;
+  /**
+   * Si la página precarga la siguiente: el servidor le añade la cabecera `Speculation-Rules` con la regla de
+   * `/reglas/precarga.json`, que prerenderiza los enlaces con `data-precarga` (decisión 4 de `pant-pantallas`).
+   */
+  readonly precarga?: true;
 }
 
 /**

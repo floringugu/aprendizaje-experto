@@ -90,7 +90,8 @@ describe('la pantalla Ajustes', () => {
   });
 
   it('si la aplicación devuelve el modelo de otra pantalla, rechaza en vez de pintar Ajustes con él', () => {
-    expect(pantalla.pagina(conModelo(peticionEmparejada(), { pantalla: 'practica' })).ok).toBe(false);
+    const practica = { pantalla: 'practica', dominio: 'e', sesion: 'repaso', paso: { paso: 'sin_items' } } as const;
+    expect(pantalla.pagina(conModelo(peticionEmparejada(), practica)).ok).toBe(false);
   });
 });
 
