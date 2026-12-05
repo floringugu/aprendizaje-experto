@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: PANT
-depende: [pant, pant-adaptadores, pant-persistencia, pant-emparejamiento, pant-cliente, pant-servidor, pant-pantallas, pant-pantallas-material]
+depende: [pant, pant-adaptadores, pant-persistencia, pant-emparejamiento, pant-cliente, pant-servidor, pant-pantallas, pant-pantallas-material, pant-temas]
 toca: [src/, tests/unidad/, config/cerradas/PANT, config/en-rojo/PANT-*, docs/areas/PANT.md, docs/tickets/pant-cierre.md, docs/deuda-diseno.md]
 estado: abierto
 ---

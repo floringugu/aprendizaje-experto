@@ -1,0 +1,8 @@
+{
+  "descripcion": "Contraste mínimo (razón de luminancias de WCAG 2.2) que debe llegar cada texto de un tema personal sobre cada uno de sus fondos. Un tema que no lo cumple no se guarda ni se importa.",
+  "valor": 4.5,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El informe no dice nada de la interfaz ni de su contraste. El 4,5:1 es el mínimo de WCAG 2.2 para texto normal (criterio 1.4.3) y ya es el del plan §17.1 («Accesibilidad») y el de los cuatro temas base (DESIGN.md, «Colores»); que un tema personal lo cumpla también es decisión del dueño (05-12-2026, ticket specs-temas, decisión 4). Sin evidencia propia."
+}
