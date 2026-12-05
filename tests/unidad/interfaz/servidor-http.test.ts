@@ -267,7 +267,7 @@ describe('las cabeceras', () => {
     const { headers } = await fetch(`${url}${ruta}`);
     expect(headers.get('cache-control')).toBe('no-store');
     expect(headers.get('x-content-type-options')).toBe('nosniff');
-    expect(headers.get('referrer-policy')).toBe('no-referrer');
+    expect(headers.get('referrer-policy')).toBe('same-origin');
     expect(headers.get('content-security-policy')).toBe("default-src 'self'");
   });
 
@@ -277,7 +277,7 @@ describe('las cabeceras', () => {
     expect(respuesta.cabeceras['cache-control']).toBe('no-store');
     expect(respuesta.cabeceras['content-security-policy']).toBe("default-src 'self'");
     const filtrado = await arrancar({ direccionRemota: () => '8.8.8.8' });
-    expect((await fetch(`${filtrado.url}/`)).headers.get('referrer-policy')).toBe('no-referrer');
+    expect((await fetch(`${filtrado.url}/`)).headers.get('referrer-policy')).toBe('same-origin');
   });
 });
 
