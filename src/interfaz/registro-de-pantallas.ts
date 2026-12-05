@@ -37,7 +37,7 @@ async function importarPantalla(carpeta: string, fichero: string): Promise<Panta
 }
 
 /**
- * Cada ruta, la `GET` de la pantalla y las de sus acciones `POST`, la reclama un solo fichero. Una pantalla
+ * Cada ruta, la `GET` de la pantalla, la de sus recursos `GET` y las de sus acciones `POST`, la reclama un solo fichero. Una pantalla
  * puede tener una acción en su propia ruta (Ajustes: `GET /ajustes` y `POST /ajustes`): son métodos distintos
  * del mismo fichero. Lo que no vale es que dos ficheros reclamen la misma ruta, y el servidor no sabría a cuál
  * mandar la petición.
@@ -45,7 +45,11 @@ async function importarPantalla(carpeta: string, fichero: string): Promise<Panta
 function comprobarQueNadaSeRepite(cargadas: readonly PantallaCargada[]): void {
   const reclamadas = new Map<string, string>();
   for (const { fichero, pantalla } of cargadas) {
-    for (const ruta of new Set([pantalla.ruta, ...Object.keys(pantalla.acciones ?? {})])) {
+    for (const ruta of new Set([
+      pantalla.ruta,
+      ...Object.keys(pantalla.acciones ?? {}),
+      ...Object.keys(pantalla.recursos ?? {}),
+    ])) {
       const otroFichero = reclamadas.get(ruta);
       if (otroFichero !== undefined) {
         throw new Error(`La ruta ${ruta} está repetida: la reclaman ${otroFichero} y ${fichero}.`);

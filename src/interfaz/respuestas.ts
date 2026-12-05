@@ -63,6 +63,15 @@ export function enviarEstatico(respuesta: ServerResponse, tipo: string, cuerpo: 
   enviar(respuesta, { estado: HTTP_STATUS_OK, tipo, cuerpo });
 }
 
+/**
+ * Un recurso de pantalla que no es nuestro HTML (el SVG de un diagrama, escrito por la IA a partir de material de fuera):
+ * la política de contenido lo deja sin nada (ni scripts, ni cargas de fuera, ni formularios) y en una caja aparte.
+ */
+export function enviarRecurso(respuesta: ServerResponse, tipo: string, cuerpo: string): void {
+  respuesta.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  enviar(respuesta, { estado: HTTP_STATUS_OK, tipo, cuerpo });
+}
+
 /** 403 con una frase que no dice nada del progreso. */
 export function enviarProhibido(respuesta: ServerResponse, frase: string): void {
   enviar(respuesta, { estado: HTTP_STATUS_FORBIDDEN, tipo: TEXTO, cuerpo: frase });

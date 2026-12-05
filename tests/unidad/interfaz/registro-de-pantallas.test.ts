@@ -116,6 +116,13 @@ describe('cargarPantallas con un registro roto', () => {
     expect(mensaje).toContain('/hacer');
   });
 
+  it('un recurso que choca con la ruta de otra pantalla falla y dice la ruta y el fichero', async () => {
+    const conRecurso = "export const pantalla = { ruta: '/dos', pagina: () => 1, recursos: { '/uno': () => 1 } };";
+    const mensaje = await errorAlCargar({ 'a-uno.ts': pantalla('/uno'), 'b-dos.ts': conRecurso });
+    expect(mensaje).toContain('/uno');
+    expect(mensaje).toContain('b-dos.ts');
+  });
+
   it('un fichero que no se puede importar deja pasar el error, sin tragárselo', async () => {
     const mensaje = await errorAlCargar({ 'a-rota.ts': "throw new Error('no arranca');" });
     expect(mensaje).toContain('no arranca');

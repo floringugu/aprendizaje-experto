@@ -192,6 +192,15 @@ function prepararAjustes(): void {
   });
 }
 
+/** Los filtros de la revisión se aplican al elegir uno: con JavaScript sobra su botón (el `<noscript>` de la página). */
+function prepararLosFiltros(): void {
+  document.querySelectorAll<HTMLFormElement>('form[data-filtros]').forEach((formulario) => {
+    formulario.addEventListener('change', () => {
+      formulario.requestSubmit();
+    });
+  });
+}
+
 /** Pide otra vez la página y la lee como HTML; si `fetch` rechaza o la respuesta no es `ok`, devuelve `undefined`. */
 async function traerLaPagina(): Promise<Document | undefined> {
   try {
@@ -263,4 +272,5 @@ document.addEventListener(
 );
 enfocarLaBanda();
 prepararAjustes();
+prepararLosFiltros();
 prepararElSondeo();

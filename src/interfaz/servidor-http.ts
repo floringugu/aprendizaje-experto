@@ -9,7 +9,7 @@ import { buscarEstatico } from './estaticos.ts';
 import type { CarpetasEstaticas } from './estaticos.ts';
 import { direccionPermitida, esLoopback } from './filtro.ts';
 import { documento } from './render/documento.ts';
-import type { ArchivoSubido, PantallaWeb, PeticionDePantalla } from './render/pantalla-web.ts';
+import type { ArchivoSubido, PantallaWeb, PeticionDePantalla, RecursoDePantalla } from './render/pantalla-web.ts';
 import {
   dispositivoDeLaPeticion,
   enviarEstatico,
@@ -19,6 +19,7 @@ import {
   enviarMetodoNoPermitido,
   enviarNoEncontrado,
   enviarProhibido,
+  enviarRecurso,
   FRASE_CLAVE_QUE_NO_VALE,
   FRASE_SIN_EMPAREJAR,
   ponerCabecerasDeSeguridad,
@@ -159,6 +160,26 @@ function mostrarPantalla(contexto: Contexto, pantalla: PantallaWeb, { peticion, 
   enviarHtml(respuesta, documento({ tema, vibracion, titulo, cuerpo, pestana }));
 }
 
+/** Un `GET` a un recurso de una pantalla (el diagrama): la misma puerta del dispositivo y, si rechaza, 404 sin datos. */
+function mostrarRecurso(
+  contexto: Contexto,
+  recurso: RecursoDePantalla,
+  { peticion, respuesta, url }: Intercambio,
+): void {
+  const { opciones } = contexto;
+  const dispositivo = dispositivoDeConfianza(opciones, peticion);
+  if (dispositivo === undefined) {
+    enviarProhibido(respuesta, FRASE_SIN_EMPAREJAR);
+    return;
+  }
+  const contenido = recurso({ aplicacion: opciones.aplicacion, dispositivo, parametros: url.searchParams });
+  if (contenido.ok) {
+    enviarRecurso(respuesta, contenido.valor.tipo, contenido.valor.cuerpo);
+  } else {
+    enviarNoEncontrado(respuesta);
+  }
+}
+
 async function darEstatico(contexto: Contexto, ruta: string, respuesta: ServerResponse): Promise<void> {
   const estatico = await buscarEstatico(contexto.opciones.carpetas, ruta);
   if (estatico === undefined) {
@@ -170,9 +191,15 @@ async function darEstatico(contexto: Contexto, ruta: string, respuesta: ServerRe
 
 async function atenderGet(contexto: Contexto, intercambio: Intercambio): Promise<void> {
   const { respuesta, url } = intercambio;
-  const pantalla = contexto.opciones.pantallas.find((candidata) => candidata.ruta === url.pathname);
+  const { pantallas } = contexto.opciones;
+  const pantalla = pantallas.find((candidata) => candidata.ruta === url.pathname);
+  const recurso = pantallas
+    .map((candidata) => candidata.recursos?.[url.pathname])
+    .find((buscado) => buscado !== undefined);
   if (pantalla !== undefined) {
     mostrarPantalla(contexto, pantalla, intercambio);
+  } else if (recurso !== undefined) {
+    mostrarRecurso(contexto, recurso, intercambio);
   } else if (url.pathname === '/emparejar') {
     emparejarEnElPc(contexto, intercambio);
   } else if (url.pathname === '/entrar') {

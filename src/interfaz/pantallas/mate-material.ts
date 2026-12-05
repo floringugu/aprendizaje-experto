@@ -16,11 +16,12 @@ import {
   TEXTO_DEL_LIMITE,
 } from './material/vista.ts';
 import type { EstadoDelBorrador, ResultadoDeAnadir, VistaDeMaterial } from './material/vista.ts';
+import { RUTA_DE_REVISION } from './material/vista-revision.ts';
 
 // Material (§17.6), en `/material`: el material del dominio (PDF, PPTX, DOCX y URL), añadirlo y pedir un borrador a la
 // IA. Maqueta: `docs/areas/PANT/maquetas/material.html`. «Material y lo que tarda en el PC» de `docs/areas/PANT.md` dice
-// cómo se sube un fichero, cómo se redacta en segundo plano y cómo se actualiza el aviso. Revisión del material, que
-// enlaza el borrador, es la siguiente parte del ticket `pant-pantallas-material`.
+// cómo se sube un fichero, cómo se redacta en segundo plano y cómo se actualiza el aviso. La Revisión del material, a la
+// que enlaza el borrador, está en `mate-revision.ts`.
 
 /** Los campos ocultos que dicen de qué dominio es el formulario. */
 function campoOcultoDelDominio(dominio: string): string {
@@ -38,9 +39,13 @@ function bloqueDelAviso(dominio: string, borrador: EstadoDelBorrador): string {
     return '';
   }
   const texto = borrador.estado === 'fallo' ? borrador.texto : TEXTO_DEL_AVISO[borrador.estado];
+  const revisar =
+    borrador.estado === 'pendiente_de_revisar'
+      ? `<a class="boton boton--secundario boton--ancho" href="${RUTA_DE_REVISION}?dominio=${encodeURIComponent(dominio)}">Revisar el borrador</a>`
+      : '';
   return (
     '<section class="bloque bloque--limon" aria-labelledby="titulo-borrador">' +
-    `<h2 id="titulo-borrador">Borrador de ${escapar(dominio)}</h2><p>${escapar(texto)}</p></section>`
+    `<h2 id="titulo-borrador">Borrador de ${escapar(dominio)}</h2><p>${escapar(texto)}</p>${revisar}</section>`
   );
 }
 
@@ -182,8 +187,8 @@ function bloqueDeAnadir(dominio: string, anadido: ResultadoDeAnadir | undefined)
  *    aparece ya con contenido suele no anunciarse), y con `data-sondear` solo si `redactando`. Su contenido, según
  *    `borrador`: `ninguno`, vacío; en los demás, `<section class="bloque bloque--limon" aria-labelledby="titulo-borrador">`
  *    con `<h2 id="titulo-borrador">Borrador de <dominio></h2>` y un `<p>`:
- *    - `pendiente_de_revisar`: «Tiene piezas pendientes de revisar.» (sin enlace todavía: la pantalla de revisión no
- *      existe en este corte);
+ *    - `pendiente_de_revisar`: «Tiene piezas pendientes de revisar.» y el enlace
+ *      `a.boton.boton--secundario.boton--ancho` «Revisar el borrador» a `/material/revision?dominio=<dominio>`;
  *    - `redactando`: «Redactando el borrador…»;
  *    - `fallo`: `texto`, escapado.
  * 2. El bloque del material (`titulo-material`, «Material de <dominio>»): la `ul.lista` de `documentos`, una `li` por

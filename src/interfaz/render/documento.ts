@@ -50,7 +50,7 @@ interface PartesDelDocumento {
 
 /**
  * La página completa, en español: `<html lang="es" data-tema="…" data-vibracion="si|no">` (PANT-3.2, §17.4),
- * `viewport` con `viewport-fit=cover`, `<title>`, la hoja `/estilo/estilo.css`, el módulo del cliente
+ * `viewport` con `viewport-fit=cover`, `<title>`, la hoja `/estilo/estilo.css`, `/hoja-dialogo.css`, el módulo del cliente
  * (`<script type="module" src="/cliente/principal.ts">`) y el cuerpo. Con `pestana`, detrás del cuerpo va la barra
  * de pestañas (`barraDePestanas`).
  */
@@ -61,6 +61,8 @@ export function documento(partes: PartesDelDocumento): string {
     `<html lang="es" data-tema="${escapar(partes.tema)}" data-vibracion="${partes.vibracion ? 'si' : 'no'}"><head><meta charset="utf-8">` +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
     `<title>${escapar(partes.titulo)}</title><link rel="stylesheet" href="/estilo/estilo.css">` +
+    // La hoja de la fuente como `<dialog>` y el diagrama como `<img>`: lo que la hoja de las maquetas no tiene.
+    '<link rel="stylesheet" href="/hoja-dialogo.css">' +
     // Un módulo se carga diferido: no bloquea el pintado, y el cliente (§17.4) lee `data-vibracion` ya con el DOM listo.
     '<script type="module" src="/cliente/principal.ts"></script></head>' +
     `<body>${partes.cuerpo}${barra}</body></html>`

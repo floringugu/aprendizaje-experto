@@ -49,6 +49,20 @@ export interface Pagina {
  */
 export type AccionDePantalla = (peticion: PeticionDePantalla) => string | Promise<string>;
 
+/**
+ * Un recurso que la página pide aparte y que no es HTML: hoy, el SVG de un diagrama (decisión 8 de
+ * `pant-pantallas-material`). `tipo` es el `Content-Type` y `cuerpo` lo que se envía tal cual. El servidor lo sirve con
+ * `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` y `nosniff`: pintado como `<img>` el
+ * navegador no ejecuta nada de él y, abierto directamente, tampoco.
+ */
+interface Recurso {
+  readonly tipo: string;
+  readonly cuerpo: string;
+}
+
+/** Cómo se saca un recurso de la petición; si la aplicación rechaza, el servidor contesta 404 sin datos. */
+export type RecursoDePantalla = (peticion: PeticionDePantalla) => Resultado<Recurso>;
+
 export interface PantallaWeb {
   /** La ruta `GET`, como `/` o `/ajustes`; no la comparte con ninguna otra pantalla ni acción. */
   readonly ruta: string;
@@ -56,4 +70,9 @@ export interface PantallaWeb {
   pagina(peticion: PeticionDePantalla): Resultado<Pagina>;
   /** Las acciones `POST`, por ruta. */
   readonly acciones?: Readonly<Record<string, AccionDePantalla>>;
+  /**
+   * Los recursos `GET` de la pantalla, por ruta (`/material/diagrama`): con el mismo filtro de dispositivo que la
+   * página. No los comparte con ninguna otra pantalla, acción ni ruta estática.
+   */
+  readonly recursos?: Readonly<Record<string, RecursoDePantalla>>;
 }
