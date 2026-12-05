@@ -25,14 +25,15 @@ import { crearInicioSesion } from '../mate/inicio-sesion.ts';
 import type { CasosDeMaterial } from '../mate/material.ts';
 import type { CasosDePantallas } from '../pant/pantallas.ts';
 import type { CasosDePreferencias } from '../pant/preferencias.ts';
+import { cargarProgreso, guardandoProgreso } from './persistencia.ts';
+import { aceptar } from './resultado.ts';
 import type { Resultado } from './resultado.ts';
 import type { CasosDeSesiones } from './sesiones.ts';
-import { sinImplementar } from './sin-implementar.ts';
 import type { CasosDeTareas } from '../tare/tareas.ts';
 
 /**
- * Todos los casos de uso de una persona, que reúne `crearAplicacion`. Cada llamada a `crearAplicacion` es una
- * persona distinta, con su propio progreso, en memoria (los escenarios de calibración comparan a dos personas).
+ * Todos los casos de uso de una persona, que reúnen `crearAplicacion` y `abrirAplicacion`. Cada llamada es
+ * una persona distinta, con su propio progreso (los escenarios de calibración comparan a dos personas).
  */
 export type Aplicacion = Interseccion<GruposDeCasos>;
 
@@ -62,14 +63,38 @@ type Interseccion<Tipos extends unknown[]> = Tipos extends [infer Primero, ...in
   : unknown;
 
 /**
+ * Una persona nueva, con su propio progreso, en memoria: no lee ni escribe `progreso.json`. La usan los
+ * escenarios para las personas que no son la 0, que comparten los ficheros de prueba y no deben pisarse.
+ */
+export function crearAplicacion(dependencias: Dependencias): Aplicacion {
+  return reunirCasos({ dependencias, persona: new EstadoPersona() });
+}
+
+/**
+ * La misma aplicación, pero con el progreso de la carpeta de datos: lo carga de `progreso.json` al abrir
+ * (`cargarProgreso`) y lo guarda tras cada caso de uso que lo cambia (`guardandoProgreso`). Las preferencias y
+ * los dispositivos están en sus propios ficheros (`preferencias.json` y `dispositivos.json`). La usan el
+ * servidor y, en los escenarios, la persona 0; un reinicio del servidor es otra llamada sobre los mismos
+ * ficheros. Rechaza, sin pisar nada, si `progreso.json` existe y no cumple el formato (PANT-2).
+ */
+export function abrirAplicacion(dependencias: Dependencias): Resultado<Aplicacion> {
+  const persona = cargarProgreso(dependencias.ficheros);
+  if (!persona.ok) {
+    return persona;
+  }
+  const casos = reunirCasos({ dependencias, persona: persona.valor });
+  return aceptar(guardandoProgreso(casos, persona.valor, dependencias.ficheros));
+}
+
+/**
  * Reúne los grupos de casos de uso, en el orden de `GruposDeCasos`. Cada grupo sale de `crearCasosDe<Grupo>`,
  * en `casos-de-<grupo>.ts`, que solo importa este fichero: implementar un caso cambia su línea allí, y un
  * grupo nuevo es aquí una línea y su `import`. Los casos que aún faltan lanzan «Sin implementar» desde su
  * grupo, para que sus escenarios de aceptación fallen de verdad. `CasosDeClaudeCode` sale de
  * `crearInicioSesion`, que solo necesita Claude Code y el temporizador.
  */
-export function crearAplicacion(dependencias: Dependencias): Aplicacion {
-  const entorno: Entorno = { dependencias, persona: new EstadoPersona() };
+function reunirCasos(entorno: Entorno): Aplicacion {
+  const { dependencias } = entorno;
   return {
     ...crearCasosDeAutoexplicaciones(entorno),
     ...crearCasosDeBucle(entorno),
@@ -86,12 +111,3 @@ export function crearAplicacion(dependencias: Dependencias): Aplicacion {
     ...crearCasosDeTareas(entorno),
   };
 }
-
-/**
- * La misma aplicación, pero con el progreso, las preferencias y los dispositivos de la carpeta de datos
- * (`progreso.json`, `preferencias.json` y `dispositivos.json`, por `dependencias.ficheros`): los carga al
- * abrir y los guarda tras cada cambio. La usan el servidor y, en los escenarios, la persona 0; un reinicio
- * del servidor es otra llamada sobre los mismos ficheros. Rechaza, sin pisar nada, si `progreso.json`
- * existe y no cumple el formato (PANT-2).
- */
-export const abrirAplicacion: (dependencias: Dependencias) => Resultado<Aplicacion> = sinImplementar;

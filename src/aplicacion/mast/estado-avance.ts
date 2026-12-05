@@ -1,6 +1,7 @@
 import type { Fase } from '../../dominio/mast/fases.ts';
 import type { RecorridoDeRuta } from '../../dominio/mast/ruta.ts';
 import { recorrerRuta } from '../../dominio/mast/ruta.ts';
+import { sinImplementar } from '../comun/sin-implementar.ts';
 
 /** Un objetivo que pasa a estar dominado o deja de estarlo, con el acierto que lo decide. */
 interface CambioDominado {
@@ -33,6 +34,14 @@ export class AvanceDelDominio {
   get dominados(): ReadonlySet<string> {
     const ultimos = [...this.ultimoCambioDeCadaObjetivo().values()];
     return new Set(ultimos.filter((cambio) => cambio.dominado).map((cambio) => cambio.objetivo));
+  }
+
+  /**
+   * Los cambios que se guardan en `progreso.json` (PANT-2): uno por cambio de dominio y uno por cambio de
+   * fase registrados. Un `cambiarDominado` o un `cambiarFase` que no cambia nada no cuenta.
+   */
+  get cambios(): number {
+    return sinImplementar();
   }
 
   /** Cada cambio de dominio, en el orden en que pasó (objetivos_dominados.csv). */
