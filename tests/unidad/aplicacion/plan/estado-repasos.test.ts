@@ -62,3 +62,30 @@ describe('RepasosDelDominio: lo programado de cada ítem', () => {
     ]);
   });
 });
+
+describe('RepasosDelDominio: los cambios que se guardan en progreso.json', () => {
+  it('@PANT-2.1 un dominio nuevo no lleva cambios, y elegir el horizonte suma uno cada vez, aunque repita', () => {
+    const repasos = new RepasosDelDominio();
+    expect(repasos.cambios).toBe(0);
+    repasos.elegirHorizonte('1 año');
+    expect(repasos.cambios).toBe(1);
+    repasos.elegirHorizonte('1 año');
+    expect(repasos.cambios).toBe(2);
+  });
+
+  it('@PANT-2.1 programar un ítem suma uno cada vez, también al sustituir lo que se sabía de él', () => {
+    const repasos = programados(['H1', { fecha: LUNES }], ['H2', { fecha: LUNES }]);
+    expect(repasos.cambios).toBe(2);
+    repasos.programar('H1', { fecha: MARTES, sm2: MEMORIA });
+    repasos.programar('H1', { fecha: MARTES, sm2: MEMORIA });
+    expect(repasos.cambios).toBe(4);
+  });
+
+  it('@PANT-2.1 mirar el horizonte, un repaso o la lista de todos no suma (regla que la feature no cubre)', () => {
+    const repasos = programados(['H1', { fecha: LUNES }]);
+    expect(repasos.horizonte).toBeUndefined();
+    expect(repasos.de('H1')).toStrictEqual({ fecha: LUNES });
+    expect(repasos.todos.size).toBe(1);
+    expect(repasos.cambios).toBe(1);
+  });
+});

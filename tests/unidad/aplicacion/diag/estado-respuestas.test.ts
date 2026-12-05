@@ -184,3 +184,32 @@ describe('RespuestasDelDominio: los ítems en curso', () => {
     expect(respuestas.respuestaPendiente('I8')).toBeUndefined();
   });
 });
+
+describe('RespuestasDelDominio: los cambios que se guardan en progreso.json', () => {
+  it('@PANT-2.2 un dominio nuevo no lleva cambios y cada intento registrado suma uno, sea cual sea su contexto', () => {
+    const respuestas = new RespuestasDelDominio();
+    expect(respuestas.cambios).toBe(0);
+    respuestas.registrarIntento(intento('I1'));
+    expect(respuestas.cambios).toBe(1);
+    respuestas.registrarIntento(intento('I1', 'reintento', false));
+    respuestas.registrarIntento(intento('I2', 'exploracion'));
+    expect(respuestas.cambios).toBe(3);
+  });
+
+  it('@PANT-2.3 presentar un ítem, guardar su respuesta pendiente y olvidarlo no suman: nada de eso se guarda', () => {
+    const respuestas = new RespuestasDelDominio();
+    respuestas.marcarEnCurso('I1');
+    respuestas.guardarRespuesta('I1', pendiente('a'));
+    respuestas.guardarRespuesta('I1', pendiente('b'));
+    respuestas.olvidarLoQueEstaEnCurso();
+    expect(respuestas.cambios).toBe(0);
+  });
+
+  it('@PANT-2.3 lo que se mira no suma (regla que la feature no cubre)', () => {
+    const respuestas = conIntentos(intento('I1'));
+    respuestas.ultimoIntentoDeCadaItem();
+    respuestas.respuestaPendiente('I1');
+    respuestas.enCurso('I1');
+    expect(respuestas.cambios).toBe(1);
+  });
+});
