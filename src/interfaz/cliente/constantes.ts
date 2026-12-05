@@ -27,3 +27,6 @@ export const RESPUESTA_AL_CERRAR_S = 0.35;
 
 /** La duración del toque de `navigator.vibrate` (§17.4). */
 export const DURACION_DE_VIBRACION_MS = 15;
+
+/** El extremo alto de la escala de la confianza, en tanto por ciento (CALI-1.1, §17.7). El bajo es 0. */
+export const CONFIANZA_MAXIMA = 100;
