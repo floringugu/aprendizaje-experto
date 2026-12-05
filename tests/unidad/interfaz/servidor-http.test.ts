@@ -210,15 +210,17 @@ describe('las cabeceras', () => {
 });
 
 describe('los ficheros estáticos, sin emparejar', () => {
-  it('da la fuente Selawik y su licencia', async () => {
+  it('da la fuente Inter y su licencia', async () => {
     const { url } = await arrancar();
-    const fuente = await fetch(`${url}/fuentes/selawk.woff2`);
+    const fuente = await fetch(`${url}/fuentes/InterVariable.woff2`);
     expect(fuente.status).toBe(200);
     expect(fuente.headers.get('content-type')).toBe('font/woff2');
     expect(new TextDecoder().decode((await fuente.arrayBuffer()).slice(0, 4))).toBe('wOF2');
     const licencia = await fetch(`${url}/fuentes/LICENSE.txt`);
     expect(licencia.status).toBe(200);
-    expect(await licencia.text()).toContain('SIL OPEN FONT LICENSE');
+    const texto = await licencia.text();
+    expect(texto).toContain('The Inter Project Authors');
+    expect(texto).toContain('SIL OPEN FONT LICENSE');
   });
 
   it('da un módulo del cliente como JavaScript, sin los tipos', async () => {
