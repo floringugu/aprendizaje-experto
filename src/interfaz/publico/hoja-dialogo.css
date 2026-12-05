@@ -17,6 +17,8 @@ dialog.hoja {
   height: fit-content;
   color: var(--tinta);
   translate: 0 100%;
+  /* Si el texto de la cita es largo y se desplaza, la página de detrás no se mueve con él. */
+  overscroll-behavior: contain;
   transition:
     translate var(--vuelta-hoja) var(--muelle-hoja),
     overlay var(--vuelta-hoja) allow-discrete,
