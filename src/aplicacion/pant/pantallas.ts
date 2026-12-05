@@ -2,6 +2,7 @@ import type { EstadoEnRuta } from '../../dominio/mast/ruta.ts';
 import type { Fase } from '../mast/dominio.ts';
 import type { Preferencias } from './preferencias.ts';
 import type { Resultado } from '../comun/resultado.ts';
+import type { ContextoRespuesta, ItemPresentado, Sesion } from '../comun/sesiones.ts';
 
 // La puerta entre el servidor y la aplicación (PANT-1.2): sin dispositivo emparejado no se ve nada. Cada
 // pantalla arma su modelo en su fichero, `pantalla-<pantalla>.ts` (PANT, «Una pantalla por fichero»).
@@ -36,12 +37,34 @@ export interface ModeloDeHoy {
 }
 
 /**
- * Lo que la pantalla muestra, como datos y no como HTML (el HTML lo arma `src/interfaz/pantallas/`). Los
- * datos de `practica` los fija el ticket `pant-pantallas` en su siguiente parte.
+ * En qué punto está el ítem que toca en la Sesión de práctica. El feedback no es un paso del modelo: sale de
+ * `declararConfianza` (o de `responderItem` en un reintento) y la pantalla lo guarda hasta el `GET` siguiente.
+ * - `pregunta`: el ítem, ya presentado (queda en curso, MATE-7.1), y el contexto con el que se responde. Sin la
+ *   respuesta correcta: `ItemPresentado` no la lleva (RECU-1.2).
+ * - `confianza`: el ítem ya tiene una respuesta que espera la confianza (CALI-1.1); `respuesta` es la que dio.
+ * - `sin_items`: la sesión no tiene ningún ítem por presentar, o no hay ninguna sesión en curso.
  */
+export type PasoDePractica =
+  | { readonly paso: 'pregunta'; readonly item: ItemPresentado; readonly contexto: ContextoRespuesta }
+  | { readonly paso: 'confianza'; readonly item: ItemPresentado; readonly respuesta: string }
+  | { readonly paso: 'sin_items' };
+
+/**
+ * La Sesión de práctica de un dominio: la sesión en curso, que con el diagnóstico pendiente es el diagnóstico
+ * (DIAG-1.1), y el paso del primer ítem que queda por presentar.
+ */
+export interface ModeloDePractica {
+  readonly pantalla: 'practica';
+  readonly dominio: string;
+  /** El tipo de la sesión en curso; `diagnostico` mientras el diagnóstico esté pendiente. */
+  readonly sesion: Sesion['tipo'];
+  readonly paso: PasoDePractica;
+}
+
+/** Lo que la pantalla muestra, como datos y no como HTML (el HTML lo arma `src/interfaz/pantallas/`). */
 export type ModeloDePantalla =
   | ModeloDeHoy
-  | { readonly pantalla: 'practica' }
+  | ModeloDePractica
   | { readonly pantalla: 'ajustes'; readonly preferencias: Preferencias };
 
 export type NombreDePantalla = ModeloDePantalla['pantalla'];
@@ -50,9 +73,15 @@ interface PeticionPantalla {
   /** El token que dio `emparejar`; sin él, o con uno que no está emparejado, se rechaza. */
   readonly dispositivo?: string | undefined;
   readonly pantalla: NombreDePantalla;
+  /** El dominio de la pantalla que es de uno (`practica`); las demás no lo miran. */
+  readonly dominio?: string | undefined;
 }
 
 export interface CasosDePantallas {
-  /** Sin dispositivo emparejado rechaza sin devolver nada del progreso (PANT-1.2, PANT-1.4, PANT-1.5). */
+  /**
+   * Sin dispositivo emparejado rechaza sin devolver nada del progreso (PANT-1.2, PANT-1.4, PANT-1.5). `practica`
+   * sin `dominio`, o con un dominio que no se puede abrir, también rechaza. Abrir `practica` presenta el ítem que
+   * toca: lo deja en curso (MATE-7.1), igual que `presentarItem`.
+   */
   abrirPantalla(peticion: PeticionPantalla): Resultado<ModeloDePantalla>;
 }

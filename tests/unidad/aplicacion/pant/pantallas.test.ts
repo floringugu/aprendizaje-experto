@@ -40,15 +40,15 @@ describe('abrirPantalla (@PANT-1.2)', () => {
     }
   });
 
-  it('con el dispositivo emparejado abre hoy y practica', () => {
+  it('con el dispositivo emparejado abre hoy; practica, sin dominio, rechaza', () => {
     const { app, dispositivo } = appEmparejada();
     expect(app.abrirPantalla({ dispositivo, pantalla: 'hoy' })).toStrictEqual({
       ok: true,
       valor: { pantalla: 'hoy', dominios: [] },
     });
     expect(app.abrirPantalla({ dispositivo, pantalla: 'practica' })).toStrictEqual({
-      ok: true,
-      valor: { pantalla: 'practica' },
+      ok: false,
+      motivo: 'Falta el dominio de la Sesión de práctica.',
     });
   });
 });

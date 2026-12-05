@@ -1,0 +1,102 @@
+import type { Entorno } from '../comun/estado.ts';
+import { enDominio } from '../comun/estado.ts';
+import type { RespuestaPendiente } from '../diag/estado-respuestas.ts';
+import type { Resultado } from '../comun/resultado.ts';
+import { aceptar } from '../comun/resultado.ts';
+import type { CasosDeSesiones, ContextoRespuesta, ElementoSesion, Sesion } from '../comun/sesiones.ts';
+import { presentarItem } from '../recu/respuestas.ts';
+import { consultarSesion } from '../recu/sesion-en-curso.ts';
+import type { ModeloDePractica, PasoDePractica } from './pantallas.ts';
+
+// La petición de `presentarItem`, sacada de su firma como hace `respuestas.ts`.
+type PeticionItem = Parameters<CasosDeSesiones['presentarItem']>[0];
+type ElementoItem = Extract<ElementoSesion, { readonly tipo: 'item' }>;
+
+const SIN_ITEMS: PasoDePractica = { paso: 'sin_items' };
+
+/**
+ * El modelo de la Sesión de práctica de `dominio`, con los casos de uso que ya existen:
+ * - `consultarSesion` da la sesión en curso; con el diagnóstico pendiente, lo que queda del diagnóstico
+ *   (DIAG-1.1), también en un dominio que aún no se ha abierto. Si rechaza porque no hay ninguna sesión en
+ *   curso, el paso es `sin_items` con `sesion: 'practica'`; si rechaza por otra cosa (el dominio no se puede
+ *   abrir), rechaza con su motivo.
+ * - El paso sale del primer elemento de tipo `item` de la sesión. Los demás tipos (ejemplo, instrucción,
+ *   autoexplicación) son de AYUD, que los pinta en `src/interfaz/pantallas/practica/<tipo>.ts`: de momento se
+ *   saltan. Sin ninguno, `sin_items`.
+ * - Si el ítem ya tiene una respuesta que espera la confianza (`respuestaPendiente` del estado del dominio),
+ *   el paso es `confianza`, con esa respuesta y el ítem presentado; si no, `pregunta`. En los dos, el ítem
+ *   sale de `presentarItem`, que lo deja en curso (MATE-7.1) y no cambia nada más si ya lo estaba.
+ * - El contexto de la `pregunta`: `diagnostico` en el diagnóstico; `reintento` si el elemento lo marca;
+ *   el papel `previo` (`exploracion`, `prepregunta`) si lo lleva; `intercalado` si la sesión es intercalada;
+ *   si no, el tipo de la sesión (`practica`, `repaso`, `retencion`). Un reservado lo registra
+ *   `responderItem` como `transferencia` por su cuenta (MAST-8.4).
+ */
+export function modeloDePractica(entorno: Entorno, dominio: string): Resultado<ModeloDePractica> {
+  const consulta = consultarSesion(entorno, { dominio });
+  if (!consulta.ok) {
+    return sinSesionOMotivo(entorno, dominio, consulta);
+  }
+  const sesion = consulta.valor;
+  // Solo los elementos `item`: los ejemplos, las instrucciones y las autoexplicaciones son de AYUD.
+  const elemento = sesion.elementos.find((candidato) => candidato.tipo === 'item');
+  if (elemento === undefined) {
+    return aceptar(modelo(dominio, sesion.tipo, SIN_ITEMS));
+  }
+  // `consultarSesion` ya comprobó que el dominio se abre, así que se puede leer su estado sin `enDominio`.
+  const pendiente = entorno.persona.estadoDe(dominio).respuestas.respuestaPendiente(elemento.item.id);
+  // Con una respuesta esperando la confianza, el contexto es el suyo: es con el que se respondió y, por tanto,
+  // con el que `presentarItem` acepta el ítem (`motivoParaNoResponder`).
+  const contexto = pendiente?.contexto ?? contextoDeLaPregunta(sesion, elemento);
+  const paso = pasoDelItem(entorno, { dominio, item: elemento.item.id, contexto }, pendiente);
+  return paso.ok ? aceptar(modelo(dominio, sesion.tipo, paso.valor)) : paso;
+}
+
+function modelo(dominio: string, sesion: Sesion['tipo'], paso: PasoDePractica): ModeloDePractica {
+  return { pantalla: 'practica', dominio, sesion, paso };
+}
+
+/**
+ * `consultarSesion` rechaza con el mismo tipo de resultado tanto si no hay ninguna sesión en curso como si el
+ * dominio no se puede abrir, y solo su texto los distingue. No se compara ese texto (si cambiara, esta pantalla
+ * dejaría de ver «sin sesión» sin que nada fallara): se mira el estado. Si el dominio se abre y no tiene sesión
+ * en curso, es el primer caso, y el paso es `sin_items`; en cualquier otro caso se devuelve el rechazo original.
+ */
+function sinSesionOMotivo(entorno: Entorno, dominio: string, rechazo: Resultado<never>): Resultado<ModeloDePractica> {
+  const sinSesion = enDominio(entorno, dominio, ({ estado }) => aceptar(estado.sesion.enCurso === undefined));
+  return sinSesion.ok && sinSesion.valor ? aceptar(modelo(dominio, 'practica', SIN_ITEMS)) : rechazo;
+}
+
+/**
+ * El contexto con el que se responde el ítem que toca, por este orden: el diagnóstico, el reintento, el papel
+ * previo a la instrucción, la mezcla y, si ninguno, el tipo de la sesión.
+ */
+function contextoDeLaPregunta(sesion: Sesion, elemento: ElementoItem): ContextoRespuesta {
+  if (sesion.tipo === 'diagnostico') {
+    return 'diagnostico';
+  }
+  if (elemento.reintento === true) {
+    return 'reintento';
+  }
+  if (elemento.previo !== undefined) {
+    return elemento.previo;
+  }
+  return sesion.intercalada ? 'intercalado' : sesion.tipo;
+}
+
+/** El ítem, presentado (queda en curso): una `confianza` si ya hay respuesta que la espera, y si no, una `pregunta`. */
+function pasoDelItem(
+  entorno: Entorno,
+  peticion: PeticionItem,
+  pendiente: RespuestaPendiente | undefined,
+): Resultado<PasoDePractica> {
+  const presentado = presentarItem(entorno, peticion);
+  if (!presentado.ok) {
+    return presentado;
+  }
+  const item = presentado.valor;
+  return aceptar(
+    pendiente === undefined
+      ? { paso: 'pregunta', item, contexto: peticion.contexto }
+      : { paso: 'confianza', item, respuesta: pendiente.respuesta },
+  );
+}
