@@ -1,0 +1,366 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type {
+  ClaudeCode,
+  EventoInicioSesion,
+  PeticionDeRedaccion,
+  ProcesoInicioSesion,
+  RedactorIa,
+} from '../../aplicacion/comun/puertos.ts';
+import { MS_PLAZO_ESTADO_CLAUDE_CODE, MS_PLAZO_REDACCION_CLAUDE_CODE } from '../../dominio/comun/unidades.ts';
+
+// Claude Code instalado en el PC: el inicio de sesión (MATE-8), su estado y el redactor de borradores
+// (PANT, «Adaptadores»; MATE, «Mecanismo» 2).
+
+export interface OpcionesClaudeCode {
+  /** Ruta absoluta de `config/peticion-ia.md`: el texto que encabeza cada petición. Se lee en cada `redactar`. */
+  readonly rutaPeticion: string;
+  /** El programa que se lanza; se busca en el `PATH`. Por defecto, `claude`. */
+  readonly ejecutable?: string;
+  /** Lo que se espera a una redacción antes de cortarla y rechazar. Por defecto, 600 000 ms. */
+  readonly plazoRedaccionMs?: number;
+}
+
+/**
+ * Claude Code más lo que necesita la composición para decidir `leerIa` (ticket `pant-adaptadores`,
+ * «## Decisiones»): `leerIa: () => (claude.haySesion() ? claude.redactor : undefined)`.
+ */
+export interface ClaudeCodeEnPc extends ClaudeCode {
+  /**
+   * Si la última vez que se supo había sesión, sin esperar a nada. Empieza en `false`: la composición llama a
+   * `estado()` una vez al arrancar. Cambia con `estado()` y cuando termina bien un inicio de sesión.
+   */
+  haySesion(): boolean;
+  readonly redactor: RedactorIa;
+}
+
+/**
+ * - **`estado()`** lanza `<ejecutable> auth status --json` y lee de su salida estándar `loggedIn` (un
+ *   booleano), también si el proceso sale con código distinto de 0 (con la sesión cerrada puede hacerlo).
+ *   Si el programa no está, o la salida no es JSON o no trae `loggedIn`, da `{ iniciada: false }`; nunca
+ *   rechaza. Guarda el resultado para `haySesion()`. No devuelve `cuenta`: la cuenta no sale de la aplicación
+ *   (MATE-8.5) y el JSON del programa lleva el correo.
+ * - **`iniciarSesion(alRecibir)`** lanza `<ejecutable> auth login --claudeai` con las tres tuberías abiertas.
+ *   Cada trozo de la salida estándar y de la de error llega como `{ tipo: 'salida', texto }`, en orden. La
+ *   primera vez que lo que ha salido hasta entonces casa con `/(paste|enter)[^\n]*code|code[^\n]*(paste|here)/i`
+ *   da `{ tipo: 'pide_codigo' }` (la CLI espera el código en su entrada; la expresión se contrasta a mano con la
+ *   CLI real al cerrar el área). Al cerrarse el proceso da una sola vez `{ tipo: 'terminado', exito }`, con
+ *   `exito` si salió con código 0; si no se puede lanzar, da `terminado` con `exito: false`. Si termina con
+ *   éxito, `haySesion()` pasa a `true` antes de avisar. `enviar(codigo)` escribe `codigo` y un salto de línea
+ *   en su entrada; `cortar()` lo termina con SIGTERM. Ninguno de los dos hace nada si el proceso ya terminó.
+ * - **`redactor.redactar(peticion)`**: crea una carpeta temporal y escribe ahí el documento (`documento.pdf`
+ *   con el `pdf`, o `documento.txt` con el `texto`). Lanza `<ejecutable> -p --tools Read --allowedTools Read
+ *   --no-session-persistence --output-format json --json-schema <ESQUEMA>` con esa carpeta como directorio de
+ *   trabajo, y le pasa por la entrada estándar el texto de `rutaPeticion` y, a continuación, el nombre del
+ *   documento, su fichero, `aprobado` y, si lo hay, `reservadosDe`, en JSON. Del JSON que escribe el
+ *   programa devuelve `structured_output`. Rechaza con un `Error` (sin la salida en bruto, que puede llevar
+ *   texto del documento) si no se puede lanzar, sale con error, `is_error` es verdadero, no hay
+ *   `structured_output` o pasa el plazo (lo corta). Borra la carpeta temporal en todos los casos.
+ *   `ESQUEMA` es solo la forma de la entrega: un objeto con las listas `objetivos`, `ejemplos_resueltos`,
+ *   `items`, `categorias` y `tareas`, cada una de objetos. Qué piezas cumplen el formato lo decide la
+ *   aplicación (MATE-2.3), no el esquema.
+ */
+export function crearClaudeCodeEnPc(opciones: OpcionesClaudeCode): ClaudeCodeEnPc {
+  const ejecutable = opciones.ejecutable ?? EJECUTABLE_POR_DEFECTO;
+  const plazoRedaccionMs = opciones.plazoRedaccionMs ?? MS_PLAZO_REDACCION_CLAUDE_CODE;
+  // Lo último que se supo de la sesión: `haySesion()` lo lee sin esperar a ningún proceso.
+  let haySesion = false;
+  return {
+    haySesion: () => haySesion,
+    async estado() {
+      const ejecucion = await ejecutarCapturando({
+        ejecutable,
+        argumentos: ARGUMENTOS_ESTADO,
+        plazoMs: MS_PLAZO_ESTADO_CLAUDE_CODE,
+        cwd: process.cwd(),
+        entrada: '',
+      });
+      // Con la sesión cerrada el programa puede salir con código 1 y aun así decir `loggedIn: false`: el código
+      // de salida no cuenta, solo lo que dice. Se devuelve solo `iniciada`: el JSON lleva el correo y la cuenta
+      // no sale de la aplicación (MATE-8.5).
+      haySesion = ejecucion.tipo === 'salio' && leerLoggedIn(ejecucion.salida);
+      return { iniciada: haySesion };
+    },
+    iniciarSesion(alRecibir) {
+      return lanzarInicioDeSesion(ejecutable, alRecibir, () => {
+        haySesion = true;
+      });
+    },
+    redactor: {
+      redactar: (peticion) =>
+        redactarEnCarpetaTemporal(
+          { ejecutable, plazoMs: plazoRedaccionMs, rutaPeticion: opciones.rutaPeticion },
+          peticion,
+        ),
+    },
+  };
+}
+
+const EJECUTABLE_POR_DEFECTO = 'claude';
+const ARGUMENTOS_ESTADO = ['auth', 'status', '--json'];
+const ARGUMENTOS_INICIO_SESION = ['auth', 'login', '--claudeai'];
+const NOMBRE_DEL_DOCUMENTO = 'documento';
+
+// Lo que la salida del inicio de sesión dice cuando espera el código (contrastado a mano con la CLI real al
+// cerrar el área).
+const PIDE_CODIGO = /(paste|enter)[^\n]*code|code[^\n]*(paste|here)/i;
+
+/** Una lista de objetos: así se entrega cada tipo de pieza. Las listas pueden faltar (la aplicación lo tolera). */
+const LISTA_DE_OBJETOS = { type: 'array', items: { type: 'object' } };
+
+/** Solo la forma de la entrega; qué piezas cumplen el formato lo decide la aplicación (MATE-2.3). */
+const ESQUEMA = {
+  type: 'object',
+  properties: {
+    objetivos: LISTA_DE_OBJETOS,
+    ejemplos_resueltos: LISTA_DE_OBJETOS,
+    items: LISTA_DE_OBJETOS,
+    categorias: LISTA_DE_OBJETOS,
+    tareas: LISTA_DE_OBJETOS,
+  },
+};
+
+// ---------------------------------------------------------------------------------------------------------
+// Procesos
+// ---------------------------------------------------------------------------------------------------------
+
+interface Lanzamiento {
+  readonly ejecutable: string;
+  readonly argumentos: readonly string[];
+  readonly plazoMs: number;
+  readonly cwd: string;
+  /** Lo que se escribe en la entrada del programa antes de cerrarla. */
+  readonly entrada: string;
+}
+
+/** Cómo acabó un programa. Se resuelve siempre: nunca rechaza, para que cada llamador decida. */
+type Ejecucion =
+  | { readonly tipo: 'salio'; readonly codigo: number | null; readonly salida: string }
+  | { readonly tipo: 'plazo' }
+  | { readonly tipo: 'no_lanzado'; readonly causa: Error };
+
+/**
+ * Lanza el programa sin shell y en su propio grupo de procesos (para cortar también a sus hijos), le pasa
+ * `entrada` y recoge su salida estándar. La de error se descarta: puede llevar texto del documento y, si no se
+ * lee, el programa puede quedarse bloqueado al llenarse la tubería. Resuelve cuando el proceso se ha cerrado de
+ * verdad, también tras cortarlo por el plazo.
+ */
+function ejecutarCapturando(lanzamiento: Lanzamiento): Promise<Ejecucion> {
+  const { ejecutable, argumentos, cwd, entrada } = lanzamiento;
+  const proceso = spawn(ejecutable, argumentos, { cwd, stdio: 'pipe', detached: true, windowsHide: true });
+  const plazo = vigilarPlazo(proceso, lanzamiento.plazoMs);
+  let salida = '';
+  proceso.stdout.setEncoding('utf8');
+  proceso.stdout.on('data', (trozo: string) => {
+    salida += trozo;
+  });
+  proceso.stderr.resume();
+  // Si el programa no existe, escribir en su entrada falla: sin este manejador sería una excepción sin capturar.
+  proceso.stdin.on('error', () => undefined);
+  proceso.stdin.end(entrada);
+  // Una promesa solo se resuelve una vez: si tras `error` llega también `close`, el segundo aviso no cuenta.
+  return new Promise((resolver) => {
+    proceso.once('error', (causa) => {
+      plazo.cancelar();
+      resolver({ tipo: 'no_lanzado', causa });
+    });
+    proceso.once('close', (codigo) => {
+      plazo.cancelar();
+      resolver(plazo.vencido() ? { tipo: 'plazo' } : { tipo: 'salio', codigo, salida });
+    });
+  });
+}
+
+/** Corta el proceso (con SIGKILL, a todo su grupo) si pasa `plazoMs`; `cancelar` apaga el reloj. */
+function vigilarPlazo(proceso: ChildProcess, plazoMs: number): { vencido(): boolean; cancelar(): void } {
+  let pasado = false;
+  const reloj = setTimeout(() => {
+    pasado = true;
+    cortarGrupo(proceso, 'SIGKILL');
+  }, plazoMs);
+  return {
+    vencido: () => pasado,
+    cancelar: () => {
+      clearTimeout(reloj);
+    },
+  };
+}
+
+/** Manda la señal al grupo de procesos entero; si no se puede (por ejemplo, en Windows), solo al proceso. */
+function cortarGrupo(proceso: ChildProcess, senal: NodeJS.Signals): void {
+  try {
+    // Un pid negativo señala al grupo entero.
+    if (proceso.pid !== undefined) process.kill(-proceso.pid, senal);
+  } catch {
+    proceso.kill(senal);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Estado
+// ---------------------------------------------------------------------------------------------------------
+
+/** El JSON que contiene `texto`, o `undefined` si no lo es. No relanza el error: su mensaje cita la salida. */
+function leerJson(texto: string): unknown {
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return undefined;
+  }
+}
+
+function esObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+/** El `loggedIn` de la salida de `auth status --json`; `false` si no es JSON o no trae un booleano. */
+function leerLoggedIn(salida: string): boolean {
+  const valor = leerJson(salida);
+  return esObjeto(valor) && valor['loggedIn'] === true;
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Inicio de sesión
+// ---------------------------------------------------------------------------------------------------------
+
+/**
+ * Da como `salida` cada trozo de la salida estándar y de la de error, en el orden en que llegan, y avisa con
+ * `pide_codigo`, una sola vez, cuando lo que ha salido hasta entonces pide el código.
+ */
+function darSalida(proceso: ChildProcess, alRecibir: (evento: EventoInicioSesion) => void): void {
+  let pedido = false;
+  let acumulado = '';
+  const alLlegarTexto = (texto: string): void => {
+    alRecibir({ tipo: 'salida', texto });
+    if (pedido) return;
+    // La frase puede llegar partida en dos trozos: se mira lo que ha salido hasta ahora, no cada trozo.
+    acumulado += texto;
+    if (!PIDE_CODIGO.test(acumulado)) return;
+    pedido = true;
+    alRecibir({ tipo: 'pide_codigo' });
+  };
+  for (const tuberia of [proceso.stdout, proceso.stderr]) {
+    tuberia?.setEncoding('utf8');
+    tuberia?.on('data', alLlegarTexto);
+  }
+}
+
+/**
+ * Lanza `auth login --claudeai` con las tres tuberías abiertas y va dando los eventos. `alIniciarSesion` se
+ * llama, antes de avisar con `terminado`, si el proceso sale con código 0.
+ */
+function lanzarInicioDeSesion(
+  ejecutable: string,
+  alRecibir: (evento: EventoInicioSesion) => void,
+  alIniciarSesion: () => void,
+): ProcesoInicioSesion {
+  const proceso = spawn(ejecutable, ARGUMENTOS_INICIO_SESION, { stdio: 'pipe', detached: true, windowsHide: true });
+  let terminado = false;
+  const terminar = (exito: boolean): void => {
+    if (terminado) return;
+    terminado = true;
+    if (exito) alIniciarSesion();
+    alRecibir({ tipo: 'terminado', exito });
+  };
+  darSalida(proceso, alRecibir);
+  // Si el programa no existe, escribir en su entrada falla: sin este manejador sería una excepción sin capturar.
+  proceso.stdin.on('error', () => undefined);
+  proceso.once('error', () => {
+    terminar(false);
+  });
+  proceso.once('close', (codigo) => {
+    terminar(codigo === 0);
+  });
+  return {
+    enviar(codigo) {
+      if (terminado || !proceso.stdin.writable) return;
+      proceso.stdin.write(`${codigo}\n`);
+    },
+    cortar() {
+      if (!terminado) cortarGrupo(proceso, 'SIGTERM');
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Redacción
+// ---------------------------------------------------------------------------------------------------------
+
+interface ContextoDeRedaccion {
+  readonly ejecutable: string;
+  readonly plazoMs: number;
+  readonly rutaPeticion: string;
+}
+
+async function redactarEnCarpetaTemporal(
+  contexto: ContextoDeRedaccion,
+  peticion: PeticionDeRedaccion,
+): Promise<unknown> {
+  const temporal = await mkdtemp(path.join(tmpdir(), 'claude-code-'));
+  try {
+    return await redactarEnCarpeta(contexto, peticion, temporal);
+  } finally {
+    // Se borra pase lo que pase: el documento de la persona no se queda en el disco.
+    await rm(temporal, { recursive: true, force: true });
+  }
+}
+
+/** Escribe el documento en `temporal`, lanza Claude Code ahí y devuelve su `structured_output`. */
+async function redactarEnCarpeta(
+  contexto: ContextoDeRedaccion,
+  peticion: PeticionDeRedaccion,
+  temporal: string,
+): Promise<unknown> {
+  const fichero = peticion.pdf === undefined ? `${NOMBRE_DEL_DOCUMENTO}.txt` : `${NOMBRE_DEL_DOCUMENTO}.pdf`;
+  await writeFile(path.join(temporal, fichero), peticion.pdf ?? peticion.texto);
+  const textoDeLaPeticion = await readFile(contexto.rutaPeticion, 'utf8');
+  const ejecucion = await ejecutarCapturando({
+    ejecutable: contexto.ejecutable,
+    argumentos: [
+      '-p',
+      '--tools',
+      'Read',
+      '--allowedTools',
+      'Read',
+      '--no-session-persistence',
+      '--output-format',
+      'json',
+      '--json-schema',
+      JSON.stringify(ESQUEMA),
+    ],
+    plazoMs: contexto.plazoMs,
+    cwd: temporal,
+    entrada: componerEntrada(textoDeLaPeticion, peticion, fichero),
+  });
+  // Ningún mensaje lleva la salida en bruto ni el documento: pueden contener el texto de la persona.
+  if (ejecucion.tipo === 'no_lanzado') {
+    throw new Error('No se pudo lanzar Claude Code: ¿está instalado?', { cause: ejecucion.causa });
+  }
+  if (ejecucion.tipo === 'plazo') throw new Error('Claude Code tardó más del plazo y se cortó.');
+  if (ejecucion.codigo !== 0) throw new Error(`Claude Code terminó con error (código ${String(ejecucion.codigo)}).`);
+  return extraerEntrega(ejecucion.salida);
+}
+
+/** El texto de la petición, una línea en blanco y el bloque JSON con lo que cambia en cada petición. */
+function componerEntrada(textoDeLaPeticion: string, peticion: PeticionDeRedaccion, fichero: string): string {
+  const bloque = JSON.stringify({
+    documento: peticion.documento,
+    fichero,
+    aprobado: peticion.aprobado,
+    reservadosDe: peticion.reservadosDe,
+  });
+  const cierre = textoDeLaPeticion.endsWith('\n') ? '\n' : '\n\n';
+  return `${textoDeLaPeticion}${cierre}${bloque}`;
+}
+
+/** El `structured_output` del JSON que escribe el programa; rechaza si no lo hay o si el programa avisa de un error. */
+function extraerEntrega(salida: string): unknown {
+  const respuesta = leerJson(salida);
+  if (!esObjeto(respuesta)) throw new Error('La salida de Claude Code no es un objeto JSON.');
+  if (respuesta['is_error'] === true) throw new Error('Claude Code avisó de un error al redactar.');
+  const entrega = respuesta['structured_output'];
+  if (entrega === undefined || entrega === null) throw new Error('Claude Code no entregó ningún structured_output.');
+  return entrega;
+}
