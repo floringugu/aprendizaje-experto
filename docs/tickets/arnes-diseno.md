@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: []
-toca: [docs/plan.md, .claude/skills/web-design-guidelines/, .claude/skills/agent-browser/, docs/tickets/arnes-diseno.md]
-estado: abierto
+toca: [docs/plan.md, .prettierignore, .claude/skills/web-design-guidelines/, .claude/skills/agent-browser/, docs/tickets/arnes-diseno.md]
+estado: hecho
 ---
 # ARNES: el plan con el estilo y la fuente nuevos, y los skills para revisar las pantallas
 
@@ -28,4 +28,27 @@ El dueño cambió el estilo y la fuente de la interfaz el 05-12-2026 (`docs/tick
 
 ## Origen de los skills
 
-Pendiente: el commit, la licencia y el SHA-256 de cada fichero instalado.
+Los dos se leyeron enteros antes de instalarlos (05-12-2026) y se copiaron sin cambios.
+
+### `web-design-guidelines`
+
+- Origen: https://github.com/vercel-labs/agent-skills, carpeta `skills/web-design-guidelines/`. Commit `5a37a6329fbad3666c3207392a6a7c0110e92efb` (HEAD del 05-12-2026); la carpeta no cambió desde el commit `53b6e3ddf96b3fa83af97b1783ed805b582ad3a7`.
+- Licencia: MIT, según el apartado «License» de su README. El repositorio no trae fichero `LICENSE`, y por eso no hay ninguno junto al skill.
+- El `SKILL.md` ya fija sus reglas a `vercel-labs/web-interface-guidelines` en el commit `434b7f91364665f2f733b310ec54809bf8f37937` y no las pide a la red.
+- No se copió `skills/web-design-guidelines.zip`, que es el mismo contenido empaquetado.
+
+| Fichero | SHA-256 |
+|---|---|
+| `.claude/skills/web-design-guidelines/SKILL.md` | `360b1240acfffa95e76373db9f837a1f28aba8f6d4c361e3d588be0eaefaa070` |
+| `.claude/skills/web-design-guidelines/references/command.md` | `d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234` |
+
+### `agent-browser`
+
+- Origen: https://github.com/vercel-labs/agent-browser, carpeta `skills/agent-browser/`. Commit `75dc0cc047a46c2885b438db46a81c7160af1e18` (HEAD del 05-12-2026); el `SKILL.md` es el del commit `4720bc3dd73f2c8f7c84f415adfa560330b924c4`.
+- Licencia: Apache-2.0; su `LICENSE` está junto al skill.
+- El `SKILL.md` es solo un aviso: las instrucciones de uso las da el CLI (`agent-browser skills get core`), que hay que tener instalado y cuyo contenido cambia con su versión. Trae `allowed-tools: Bash(agent-browser:*)` y `hidden: true`.
+
+| Fichero | SHA-256 |
+|---|---|
+| `.claude/skills/agent-browser/SKILL.md` | `7d46deeb0101e84f8d70fd2e5cd18e3b6017edfb973607ff23e95e22c92ce73e` |
+| `.claude/skills/agent-browser/LICENSE` | `014bb31e83d5c2e76aea1cc6e82217346ab41362f32cb355ad0f5c10aa0aeaff` |

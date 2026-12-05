@@ -3,3 +3,4 @@ features/
 reports/
 .stryker-tmp/
 package-lock.json
+.claude/skills/
