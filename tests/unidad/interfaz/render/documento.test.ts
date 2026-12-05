@@ -22,11 +22,15 @@ describe('escapar', () => {
 });
 
 describe('documento', () => {
-  it('es una página en español con el tema en <html data-tema>, el viewport del móvil y la hoja de estilo (@PANT-3.2)', () => {
-    const html = documento({ tema: 'oscuro', titulo: 'Hoy', cuerpo: '<main>x</main>' });
-    expect(html.startsWith('<!doctype html><html lang="es" data-tema="oscuro"><head><meta charset="utf-8">')).toBe(
-      true,
-    );
+  const BASE = { tema: 'claro', vibracion: true, titulo: 't', cuerpo: '' } as const;
+
+  it('es una página en español con el tema y la vibración en <html>, el viewport del móvil y la hoja de estilo (@PANT-3.2)', () => {
+    const html = documento({ ...BASE, tema: 'oscuro', titulo: 'Hoy', cuerpo: '<main>x</main>' });
+    expect(
+      html.startsWith(
+        '<!doctype html><html lang="es" data-tema="oscuro" data-vibracion="si"><head><meta charset="utf-8">',
+      ),
+    ).toBe(true);
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
     expect(html).toContain('<title>Hoy</title>');
     expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css">');
@@ -34,23 +38,40 @@ describe('documento', () => {
   });
 
   it.each(['automatico', 'claro', 'oscuro'] as const)('pone el tema %s', (tema) => {
-    expect(documento({ tema, titulo: 't', cuerpo: '' })).toContain(`<html lang="es" data-tema="${tema}">`);
+    expect(documento({ ...BASE, tema })).toContain(`<html lang="es" data-tema="${tema}" `);
+  });
+
+  it.each([
+    [true, 'si'],
+    [false, 'no'],
+  ] as const)('con la vibración %s pone data-vibracion="%s" (@PANT-3.2)', (vibracion, valor) => {
+    const html = documento({ ...BASE, vibracion });
+    expect(html).toContain(`<html lang="es" data-tema="claro" data-vibracion="${valor}">`);
+    expect(html.match(/data-vibracion/g)).toHaveLength(1);
+  });
+
+  it('carga el módulo del cliente en <head>, detrás de la hoja de estilo y antes del cuerpo', () => {
+    const html = documento({ ...BASE, cuerpo: '<main>x</main>' });
+    expect(html).toContain(
+      '<link rel="stylesheet" href="/estilo/estilo.css"><script type="module" src="/cliente/principal.ts"></script></head><body>',
+    );
+    expect(html.match(/<script/g)).toHaveLength(1);
   });
 
   it('escapa el título y deja el cuerpo tal cual, que ya es HTML', () => {
-    const html = documento({ tema: 'claro', titulo: 'a <b> & "c"', cuerpo: '<p class="x">&amp;</p>' });
+    const html = documento({ ...BASE, titulo: 'a <b> & "c"', cuerpo: '<p class="x">&amp;</p>' });
     expect(html).toContain('<title>a &lt;b&gt; &amp; &quot;c&quot;</title>');
     expect(html).toContain('<body><p class="x">&amp;</p></body>');
   });
 
   it('con pestaña, detrás del cuerpo va la barra con esa pestaña marcada', () => {
-    const html = documento({ tema: 'claro', titulo: 'Ajustes', cuerpo: '<main>x</main>', pestana: 'ajustes' });
+    const html = documento({ ...BASE, titulo: 'Ajustes', cuerpo: '<main>x</main>', pestana: 'ajustes' });
     expect(html).toContain(`<body><main>x</main>${barraDePestanas('ajustes')}</body>`);
   });
 
   it('sin pestaña no lleva barra', () => {
-    expect(documento({ tema: 'claro', titulo: 't', cuerpo: '' })).not.toContain('<nav');
-    expect(documento({ tema: 'claro', titulo: 't', cuerpo: '', pestana: undefined })).not.toContain('<nav');
+    expect(documento(BASE)).not.toContain('<nav');
+    expect(documento({ ...BASE, pestana: undefined })).not.toContain('<nav');
   });
 });
 

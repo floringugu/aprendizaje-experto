@@ -48,6 +48,10 @@ describe('cuerpoDeHoy', () => {
       );
     });
 
+    it('el diagnóstico se empieza con un enlace (un GET: no cambia nada), no con un formulario', () => {
+      expect(html).not.toContain('<form');
+    });
+
     it('no enseña nada más del dominio: ni fase, ni objetivos, ni repasos, ni el botón de la práctica', () => {
       expect(html).not.toContain('Fase:');
       expect(html).not.toContain('<ul');
@@ -69,7 +73,14 @@ describe('cuerpoDeHoy', () => {
           '</ul>',
       );
       expect(html).toContain('<p>Tiene repasos para hoy.</p>');
-      expect(html).toContain('<a class="boton boton--ancho" href="/practica?dominio=ficticio">Empezar la práctica</a>');
+    });
+
+    it('el botón de la práctica es un formulario POST a /practica/empezar con el dominio oculto, no un enlace', () => {
+      expect(html).toContain(
+        '<form method="post" action="/practica/empezar"><input type="hidden" name="dominio" value="ficticio">' +
+          '<button class="boton boton--ancho" type="submit">Empezar la práctica</button></form>',
+      );
+      expect(html).not.toContain('href="/practica');
     });
 
     it('no lleva el aviso ni el botón del diagnóstico', () => {
@@ -149,6 +160,10 @@ describe('cuerpoDeHoy', () => {
     it('el dominio del enlace va con encodeURIComponent y, además, escapado', () => {
       // encodeURIComponent deja el apóstrofo sin tocar: el escapado de HTML lo cierra.
       expect(html).toContain('href="/practica?dominio=a%3C%22%26&#39;%3Eb"');
+    });
+
+    it('el dominio del botón de la práctica va escapado en su campo oculto', () => {
+      expect(html).toContain('<input type="hidden" name="dominio" value="a&lt;&quot;&amp;&#39;&gt;b">');
     });
   });
 });

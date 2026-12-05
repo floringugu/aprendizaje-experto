@@ -58,9 +58,11 @@ export function documento(partes: PartesDelDocumento): string {
   const barra = partes.pestana === undefined ? '' : barraDePestanas(partes.pestana);
   return (
     '<!doctype html>' +
-    `<html lang="es" data-tema="${escapar(partes.tema)}"><head><meta charset="utf-8">` +
+    `<html lang="es" data-tema="${escapar(partes.tema)}" data-vibracion="${partes.vibracion ? 'si' : 'no'}"><head><meta charset="utf-8">` +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    `<title>${escapar(partes.titulo)}</title><link rel="stylesheet" href="/estilo/estilo.css"></head>` +
+    `<title>${escapar(partes.titulo)}</title><link rel="stylesheet" href="/estilo/estilo.css">` +
+    // Un módulo se carga diferido: no bloquea el pintado, y el cliente (§17.4) lee `data-vibracion` ya con el DOM listo.
+    '<script type="module" src="/cliente/principal.ts"></script></head>' +
     `<body>${partes.cuerpo}${barra}</body></html>`
   );
 }

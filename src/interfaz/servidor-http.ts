@@ -65,6 +65,10 @@ const MAXIMO_DEL_CUERPO = Number('65536');
 /** `Max-Age` de la cookie del dispositivo: un año, en segundos. */
 const SEGUNDOS_DE_UN_ANIO = '31536000';
 
+/** La cabecera que activa las reglas de especulación, y su valor: la URL de la regla, entre comillas dobles (es un *structured field*). */
+const CABECERA_DE_PRECARGA = 'Speculation-Rules';
+const REGLAS_DE_PRECARGA = '"/reglas/precarga.json"';
+
 const COOKIE_DEL_DISPOSITIVO = (token: string): string =>
   `dispositivo=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SEGUNDOS_DE_UN_ANIO}`;
 
@@ -136,8 +140,13 @@ function mostrarPantalla(contexto: Contexto, pantalla: PantallaWeb, { peticion, 
     enviarNoEncontrado(respuesta);
     return;
   }
-  const { titulo, cuerpo, pestana } = pagina.valor;
-  enviarHtml(respuesta, documento({ tema: aplicacion.consultarPreferencias().tema, titulo, cuerpo, pestana }));
+  const { titulo, cuerpo, pestana, precarga } = pagina.valor;
+  if (precarga === true) {
+    // La regla prerenderiza los enlaces con `data-precarga` (decisión 4): la siguiente pregunta ya está lista al tocar.
+    respuesta.setHeader(CABECERA_DE_PRECARGA, REGLAS_DE_PRECARGA);
+  }
+  const { tema, vibracion } = aplicacion.consultarPreferencias();
+  enviarHtml(respuesta, documento({ tema, vibracion, titulo, cuerpo, pestana }));
 }
 
 async function darEstatico(contexto: Contexto, ruta: string, respuesta: ServerResponse): Promise<void> {

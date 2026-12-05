@@ -14,10 +14,16 @@ describe('paginaDeEmparejamiento', () => {
 
   it('es una página móvil en español, con el tema automático y la hoja de estilo', () => {
     const html = paginaDeEmparejamiento('<svg></svg>', 'x');
-    expect(html.startsWith('<!doctype html><html lang="es" data-tema="automatico">')).toBe(true);
+    expect(html.startsWith('<!doctype html><html lang="es" data-tema="automatico" data-vibracion="no">')).toBe(true);
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
     expect(html).toContain('<meta charset="utf-8">');
     expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css">');
+  });
+
+  it('no vibra: el PC no tiene a qué responder con un toque, pero lleva el módulo del cliente como las demás páginas', () => {
+    const html = paginaDeEmparejamiento('<svg></svg>', 'x');
+    expect(html).toContain('data-vibracion="no"');
+    expect(html).toContain('<script type="module" src="/cliente/principal.ts"></script>');
   });
 
   it('no lleva barra de pestañas: el PC no es el móvil', () => {

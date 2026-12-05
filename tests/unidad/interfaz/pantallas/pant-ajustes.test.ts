@@ -44,9 +44,9 @@ describe('cuerpoDeAjustes (@PANT-3.1)', () => {
     );
   });
 
-  it('acaba con el botón «Guardar los ajustes», mientras el cliente no envíe el formulario al cambiar', () => {
+  it('acaba con el botón «Guardar los ajustes» dentro de <noscript>: con JavaScript, el cliente envía el formulario al cambiar', () => {
     expect(html).toContain(
-      '<button class="boton boton--ancho" type="submit">Guardar los ajustes</button></form></main>',
+      '<noscript><button class="boton boton--ancho" type="submit">Guardar los ajustes</button></noscript></form></main>',
     );
   });
 

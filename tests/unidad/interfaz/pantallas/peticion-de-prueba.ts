@@ -1,22 +1,72 @@
 // Una petición de pantalla con la aplicación de verdad, en memoria y con un móvil ya emparejado. No es un
 // fichero de tests: vitest solo recoge los *.test.ts.
 import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
+import type { Aplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
 import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
+import type { ItemContenido } from '../../../../src/aplicacion/comun/contenido.ts';
+import type { Ficheros, ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
 import type { ModeloDePantalla } from '../../../../src/aplicacion/pant/pantallas.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
+import { escribirMesa, item, mesaDe, objetivo } from '../../aplicacion/comun/revision-fabricas.ts';
 
-/** Lo que recibe una pantalla del servidor: `parametros` es la consulta de un `GET` o el cuerpo de un `POST`. */
-export function peticionEmparejada(parametros = ''): PeticionDePantalla {
+/** El dominio que tiene la aplicación de las pruebas: un objetivo, `O1`, y los ítems de `ITEMS_DE_PRUEBA`. */
+export const DOMINIO_DE_PRUEBA = 'ficticio';
+
+/**
+ * I1 e I2 son del diagnóstico; I3, no. Todos con las opciones «a» (la correcta) y «b» y el feedback «Feedback»: lo
+ * que escriben las pruebas de las sesiones de `tests/unidad/aplicacion/pant/pantallas-practica.test.ts`.
+ */
+export const ITEMS_DE_PRUEBA: readonly ItemContenido[] = [
+  { ...item('I1'), diagnostico: true },
+  { ...item('I2'), diagnostico: true },
+  item('I3'),
+];
+
+/** Los valores de `config/parametros/` que usan las sesiones: un solo ítem entre un intento y su reintento. */
+export const PARAMETROS_DE_PRUEBA: ParametrosJson = {
+  umbral_dominio: { valor: 0.85 },
+  items_entre_intento_y_reintento: { valor: 1 },
+  aciertos_para_cerrar_item_en_sesion: { valor: 1 },
+  tolerancia_numerica_relativa: { valor: 0.01 },
+};
+
+/** Escribe en `ficheros` el dominio de las pruebas, con esos ítems; o el dominio `dominio`, con los mismos ítems. */
+export function escribirDominioDePrueba(
+  ficheros: Ficheros,
+  items: readonly ItemContenido[] = ITEMS_DE_PRUEBA,
+  dominio = DOMINIO_DE_PRUEBA,
+): void {
+  escribirMesa(ficheros, mesaDe({}, { objetivos: [objetivo('O1')], items: [...items] }), dominio);
+}
+
+/**
+ * Lo que recibe una pantalla del servidor: `parametros` es la consulta de un `GET` o el cuerpo de un `POST`. La
+ * aplicación es la de verdad, con el dominio `DOMINIO_DE_PRUEBA` y los `items` dados, y con los `otrosDominios`
+ * que se pidan, cada uno con esos mismos ítems.
+ */
+export function peticionEmparejada(
+  parametros = '',
+  items: readonly ItemContenido[] = ITEMS_DE_PRUEBA,
+  otrosDominios: readonly string[] = [],
+): PeticionDePantalla {
   const { ficheros } = ficherosEnMemoria();
-  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => ({})));
+  for (const dominio of [DOMINIO_DE_PRUEBA, ...otrosDominios]) {
+    escribirDominioDePrueba(ficheros, items, dominio);
+  }
+  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => PARAMETROS_DE_PRUEBA));
+  return { aplicacion, dispositivo: emparejarOtroMovil(aplicacion), parametros: new URLSearchParams(parametros) };
+}
+
+/** Empareja un móvil más en `aplicacion`, como lo haría el QR, y devuelve su token. */
+export function emparejarOtroMovil(aplicacion: Aplicacion): string {
   const clave = aplicacion.abrirEmparejamiento().texto.split('clave=')[1] ?? '';
   const emparejado = aplicacion.emparejar({ clave });
   if (!emparejado.ok) {
     throw new Error('No se pudo emparejar el móvil de prueba');
   }
-  return { aplicacion, dispositivo: emparejado.valor.dispositivo, parametros: new URLSearchParams(parametros) };
+  return emparejado.valor.dispositivo;
 }
 
 /** Una petición de un dispositivo que no está emparejado: la aplicación la rechaza. */

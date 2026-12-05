@@ -63,9 +63,7 @@ export interface ModeloDePractica {
 
 /** Lo que la pantalla muestra, como datos y no como HTML (el HTML lo arma `src/interfaz/pantallas/`). */
 export type ModeloDePantalla =
-  | ModeloDeHoy
-  | ModeloDePractica
-  | { readonly pantalla: 'ajustes'; readonly preferencias: Preferencias };
+  ModeloDeHoy | ModeloDePractica | { readonly pantalla: 'ajustes'; readonly preferencias: Preferencias };
 
 export type NombreDePantalla = ModeloDePantalla['pantalla'];
 

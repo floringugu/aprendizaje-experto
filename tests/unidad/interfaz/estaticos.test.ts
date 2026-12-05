@@ -25,6 +25,7 @@ beforeAll(async () => {
   await escribir(path.join(publica, 'fuentes', 'letra.woff2'), Buffer.from([0x77, 0x4f, 0x46, 0x32]));
   await escribir(path.join(publica, 'fuentes', 'LICENSE.txt'), 'licencia');
   await escribir(path.join(publica, 'dibujo.svg'), '<svg/>');
+  await escribir(path.join(publica, 'reglas', 'precarga.json'), '{"prerender":[]}');
   await escribir(path.join(publica, 'codigo.js'), 'export {};');
   await escribir(path.join(publica, 'nota.md'), 'no se sirve');
   await mkdir(path.join(publica, 'carpeta.css'));
@@ -46,6 +47,8 @@ describe('buscarEstatico: lo que se sirve y con qué tipo', () => {
     ['/estilo.css', 'text/css; charset=utf-8', 'body{}'],
     ['/fuentes/LICENSE.txt', 'text/plain; charset=utf-8', 'licencia'],
     ['/dibujo.svg', 'image/svg+xml', '<svg/>'],
+    // Con otro tipo, Chrome ignora la regla de precarga sin avisar (decisión 4 de `pant-pantallas`).
+    ['/reglas/precarga.json', 'application/speculationrules+json', '{"prerender":[]}'],
     ['/codigo.js', 'text/javascript; charset=utf-8', 'export {};'],
     ['/Mayusculas.CSS', 'text/css; charset=utf-8', 'p{}'],
     ['/fuentes/%6Cetra.woff2', 'font/woff2', 'wOF2'],

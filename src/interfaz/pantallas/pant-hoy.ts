@@ -27,10 +27,22 @@ const MARCA_DEL_OBJETIVO: Readonly<Record<ObjetivoDeHoy['estado'], string>> = {
 
 const SIN_DOMINIOS = '<p>Aún no hay ningún dominio: añade tu material en la pestaña Material.</p>';
 
-/** El botón de una sección: un enlace a la práctica de ese dominio. El nombre, escapado y con `encodeURIComponent`. */
-function botonDeLaPractica(dominio: string, texto: string): string {
+/** El enlace «Empezar el diagnóstico»: un `GET` a la práctica del dominio. El nombre, escapado y con `encodeURIComponent`. */
+function enlaceDelDiagnostico(dominio: string, texto: string): string {
   const enlace = `/practica?dominio=${escapar(encodeURIComponent(dominio))}`;
   return `<a class="boton boton--ancho" href="${enlace}">${texto}</a>`;
+}
+
+/**
+ * El botón «Empezar la práctica»: un formulario `POST` a `/practica/empezar`, no un enlace, porque empezar una sesión
+ * cambia el estado y un `GET` no debe hacerlo. El dominio va en un campo oculto, escapado como atributo.
+ */
+function botonDeLaPractica(dominio: string, texto: string): string {
+  return (
+    '<form method="post" action="/practica/empezar">' +
+    `<input type="hidden" name="dominio" value="${escapar(dominio)}">` +
+    `<button class="boton boton--ancho" type="submit">${texto}</button></form>`
+  );
 }
 
 function listaDeObjetivos(objetivos: readonly ObjetivoDeHoy[]): string {
@@ -46,7 +58,7 @@ function detalleDelDominio(dominio: DominioDeHoy): string {
     case 'diagnostico_pendiente':
       return (
         '<p>Antes de practicar, el diagnóstico mide con preguntas el conocimiento previo de este dominio.</p>' +
-        botonDeLaPractica(dominio.dominio, 'Empezar el diagnóstico')
+        enlaceDelDiagnostico(dominio.dominio, 'Empezar el diagnóstico')
       );
     case 'en_curso':
       return (

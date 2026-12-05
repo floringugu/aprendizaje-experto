@@ -10,6 +10,8 @@ import { documento, escapar } from './render/documento.ts';
 export function paginaDeEmparejamiento(svg: string, enlace: string): string {
   return documento({
     tema: 'automatico',
+    // El PC no vibra: el cliente de esta página no tiene a qué responder.
+    vibracion: false,
     titulo: 'Emparejar el móvil',
     cuerpo:
       '<main class="pantalla pantalla--sin-pestanas"><h1>Emparejar el móvil</h1>' +
