@@ -19,7 +19,13 @@
 //   las flechas recorren los temas; si responde bien, pone en `<html>` el `data-tema` del tema marcado o el
 //   `data-vibracion` (`si`/`no`) del interruptor. Si `fetch` falla, envía el formulario como siempre
 //   (`requestSubmit`).
+// - Sondeo: cada elemento con `data-sondear` y `id` (un aviso que cambia solo, como «Redactando el borrador…»)
+//   se vuelve a pedir cada `INTERVALO_DE_SONDEO_MS`: `fetch` de la misma página, `DOMParser` y búsqueda del elemento
+//   por su `id`. Si su HTML es distinto, se sustituye; si ya no existe, o el nuevo no lleva `data-sondear`, el sondeo
+//   para; también para tras `FALLOS_SEGUIDOS_QUE_PARAN_EL_SONDEO` fallos seguidos (decide `pasoDelSondeo`).
 import { SIN_DECLARAR, textoDeLaConfianza } from './confianza.ts';
+import { INTERVALO_DE_SONDEO_MS } from './constantes.ts';
+import { pasoDelSondeo, type RespuestaDelSondeo } from './sondeo.ts';
 import { toqueDeVibracion } from './vibracion.ts';
 
 /** Las piezas de la página que hay que tocar al declarar la confianza. */
@@ -185,6 +191,57 @@ function prepararAjustes(): void {
   });
 }
 
+/** Pide otra vez la página y la lee como HTML; si `fetch` rechaza o la respuesta no es `ok`, devuelve `undefined`. */
+async function traerLaPagina(): Promise<Document | undefined> {
+  try {
+    const respuesta = await fetch(location.href);
+    if (!respuesta.ok) return undefined;
+    return new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+  } catch {
+    // Sin red o con el PC apagado: es un fallo más del sondeo, que decide si sigue.
+    return undefined;
+  }
+}
+
+/** Compara el elemento de la página que se acaba de pedir con el que hay, y dice qué respuesta del sondeo es. */
+function compararConLaPagina(
+  actual: HTMLElement,
+  pagina: Document | undefined,
+): { readonly respuesta: RespuestaDelSondeo; readonly nuevo?: HTMLElement } {
+  if (!pagina) return { respuesta: { tipo: 'fallo' } };
+  const nuevo = pagina.getElementById(actual.id);
+  if (!nuevo) return { respuesta: { tipo: 'sin_elemento' } };
+  const llevaMarca = nuevo.hasAttribute('data-sondear');
+  const tipo = nuevo.outerHTML === actual.outerHTML ? 'igual' : 'cambia';
+  return { respuesta: { tipo, llevaMarca }, nuevo };
+}
+
+/** Una vuelta del sondeo: pide, decide con `pasoDelSondeo`, sustituye si toca y, si hay que seguir, programa la siguiente. */
+async function vueltaDelSondeo(id: string, fallosSeguidos: number): Promise<void> {
+  const pagina = await traerLaPagina();
+  // Se busca de nuevo por `id` tras la espera: la persona pudo cambiar de pantalla mientras `fetch` tardaba.
+  const actual = document.getElementById(id);
+  if (!actual) return;
+  const { respuesta, nuevo } = compararConLaPagina(actual, pagina);
+  const paso = pasoDelSondeo(respuesta, fallosSeguidos);
+  if (paso.sustituir && nuevo) actual.replaceWith(document.importNode(nuevo, true));
+  if (paso.seguir) programarElSondeo(id, paso.fallosSeguidos);
+}
+
+/** Encadena un `setTimeout` por vuelta, en vez de `setInterval`, para que dos peticiones nunca se solapen. */
+function programarElSondeo(id: string, fallosSeguidos: number): void {
+  setTimeout(() => {
+    void vueltaDelSondeo(id, fallosSeguidos);
+  }, INTERVALO_DE_SONDEO_MS);
+}
+
+/** Empieza a sondear cada elemento de la página que lleve `data-sondear` y `id`. */
+function prepararElSondeo(): void {
+  document.querySelectorAll<HTMLElement>('[data-sondear][id]').forEach((elemento) => {
+    programarElSondeo(elemento.id, 0);
+  });
+}
+
 const deslizador = buscarElDeslizador();
 if (deslizador) prepararElDeslizador(deslizador);
 document.addEventListener(
@@ -196,3 +253,4 @@ document.addEventListener(
 );
 enfocarLaBanda();
 prepararAjustes();
+prepararElSondeo();

@@ -30,3 +30,9 @@ export const DURACION_DE_VIBRACION_MS = 15;
 
 /** El extremo alto de la escala de la confianza, en tanto por ciento (CALI-1.1, §17.7). El bajo es 0. */
 export const CONFIANZA_MAXIMA = 100;
+
+/** Cada cuánto se vuelve a pedir un aviso que cambia solo, como «Redactando el borrador…» (sondeo, decisión 6 de `pant-pantallas-material`). */
+export const INTERVALO_DE_SONDEO_MS = 3000;
+
+/** Tras tantas peticiones seguidas que fallan (el PC apagado, sin red), el sondeo se para hasta recargar la página. */
+export const FALLOS_SEGUIDOS_QUE_PARAN_EL_SONDEO = 5;

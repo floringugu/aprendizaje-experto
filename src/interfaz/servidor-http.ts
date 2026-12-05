@@ -3,12 +3,13 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Aplicacion } from '../aplicacion/comun/aplicacion.ts';
 import type { Ficheros } from '../aplicacion/comun/puertos.ts';
+import { BYTES_MAXIMOS_DESCARGA_WEB } from '../dominio/comun/unidades.ts';
 import { dispositivoEmparejado } from '../aplicacion/pant/emparejamiento.ts';
 import { buscarEstatico } from './estaticos.ts';
 import type { CarpetasEstaticas } from './estaticos.ts';
 import { direccionPermitida, esLoopback } from './filtro.ts';
 import { documento } from './render/documento.ts';
-import type { PantallaWeb } from './render/pantalla-web.ts';
+import type { ArchivoSubido, PantallaWeb, PeticionDePantalla } from './render/pantalla-web.ts';
 import {
   dispositivoDeLaPeticion,
   enviarEstatico,
@@ -61,6 +62,15 @@ const NOMBRES_DE_LOOPBACK: readonly string[] = ['localhost', '127.0.0.1', '[::1]
 
 /** El cuerpo más grande de un `POST` que se lee, en bytes (64 KiB), como texto: ESLint no admite números sueltos. */
 const MAXIMO_DEL_CUERPO = Number('65536');
+
+/**
+ * El cuerpo más grande de un `POST` multipart: el tope de una descarga más el margen del envoltorio (las cabeceras de
+ * cada parte y los separadores), que reutiliza el tope de un formulario normal.
+ */
+const MAXIMO_DEL_MULTIPART = BYTES_MAXIMOS_DESCARGA_WEB + MAXIMO_DEL_CUERPO;
+
+/** Cómo empieza el `Content-Type` de un formulario con ficheros (en minúsculas). */
+const TIPO_MULTIPART = 'multipart/form-data';
 
 /** `Max-Age` de la cookie del dispositivo: un año, en segundos. */
 const SEGUNDOS_DE_UN_ANIO = '31536000';
@@ -189,21 +199,89 @@ function origenDelServidor(peticion: IncomingMessage): boolean {
   }
 }
 
-async function leerCuerpo(peticion: IncomingMessage): Promise<string | undefined> {
+/** Lee el cuerpo de la petición como bytes; `undefined` si pasa de `tope` (se deja de leer en cuanto se pasa). */
+async function leerBytes(peticion: IncomingMessage, tope: number): Promise<Buffer | undefined> {
   const trozos: Buffer[] = [];
   let leidos = 0;
   for await (const trozo of peticion) {
     const bytes = Buffer.from(trozo as Uint8Array);
     leidos += bytes.length;
-    if (leidos > MAXIMO_DEL_CUERPO) {
+    if (leidos > tope) {
       return undefined;
     }
     trozos.push(bytes);
   }
-  return Buffer.concat(trozos).toString('utf8');
+  return Buffer.concat(trozos);
 }
 
-/** Un `POST`: el `Origin` y el dispositivo, igual para todas las acciones; después, la acción de la ruta, de la pantalla que la tenga. */
+/** Lo que una acción recibe del cuerpo de un `POST`: los campos de texto y, si era multipart, los ficheros. */
+type Formulario = Pick<PeticionDePantalla, 'parametros' | 'archivos'>;
+
+/** Reparte las partes de un multipart: el texto a los parámetros y los ficheros con contenido a los archivos. */
+async function repartirPartes(formulario: FormData): Promise<Formulario> {
+  const parametros = new URLSearchParams();
+  const archivos = new Map<string, ArchivoSubido>();
+  for (const [campo, valor] of formulario) {
+    if (typeof valor === 'string') {
+      parametros.append(campo, valor);
+    } else if (valor.size > 0) {
+      // Un campo de fichero sin fichero elegido llega como un fichero vacío: no cuenta como subido.
+      archivos.set(campo, { nombre: valor.name, bytes: new Uint8Array(await valor.arrayBuffer()) });
+    }
+  }
+  return { parametros, archivos };
+}
+
+/** Lo único que se usa de un `Response`: `undici-types` marca `formData()` como obsoleto para cuerpos sin tope. */
+interface LectorDePartes {
+  formData(): Promise<FormData>;
+}
+
+/**
+ * Parte un multipart con el analizador de Node. El aviso de `formData()` es por leer el cuerpo entero en memoria: aquí
+ * ya está leído, con tope (`MAXIMO_DEL_MULTIPART`), y no hay dependencia de npm que lo cambie (no se añaden).
+ */
+function leerPartes(bytes: Buffer, tipo: string): Promise<FormData> {
+  const lector: LectorDePartes = new Response(bytes, { headers: { 'content-type': tipo } });
+  return lector.formData();
+}
+
+/**
+ * Un cuerpo `multipart/form-data`. El tope es el de una descarga más el margen del envoltorio (cabeceras de cada parte
+ * y separadores). `undefined` si es demasiado grande o si no se puede leer como multipart (roto, sin `boundary`).
+ */
+async function leerMultipart(peticion: IncomingMessage, tipo: string): Promise<Formulario | undefined> {
+  const bytes = await leerBytes(peticion, MAXIMO_DEL_MULTIPART);
+  if (bytes === undefined) {
+    return undefined;
+  }
+  let partes: FormData;
+  try {
+    partes = await leerPartes(bytes, tipo);
+  } catch (error) {
+    // `formData()` lanza `TypeError` con un multipart que no se entiende.
+    if (error instanceof TypeError) {
+      return undefined;
+    }
+    throw error;
+  }
+  return repartirPartes(partes);
+}
+
+/** El formulario de un `POST`: multipart si la cabecera lo dice, y si no, urlencoded con el tope de 64 KiB. */
+async function leerFormulario(peticion: IncomingMessage): Promise<Formulario | undefined> {
+  const tipo = peticion.headers['content-type'] ?? '';
+  if (tipo.toLowerCase().startsWith(TIPO_MULTIPART)) {
+    return leerMultipart(peticion, tipo);
+  }
+  const cuerpo = await leerBytes(peticion, MAXIMO_DEL_CUERPO);
+  return cuerpo === undefined ? undefined : { parametros: new URLSearchParams(cuerpo.toString('utf8')) };
+}
+
+/**
+ * Un `POST`: el `Origin` y el dispositivo, igual para todas las acciones; después, la acción de la ruta, de la pantalla
+ * que la tenga. La acción puede ser asíncrona: un rechazo acaba igual que una excepción, en el 500 de `iniciarServidor`.
+ */
 async function atenderPost(contexto: Contexto, { peticion, respuesta, url }: Intercambio): Promise<void> {
   const { opciones } = contexto;
   const dispositivo = dispositivoDeConfianza(opciones, peticion);
@@ -214,15 +292,12 @@ async function atenderPost(contexto: Contexto, { peticion, respuesta, url }: Int
   const accion = opciones.pantallas
     .map((pantalla) => pantalla.acciones?.[url.pathname])
     .find((buscada) => buscada !== undefined);
-  const cuerpo = accion === undefined ? undefined : await leerCuerpo(peticion);
-  if (accion === undefined || cuerpo === undefined) {
+  const formulario = accion === undefined ? undefined : await leerFormulario(peticion);
+  if (accion === undefined || formulario === undefined) {
     enviarNoEncontrado(respuesta);
     return;
   }
-  redirigir(
-    respuesta,
-    accion({ aplicacion: opciones.aplicacion, dispositivo, parametros: new URLSearchParams(cuerpo) }),
-  );
+  redirigir(respuesta, await accion({ aplicacion: opciones.aplicacion, dispositivo, ...formulario }));
 }
 
 function intercambioDe(peticion: IncomingMessage, respuesta: ServerResponse): Intercambio {

@@ -9,6 +9,7 @@ import type {
   ProcesoInicioSesion,
   RedactorIa,
 } from '../../aplicacion/comun/puertos.ts';
+import { LimiteDeUsoDeLaIa } from '../../aplicacion/mate/limite-de-uso.ts';
 import { MS_PLAZO_ESTADO_CLAUDE_CODE, MS_PLAZO_REDACCION_CLAUDE_CODE } from '../../dominio/comun/unidades.ts';
 
 // Claude Code instalado en el PC: el inicio de sesión (MATE-8), su estado y el redactor de borradores
@@ -106,6 +107,13 @@ const NOMBRE_DEL_DOCUMENTO = 'documento';
 // Lo que la salida del inicio de sesión dice cuando espera el código (contrastado a mano con la CLI real al
 // cerrar el área).
 const PIDE_CODIGO = /(paste|enter)[^\n]*code|code[^\n]*(paste|here)/i;
+
+// Lo que la salida de `claude -p --output-format json` dice, en su campo `result` y con `is_error` a `true`, cuando la
+// cuenta ha llegado a su límite de uso («Claude usage limit reached», «5-hour limit reached», «You've hit your limit»).
+// Sale de lo que se sabe de la CLI y NO está contrastado con la real: se prueba a mano al cerrar el área
+// (`pant-cierre`, ticket `pant-pantallas-material`, decisión 7). Si la CLI cambia el texto, un límite de uso se
+// confundirá con un fallo cualquiera y la persona verá el aviso general, sin dato nuevo en ningún registro.
+const LIMITE_DE_USO = /usage limit|limit reached|hit your limit|rate limit/i;
 
 /** Una lista de objetos: así se entrega cada tipo de pieza. Las listas pueden faltar (la aplicación lo tolera). */
 const LISTA_DE_OBJETOS = { type: 'array', items: { type: 'object' } };
@@ -339,8 +347,25 @@ async function redactarEnCarpeta(
     throw new Error('No se pudo lanzar Claude Code: ¿está instalado?', { cause: ejecucion.causa });
   }
   if (ejecucion.tipo === 'plazo') throw new Error('Claude Code tardó más del plazo y se cortó.');
-  if (ejecucion.codigo !== 0) throw new Error(`Claude Code terminó con error (código ${String(ejecucion.codigo)}).`);
+  if (ejecucion.codigo !== 0) throw errorDeCodigoDeSalida(ejecucion.codigo, ejecucion.salida);
   return extraerEntrega(ejecucion.salida);
+}
+
+/**
+ * El error de una salida con código distinto de 0. Claude Code puede salir así y aun así escribir el JSON del límite
+ * de uso: si es eso, `LimiteDeUsoDeLaIa`; si no, el error de código, sin la salida.
+ */
+function errorDeCodigoDeSalida(codigo: number | null, salida: string): Error {
+  if (esLimiteDeUso(salida)) return new LimiteDeUsoDeLaIa();
+  return new Error(`Claude Code terminó con error (código ${String(codigo)}).`);
+}
+
+/** Si la salida es un objeto JSON con `is_error` verdadero y un `result` de texto que dice que se llegó al límite. */
+function esLimiteDeUso(salida: string): boolean {
+  const respuesta = leerJson(salida);
+  if (!esObjeto(respuesta) || respuesta['is_error'] !== true) return false;
+  const resultado = respuesta['result'];
+  return typeof resultado === 'string' && LIMITE_DE_USO.test(resultado);
 }
 
 /** El texto de la petición, una línea en blanco y el bloque JSON con lo que cambia en cada petición. */
@@ -359,6 +384,7 @@ function componerEntrada(textoDeLaPeticion: string, peticion: PeticionDeRedaccio
 function extraerEntrega(salida: string): unknown {
   const respuesta = leerJson(salida);
   if (!esObjeto(respuesta)) throw new Error('La salida de Claude Code no es un objeto JSON.');
+  if (esLimiteDeUso(salida)) throw new LimiteDeUsoDeLaIa();
   if (respuesta['is_error'] === true) throw new Error('Claude Code avisó de un error al redactar.');
   const entrega = respuesta['structured_output'];
   if (entrega === undefined || entrega === null) throw new Error('Claude Code no entregó ningún structured_output.');
