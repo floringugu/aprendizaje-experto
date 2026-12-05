@@ -2,7 +2,7 @@
 fase: impl
 area: BUCL
 depende: [PANT, bucl-pasos]
-toca: [src/aplicacion/bucl/bucle.ts, src/dominio/bucl/bucle.ts, src/aplicacion/bucl/casos-de-bucle.ts, src/interfaz/, tests/unidad/aplicacion/bucl/bucle*.test.ts, tests/unidad/dominio/bucl/bucle*.test.ts, config/cerradas/BUCL, config/en-rojo/BUCL-*, docs/areas/BUCL.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/bucl/bucle.ts, src/dominio/bucl/bucle.ts, src/aplicacion/bucl/casos-de-bucle.ts, src/interfaz/pantallas/bucl-*.ts, tests/unidad/interfaz/pantallas/bucl-*.test.ts, tests/unidad/aplicacion/bucl/bucle*.test.ts, tests/unidad/dominio/bucl/bucle*.test.ts, config/cerradas/BUCL, config/en-rojo/BUCL-*, docs/areas/BUCL.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # BUCL: bucle semanal
