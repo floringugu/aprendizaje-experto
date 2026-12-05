@@ -1,6 +1,10 @@
+import type { Aplicacion } from '../../aplicacion/comun/aplicacion.ts';
+import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
+import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import type { Feedback, ItemPresentado, Sesion } from '../../aplicacion/comun/sesiones.ts';
-import type { ModeloDePractica } from '../../aplicacion/pant/pantallas.ts';
-import type { PantallaWeb } from '../render/pantalla-web.ts';
+import type { ModeloDePractica, PasoDePractica } from '../../aplicacion/pant/pantallas.ts';
+import { escapar } from '../render/documento.ts';
+import type { AccionDePantalla, Pagina, PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
 
 // La Sesión de práctica (§17.6), en `/practica?dominio=<dominio>`: presentar, responder, la confianza antes del
 // feedback (CALI-1.1) y el feedback. Maquetas: `docs/areas/PANT/maquetas/practica-{pregunta,confianza,acierto,fallo}.html`.
@@ -12,6 +16,47 @@ import type { PantallaWeb } from '../render/pantalla-web.ts';
 // siguiente feedback del mismo dispositivo y dominio lo sustituye. Un reinicio lo pierde, pero el intento ya está
 // guardado (PANT-2.2), y la página enseña la pregunta siguiente.
 
+/** El título de cada sesión: el de la cabecera y el `<title>` de la página. */
+const TITULO_DE_LA_SESION: Readonly<Record<Sesion['tipo'], string>> = {
+  diagnostico: 'Diagnóstico',
+  practica: 'Sesión de práctica',
+  repaso: 'Repaso',
+  retencion: 'Prueba de retención',
+};
+
+/** La ruta de Hoy, adonde se vuelve al terminar o cuando una acción no sabe de qué dominio habla. */
+const RUTA_DE_HOY = '/';
+
+/** La escala de la confianza va de 0 a 100 (CALI-1.1); también es el 100 del tanto por ciento. ESLint no admite números sueltos. */
+const CIEN = Number('100');
+
+/** La ayuda que va bajo el campo de un ítem numérico, según lo que hay que escribir (RECU-4.2, RECU-5.8). */
+const AYUDA_DE_LA_ENTRADA: Readonly<Record<NonNullable<ItemPresentado['entrada']>, string>> = {
+  numero_con_unidad: 'Escribe el número y la unidad.',
+  numero: 'Escribe el número.',
+};
+
+type UnidadQueFalla = NonNullable<NonNullable<Feedback['numerico']>['unidad']>;
+
+/** Cuando el valor está dentro del margen o no se lee, la unidad se explica sola; si no, junto al valor. */
+const FRASE_DE_LA_UNIDAD: Readonly<Record<UnidadQueFalla, string>> = {
+  distinta: 'La unidad no es la esperada.',
+  falta: 'Falta la unidad.',
+  sobra: 'Sobra la unidad.',
+};
+
+const FRASE_DEL_VALOR_Y_LA_UNIDAD: Readonly<Record<UnidadQueFalla, string>> = {
+  distinta: 'El valor y la unidad no son los esperados.',
+  falta: 'El valor no es el esperado y falta la unidad.',
+  sobra: 'El valor no es el esperado y sobra la unidad.',
+};
+
+/** El signo de la banda: la marca de «bien» o la equis, decorativos (`aria-hidden`), como en las maquetas. */
+const SIGNO_DE_ACIERTO =
+  '<span class="banda__signo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+const SIGNO_DE_FALLO =
+  '<span class="banda__signo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></span>';
+
 /** El último feedback de un dispositivo en un dominio, con lo que hace falta para pintarlo. */
 export interface FeedbackGuardado {
   /** El ítem tal como se presentó: sus opciones, sin la respuesta correcta. */
@@ -21,6 +66,31 @@ export interface FeedbackGuardado {
   readonly feedback: Feedback;
   /** Para la cabecera: el feedback del diagnóstico sigue siendo del diagnóstico. */
   readonly sesion: Sesion['tipo'];
+}
+
+/** La frase de lo que falla, o `undefined` si ni el valor ni la unidad fallan. Un valor ilegible no mira la unidad. */
+function fraseDeLoQueFalla(fallo: NonNullable<Feedback['numerico']>): string | undefined {
+  const { valor, unidad } = fallo;
+  if (valor === 'ilegible') {
+    return 'No se entiende como un número.';
+  }
+  if (valor === 'distinto') {
+    return unidad === undefined ? 'El valor no es el esperado.' : FRASE_DEL_VALOR_Y_LA_UNIDAD[unidad];
+  }
+  return unidad === undefined ? undefined : FRASE_DE_LA_UNIDAD[unidad];
+}
+
+/**
+ * «Se acepta un margen del 1 % sobre «9,81 m/s²».», o `undefined` con margen 0 o negativo. El margen va en tanto por
+ * ciento con dos decimales: se multiplica por cien dos veces y se divide una, y `Math.round` quita el error de
+ * coma flotante de 0,07 × 100 = 7,000000000000001.
+ */
+function fraseDelMargen(margen: number, respuestaCorrecta: string): string | undefined {
+  if (margen <= 0) {
+    return undefined;
+  }
+  const porCiento = String(Math.round(margen * CIEN * CIEN) / CIEN).replace('.', ',');
+  return `Se acepta un margen del ${porCiento} % sobre «${respuestaCorrecta}».`;
 }
 
 /**
@@ -39,7 +109,135 @@ export function frasesDelFalloNumerico(
   fallo: NonNullable<Feedback['numerico']>,
   respuestaCorrecta: string,
 ): readonly string[] {
-  throw new Error(`Sin hacer: ${String(fallo.valor)} ${respuestaCorrecta}`);
+  return [
+    fraseDeLoQueFalla(fallo),
+    fallo.margen === undefined ? undefined : fraseDelMargen(fallo.margen, respuestaCorrecta),
+    fallo.formato,
+  ].filter((frase): frase is string => frase !== undefined);
+}
+
+/** La cabecera de las maquetas: «Terminar la sesión», un enlace a Hoy con el icono de la equis, y el nombre de la sesión. */
+function cabecera(sesion: Sesion['tipo']): string {
+  return (
+    '<div class="cabecera"><a class="boton boton--secundario boton--icono" href="/" aria-label="Terminar la sesión">' +
+    '<svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>' +
+    `<h1 class="titulo-barra">${TITULO_DE_LA_SESION[sesion]}</h1></div>`
+  );
+}
+
+/** Los campos ocultos que dicen de qué dominio, y de qué ítem si lo hay, es el formulario. */
+function camposOcultos(dominio: string, item?: string): string {
+  const delItem = item === undefined ? '' : `<input type="hidden" name="item" value="${escapar(item)}">`;
+  return `<input type="hidden" name="dominio" value="${escapar(dominio)}">${delItem}`;
+}
+
+/** El enunciado con su etiqueta, igual en la pregunta, en la confianza y en el feedback. */
+function enunciadoDelItem(item: ItemPresentado): string {
+  return `<p class="etiqueta texto-suave">Pregunta</p><h2 class="enunciado">${escapar(item.enunciado)}</h2>`;
+}
+
+function opcionAbierta(opcion: string): string {
+  const texto = escapar(opcion);
+  return (
+    `<li><label class="opcion"><input type="radio" name="respuesta" value="${texto}" required>` +
+    `<span class="opcion__marca" aria-hidden="true"></span>${texto}</label></li>`
+  );
+}
+
+/**
+ * El campo de un ítem sin opciones. Con `entrada` (numérico) lleva debajo la ayuda de qué escribir, enlazada con
+ * `aria-describedby`; un ítem de respuesta escrita (sin `entrada`) no la lleva: la especificación no dice qué ayuda darle.
+ */
+function campoDeLaRespuesta(entrada: ItemPresentado['entrada']): string {
+  const ayuda =
+    entrada === undefined ? '' : `<p class="texto-suave" id="ayuda-respuesta">${AYUDA_DE_LA_ENTRADA[entrada]}</p>`;
+  const enlazada = entrada === undefined ? '' : ' aria-describedby="ayuda-respuesta"';
+  return (
+    '<div class="campo"><label for="respuesta">Tu respuesta</label>' +
+    `<input id="respuesta" name="respuesta" type="text" required autocomplete="off" inputmode="text"${enlazada}>${ayuda}</div>`
+  );
+}
+
+function respuestaDelFormulario(item: ItemPresentado): string {
+  if (item.opciones === undefined) {
+    return campoDeLaRespuesta(item.entrada);
+  }
+  return (
+    '<fieldset><legend class="etiqueta">Elige una respuesta</legend>' +
+    `<ul class="opciones">${item.opciones.map(opcionAbierta).join('')}</ul></fieldset>`
+  );
+}
+
+/** El paso `pregunta`: el formulario que envía la respuesta. Nada que la delate (RECU-1.2). */
+function formularioDeLaPregunta(dominio: string, item: ItemPresentado): string {
+  return (
+    '<form class="pregunta" method="post" action="/practica/responder">' +
+    `${camposOcultos(dominio, item.id)}${enunciadoDelItem(item)}${respuestaDelFormulario(item)}` +
+    '<button class="boton boton--ancho" type="submit">Enviar la respuesta</button></form>'
+  );
+}
+
+/**
+ * Una opción con las respuestas ya cerradas. Con `correcta` (el feedback) marca la correcta y, si la elegida es otra,
+ * la elegida como fallada; sin ella (la confianza) solo marca la elegida.
+ */
+function opcionCerrada(opcion: string, respuesta: string, correcta: string | undefined): string {
+  const elegida = opcion === respuesta;
+  const esCorrecta = opcion === correcta;
+  const fallada = elegida && correcta !== undefined && !esCorrecta;
+  const clases = `opcion${esCorrecta ? ' opcion--correcta' : ''}${fallada ? ' opcion--fallada' : ''}${elegida ? ' opcion--elegida' : ''}`;
+  const notas = [elegida ? 'Tu respuesta' : '', esCorrecta ? 'Correcta' : ''].filter((nota) => nota !== '');
+  const nota = notas.length === 0 ? '' : `<span class="opcion__nota">${notas.join(' · ')}</span>`;
+  return `<li><div class="${clases}"><span class="opcion__marca" aria-hidden="true"></span>${escapar(opcion)}${nota}</div></li>`;
+}
+
+/** La pregunta ya respondida, de `practica-confianza.html` y de las del feedback: las opciones cerradas, o la respuesta escrita. */
+function preguntaRespondida(item: ItemPresentado, respuesta: string, correcta?: string): string {
+  const respuestas =
+    item.opciones === undefined
+      ? `<p>Tu respuesta: ${escapar(respuesta)}</p>`
+      : '<ul class="opciones opciones--cerradas" aria-label="Respuestas">' +
+        `${item.opciones.map((opcion) => opcionCerrada(opcion, respuesta, correcta)).join('')}</ul>`;
+  return `<div class="pregunta">${enunciadoDelItem(item)}${respuestas}</div>`;
+}
+
+/**
+ * El formulario de la confianza. El deslizador no lleva `name`: el cliente llena el campo oculto `confianza` al
+ * tocarlo (decisión 9), y sin JavaScript el campo va vacío y el servidor no acepta el envío.
+ */
+function formularioDeLaConfianza(dominio: string, item: ItemPresentado): string {
+  const maxima = String(CIEN);
+  return (
+    '<form class="bloque" method="post" action="/practica/confianza" aria-labelledby="titulo-confianza">' +
+    `${camposOcultos(dominio, item.id)}<h2 id="titulo-confianza">Tu confianza en esta respuesta</h2>` +
+    '<div class="confianza"><p class="confianza__valor" id="valor-confianza">Sin declarar</p>' +
+    `<div class="confianza__pista"><input class="confianza__control" type="range" min="0" max="${maxima}" step="1" ` +
+    'aria-labelledby="titulo-confianza" aria-valuetext="Sin declarar" aria-describedby="pista-confianza"></div>' +
+    `<input type="hidden" name="confianza" value=""><div class="confianza__escala" aria-hidden="true"><span>0 %</span><span>${maxima} %</span></div>` +
+    '<p class="texto-suave" id="pista-confianza">Toca la barra para declararla. La corrección sale después.</p></div>' +
+    '<button class="boton boton--ancho" type="submit">Comprobar la respuesta</button></form>'
+  );
+}
+
+/** El paso `sin_items`. En el diagnóstico hay que cerrarlo (DIAG-1.1); en las demás sesiones, volver a Hoy. */
+function pasoSinItems(dominio: string, sesion: Sesion['tipo']): string {
+  const aviso = '<p>No hay preguntas pendientes ahora.</p>';
+  if (sesion === 'diagnostico') {
+    const formulario = `<form method="post" action="/practica/terminar-diagnostico">${camposOcultos(dominio)}`;
+    return `${aviso}${formulario}<button class="boton boton--ancho" type="submit">Terminar el diagnóstico</button></form>`;
+  }
+  return `${aviso}<a class="boton boton--ancho" href="${RUTA_DE_HOY}">Volver a Hoy</a>`;
+}
+
+function pasoDeLaPractica(dominio: string, sesion: Sesion['tipo'], paso: PasoDePractica): string {
+  switch (paso.paso) {
+    case 'pregunta':
+      return formularioDeLaPregunta(dominio, paso.item);
+    case 'confianza':
+      return preguntaRespondida(paso.item, paso.respuesta) + formularioDeLaConfianza(dominio, paso.item);
+    case 'sin_items':
+      return pasoSinItems(dominio, sesion);
+  }
 }
 
 /**
@@ -67,7 +265,31 @@ export function frasesDelFalloNumerico(
  * Todo texto que viene del contenido o de la persona va escapado. Sin elogios, plazos ni fechas de fin (§17.7).
  */
 export function cuerpoDePractica(modelo: ModeloDePractica): string {
-  throw new Error(`Sin hacer: ${modelo.dominio}`);
+  const { dominio, sesion, paso } = modelo;
+  return `<main class="pantalla pantalla--sin-pestanas">${cabecera(sesion)}${pasoDeLaPractica(dominio, sesion, paso)}</main>`;
+}
+
+/** El enlace al siguiente ítem: `/practica?dominio=<dominio>`, con el dominio codificado. */
+function enlaceDeLaPractica(dominio: string): string {
+  return `/practica?dominio=${encodeURIComponent(dominio)}`;
+}
+
+/**
+ * La banda del feedback. Dice siempre la respuesta correcta, acierte o falle (RECU-2.1, §17.7); en un numérico
+ * incorrecto, además, qué falla. El enlace lleva `data-precarga`: la regla de `Speculation-Rules` lo prerenderiza.
+ */
+function bandaDelFeedback(dominio: string, feedback: Feedback): string {
+  const { correcta, respuestaCorrecta, explicacion } = feedback;
+  const frasesDelFallo =
+    !correcta && feedback.numerico !== undefined ? frasesDelFalloNumerico(feedback.numerico, respuestaCorrecta) : [];
+  return (
+    `<section class="banda banda--${correcta ? 'acierto' : 'fallo'}" role="status" aria-labelledby="titulo-banda">` +
+    `<h2 class="banda__titulo" id="titulo-banda">${correcta ? SIGNO_DE_ACIERTO : SIGNO_DE_FALLO}` +
+    `${correcta ? 'Tu respuesta es correcta' : 'Tu respuesta es incorrecta'}</h2><p>La respuesta correcta es «${escapar(respuestaCorrecta)}».</p>` +
+    frasesDelFallo.map((frase) => `<p>${escapar(frase)}</p>`).join('') +
+    `<p class="banda__feedback">${escapar(explicacion)}</p>` +
+    `<div class="botones"><a class="boton" href="${escapar(enlaceDeLaPractica(dominio))}" data-precarga>Pasar al siguiente ítem</a></div></section>`
+  );
 }
 
 /**
@@ -83,7 +305,140 @@ export function cuerpoDePractica(modelo: ModeloDePractica): string {
  * `/practica?dominio=<dominio>`, con `data-precarga` (la regla de `Speculation-Rules` lo prerenderiza).
  */
 export function cuerpoDelFeedback(dominio: string, guardado: FeedbackGuardado): string {
-  throw new Error(`Sin hacer: ${dominio} ${guardado.item.id}`);
+  const { item, respuesta, feedback, sesion } = guardado;
+  return (
+    '<main class="pantalla pantalla--sin-pestanas pantalla--con-banda">' +
+    `${cabecera(sesion)}${preguntaRespondida(item, respuesta, feedback.respuestaCorrecta)}</main>` +
+    bandaDelFeedback(dominio, feedback)
+  );
+}
+
+/**
+ * El último feedback de cada dispositivo y dominio (§ «Dónde vive el feedback»). La clave es una lista en JSON: con un
+ * separador suelto, `a|b` + `c` y `a` + `b|c` chocarían.
+ */
+const FEEDBACKS = new Map<string, FeedbackGuardado>();
+
+function claveDelFeedback(dispositivo: string, dominio: string): string {
+  return JSON.stringify([dispositivo, dominio]);
+}
+
+/** Vuelve a abrir el modelo de la práctica, con la misma puerta que el `GET`: el dispositivo y el dominio se comprueban igual. */
+function abrirLaPractica(aplicacion: Aplicacion, dispositivo: string, dominio: string): Resultado<ModeloDePractica> {
+  const modelo = aplicacion.abrirPantalla({ dispositivo, pantalla: 'practica', dominio });
+  if (!modelo.ok) {
+    return modelo;
+  }
+  // `abrirPantalla` devuelve el modelo de cualquier pantalla: para `practica` siempre es el de la práctica, pero el tipo no lo sabe.
+  if (modelo.valor.pantalla !== 'practica') {
+    return rechazar('La aplicación no devolvió el modelo de la práctica.');
+  }
+  return aceptar(modelo.valor);
+}
+
+function paginaDeLaPractica({ aplicacion, dispositivo, parametros }: PeticionDePantalla): Resultado<Pagina> {
+  const dominio = parametros.get('dominio');
+  if (dominio === null) {
+    return rechazar('Falta el dominio de la práctica.');
+  }
+  const modelo = abrirLaPractica(aplicacion, dispositivo, dominio);
+  if (!modelo.ok) {
+    return modelo;
+  }
+  const clave = claveDelFeedback(dispositivo, dominio);
+  const guardado = parametros.get('paso') === 'feedback' ? FEEDBACKS.get(clave) : undefined;
+  if (guardado !== undefined) {
+    return aceptar({
+      titulo: TITULO_DE_LA_SESION[guardado.sesion],
+      cuerpo: cuerpoDelFeedback(dominio, guardado),
+      precarga: true,
+    });
+  }
+  return aceptar({ titulo: TITULO_DE_LA_SESION[modelo.valor.sesion], cuerpo: cuerpoDePractica(modelo.valor) });
+}
+
+/** Una acción que lee el `dominio` del formulario; sin él, redirige a Hoy. */
+function accionDelDominio(hacer: (peticion: PeticionDePantalla, dominio: string) => string): AccionDePantalla {
+  return (peticion) => {
+    const dominio = peticion.parametros.get('dominio');
+    return dominio === null ? RUTA_DE_HOY : hacer(peticion, dominio);
+  };
+}
+
+/** `/practica/empezar`: una sesión de práctica del objetivo actual. Si no hay objetivo o algo rechaza, no hace nada más. */
+function empezarLaPractica({ aplicacion }: PeticionDePantalla, dominio: string): string {
+  const progreso = aplicacion.consultarProgreso({ dominio });
+  const objetivo = progreso.ok ? progreso.valor.objetivoActual : undefined;
+  if (objetivo !== undefined) {
+    aplicacion.iniciarSesion({ dominio, tipo: 'practica', objetivo });
+  }
+  return enlaceDeLaPractica(dominio);
+}
+
+/** Guarda el feedback del dispositivo en el dominio, en lugar del anterior, y da la ruta que lo enseña: la de la práctica con `paso=feedback`. */
+function guardarElFeedback(peticion: PeticionDePantalla, dominio: string, guardado: FeedbackGuardado): string {
+  FEEDBACKS.set(claveDelFeedback(peticion.dispositivo, dominio), guardado);
+  return `${enlaceDeLaPractica(dominio)}&paso=feedback`;
+}
+
+/**
+ * El modelo de la práctica, solo si el ítem de su paso es el del formulario: un formulario viejo (de otra pestaña,
+ * o de antes de recargar) no responde a otro ítem. Si no, `undefined` y la acción no hace nada. El contexto y la
+ * respuesta salen del modelo, no del formulario: el cliente no decide cómo cuenta una respuesta.
+ */
+function modeloDelFormulario(peticion: PeticionDePantalla, dominio: string): ModeloDePractica | undefined {
+  const modelo = abrirLaPractica(peticion.aplicacion, peticion.dispositivo, dominio);
+  if (!modelo.ok) {
+    return undefined;
+  }
+  const { paso } = modelo.valor;
+  return paso.paso !== 'sin_items' && paso.item.id === peticion.parametros.get('item') ? modelo.valor : undefined;
+}
+
+/** `/practica/responder`: solo con el modelo en el paso `pregunta` y una respuesta que, recortada, no esté vacía. */
+function responderLaPregunta(peticion: PeticionDePantalla, dominio: string): string {
+  const modelo = modeloDelFormulario(peticion, dominio);
+  const respuesta = (peticion.parametros.get('respuesta') ?? '').trim();
+  if (modelo?.paso.paso !== 'pregunta' || respuesta === '') {
+    return enlaceDeLaPractica(dominio);
+  }
+  const { item, contexto } = modelo.paso;
+  const recogida = peticion.aplicacion.responderItem({ dominio, item: item.id, contexto, respuesta });
+  // Solo un reintento devuelve ya el feedback (RECU-6.3); en los demás falta la confianza.
+  if (!recogida.ok || recogida.valor.esperandoConfianza) {
+    return enlaceDeLaPractica(dominio);
+  }
+  const { feedback } = recogida.valor;
+  return guardarElFeedback(peticion, dominio, { item, respuesta, feedback, sesion: modelo.sesion });
+}
+
+/** La confianza del formulario: un entero de 0 a 100, o `undefined`. Sin el patrón, `Number('')` daría 0. */
+function confianzaDelFormulario(texto: string | null): number | undefined {
+  return texto !== null && /^\d+$/.test(texto) && Number(texto) <= CIEN ? Number(texto) : undefined;
+}
+
+/**
+ * `/practica/confianza`: solo con el modelo en el paso `confianza` y una confianza válida. Si no, vuelve al paso de la
+ * confianza, que es donde sigue el modelo (decisión 9).
+ */
+function declararLaConfianza(peticion: PeticionDePantalla, dominio: string): string {
+  const modelo = modeloDelFormulario(peticion, dominio);
+  const confianza = confianzaDelFormulario(peticion.parametros.get('confianza'));
+  if (modelo?.paso.paso !== 'confianza' || confianza === undefined) {
+    return enlaceDeLaPractica(dominio);
+  }
+  const { item, respuesta } = modelo.paso;
+  const declarada = peticion.aplicacion.declararConfianza({ dominio, item: item.id, confianza });
+  if (!declarada.ok) {
+    return enlaceDeLaPractica(dominio);
+  }
+  return guardarElFeedback(peticion, dominio, { item, respuesta, feedback: declarada.valor, sesion: modelo.sesion });
+}
+
+/** `/practica/terminar-diagnostico`: cierra el diagnóstico y vuelve a Hoy, que ya enseña el dominio abierto. */
+function terminarElDiagnostico({ aplicacion }: PeticionDePantalla, dominio: string): string {
+  aplicacion.terminarDiagnostico({ dominio });
+  return RUTA_DE_HOY;
 }
 
 /**
@@ -108,7 +463,11 @@ export function cuerpoDelFeedback(dominio: string, guardado: FeedbackGuardado): 
  */
 export const pantalla: PantallaWeb = {
   ruta: '/practica',
-  pagina: () => {
-    throw new Error('Sin hacer');
+  pagina: paginaDeLaPractica,
+  acciones: {
+    '/practica/empezar': accionDelDominio(empezarLaPractica),
+    '/practica/responder': accionDelDominio(responderLaPregunta),
+    '/practica/confianza': accionDelDominio(declararLaConfianza),
+    '/practica/terminar-diagnostico': accionDelDominio(terminarElDiagnostico),
   },
 };

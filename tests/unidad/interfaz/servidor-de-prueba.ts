@@ -13,6 +13,7 @@ import { iniciarServidor } from '../../../src/interfaz/servidor-http.ts';
 import type { OpcionesServidor, ServidorEnMarcha } from '../../../src/interfaz/servidor-http.ts';
 import { dependenciasDePrueba } from '../aplicacion/comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../aplicacion/comun/ficheros-en-memoria.ts';
+import { emparejarOtroMovil, escribirDominioDePrueba, PARAMETROS_DE_PRUEBA } from './pantallas/peticion-de-prueba.ts';
 
 const RAIZ = path.resolve(import.meta.dirname, '..', '..', '..', 'src', 'interfaz');
 
@@ -37,7 +38,9 @@ export interface AjustesDelServidor {
 
 async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<ServidorDePrueba> {
   const { ficheros } = ficherosEnMemoria();
-  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => ({})));
+  // La aplicación de verdad lleva el dominio de las pruebas: la Sesión de práctica necesita uno que abrir.
+  escribirDominioDePrueba(ficheros);
+  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => PARAMETROS_DE_PRUEBA));
   const enMarcha = await iniciarServidor({
     aplicacion,
     ficheros,
@@ -53,14 +56,7 @@ async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<Servi
     ...enMarcha,
     url: `http://localhost:${String(enMarcha.puerto)}`,
     aplicacion,
-    emparejarMovil: () => {
-      const clave = aplicacion.abrirEmparejamiento().texto.split('clave=')[1] ?? '';
-      const resultado = aplicacion.emparejar({ clave });
-      if (!resultado.ok) {
-        throw new Error('No se pudo emparejar el móvil de prueba');
-      }
-      return resultado.valor.dispositivo;
-    },
+    emparejarMovil: () => emparejarOtroMovil(aplicacion),
   };
 }
 

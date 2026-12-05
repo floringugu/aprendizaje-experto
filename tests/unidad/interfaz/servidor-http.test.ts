@@ -161,7 +161,7 @@ describe('las páginas exigen dispositivo emparejado (PANT-1.2)', () => {
 
   it.each([
     ['/', '<h1>Hoy</h1>'],
-    ['/practica', '<h1 class="titulo-barra">Sesión de práctica</h1>'],
+    ['/practica?dominio=ficticio', '<h1 class="titulo-barra">Diagnóstico</h1>'],
     ['/ajustes', '<h1>Ajustes</h1>'],
   ])('%s da su pantalla al dispositivo emparejado, con el tema de las preferencias', async (ruta, titulo) => {
     const movil = await arrancar();
@@ -169,7 +169,7 @@ describe('las páginas exigen dispositivo emparejado (PANT-1.2)', () => {
     movil.aplicacion.cambiarPreferencias({ tema: 'oscuro' });
     const html = await (await fetch(`${movil.url}${ruta}`, { headers: { Cookie: `dispositivo=${token}` } })).text();
     expect(html).toContain(titulo);
-    expect(html).toContain('<html lang="es" data-tema="oscuro">');
+    expect(html).toContain('<html lang="es" data-tema="oscuro" data-vibracion="si">');
     expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css">');
   });
 
@@ -188,7 +188,8 @@ describe('las páginas exigen dispositivo emparejado (PANT-1.2)', () => {
   it('la Sesión de práctica no lleva barra de pestañas', async () => {
     const movil = await arrancar();
     const token = movil.emparejarMovil();
-    const html = await (await fetch(`${movil.url}/practica`, { headers: { Cookie: `dispositivo=${token}` } })).text();
+    const ruta = `${movil.url}/practica?dominio=ficticio`;
+    const html = await (await fetch(ruta, { headers: { Cookie: `dispositivo=${token}` } })).text();
     expect(html).not.toContain('<nav');
   });
 
