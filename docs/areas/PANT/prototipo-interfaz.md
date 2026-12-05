@@ -85,7 +85,7 @@ Cada muelle es un token de CSS con su curva `linear()` y su duración, calculado
 Hace falta:
 
 - **La curva se calcula con el oscilador amortiguado:** posición = 1 − e^(−ζωt)·(cos ω<sub>d</sub>t + (ζω/ω<sub>d</sub>)·sen ω<sub>d</sub>t), con ω = 2π/respuesta, ω<sub>d</sub> = ω·√(1 − ζ²) y ζ el amortiguamiento. Se muestrea en unos 25 puntos hasta que queda a menos de 0,001 del final, y la duración es ese instante.
-- **Los parámetros los eligió el prototipo,** no las maquetas: estas usan `cubic-bezier(0.34, 1.56, 0.64, 1)` en 380 ms y 260 ms para la banda. Se decide con el dueño al hacer las pantallas.
+- **Los parámetros los eligió el prototipo,** no las maquetas, que usaban `cubic-bezier(0.34, 1.56, 0.64, 1)` en 380 ms y 260 ms para la banda. El dueño eligió los del prototipo (decisión 8 de `pant-pantallas`, 05-12-2026), y las maquetas ya los llevan en `medidas.css`.
 - **Un cálculo de la curva en JS** también para la hoja, porque al soltar el arrastre la animación sale de donde la dejó el dedo, con la misma curva.
 - **Respetar «reducir movimiento»** (plan §17.1), también con los muelles.
 

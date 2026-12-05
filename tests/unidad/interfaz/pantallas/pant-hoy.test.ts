@@ -178,6 +178,7 @@ describe('la pantalla Hoy', () => {
   });
 
   it('si la aplicación devuelve el modelo de otra pantalla, rechaza en vez de pintar Hoy con él', () => {
-    expect(pantalla.pagina(conModelo(peticionEmparejada(), { pantalla: 'practica' })).ok).toBe(false);
+    const practica = { pantalla: 'practica', dominio: 'd', sesion: 'practica', paso: { paso: 'sin_items' } } as const;
+    expect(pantalla.pagina(conModelo(peticionEmparejada(), practica)).ok).toBe(false);
   });
 });

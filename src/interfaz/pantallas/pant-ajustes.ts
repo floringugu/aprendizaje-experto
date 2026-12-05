@@ -48,7 +48,8 @@ function bloqueDeLaVibracion(encendida: boolean): string {
  * - «Vibración»: el interruptor `vibracion` (`interruptor`, `role="switch"`, `value="si"`), con `checked` si
  *   está encendida, la etiqueta «Vibrar al comprobar una respuesta» y «Un toque corto, el mismo con una
  *   respuesta correcta que con una incorrecta.»;
- * - el botón «Guardar los ajustes» (`boton boton--ancho`), mientras el cliente no envíe el formulario al cambiar.
+ * - el botón «Guardar los ajustes» (`boton boton--ancho`) dentro de `<noscript>`: con JavaScript, el cliente envía
+ *   el formulario al cambiar un control y el botón sobra.
  */
 export function cuerpoDeAjustes(preferencias: Preferencias): string {
   return (
@@ -56,7 +57,7 @@ export function cuerpoDeAjustes(preferencias: Preferencias): string {
     '<form class="bloque" method="post" action="/ajustes">' +
     bloqueDelTema(preferencias.tema) +
     bloqueDeLaVibracion(preferencias.vibracion) +
-    '<button class="boton boton--ancho" type="submit">Guardar los ajustes</button></form></main>'
+    '<noscript><button class="boton boton--ancho" type="submit">Guardar los ajustes</button></noscript></form></main>'
   );
 }
 

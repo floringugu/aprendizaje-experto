@@ -44,12 +44,15 @@ interface PartesDelDocumento {
   /** HTML ya armado; no se escapa. */
   readonly cuerpo: string;
   readonly pestana?: Pestana | undefined;
+  /** La vibración de Ajustes: el cliente la lee de `data-vibracion` en `<html>` para vibrar al comprobar (§17.4). */
+  readonly vibracion: boolean;
 }
 
 /**
- * La página completa, en español: `<html lang="es" data-tema="…">` (PANT-3.2), `viewport` con
- * `viewport-fit=cover`, `<title>`, la hoja `/estilo/estilo.css` y el cuerpo. Con `pestana`, detrás del cuerpo va
- * la barra de pestañas (`barraDePestanas`).
+ * La página completa, en español: `<html lang="es" data-tema="…" data-vibracion="si|no">` (PANT-3.2, §17.4),
+ * `viewport` con `viewport-fit=cover`, `<title>`, la hoja `/estilo/estilo.css`, el módulo del cliente
+ * (`<script type="module" src="/cliente/principal.ts">`) y el cuerpo. Con `pestana`, detrás del cuerpo va la barra
+ * de pestañas (`barraDePestanas`).
  */
 export function documento(partes: PartesDelDocumento): string {
   const barra = partes.pestana === undefined ? '' : barraDePestanas(partes.pestana);

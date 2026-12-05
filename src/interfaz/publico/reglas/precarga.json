@@ -1,0 +1,1 @@
+{ "prerender": [{ "where": { "selector_matches": "[data-precarga]" }, "eagerness": "immediate" }] }

@@ -87,7 +87,7 @@
       height: 25px;
       border-radius: var(--radio-pastilla);
       background: var(--tinta-suave);
-      transition: transform 300ms var(--muelle);
+      transition: transform var(--vuelta) var(--muelle);
     }
 
     &:checked {
