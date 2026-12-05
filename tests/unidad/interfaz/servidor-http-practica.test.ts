@@ -92,6 +92,30 @@ describe('el ciclo de una respuesta por HTTP', () => {
   });
 });
 
+describe('Ajustes por HTTP: un formulario por bloque (@PANT-3.2)', () => {
+  it('guardar el bloque de la vibración (vibracion=no) redirige a /ajustes y no toca el tema', async () => {
+    const { pedir, enviar } = await movilEmparejado();
+    await enviar('/ajustes', 'tema=oscuro');
+    const guardada = await enviar('/ajustes', 'vibracion=no');
+    expect(guardada.status).toBe(303);
+    expect(guardada.headers.get('location')).toBe('/ajustes');
+    expect(await (await pedir('/ajustes')).text()).toContain('<html lang="es" data-tema="oscuro" data-vibracion="no">');
+  });
+
+  it('guardar el bloque del tema no apaga la vibración, que el formulario del tema no trae', async () => {
+    const { pedir, enviar } = await movilEmparejado();
+    await enviar('/ajustes', 'tema=claro');
+    expect(await (await pedir('/ajustes')).text()).toContain('<html lang="es" data-tema="claro" data-vibracion="si">');
+  });
+
+  it('con el interruptor encendido el formulario trae vibracion=no&vibracion=si y la vibración se enciende', async () => {
+    const { movil, pedir, enviar } = await movilEmparejado();
+    movil.aplicacion.cambiarPreferencias({ vibracion: false });
+    await enviar('/ajustes', 'vibracion=no&vibracion=si');
+    expect(await (await pedir('/')).text()).toContain('data-vibracion="si"');
+  });
+});
+
 describe('la regla de precarga', () => {
   it('se sirve sin emparejar, con el tipo que Chrome pide, y prerenderiza los enlaces con data-precarga', async () => {
     const { url } = await arrancar();

@@ -106,7 +106,8 @@ function seccionDelDominio(dominio: DominioDeHoy, posicion: number): string {
  *   objetivos con «Dominado» (`marca--hecho`), «En práctica» (`abierto`) o «Sin empezar» (`cerrado`); «Tiene
  *   repasos para hoy.» si los hay; y el botón «Empezar la práctica»;
  * - `no_se_puede_abrir`: el motivo, sin botón.
- * Los botones son enlaces `boton boton--ancho` a `/practica?dominio=<dominio>`. Sin dominios, «Aún no hay
+ * «Empezar el diagnóstico» es un enlace `boton boton--ancho` a `/practica?dominio=<dominio>`; «Empezar la práctica»,
+ * un formulario `POST /practica/empezar` con `dominio` oculto, porque empieza una sesión. Sin dominios, «Aún no hay
  * ningún dominio: añade tu material en la pestaña Material.».
  */
 export function cuerpoDeHoy(modelo: ModeloDeHoy): string {

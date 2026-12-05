@@ -20,6 +20,15 @@ import {
 /** Un hueco de las opciones cerradas: la marca de la maqueta, el texto y, si lo hay, la nota. */
 const MARCA = '<span class="opcion__marca" aria-hidden="true"></span>';
 
+/** El enunciado con su etiqueta: lleva `id="enunciado"`, al que apuntan el `fieldset` y el campo de texto. */
+const ENUNCIADO_DE_I1 =
+  '<p class="etiqueta texto-suave">Pregunta</p><h2 class="enunciado" id="enunciado">Enunciado de I1</h2>';
+
+/** Los atributos del campo de texto que no dependen de la ayuda, hasta `aria-describedby`. */
+const CAMPO_DE_TEXTO =
+  '<input id="respuesta" name="respuesta" type="text" required pattern=".*\\S.*" autocomplete="off" inputmode="text" ' +
+  'spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby=';
+
 const OCULTOS_DE_I1 = `<input type="hidden" name="dominio" value="${DOMINIO_DE_PRUEBA}"><input type="hidden" name="item" value="I1">`;
 
 describe('cuerpoDePractica: la cabecera', () => {
@@ -60,9 +69,8 @@ describe('cuerpoDePractica: el paso pregunta', () => {
   it('con opciones es el formulario POST a /practica/responder con un radio obligatorio por opción', () => {
     expect(pregunta(ITEM_CON_OPCIONES)).toBe(
       `<main class="pantalla pantalla--sin-pestanas">${cabecera('practica')}` +
-        `<form class="pregunta" method="post" action="/practica/responder">${OCULTOS_DE_I1}` +
-        '<p class="etiqueta texto-suave">Pregunta</p><h2 class="enunciado">Enunciado de I1</h2>' +
-        '<fieldset><legend class="etiqueta">Elige una respuesta</legend><ul class="opciones">' +
+        `<form class="pregunta" method="post" action="/practica/responder">${OCULTOS_DE_I1}${ENUNCIADO_DE_I1}` +
+        '<fieldset aria-describedby="enunciado"><legend class="etiqueta">Elige una respuesta</legend><ul class="opciones">' +
         `<li><label class="opcion"><input type="radio" name="respuesta" value="a" required>${MARCA}a</label></li>` +
         `<li><label class="opcion"><input type="radio" name="respuesta" value="b" required>${MARCA}b</label></li>` +
         '</ul></fieldset><button class="boton boton--ancho" type="submit">Enviar la respuesta</button></form></main>',
@@ -79,10 +87,10 @@ describe('cuerpoDePractica: el paso pregunta', () => {
     const html = pregunta(ITEM_NUMERICO_CON_UNIDAD);
     expect(html).toContain(
       '<div class="campo"><label for="respuesta">Tu respuesta</label>' +
-        '<input id="respuesta" name="respuesta" type="text" required autocomplete="off" inputmode="text" aria-describedby="ayuda-respuesta">' +
+        `${CAMPO_DE_TEXTO}"enunciado ayuda-respuesta">` +
         '<p class="texto-suave" id="ayuda-respuesta">Escribe el número y la unidad.</p></div>',
     );
-    expect(html).toContain('<h2 class="enunciado">¿Cuánto vale g?</h2>');
+    expect(html).toContain('<h2 class="enunciado" id="enunciado">¿Cuánto vale g?</h2>');
     expect(html).toContain('<input type="hidden" name="item" value="N1">');
     expect(html).not.toContain('<fieldset>');
   });
@@ -93,14 +101,27 @@ describe('cuerpoDePractica: el paso pregunta', () => {
     expect(html).not.toContain('Escribe el número y la unidad.');
   });
 
-  it('un ítem de respuesta escrita lleva el campo de texto, sin ayuda ni aria-describedby', () => {
+  it('un ítem de respuesta escrita lleva el campo de texto, enlazado solo al enunciado y sin ayuda', () => {
     const html = pregunta(ITEM_ESCRITO);
     expect(html).toContain(
-      '<div class="campo"><label for="respuesta">Tu respuesta</label>' +
-        '<input id="respuesta" name="respuesta" type="text" required autocomplete="off" inputmode="text"></div>',
+      `<div class="campo"><label for="respuesta">Tu respuesta</label>${CAMPO_DE_TEXTO}"enunciado"></div>`,
     );
-    expect(html).not.toContain('aria-describedby');
+    expect(html.match(/aria-describedby/g)).toHaveLength(1);
     expect(html).not.toContain('ayuda-respuesta');
+  });
+
+  it('el campo de texto no admite solo espacios ni deja que el teclado corrija o ponga mayúsculas', () => {
+    const html = pregunta(ITEM_ESCRITO);
+    expect(html).toContain(' required pattern=".*\\S.*" ');
+    expect(html).toContain(' spellcheck="false" autocapitalize="off" autocorrect="off" ');
+  });
+
+  it('el enunciado lleva id="enunciado" una sola vez, y el fieldset y el campo de texto no se mezclan', () => {
+    for (const item of [ITEM_CON_OPCIONES, ITEM_ESCRITO, ITEM_NUMERICO_CON_UNIDAD]) {
+      expect(pregunta(item).match(/id="enunciado"/g)).toHaveLength(1);
+    }
+    expect(pregunta(ITEM_CON_OPCIONES)).not.toContain('<input id="respuesta"');
+    expect(pregunta(ITEM_ESCRITO)).not.toContain('<fieldset');
   });
 
   it('escapa el dominio, el ítem, el enunciado y las opciones', () => {
@@ -124,7 +145,7 @@ describe('cuerpoDePractica: el paso confianza (CALI-1.1)', () => {
   it('enseña la pregunta con la elegida marcada y el formulario de la confianza, sin corrección', () => {
     expect(confianza(ITEM_CON_OPCIONES, 'b')).toBe(
       `<main class="pantalla pantalla--sin-pestanas">${cabecera('practica')}` +
-        '<div class="pregunta"><p class="etiqueta texto-suave">Pregunta</p><h2 class="enunciado">Enunciado de I1</h2>' +
+        `<div class="pregunta">${ENUNCIADO_DE_I1}` +
         '<ul class="opciones opciones--cerradas" aria-label="Respuestas">' +
         `<li><div class="opcion">${MARCA}a</div></li>` +
         `<li><div class="opcion opcion--elegida">${MARCA}b<span class="opcion__nota">Tu respuesta</span></div></li>` +
@@ -135,9 +156,9 @@ describe('cuerpoDePractica: el paso confianza (CALI-1.1)', () => {
         '<div class="confianza__pista"><input class="confianza__control" type="range" min="0" max="100" step="1" ' +
         'aria-labelledby="titulo-confianza" aria-valuetext="Sin declarar" aria-describedby="pista-confianza"></div>' +
         '<input type="hidden" name="confianza" value="">' +
-        '<div class="confianza__escala" aria-hidden="true"><span>0 %</span><span>100 %</span></div>' +
+        '<div class="confianza__escala" aria-hidden="true"><span>0&nbsp;%</span><span>100&nbsp;%</span></div>' +
         '<p class="texto-suave" id="pista-confianza">Toca la barra para declararla. La corrección sale después.</p></div>' +
-        '<button class="boton boton--ancho" type="submit">Comprobar la respuesta</button></form></main>',
+        '<button class="boton boton--ancho" type="submit" aria-describedby="pista-confianza">Comprobar la respuesta</button></form></main>',
     );
   });
 
@@ -146,6 +167,18 @@ describe('cuerpoDePractica: el paso confianza (CALI-1.1)', () => {
     expect(html.match(/name="confianza"/g)).toHaveLength(1);
     expect(html).toContain('<input type="hidden" name="confianza" value="">');
     expect(html).not.toMatch(/type="range"[^>]*name=/);
+  });
+
+  it('el botón apunta con aria-describedby a la pista, y la escala usa espacios que no se parten', () => {
+    const html = confianza(ITEM_CON_OPCIONES, 'a');
+    expect(html).toContain('type="submit" aria-describedby="pista-confianza">Comprobar la respuesta</button>');
+    expect(html).toContain('<span>0&nbsp;%</span><span>100&nbsp;%</span>');
+    expect(html).not.toMatch(/\d %/);
+  });
+
+  it('el enunciado lleva el id una sola vez, también en la confianza', () => {
+    expect(confianza(ITEM_CON_OPCIONES, 'a').match(/id="enunciado"/g)).toHaveLength(1);
+    expect(confianza(ITEM_NUMERICO, '9').match(/id="enunciado"/g)).toHaveLength(1);
   });
 
   it('el botón no lleva aria-disabled: lo pone el cliente, no el HTML', () => {
@@ -163,7 +196,9 @@ describe('cuerpoDePractica: el paso confianza (CALI-1.1)', () => {
 
   it('en un numérico enseña «Tu respuesta: <respuesta>» en un <p>, sin opciones', () => {
     const html = confianza(ITEM_NUMERICO_CON_UNIDAD, '9,8 m/s²');
-    expect(html).toContain('<h2 class="enunciado">¿Cuánto vale g?</h2><p>Tu respuesta: 9,8 m/s²</p></div>');
+    expect(html).toContain(
+      '<h2 class="enunciado" id="enunciado">¿Cuánto vale g?</h2><p>Tu respuesta: 9,8 m/s²</p></div>',
+    );
     expect(html).not.toContain('<ul class="opciones');
     expect(html).toContain('<input type="hidden" name="item" value="N1">');
   });

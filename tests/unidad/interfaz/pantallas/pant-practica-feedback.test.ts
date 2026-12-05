@@ -22,7 +22,8 @@ const SIGNO_DE_ACIERTO =
   '<span class="banda__signo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
 const SIGNO_DE_FALLO =
   '<span class="banda__signo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></span>';
-const ENUNCIADO = '<p class="etiqueta texto-suave">Pregunta</p><h2 class="enunciado">Enunciado de I1</h2>';
+const ENUNCIADO =
+  '<p class="etiqueta texto-suave">Pregunta</p><h2 class="enunciado" id="enunciado">Enunciado de I1</h2>';
 const BOTON_SIGUIENTE =
   '<div class="botones"><a class="boton" href="/practica?dominio=ficticio" data-precarga>Pasar al siguiente ítem</a></div></section>';
 
@@ -125,11 +126,17 @@ describe('cuerpoDelFeedback: un acierto (RECU-2.1)', () => {
         `<div class="pregunta">${ENUNCIADO}<ul class="opciones opciones--cerradas" aria-label="Respuestas">` +
         `<li><div class="opcion opcion--correcta opcion--elegida">${MARCA}a<span class="opcion__nota">Tu respuesta · Correcta</span></div></li>` +
         `<li><div class="opcion">${MARCA}b</div></li></ul></div></main>` +
-        '<section class="banda banda--acierto" role="status" aria-labelledby="titulo-banda">' +
+        '<section class="banda banda--acierto" role="status" aria-labelledby="titulo-banda" tabindex="-1">' +
         `<h2 class="banda__titulo" id="titulo-banda">${SIGNO_DE_ACIERTO}Tu respuesta es correcta</h2>` +
         '<p>La respuesta correcta es «a».</p><p class="banda__feedback">Porque a cumple la regla R1.</p>' +
         BOTON_SIGUIENTE,
     );
+  });
+
+  it('la banda lleva tabindex="-1" para que el cliente le dé el foco, y el enunciado, su id una sola vez', () => {
+    expect(html).toContain('role="status" aria-labelledby="titulo-banda" tabindex="-1">');
+    expect(html.match(/tabindex/g)).toHaveLength(1);
+    expect(html.match(/id="enunciado"/g)).toHaveLength(1);
   });
 
   it('el enlace al siguiente ítem lleva data-precarga, la marca de la regla de Speculation-Rules', () => {
@@ -145,11 +152,16 @@ describe('cuerpoDelFeedback: un fallo (RECU-2.1)', () => {
         `<div class="pregunta">${ENUNCIADO}<ul class="opciones opciones--cerradas" aria-label="Respuestas">` +
         `<li><div class="opcion opcion--correcta">${MARCA}a<span class="opcion__nota">Correcta</span></div></li>` +
         `<li><div class="opcion opcion--fallada opcion--elegida">${MARCA}b<span class="opcion__nota">Tu respuesta</span></div></li>` +
-        '</ul></div></main><section class="banda banda--fallo" role="status" aria-labelledby="titulo-banda">' +
+        '</ul></div></main><section class="banda banda--fallo" role="status" aria-labelledby="titulo-banda" tabindex="-1">' +
         `<h2 class="banda__titulo" id="titulo-banda">${SIGNO_DE_FALLO}Tu respuesta es incorrecta</h2>` +
         '<p>La respuesta correcta es «a».</p><p class="banda__feedback">Porque a cumple la regla R1.</p>' +
         BOTON_SIGUIENTE,
     );
+  });
+
+  it('la banda de fallo también lleva tabindex="-1"', () => {
+    const html = cuerpoDelFeedback(DOMINIO_DE_PRUEBA, guardadoDe('b', feedbackDe(false)));
+    expect(html).toContain('class="banda banda--fallo" role="status" aria-labelledby="titulo-banda" tabindex="-1">');
   });
 
   it('un fallo de opciones solo lleva la respuesta correcta y la explicación, sin frases de fallo numérico', () => {
@@ -177,7 +189,9 @@ describe('cuerpoDelFeedback: un ítem numérico', () => {
 
   it('enseña «Tu respuesta: …» en lugar de las opciones, y cada frase del fallo en su <p>, antes de la explicación', () => {
     const html = cuerpoDelFeedback(DOMINIO_DE_PRUEBA, guardado(fallo));
-    expect(html).toContain('<h2 class="enunciado">¿Cuánto vale g?</h2><p>Tu respuesta: 9,7 m/s²</p></div></main>');
+    expect(html).toContain(
+      '<h2 class="enunciado" id="enunciado">¿Cuánto vale g?</h2><p>Tu respuesta: 9,7 m/s²</p></div></main>',
+    );
     expect(html).not.toContain('<ul class="opciones');
     expect(html).toContain(
       '<p>La respuesta correcta es «9,81 m/s²».</p><p>El valor no es el esperado.</p>' +

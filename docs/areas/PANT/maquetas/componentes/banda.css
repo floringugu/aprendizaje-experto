@@ -14,6 +14,10 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    /* Una explicación larga del autor, o la letra grande, no la deja tapar toda la pantalla: se desplaza dentro. */
+    max-height: 70dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 
     & .boton {
       background: var(--boton);

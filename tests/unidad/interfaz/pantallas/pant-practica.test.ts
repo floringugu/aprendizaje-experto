@@ -115,7 +115,7 @@ describe('el feedback entre el POST y el GET', () => {
     }
     expect(pagina.valor).toMatchObject({ titulo: 'Diagnóstico', precarga: true });
     expect(pagina.valor.cuerpo).toContain('class="banda banda--fallo"');
-    expect(pagina.valor.cuerpo).toContain('<h2 class="enunciado">Enunciado de I1</h2>');
+    expect(pagina.valor.cuerpo).toContain('<h2 class="enunciado" id="enunciado">Enunciado de I1</h2>');
     expect(pagina.valor.pestana).toBeUndefined();
   });
 
@@ -139,7 +139,7 @@ describe('el feedback entre el POST y el GET', () => {
     responderYDeclarar(base, 'I1', 'b');
     responderYDeclarar(base, 'I2', 'a');
     const html = cuerpoDe(base, CONSULTA_DEL_FEEDBACK);
-    expect(html).toContain('<h2 class="enunciado">Enunciado de I2</h2>');
+    expect(html).toContain('<h2 class="enunciado" id="enunciado">Enunciado de I2</h2>');
     expect(html).toContain('class="banda banda--acierto"');
     expect(html).not.toContain('Enunciado de I1');
   });
