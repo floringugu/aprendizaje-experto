@@ -1,0 +1,72 @@
+import { aceptar, rechazar } from '../../../aplicacion/comun/resultado.ts';
+import type { Resultado } from '../../../aplicacion/comun/resultado.ts';
+import type { ModeloDePractica } from '../../../aplicacion/pant/pantallas.ts';
+import type { PeticionDePantalla, RecursoDePantalla } from '../../render/pantalla-web.ts';
+
+// Lo que `pant-practica.ts` necesita para el estudio de la instrucción y del ejemplo (AYUD): volver a abrir el modelo, dar
+// por estudiado el ejemplo y servir el diagrama del paso en curso. Va aparte para no alargar la pantalla.
+
+/**
+ * Vuelve a abrir el modelo de la práctica, con la misma puerta que el `GET`: el dispositivo y el dominio se comprueban
+ * igual. Con `instruccionVista`, el modelo se salta la instrucción.
+ */
+export function abrirLaPractica(
+  { aplicacion, dispositivo }: Pick<PeticionDePantalla, 'aplicacion' | 'dispositivo'>,
+  dominio: string,
+  instruccionVista = false,
+): Resultado<ModeloDePractica> {
+  const modelo = aplicacion.abrirPantalla({
+    dispositivo,
+    pantalla: 'practica',
+    dominio,
+    instruccionVista: instruccionVista ? true : undefined,
+  });
+  if (!modelo.ok) {
+    return modelo;
+  }
+  // `abrirPantalla` devuelve el modelo de cualquier pantalla: para `practica` siempre es el de la práctica, pero el tipo no lo sabe.
+  if (modelo.valor.pantalla !== 'practica') {
+    return rechazar('La aplicación no devolvió el modelo de la práctica.');
+  }
+  return aceptar(modelo.valor);
+}
+
+/**
+ * `/practica/ejemplo-estudiado`: solo con el modelo en el paso `ejemplo` y el ejemplo del formulario. Llama a
+ * `estudiarEjemplo`, que lo saca de la cola; si rechaza, no hay nada más que hacer (la página enseña lo mismo).
+ */
+export function estudiarElEjemplo(peticion: PeticionDePantalla, dominio: string): void {
+  const modelo = abrirLaPractica(peticion, dominio);
+  if (
+    modelo.ok &&
+    modelo.valor.paso.paso === 'ejemplo' &&
+    modelo.valor.paso.ejemplo.id === peticion.parametros.get('ejemplo')
+  ) {
+    const { id, objetivo } = modelo.valor.paso.ejemplo;
+    peticion.aplicacion.estudiarEjemplo({ dominio, objetivo, ejemplo: id });
+  }
+}
+
+/**
+ * `GET /practica/diagrama?dominio=&pieza=instruccion|ejemplo`: el SVG del diagrama del paso en curso, como `image/svg+xml`.
+ * Solo si el paso es del tipo que dice `pieza` y trae diagrama; si no, rechaza y el servidor da 404. La instrucción se
+ * pide sin `instruccion=vista`, como la página que la enseña, y el ejemplo con ella.
+ */
+export const diagramaDelPaso: RecursoDePantalla = (peticion) => {
+  const pieza = peticion.parametros.get('pieza');
+  // El diagrama del ejemplo solo se pide desde la página del ejemplo, que ya dio la instrucción por vista.
+  const modelo = abrirLaPractica(peticion, peticion.parametros.get('dominio') ?? '', pieza === 'ejemplo');
+  if (!modelo.ok) {
+    return modelo;
+  }
+  const { paso } = modelo.valor;
+  const diagrama =
+    paso.paso === 'instruccion' && pieza === 'instruccion'
+      ? paso.instruccion.diagrama
+      : paso.paso === 'ejemplo' && pieza === 'ejemplo'
+        ? paso.ejemplo.diagrama
+        : undefined;
+  return diagrama === undefined
+    ? rechazar('Este paso de la práctica no tiene diagrama.')
+    : aceptar({ tipo: 'image/svg+xml', cuerpo: diagrama });
+};
