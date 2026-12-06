@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: []
 toca: [.github/workflows/puerta.yml, Makefile, scripts/arnes/ci.ts, scripts/arnes/comun/fases.ts, tests/arnes/, docs/plan.md, docs/tickets/arnes-ci-rapida.md]
-estado: abierto
+estado: hecho
 ---
 # ARNES: un PR pequeño pasa la CI en unos 2 minutos y `main` hace la mutación incremental
 
