@@ -249,7 +249,7 @@ Característica: Criterio de dominio
       Cuando la aplicación evalúa la fase
       Entonces la fase es «avanzado_experto»
 
-    @MAST-6.5 @evidencia-4 @evidencia-1
+    @MAST-6.5 @evidencia-4 @evidencia-1 @extrapolacion
     Escenario: Dominar todos los objetivos no da el nivel experto
       Dado que la persona está en la fase «avanzado_experto»
       Y que O1, O2 y O3 están dominados

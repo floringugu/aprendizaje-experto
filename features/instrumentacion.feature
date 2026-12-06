@@ -204,7 +204,7 @@ Característica: Instrumentación y exportación CSV
     @INST-2.3 @extrapolacion
     Escenario: Se pueden exportar los nueve CSV
       Cuando la persona abre la exportación
-      Entonces puede descargar respuestas.csv, cambios_ayuda.csv, objetivos_dominados.csv, cambios_fase.csv, evaluaciones_externas.csv, autoexplicaciones.csv, experimentos.csv, pantallas_calibracion.csv y tarjetas_abiertas.csv
+      Entonces puede descargar respuestas.csv, cambios_ayuda.csv, objetivos_dominados.csv, cambios_fase.csv, examenes_finales.csv, autoexplicaciones.csv, experimentos.csv, pantallas_calibracion.csv y tarjetas_abiertas.csv
 
   @INST-3 @evidencia-2.5 @extrapolacion
   Regla: La diferencia entre confianza y acierto se compara por semanas, antes y después de la primera pantalla
