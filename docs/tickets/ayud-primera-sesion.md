@@ -63,5 +63,5 @@ Por qué: toda la regla (qué va, en qué orden y cuántos) se prueba sin sesió
 
 **(d) ¿Dónde va AYUD-8.7?** Respuesta: pendiente.
 - **Hallazgo.** Su mesa (`tests/aceptacion/soporte/ayuda-orden.ts:100-160`) pide el elemento `autoexplicacion` tras la instrucción, y falla con «El elemento 6 de la sesión no es de tipo «autoexplicacion»». Ese elemento es de `ayud-autoexplicacion`; añadirlo aquí rompería AYUD-4.3, 5.4 y 8.10, que llaman a `escribirAutoexplicacion`, hoy `sinImplementar`.
-- **Propuesta (recomendada).** Pasar AYUD-8.7 a `ayud-autoexplicacion`, que ya lo tiene en su orden.
+- **Propuesta (recomendada).** Pasar AYUD-8.7 a `ayud-autoexplicacion`, que pone ese elemento: su ticket debe añadir `config/en-rojo/AYUD-8.7` a su `toca` y 8.7 a su «Hecho cuando» (no se hace aquí porque el ticket es de otro carril).
 - **Alternativa.** Hacerlo aquí con un elemento provisional: obliga a retocar tres escenarios que ya pasan.
