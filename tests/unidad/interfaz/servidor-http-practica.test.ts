@@ -7,6 +7,7 @@ import { servidorPorTest } from './servidor-de-prueba.ts';
 const arrancar = servidorPorTest();
 
 const RUTA = '/practica?dominio=ficticio';
+const RUTA_EN_CURSO = `${RUTA}&instruccion=vista`;
 
 /**
  * Un móvil emparejado y lo que hace falta para hablar con el servidor como él: `pedir` es un `GET` y `enviar`, el
@@ -58,21 +59,23 @@ describe('el ciclo de una respuesta por HTTP', () => {
     const { pedir, enviar } = await movilEmparejado();
     const respondida = await enviar('/practica/responder', 'dominio=ficticio&item=I1&respuesta=a');
     expect(respondida.status).toBe(303);
-    expect(respondida.headers.get('location')).toBe(RUTA);
+    expect(respondida.headers.get('location')).toBe(RUTA_EN_CURSO);
     expect(await (await pedir(RUTA)).text()).toContain(
       '<form class="bloque" method="post" action="/practica/confianza"',
     );
 
     const declarada = await enviar('/practica/confianza', 'dominio=ficticio&item=I1&confianza=80');
     expect(declarada.status).toBe(303);
-    expect(declarada.headers.get('location')).toBe(`${RUTA}&paso=feedback`);
+    expect(declarada.headers.get('location')).toBe(`${RUTA_EN_CURSO}&paso=feedback`);
 
     const feedback = await pedir(`${RUTA}&paso=feedback`);
     expect(feedback.status).toBe(200);
     expect(feedback.headers.get('speculation-rules')).toBe('"/reglas/precarga.json"');
     const html = await feedback.text();
     expect(html).toContain('class="banda banda--acierto"');
-    expect(html).toContain('href="/practica?dominio=ficticio" data-precarga>Pasar al siguiente ítem</a>');
+    expect(html).toContain(
+      'href="/practica?dominio=ficticio&amp;instruccion=vista" data-precarga>Pasar al siguiente ítem</a>',
+    );
   });
 
   it('el siguiente GET, sin paso=feedback, vuelve a la pregunta y no lleva la cabecera de precarga', async () => {

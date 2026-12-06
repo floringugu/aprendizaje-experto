@@ -7,6 +7,7 @@ import {
   itemActual,
   pedir,
   responderYDeclarar,
+  RUTA_DE_INICIO,
   RUTA_DE_LA_PRACTICA,
   RUTA_DEL_FEEDBACK,
 } from './practica-de-prueba.ts';
@@ -38,7 +39,7 @@ describe('las acciones sin dominio', () => {
 describe('/practica/empezar', () => {
   it('con el diagnóstico pendiente no empieza ninguna sesión: la página sigue siendo la del diagnóstico', () => {
     const base = peticionEmparejada();
-    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_LA_PRACTICA);
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_INICIO);
     expect(cuerpoDe(base)).toContain('<h1 class="titulo-barra">Diagnóstico</h1>');
     expect(itemActual(base)).toBe('I1');
   });
@@ -47,7 +48,7 @@ describe('/practica/empezar', () => {
     const base = peticionEmparejada();
     cerrarElDiagnostico(base, 'b');
     expect(cuerpoDe(base)).toContain('<a class="boton boton--ancho" href="/">Volver a Hoy</a>');
-    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_LA_PRACTICA);
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_INICIO);
     expect(cuerpoDe(base)).toContain('<h1 class="titulo-barra">Sesión de práctica</h1>');
     expect(itemActual(base)).toBe('I1');
   });
@@ -55,7 +56,7 @@ describe('/practica/empezar', () => {
   it('con todos los objetivos dominados no hay objetivo que trabajar: no empieza nada y la práctica no tiene ítems', () => {
     const base = peticionEmparejada();
     cerrarElDiagnostico(base, 'a');
-    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_LA_PRACTICA);
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_INICIO);
     expect(itemActual(base)).toBeUndefined();
     expect(cuerpoDe(base)).toContain('<p>No hay preguntas pendientes ahora.</p>');
   });
@@ -209,7 +210,7 @@ describe('las acciones con un dominio que la aplicación no abre', () => {
   it.each([RESPONDER, CONFIANZA])('%s solo redirige a la práctica de ese dominio', (ruta) => {
     const base = peticionEmparejada();
     const campos = { dominio: 'otro', item: 'I1', respuesta: 'a', confianza: '50' };
-    expect(enviar(base, ruta, campos)).toBe('/practica?dominio=otro');
+    expect(enviar(base, ruta, campos)).toBe('/practica?dominio=otro&instruccion=vista');
     expect(itemActual(base)).toBe('I1');
   });
 });
