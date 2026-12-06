@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [specs-quitar-hora]
 toca: [src/aplicacion/hora/, src/aplicacion/comun/aplicacion.ts, src/aplicacion/inst/, tests/aceptacion/pasos/horas.ts, tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/pasos/nivel-experto.ts, tests/aceptacion/soporte/escenario-horas.ts, tests/aceptacion/soporte/mundo.ts, tests/unidad/aplicacion/inst/, tests/arnes/ediciones.test.ts, tests/arnes/informe-y-citas.test.ts, docs/plan.md, docs/areas/PANT.md, docs/tickets/arnes-quitar-hora.md]
-estado: abierto
+estado: hecho
 ---
 # Quitar el código, los pasos y las filas del plan de HORA
 
