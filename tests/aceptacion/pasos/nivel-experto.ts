@@ -2,16 +2,19 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
 import type { CodigoAviso, MotivoDescarte, NivelExperto } from '../../../src/aplicacion/tare/tareas.ts';
+import { responder } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { evaluacionValida, practicarTarea, registrarEvaluacion } from '../soporte/evaluaciones.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import { instanteUtc } from '../soporte/reloj.ts';
+import { MS_POR_DIA, instanteUtc } from '../soporte/reloj.ts';
 import type { EvaluadaExterna } from '../soporte/tipos-de-parametro.ts';
 
-// Pasos del nivel experto (TARE-3): lo deciden las evaluaciones externas válidas, nunca las horas
-// ni dominar los objetivos.
+// Pasos del nivel experto (TARE-3): lo deciden las evaluaciones externas válidas, nunca el tiempo
+// practicando en la aplicación ni dominar los objetivos.
 
 const HORA_DE_PRACTICA = '09:00:00';
+const DIAS_POR_ANIO = 365;
+const ITEMS_DE_USO = Array.from({ length: 50 }, (_, posicion) => `I${posicion + 1}`);
 const AVISO_CONVENCION: CodigoAviso = 'definicion_es_convencion_no_estandar';
 const AVISO_DECIDEN_EVALUACIONES: CodigoAviso = 'nivel_experto_lo_deciden_evaluaciones_externas';
 const MOTIVO_TAREA_PRACTICADA: MotivoDescarte = 'tarea_practicada';
@@ -34,6 +37,26 @@ function registrarValida(peticion: { tarea: string; fecha: string; percentil: nu
 }
 
 // --- Estado de partida -------------------------------------------------------------------------------
+
+/**
+ * La persona ha usado la aplicación durante `anios` años. Responde un ítem al día, todos acertados, y
+ * no los `items` de la frase: cada respuesta tarda más que la anterior (aprox. 7 s a las 800), y 20000
+ * seguidas pasan de los 10 minutos. Lo que prueba TARE-3.4 es que el tiempo de uso y el volumen de
+ * práctica no dan el nivel, y eso ya lo muestran los dos años de días con respuestas.
+ */
+Given('que la persona ha respondido {int} ítems durante {int} años', (items: number, anios: number) => {
+  const actual = mundo();
+  ITEMS_DE_USO.forEach((item) => actual.contenido().asegurarItem(item));
+  actual.preparar(() => {
+    const dias = Math.min(anios * DIAS_POR_ANIO, items);
+    const hoy = actual.reloj.ahora().getTime();
+    for (let dia = 0; dia < dias; dia += 1) {
+      actual.reloj.fijar(new Date(hoy - (dias - dia) * MS_POR_DIA));
+      responder(actual, { item: ITEMS_DE_USO[dia % ITEMS_DE_USO.length]!, correcta: true });
+    }
+    actual.reloj.fijar(new Date(hoy));
+  });
+});
 
 Given('que la persona practicó {tarea} en la aplicación el {fecha}', (tarea: string, fecha: string) => {
   const actual = mundo();
