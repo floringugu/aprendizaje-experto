@@ -1,10 +1,24 @@
+import type { Aplicacion } from '../../aplicacion/comun/aplicacion.ts';
 import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
+import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { esTema } from '../../aplicacion/pant/preferencias.ts';
 import type { Preferencias, Tema } from '../../aplicacion/pant/preferencias.ts';
-import type { PantallaWeb } from '../render/pantalla-web.ts';
+import type { PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
+import {
+  RUTA_DE_CANCELAR_SESION,
+  RUTA_DE_ENVIAR_CODIGO,
+  RUTA_DE_INICIAR_SESION,
+  cuerpoDelBloqueClaudeCode,
+} from './ajustes/bloque-claude-code.ts';
+import type { VistaDeClaudeCode } from './ajustes/bloque-claude-code.ts';
+import {
+  apuntarElRechazoDelCodigo,
+  quitarElRechazoDelCodigo,
+  rechazoDelCodigoDe,
+} from './ajustes/rechazo-del-codigo.ts';
 
 // Ajustes (§17.6), en `/ajustes`: el tema y la vibración (PANT-3). Maqueta: `docs/areas/PANT/maquetas/ajustes.html`.
-// El inicio de sesión de Claude Code lo añade `pant-pantallas-material`; el selector de tema base, `pant-temas`.
+// El bloque de Claude Code es de `pant-pantallas-material` (`ajustes/bloque-claude-code.ts`); el selector de tema base, `pant-temas`.
 
 /** Los tres temas, en el orden del control segmentado. */
 const OPCIONES_DE_TEMA: readonly { readonly tema: Tema; readonly texto: string }[] = [
@@ -79,12 +93,14 @@ function bloqueDeLaVibracion(encendida: boolean): string {
  *   siempre `vibracion`, también con el interruptor apagado, y la acción sepa que viene de este bloque.
  * Cada formulario acaba con su botón (`boton boton--ancho`) dentro de `<noscript>`, «Guardar el tema» y «Guardar la
  * vibración»: con JavaScript, el cliente guarda al cambiar un control y el botón sobra.
+ * Detrás de los dos va `cuerpoDelBloqueClaudeCode(claudeCode)`, su propio bloque.
  */
-export function cuerpoDeAjustes(preferencias: Preferencias): string {
+export function cuerpoDeAjustes(preferencias: Preferencias, claudeCode: VistaDeClaudeCode): string {
   return (
     '<main class="pantalla"><h1>Ajustes</h1>' +
     bloqueDelTema(preferencias.tema) +
     bloqueDeLaVibracion(preferencias.vibracion) +
+    cuerpoDelBloqueClaudeCode(claudeCode) +
     '</main>'
   );
 }
@@ -103,15 +119,75 @@ function cambiosDelFormulario(parametros: URLSearchParams): Partial<Preferencias
   };
 }
 
+/** Lo que pide el bloque de Claude Code a la aplicación; si cualquiera de las dos consultas rechaza, ese rechazo. */
+async function leerClaudeCode(aplicacion: Aplicacion): Promise<Resultado<VistaDeClaudeCode>> {
+  const ajustes = await aplicacion.consultarAjustes();
+  if (!ajustes.ok) {
+    return ajustes;
+  }
+  const inicio = await aplicacion.consultarInicioSesion();
+  if (!inicio.ok) {
+    return inicio;
+  }
+  const rechazoDelCodigo = rechazoDelCodigoDe(aplicacion);
+  return aceptar({
+    sesionIniciada: ajustes.valor.sesionClaudeCode,
+    inicio: inicio.valor,
+    ...(rechazoDelCodigo === undefined ? {} : { rechazoDelCodigo }),
+  });
+}
+
+/** Inicia el inicio de sesión. Un inicio nuevo no arrastra el rechazo del anterior; la aplicación no rechaza este caso. */
+async function iniciarSesion({ aplicacion }: PeticionDePantalla): Promise<string> {
+  await aplicacion.iniciarSesionClaudeCode();
+  quitarElRechazoDelCodigo(aplicacion);
+  return '/ajustes';
+}
+
+/**
+ * Envía el código tal cual. Solo el motivo del rechazo del campo `codigo` se apunta y lleva a `#error-codigo`, para que
+ * el foco vaya al mensaje; el código no se guarda ni se registra (MATE-8.6).
+ */
+async function enviarElCodigo({ aplicacion, parametros }: PeticionDePantalla): Promise<string> {
+  const resultado = await aplicacion.enviarCodigo({ codigo: parametros.get('codigo') ?? '' });
+  if (resultado.ok) {
+    quitarElRechazoDelCodigo(aplicacion);
+    return '/ajustes';
+  }
+  if (resultado.campo === 'codigo') {
+    apuntarElRechazoDelCodigo(aplicacion, resultado.motivo);
+    return '/ajustes#error-codigo';
+  }
+  return '/ajustes';
+}
+
+async function cancelarLaSesion({ aplicacion }: PeticionDePantalla): Promise<string> {
+  await aplicacion.cancelarInicioSesion();
+  quitarElRechazoDelCodigo(aplicacion);
+  return '/ajustes';
+}
+
 /**
  * La pantalla Ajustes: el modelo de `abrirPantalla`, con la pestaña Ajustes marcada. Su acción `POST /ajustes`
  * llama a `cambiarPreferencias` solo con lo que trae el formulario: `tema`, si es uno de los tres valores; la
  * vibración, si trae algún `vibracion` (el bloque de la vibración siempre lo trae), encendida si uno de ellos es
  * `si`. Redirige a `/ajustes`.
+ *
+ * La página espera a la aplicación (`pagina` devuelve una promesa): además del modelo de `abrirPantalla`, pide
+ * `consultarAjustes` (si hay sesión de Claude Code) y `consultarInicioSesion` (lo que pide el inicio en marcha); si
+ * cualquiera de las dos rechaza, la página es un 404 como con el modelo. Con el inicio en marcha, el bloque sondea.
+ * Pasa a `cuerpoDeAjustes` el motivo apuntado del último código rechazado (`rechazoDelCodigoDe`).
+ *
+ * Tres acciones nuevas, cada una redirige a `/ajustes`:
+ * - `RUTA_DE_INICIAR_SESION`: `iniciarSesionClaudeCode`, y quita el rechazo del código apuntado;
+ * - `RUTA_DE_ENVIAR_CODIGO`: `enviarCodigo({ codigo })` con el campo `codigo` del formulario (vacío si falta). Si la
+ *   aplicación rechaza con `campo` `codigo`, apunta su motivo y redirige a `/ajustes#error-codigo`; si acepta, quita el
+ *   motivo apuntado. Cualquier otro rechazo no apunta nada. El código no se guarda ni se registra en ningún sitio;
+ * - `RUTA_DE_CANCELAR_SESION`: `cancelarInicioSesion`, y quita el rechazo apuntado.
  */
 export const pantalla: PantallaWeb = {
   ruta: '/ajustes',
-  pagina: ({ aplicacion, dispositivo }) => {
+  pagina: async ({ aplicacion, dispositivo }) => {
     const modelo = aplicacion.abrirPantalla({ dispositivo, pantalla: 'ajustes' });
     if (!modelo.ok) {
       return modelo;
@@ -120,7 +196,15 @@ export const pantalla: PantallaWeb = {
     if (modelo.valor.pantalla !== 'ajustes') {
       return rechazar('La aplicación no devolvió el modelo de Ajustes.');
     }
-    return aceptar({ titulo: 'Ajustes', cuerpo: cuerpoDeAjustes(modelo.valor.preferencias), pestana: 'ajustes' });
+    const claudeCode = await leerClaudeCode(aplicacion);
+    if (!claudeCode.ok) {
+      return claudeCode;
+    }
+    return aceptar({
+      titulo: 'Ajustes',
+      cuerpo: cuerpoDeAjustes(modelo.valor.preferencias, claudeCode.valor),
+      pestana: 'ajustes',
+    });
   },
   acciones: {
     '/ajustes': ({ aplicacion, parametros }) => {
@@ -128,5 +212,8 @@ export const pantalla: PantallaWeb = {
       aplicacion.cambiarPreferencias(cambiosDelFormulario(parametros));
       return '/ajustes';
     },
+    [RUTA_DE_INICIAR_SESION]: iniciarSesion,
+    [RUTA_DE_ENVIAR_CODIGO]: enviarElCodigo,
+    [RUTA_DE_CANCELAR_SESION]: cancelarLaSesion,
   },
 };

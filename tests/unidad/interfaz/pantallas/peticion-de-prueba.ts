@@ -119,7 +119,7 @@ export async function enviarAccion(pantalla: PantallaWeb, ruta: string, peticion
 export function paginaSincrona(pantalla: PantallaWeb, peticion: PeticionDePantalla): Resultado<Pagina> {
   const pagina = pantalla.pagina(peticion);
   if (pagina instanceof Promise) {
-    throw new Error(`La pantalla ${pantalla.ruta} espera a la aplicación: usa paginaEsperada`);
+    throw new Error(`La pantalla ${pantalla.ruta} espera a la aplicación: pídela con await pantalla.pagina(...)`);
   }
   return pagina;
 }
