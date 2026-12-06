@@ -5,6 +5,7 @@ import type { Aplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts'
 import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { ItemContenido } from '../../../../src/aplicacion/comun/contenido.ts';
 import type { Ficheros, ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
+import type { BorradorDominio } from '../../../../src/aplicacion/mate/mesa.ts';
 import type { ModeloDePantalla } from '../../../../src/aplicacion/pant/pantallas.ts';
 import type { ArchivoSubido, PantallaWeb, PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
@@ -112,4 +113,37 @@ export function cuerpoDelDominio(pantalla: PantallaWeb, peticion: PeticionDePant
     throw new Error(pagina.motivo);
   }
   return pagina.valor.cuerpo;
+}
+
+/** Una aplicación de verdad sobre estos ficheros y un móvil emparejado; con el mínimo de problemas reservados que lee la Revisión. */
+export function peticionConFicheros(ficheros: Ficheros): PeticionDePantalla {
+  const parametros = { ...PARAMETROS_DE_PRUEBA, minimo_problemas_reservados: { valor: 1 } };
+  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => parametros));
+  return { aplicacion, dispositivo: emparejarOtroMovil(aplicacion), parametros: new URLSearchParams() };
+}
+
+/** Una aplicación de verdad con este borrador en `dominio` (y O1 aprobado, del que cuelgan sus ítems) y un móvil emparejado. */
+export function peticionConBorrador(dominio: string, borrador: Partial<BorradorDominio>): PeticionDePantalla {
+  const { ficheros } = ficherosEnMemoria();
+  escribirMesa(ficheros, mesaDe(borrador, { objetivos: [objetivo('O1')] }), dominio);
+  return peticionConFicheros(ficheros);
+}
+
+/** Cómo se pide la página de una pantalla en los tests: `pedir` da el resultado entero y `cuerpoDe`, el cuerpo (falla si rechaza). */
+export function paginasDe(pantalla: PantallaWeb): {
+  readonly pedir: (peticion: PeticionDePantalla, consulta: string) => ReturnType<PantallaWeb['pagina']>;
+  readonly cuerpoDe: (peticion: PeticionDePantalla, consulta: string) => string;
+} {
+  const pedir = (peticion: PeticionDePantalla, consulta: string): ReturnType<PantallaWeb['pagina']> =>
+    pantalla.pagina({ ...peticion, parametros: new URLSearchParams(consulta) });
+  return {
+    pedir,
+    cuerpoDe: (peticion, consulta) => {
+      const pagina = pedir(peticion, consulta);
+      if (!pagina.ok) {
+        throw new Error(pagina.motivo);
+      }
+      return pagina.valor.cuerpo;
+    },
+  };
 }

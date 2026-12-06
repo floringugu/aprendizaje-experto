@@ -4,7 +4,8 @@ import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts'
 import type { Aplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
 import { aceptar, rechazar } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { FichaDePieza } from '../../../../src/aplicacion/pant/fichas-del-borrador.ts';
-import { pantalla, textoDeLaAccion } from '../../../../src/interfaz/pantallas/mate-revision.ts';
+import { pantalla } from '../../../../src/interfaz/pantallas/mate-revision.ts';
+import { textoDeLaAccion } from '../../../../src/interfaz/pantallas/material/avisos-de-revision.ts';
 import {
   RUTA_DE_APROBAR,
   RUTA_DE_DESCARTAR,
@@ -74,6 +75,8 @@ describe('textoDeLaAccion', () => {
     ['descartar', ficha('I8'), 'Ítem I8 descartado.'],
     ['aprobar', ficha('C1', 'categoria'), 'Categoría C1 aprobada.'],
     ['descartar', ficha('T3', 'tarea'), 'Tarea T3 descartada.'],
+    ['corregir', ficha('I7'), 'Ítem I7 corregido.'],
+    ['corregir', ficha('C1', 'categoria'), 'Categoría C1 corregida.'],
   ] as const)('%s %j dice «%s»', (tipo, laFicha, texto) => {
     expect(textoDeLaAccion(tipo, laFicha)).toBe(texto);
   });

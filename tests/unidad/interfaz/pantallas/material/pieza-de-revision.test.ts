@@ -141,6 +141,7 @@ describe('articuloDePieza: botones y formularios', () => {
     const cuerpo = articulo(pieza(ITEM));
     expect(cuerpo).toContain(
       '<div class="botones botones--pieza">' +
+        '<a class="boton boton--secundario" href="/material/corregir?dominio=dom&amp;pieza=I7" aria-label="Corregir el ítem I7">Corregir el ítem…</a>' +
         '<button class="boton boton--secundario" type="submit" form="descartar-I7" aria-label="Descartar el ítem I7">Descartar el ítem</button>' +
         '<button class="boton" type="submit" form="aprobar-I7" aria-label="Aprobar el ítem I7">Aprobar el ítem</button></div>',
     );
@@ -155,6 +156,7 @@ describe('articuloDePieza: botones y formularios', () => {
     const cuerpo = articulo(pieza(ficha));
     expect(cuerpo).toContain(`>Aprobar ${articuloDelTipo}</button>`);
     expect(cuerpo).toContain(`>Descartar ${articuloDelTipo}</button>`);
+    expect(cuerpo).toContain(`>Corregir ${articuloDelTipo}…</a>`);
   });
 
   // @MATE-4.3
@@ -163,12 +165,15 @@ describe('articuloDePieza: botones y formularios', () => {
     expect(articulo(pieza(ITEM))).not.toContain('Ver fuente');
     expect(articulo(pieza(conFuente))).toContain(
       '<div class="botones botones--pieza"><button class="boton boton--secundario" type="button" command="show-modal" ' +
-        'commandfor="fuente-I7" aria-label="Ver fuente de I7">Ver fuente</button><button class="boton boton--secundario" type="submit"',
+        'commandfor="fuente-I7" aria-label="Ver fuente de I7">Ver fuente</button><a class="boton boton--secundario" href="',
     );
   });
 
-  it('no hay botón «Corregir» hasta que exista su pantalla', () => {
-    expect(articulo(pieza({ ...ITEM, tieneFuente: true }))).not.toContain('Corregir');
+  it('«Corregir» es un enlace a la pantalla de Corregir con el dominio, la pieza y el filtro, codificados y escapados', () => {
+    const cuerpo = articuloDePieza(pieza({ ...ITEM, id: 'I&7' }), 'a b', 'sin_fuente');
+    expect(cuerpo).toContain(
+      'href="/material/corregir?dominio=a%20b&amp;pieza=I%267&amp;filtro=sin_fuente" aria-label="Corregir el ítem I&amp;7"',
+    );
   });
 
   // @MATE-4.4 @MATE-4.5

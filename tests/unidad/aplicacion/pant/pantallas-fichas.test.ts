@@ -13,7 +13,7 @@ import {
   tarea,
 } from '../comun/revision-fabricas.ts';
 
-// Los casos `fichasDelBorrador` y `diagramaDeLaPieza` de la pantalla «Revisión del material», con ficheros en memoria.
+// Los casos `fichasDelBorrador`, `diagramaDeLaPieza` y `piezaDelBorrador` de la pantalla «Revisión del material», con ficheros en memoria.
 
 const DOMINIO = 'ficticio';
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>';
@@ -92,22 +92,64 @@ describe('diagramaDeLaPieza', () => {
       causa: 'sin_diagrama',
     });
   });
+});
 
-  it('rechaza con pieza_no_encontrada una pieza que no está en el borrador', () => {
+describe('piezaDelBorrador', () => {
+  /** Un borrador con un objetivo con un ejemplo dentro (E1), un ejemplo aparte (E2) y un ítem, una categoría y una tarea. */
+  const BORRADOR_CON_EJEMPLOS = {
+    ...BORRADOR,
+    objetivos: [objetivo('O1', [ejemplo('E1')])],
+    ejemplos_resueltos: [{ ...ejemplo('E2'), objetivo: 'O0' }],
+  };
+
+  it('con un dominio que no se puede poner en una ruta rechaza con el campo dominio, sin leer nada', () => {
+    const { app } = entorno();
+    expect(app.piezaDelBorrador({ dominio: '../secreto', pieza: 'I1' })).toMatchObject({
+      ok: false,
+      campo: 'dominio',
+    });
+  });
+
+  it('da una pieza que existe tal como está guardada, con su tipo', () => {
+    const { app, ficheros } = entorno();
+    escribirMesa(ficheros, mesaDe(BORRADOR_CON_EJEMPLOS), DOMINIO);
+    expect(app.piezaDelBorrador({ dominio: DOMINIO, pieza: 'I1' })).toStrictEqual({
+      ok: true,
+      valor: { tipo: 'item', pieza: item('I1') },
+    });
+    expect(app.piezaDelBorrador({ dominio: DOMINIO, pieza: 'O1' })).toStrictEqual({
+      ok: true,
+      valor: { tipo: 'objetivo', pieza: objetivo('O1', [ejemplo('E1')]) },
+    });
+  });
+
+  it('da un ejemplo dentro de su objetivo con aparte false y uno que va aparte con aparte true', () => {
+    const { app, ficheros } = entorno();
+    escribirMesa(ficheros, mesaDe(BORRADOR_CON_EJEMPLOS), DOMINIO);
+    expect(app.piezaDelBorrador({ dominio: DOMINIO, pieza: 'E1' })).toStrictEqual({
+      ok: true,
+      valor: { tipo: 'ejemplo', pieza: ejemplo('E1'), objetivo: 'O1', aparte: false },
+    });
+    expect(app.piezaDelBorrador({ dominio: DOMINIO, pieza: 'E2' })).toStrictEqual({
+      ok: true,
+      valor: { tipo: 'ejemplo', pieza: { ...ejemplo('E2'), objetivo: 'O0' }, objetivo: 'O0', aparte: true },
+    });
+  });
+});
+
+// Las dos lecturas de una pieza del borrador rechazan igual: la que no está pendiente y el id repetido.
+describe.each(['diagramaDeLaPieza', 'piezaDelBorrador'] as const)('%s: rechazos de la pieza', (caso) => {
+  it('rechaza con pieza_no_encontrada una pieza que no está en el borrador, aunque esté aprobada', () => {
     const { app, ficheros } = entorno();
     escribirMesa(ficheros, mesaDe(BORRADOR, { items: [item('I9')] }), DOMINIO);
-    // I9 está aprobada, no pendiente: la ruta del diagrama solo sirve piezas del borrador.
     for (const pieza of ['NO-EXISTE', 'I9']) {
-      expect(app.diagramaDeLaPieza({ dominio: DOMINIO, pieza })).toMatchObject({
-        ok: false,
-        causa: 'pieza_no_encontrada',
-      });
+      expect(app[caso]({ dominio: DOMINIO, pieza })).toMatchObject({ ok: false, causa: 'pieza_no_encontrada' });
     }
   });
 
   it('rechaza como la revisión si el id se repite', () => {
     const { app, ficheros } = entorno();
     escribirMesa(ficheros, mesaDe({ items: [item('I1')] }, { items: [item('I1')] }), DOMINIO);
-    expect(app.diagramaDeLaPieza({ dominio: DOMINIO, pieza: 'I1' })).toMatchObject({ ok: false, causa: 'id_repetido' });
+    expect(app[caso]({ dominio: DOMINIO, pieza: 'I1' })).toMatchObject({ ok: false, causa: 'id_repetido' });
   });
 });

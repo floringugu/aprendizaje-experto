@@ -8,39 +8,13 @@ import type { Revision } from '../../../../src/aplicacion/mate/revision.ts';
 import type { FichaDePieza } from '../../../../src/aplicacion/pant/fichas-del-borrador.ts';
 import { pantalla } from '../../../../src/interfaz/pantallas/mate-revision.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
-import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
-import type { BorradorDominio } from '../../../../src/aplicacion/mate/mesa.ts';
-import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
-import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
-import { escribirMesa, FUENTE_BUENA, item, mesaDe, objetivo } from '../../aplicacion/comun/revision-fabricas.ts';
-import { conCasos, emparejarOtroMovil, PARAMETROS_DE_PRUEBA, peticionEmparejada } from './peticion-de-prueba.ts';
+import { FUENTE_BUENA, item, objetivo } from '../../aplicacion/comun/revision-fabricas.ts';
+import { conCasos, paginasDe, peticionConBorrador, peticionEmparejada } from './peticion-de-prueba.ts';
 
 // `GET /material/revision` y el recurso del diagrama (@MATE-4.1, @MATE-4.2, @MATE-4.3, PANT `pant-pantallas-material`):
 // cómo reúne la vista con los casos de uso de MATE y de PANT.
 
-/** Una aplicación de verdad con este borrador en `dominio` (y O1 aprobado, del que cuelgan sus ítems) y un móvil emparejado. */
-function peticionConBorrador(dominio: string, borrador: Partial<BorradorDominio>): PeticionDePantalla {
-  const { ficheros } = ficherosEnMemoria();
-  escribirMesa(ficheros, mesaDe(borrador, { objetivos: [objetivo('O1')] }), dominio);
-  // `abrirRevision` lee el mínimo de problemas reservados, que `PARAMETROS_DE_PRUEBA` no trae.
-  const parametros = { ...PARAMETROS_DE_PRUEBA, minimo_problemas_reservados: { valor: 1 } };
-  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => parametros));
-  const dispositivo = emparejarOtroMovil(aplicacion);
-  return { aplicacion, dispositivo, parametros: new URLSearchParams() };
-}
-
-/** `GET /material/revision?<consulta>`; devuelve el resultado entero para ver también los rechazos. */
-const pedir = (peticion: PeticionDePantalla, consulta: string): ReturnType<typeof pantalla.pagina> =>
-  pantalla.pagina({ ...peticion, parametros: new URLSearchParams(consulta) });
-
-/** El cuerpo de la página; falla si la pantalla la rechaza. */
-function cuerpoDe(peticion: PeticionDePantalla, consulta: string): string {
-  const pagina = pedir(peticion, consulta);
-  if (!pagina.ok) {
-    throw new Error(pagina.motivo);
-  }
-  return pagina.valor.cuerpo;
-}
+const { pedir, cuerpoDe } = paginasDe(pantalla);
 
 /** Una ficha de ítem; con `tieneFuente` si se pide. */
 function ficha(id: string, tieneFuente = false): FichaDePieza {

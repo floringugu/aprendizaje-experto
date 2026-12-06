@@ -2,11 +2,18 @@ import type { Aplicacion } from '../../aplicacion/comun/aplicacion.ts';
 import { dominioValido } from '../../aplicacion/comun/dominio-valido.ts';
 import { aceptar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
-import type { FiltroRevision, Revision } from '../../aplicacion/mate/revision.ts';
+import type { Revision } from '../../aplicacion/mate/revision.ts';
 import type { FichaDePieza } from '../../aplicacion/pant/fichas-del-borrador.ts';
 import type { PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
 import { cuerpoDeRevision } from './material/cuerpo-de-revision.ts';
-import { NOMBRE_DEL_TIPO } from './material/pieza-de-revision.ts';
+import {
+  apuntarAviso,
+  avisoDeAccion,
+  filtroDe,
+  quitarAviso,
+  revisionDe,
+  textoDeLaAccion,
+} from './material/avisos-de-revision.ts';
 import { RUTA_DE_MATERIAL } from './material/vista.ts';
 import {
   RUTA_DE_APROBAR,
@@ -15,38 +22,11 @@ import {
   RUTA_DE_REVISION,
   RUTA_DEL_DIAGRAMA,
 } from './material/vista-revision.ts';
-import type {
-  AvisoDeAccion,
-  FuenteDeLaPieza,
-  GrupoDeRevision,
-  PiezaDeRevision,
-  VistaDeRevision,
-} from './material/vista-revision.ts';
+import type { FuenteDeLaPieza, GrupoDeRevision, PiezaDeRevision, VistaDeRevision } from './material/vista-revision.ts';
 
 // La Revisión del material (§17.6, MATE-4), en `/material/revision`: las piezas pendientes del borrador, una a una, para
 // aprobarlas o descartarlas, con su fuente y su diagrama. Maquetas: `docs/areas/PANT/maquetas/revision.html` y
 // `revision-fuente.html`. Corregir una pieza (decisión 10 de `pant-pantallas-material`) es la parte siguiente del ticket.
-
-/**
- * Lo que dice el aviso tras una acción: «<Tipo> <id> aprobado.» o «… descartado.» (con el participio en femenino para una
- * categoría o una tarea): «Ítem I7 aprobado.», «Tarea T3 descartada.», «Categoría C1 aprobada.».
- */
-export function textoDeLaAccion(tipo: 'aprobar' | 'descartar', ficha: FichaDePieza): string {
-  const femenino = ficha.tipo === 'categoria' || ficha.tipo === 'tarea';
-  const raiz = tipo === 'aprobar' ? 'aprobad' : 'descartad';
-  return `${NOMBRE_DEL_TIPO[ficha.tipo]} ${ficha.id} ${raiz}${femenino ? 'a' : 'o'}.`;
-}
-
-/** Los filtros que acepta la consulta; cualquier otro valor (o ninguno) es `pendientes`. */
-const FILTROS_ADMITIDOS: readonly FiltroRevision[] = ['pendientes', 'sin_fuente', 'cita_no_encontrada', 'un_solo_paso'];
-
-function filtroDe(parametros: URLSearchParams): FiltroRevision {
-  const pedido = parametros.get('filtro');
-  return FILTROS_ADMITIDOS.find((filtro) => filtro === pedido) ?? 'pendientes';
-}
-
-/** Lo que dijo la última acción de cada dominio. No se consume al leer: dura hasta la siguiente acción o `deshacer`. */
-const ultimosAvisos = new Map<string, AvisoDeAccion>();
 
 /** `{ ok: true, …fuente }` o `{ ok: false, motivo }`: lo que la hoja de «Ver fuente» sabe pintar. */
 function fuenteDe(aplicacion: Aplicacion, dominio: string, pieza: string): FuenteDeLaPieza {
@@ -87,7 +67,7 @@ function reunirLaVista({ aplicacion, parametros }: PeticionDePantalla): Resultad
     ...(grupo.objetivo === undefined ? {} : { objetivo: grupo.objetivo }),
     piezas: piezasDelGrupo(grupo.piezas, fichas, (id) => fuenteDe(aplicacion, dominio, id)),
   }));
-  const accion = ultimosAvisos.get(dominio);
+  const accion = avisoDeAccion(dominio);
   return aceptar({
     dominio,
     filtro,
@@ -95,12 +75,6 @@ function reunirLaVista({ aplicacion, parametros }: PeticionDePantalla): Resultad
     avisos: revision.valor.avisos,
     ...(accion === undefined ? {} : { accion }),
   });
-}
-
-/** Adonde redirige una acción: la Revisión del dominio, con el filtro si no es el de por defecto. */
-function revisionDe(dominio: string, filtro: FiltroRevision): string {
-  const aparte = filtro === 'pendientes' ? '' : `&filtro=${filtro}`;
-  return `${RUTA_DE_REVISION}?dominio=${encodeURIComponent(dominio)}${aparte}`;
 }
 
 /**
@@ -130,12 +104,12 @@ function actuarSobreLaPieza(tipo: 'aprobar' | 'descartar') {
     const peticion = { dominio, pieza };
     const resultado = tipo === 'aprobar' ? aplicacion.aprobarPieza(peticion) : aplicacion.descartarPieza(peticion);
     if (!resultado.ok) {
-      ultimosAvisos.set(dominio, { texto: resultado.motivo, sePuedeDeshacer: false });
+      apuntarAviso(dominio, { texto: resultado.motivo, sePuedeDeshacer: false });
     } else if (ficha === undefined) {
       // La aplicación aceptó una pieza que no estaba en el borrador: no hay nada que decir de ella.
-      ultimosAvisos.delete(dominio);
+      quitarAviso(dominio);
     } else {
-      ultimosAvisos.set(dominio, { texto: textoDeLaAccion(tipo, ficha), sePuedeDeshacer: true });
+      apuntarAviso(dominio, { texto: textoDeLaAccion(tipo, ficha), sePuedeDeshacer: true });
     }
   };
 }
@@ -143,9 +117,9 @@ function actuarSobreLaPieza(tipo: 'aprobar' | 'descartar') {
 function deshacerLaUltima({ aplicacion }: PeticionDePantalla, dominio: string): void {
   const resultado = aplicacion.deshacer({ dominio });
   if (resultado.ok) {
-    ultimosAvisos.delete(dominio);
+    quitarAviso(dominio);
   } else {
-    ultimosAvisos.set(dominio, { texto: resultado.motivo, sePuedeDeshacer: false });
+    apuntarAviso(dominio, { texto: resultado.motivo, sePuedeDeshacer: false });
   }
 }
 

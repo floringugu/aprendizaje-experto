@@ -1,19 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { aceptar, rechazar, rechazarElCampo } from '../../../../src/aplicacion/comun/resultado.ts';
 import { apuntarDominio } from '../../../../src/aplicacion/mate/indice-de-dominios.ts';
-import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
 import { cuerpoDeMaterial, pantalla } from '../../../../src/interfaz/pantallas/mate-material.ts';
 import type { VistaDeMaterial } from '../../../../src/interfaz/pantallas/material/vista.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
-import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
 import { escribirMesa, item, mesaDe } from '../../aplicacion/comun/revision-fabricas.ts';
 import {
   conCasos,
   DOMINIO_DE_PRUEBA,
-  emparejarOtroMovil,
   escribirDominioDePrueba,
-  PARAMETROS_DE_PRUEBA,
+  peticionConFicheros,
   peticionSinEmparejar,
 } from './peticion-de-prueba.ts';
 
@@ -33,10 +30,7 @@ function peticionReal(dominios: readonly string[] = [DOMINIO_DE_PRUEBA], conBorr
   if (conBorrador) {
     escribirMesa(ficheros, mesaDe({ items: [item('I7')] }), 'conborrador');
   }
-  // `abrirRevision` lee este umbral de los problemas reservados, que `PARAMETROS_DE_PRUEBA` no trae.
-  const parametros = { ...PARAMETROS_DE_PRUEBA, minimo_problemas_reservados: { valor: 1 } };
-  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => parametros));
-  return { aplicacion, dispositivo: emparejarOtroMovil(aplicacion), parametros: new URLSearchParams() };
+  return peticionConFicheros(ficheros);
 }
 
 function pedir(peticion: PeticionDePantalla, consulta: string) {
