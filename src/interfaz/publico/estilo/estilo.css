@@ -21,6 +21,9 @@
 @import url('componentes/listas.css');
 @import url('componentes/fuente.css');
 @import url('componentes/fichas.css');
+@import url('componentes/bucle.css');
+@import url('componentes/bucle-silueta.css');
+@import url('componentes/bucle-intencion.css');
 @import url('componentes/aviso.css');
 @import url('componentes/hoja.css');
 @import url('componentes/qr.css');

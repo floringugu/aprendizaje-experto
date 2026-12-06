@@ -1,0 +1,60 @@
+/* Capa «componentes»: la intención de implementación del bucle semanal (BUCL, paso 5). */
+
+@layer componentes {
+  /* El paso 5: la intención de la semana pasada y la nueva. */
+  .bucle__intencion {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .bucle__intencion legend {
+    padding: 0;
+    font-weight: 700;
+  }
+
+  .bucle__intencion p {
+    margin: 0;
+  }
+
+  .bucle__intencion-nueva {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hueco);
+  }
+
+  .bucle__intencion label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--tactil);
+    font-weight: 600;
+  }
+
+  .bucle__intencion input[type='radio'] {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    accent-color: var(--boton);
+  }
+
+  /* Con la intención anterior, los campos nuevos solo se enseñan con «Escribir otra» marcado. */
+  .bucle__intencion:not(:has(input[value='otra']:checked)) ~ .bucle__intencion-nueva {
+    display: none;
+  }
+
+  .bucle__sueno {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: var(--radio-control);
+    background: var(--bloque-cielo);
+  }
+
+  .bucle__pista {
+    margin: 0;
+    font-size: var(--texto-pequeno);
+  }
+}

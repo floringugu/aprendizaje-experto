@@ -1,0 +1,80 @@
+/* Capa «componentes»: las siluetas de calibración del bucle semanal (BUCL, paso 2). */
+
+@layer componentes {
+  /* Las siluetas del paso 2: el relleno es el acierto sin ayuda y el contorno discontinuo, la confianza. */
+  .silueta__leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--texto-mini);
+    color: var(--tinta-suave);
+  }
+
+  .silueta__leyenda > li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .silueta__muestra {
+    width: 22px;
+    height: 12px;
+    border-radius: 4px;
+    box-sizing: border-box;
+  }
+
+  .silueta__muestra--contorno {
+    border: 2px dashed var(--tinta);
+  }
+
+  .silueta__muestra--relleno {
+    background: var(--foco);
+  }
+
+  .silueta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .silueta__titulo {
+    font-weight: 700;
+  }
+
+  .silueta__dibujo {
+    display: block;
+    width: 100%;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--papel);
+  }
+
+  .silueta__relleno {
+    fill: var(--foco);
+  }
+
+  .silueta__contorno {
+    fill: none;
+    stroke: var(--tinta);
+    stroke-width: 2.5;
+    stroke-dasharray: 6 4;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .silueta__frase,
+  .silueta__frecuencia {
+    margin: 0;
+    font-size: var(--texto-pequeno);
+  }
+
+  .silueta__frase {
+    font-weight: 600;
+  }
+
+  .silueta__frecuencia {
+    color: var(--tinta-suave);
+  }
+}
