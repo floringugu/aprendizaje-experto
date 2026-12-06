@@ -1,10 +1,13 @@
-import type { Aplicacion } from '../../aplicacion/comun/aplicacion.ts';
 import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import type { Feedback, ItemPresentado, Sesion } from '../../aplicacion/comun/sesiones.ts';
 import type { ModeloDePractica, PasoDePractica } from '../../aplicacion/pant/pantallas.ts';
 import { escapar } from '../render/documento.ts';
+import { RUTA_DEL_DIAGRAMA } from '../render/fichas.ts';
 import type { AccionDePantalla, Pagina, PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
+import { cuerpoDelEjemplo } from './practica/ejemplo.ts';
+import { abrirLaPractica, diagramaDelPaso, estudiarElEjemplo } from './practica/estudio.ts';
+import { cuerpoDeLaInstruccion } from './practica/instruccion.ts';
 
 // La Sesión de práctica (§17.6), en `/practica?dominio=<dominio>`: presentar, responder, la confianza antes del
 // feedback (CALI-1.1) y el feedback. Maquetas: `docs/areas/PANT/maquetas/practica-{pregunta,confianza,acierto,fallo}.html`.
@@ -241,6 +244,10 @@ function pasoDeLaPractica(dominio: string, sesion: Sesion['tipo'], paso: PasoDeP
       return formularioDeLaPregunta(dominio, paso.item);
     case 'confianza':
       return preguntaRespondida(paso.item, paso.respuesta) + formularioDeLaConfianza(dominio, paso.item);
+    case 'instruccion':
+      return cuerpoDeLaInstruccion(dominio, paso.instruccion);
+    case 'ejemplo':
+      return cuerpoDelEjemplo(dominio, paso.ejemplo);
     case 'sin_items':
       return pasoSinItems(dominio, sesion);
   }
@@ -269,6 +276,8 @@ function pasoDeLaPractica(dominio: string, sesion: Sesion['tipo'], paso: PasoDeP
  *   en la escala, «0&nbsp;%» y «100&nbsp;%», que no se parten) y el botón «Comprobar la respuesta», con
  *   `aria-describedby="pista-confianza"`, para que el lector de pantalla diga cómo se declara. El `aria-disabled` del
  *   botón lo pone el cliente, no el HTML.
+ * - `instruccion` y `ejemplo`: las fichas de `practica/instruccion.ts` y `practica/ejemplo.ts` (AYUD), bajo la misma
+ *   cabecera.
  * - `sin_items`: «No hay preguntas pendientes ahora.» (vale sin sesión en curso y con la sesión acabada) y, en el
  *   diagnóstico, un `<form method="post"
  *   action="/practica/terminar-diagnostico">` con `dominio` oculto y el botón «Terminar el diagnóstico»; en las
@@ -335,25 +344,12 @@ function claveDelFeedback(dispositivo: string, dominio: string): string {
   return JSON.stringify([dispositivo, dominio]);
 }
 
-/** Vuelve a abrir el modelo de la práctica, con la misma puerta que el `GET`: el dispositivo y el dominio se comprueban igual. */
-function abrirLaPractica(aplicacion: Aplicacion, dispositivo: string, dominio: string): Resultado<ModeloDePractica> {
-  const modelo = aplicacion.abrirPantalla({ dispositivo, pantalla: 'practica', dominio });
-  if (!modelo.ok) {
-    return modelo;
-  }
-  // `abrirPantalla` devuelve el modelo de cualquier pantalla: para `practica` siempre es el de la práctica, pero el tipo no lo sabe.
-  if (modelo.valor.pantalla !== 'practica') {
-    return rechazar('La aplicación no devolvió el modelo de la práctica.');
-  }
-  return aceptar(modelo.valor);
-}
-
 function paginaDeLaPractica({ aplicacion, dispositivo, parametros }: PeticionDePantalla): Resultado<Pagina> {
   const dominio = parametros.get('dominio');
   if (dominio === null) {
     return rechazar('Falta el dominio de la práctica.');
   }
-  const modelo = abrirLaPractica(aplicacion, dispositivo, dominio);
+  const modelo = abrirLaPractica({ aplicacion, dispositivo }, dominio, parametros.get('instruccion') === 'vista');
   if (!modelo.ok) {
     return modelo;
   }
@@ -399,12 +395,13 @@ function guardarElFeedback(peticion: PeticionDePantalla, dominio: string, guarda
  * respuesta salen del modelo, no del formulario: el cliente no decide cómo cuenta una respuesta.
  */
 function modeloDelFormulario(peticion: PeticionDePantalla, dominio: string): ModeloDePractica | undefined {
-  const modelo = abrirLaPractica(peticion.aplicacion, peticion.dispositivo, dominio);
+  const modelo = abrirLaPractica(peticion, dominio);
   if (!modelo.ok) {
     return undefined;
   }
   const { paso } = modelo.valor;
-  return paso.paso !== 'sin_items' && paso.item.id === peticion.parametros.get('item') ? modelo.valor : undefined;
+  const delItem = paso.paso === 'pregunta' || paso.paso === 'confianza';
+  return delItem && paso.item.id === peticion.parametros.get('item') ? modelo.valor : undefined;
 }
 
 /** `/practica/responder`: solo con el modelo en el paso `pregunta` y una respuesta que, recortada, no esté vacía. */
@@ -471,7 +468,15 @@ function terminarElDiagnostico({ aplicacion }: PeticionDePantalla, dominio: stri
  * - `/practica/confianza`: vuelve a abrir el modelo; si su paso es `confianza`, el ítem es el del formulario y
  *   `confianza` es un entero de 0 a 100, `declararConfianza` y guarda el feedback con el ítem y la respuesta del
  *   modelo; redirige con `paso=feedback`. Si falta la confianza o no vale, vuelve al paso de la confianza (decisión 9).
+ * - `/practica/ejemplo-estudiado`: vuelve a abrir el modelo; si su paso es `ejemplo` y el `ejemplo` del formulario es el
+ *   suyo, `estudiarEjemplo` con su objetivo; redirige a `/practica?dominio=<dominio>`, haya aceptado o no.
  * - `/practica/terminar-diagnostico`: `terminarDiagnostico` y redirige a `/`.
+ *
+ * Con `instruccion=vista` en la consulta, `abrirPantalla` se pide con `instruccionVista` y el modelo se salta la
+ * instrucción (el enlace «Seguir con la práctica» de `practica/instruccion.ts`).
+ *
+ * El recurso `RUTA_DEL_DIAGRAMA` (`GET /practica/diagrama?dominio=&pieza=instruccion|ejemplo`) da el diagrama del paso en
+ * curso como `{ tipo: 'image/svg+xml', cuerpo }`, solo si el paso es del tipo que dice `pieza`.
  */
 export const pantalla: PantallaWeb = {
   ruta: '/practica',
@@ -480,6 +485,11 @@ export const pantalla: PantallaWeb = {
     '/practica/empezar': accionDelDominio(empezarLaPractica),
     '/practica/responder': accionDelDominio(responderLaPregunta),
     '/practica/confianza': accionDelDominio(declararLaConfianza),
+    '/practica/ejemplo-estudiado': accionDelDominio((peticion, dominio) => {
+      estudiarElEjemplo(peticion, dominio);
+      return enlaceDeLaPractica(dominio);
+    }),
     '/practica/terminar-diagnostico': accionDelDominio(terminarElDiagnostico),
   },
+  recursos: { [RUTA_DEL_DIAGRAMA]: diagramaDelPaso },
 };
