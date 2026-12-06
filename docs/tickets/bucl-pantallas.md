@@ -24,4 +24,11 @@ estado: abierto
 
 ## Maqueta aprobada
 
-Pendiente: el orquestador la añade aquí, con su enlace, cuando el dueño la apruebe.
+Aprobada por el dueño el 06-12-2026 («Aprobada»). Está en `docs/areas/BUCL/maquetas/` (léela en `Main.dc.html`; el `README.md` dice qué es cada cosa). Copia en Claude: https://claude.ai/artifact/Gc2WbMZYeRuEqbGLqMotQQ (versión 1796560188-708b), privada del dueño.
+
+Lo que decidió el dueño sobre el paso 3, «Ajuste de la ayuda»:
+
+1. **Una frase llana por objetivo**, sin enseñar el ejemplo.
+2. **La explicación sale solo en el primer bucle.** Después queda plegada en «Cómo se decide».
+3. **Solo lo que cambia.** Cada semana nombra solo los objetivos cuya ayuda cambió («Menos ayuda» o «Más ayuda»), más una línea con los que siguen igual.
+4. **Si no cambia nada**, dice: «Esta semana tu ayuda no cambia en ningún objetivo.»
