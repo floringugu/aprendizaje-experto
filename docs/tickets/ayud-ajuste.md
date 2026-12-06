@@ -20,3 +20,27 @@ Los escenarios de la regla 2 se ejecutan con `ejecutarBucle` (`tests/aceptacion/
 ## Decisiones del dueño (06-12-2026)
 
 1. **AYUD hace la regla y BUCL la usa**: esta parte la escribe y la prueba; sus escenarios salen del rojo en `ayud-cierre`, con BUCL cerrada (decisión 3 de `docs/tickets/ayud.md`).
+
+## Diseño
+
+**Interfaz elegida.** Una función pura que devuelve los pasos retirados nuevos, no un cambio:
+
+```ts
+type OrigenDeRespuesta = 'problema' | 'exploracion' | 'prepregunta';
+interface RespuestaDeLaSemana { readonly correcta: boolean; readonly origen: OrigenDeRespuesta }
+interface EntradaDeAjuste {
+  readonly pasosRetirados: number;      // los de ahora, de 0 a pasosTotales
+  readonly pasosTotales: number;        // los pasos que tienen los ejemplos del objetivo
+  readonly respuestas: readonly RespuestaDeLaSemana[]; // todas las de la semana a ítems del objetivo
+  readonly umbralRetiradaAyuda: number;  // `umbral_retirada_ayuda`, ya leído
+  readonly pasosRetiradosPorAjuste: number; // `pasos_retirados_por_ajuste`, ya leído
+}
+function ajustarPasosRetirados(entrada: EntradaDeAjuste): number
+```
+
+- BUCL la llama una vez por objetivo en el paso 3 del bucle, con **todas** las respuestas de la semana a ítems de ese objetivo, cada una con su origen. La función se queda con las de origen `'problema'`: el filtro de AYUD-5.6 y 8.12 vive aquí, probado, y no se repite en cada llamador.
+- Devuelve el número nuevo de pasos retirados. Si es igual al de entrada, no hay cambio y no se escribe en `cambios_ayuda.csv` (AYUD-2.5 y 5.6); si no, el llamador tiene el antes y el después para la fila. Nunca sale de 0 a `pasosTotales`.
+- Los dos parámetros entran como argumentos: el dominio no lee `config/parametros/`.
+- Acierto en problemas = correctas ÷ problemas, ≥ umbral retira (un acierto igual al umbral ya cuenta, como en MAST); por debajo, devuelve; sin problemas, no cambia.
+
+**Alternativa descartada: un acumulador con estado.** Un objeto `AjusteSemanal` al que la sesión le va anotando cada respuesta durante la semana (`registrar(respuesta)`) y que en el bucle ofrece `cerrarSemana(): number` y se reinicia. Se descarta porque (1) duplica lo que ya guardan las respuestas de la persona: habría dos fuentes de verdad del acierto de la semana, que pueden divergir, y todo el código de las sesiones tendría que acordarse de avisarle; (2) AYUD-2.6 pide que la ayuda no cambie fuera del bucle semanal, y un objeto que escucha cada respuesta invita a lo contrario; (3) el estado hay que reiniciarlo y persistirlo, y la función pura no necesita nada de eso ni toca `src/aplicacion/`.
