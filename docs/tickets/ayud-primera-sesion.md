@@ -2,14 +2,14 @@
 fase: impl
 area: AYUD
 depende: [PANT, mast-pasos-fase-avanzada, ayud-pasos, ayud]
-toca: [src/aplicacion/comun/sesiones.ts, src/aplicacion/recu/, src/dominio/recu/, src/dominio/ayud/primera-sesion.ts, tests/unidad/aplicacion/recu/, tests/unidad/dominio/recu/, tests/unidad/dominio/ayud/primera-sesion.test.ts, config/en-rojo/AYUD-4.*, config/en-rojo/AYUD-5.*, config/en-rojo/AYUD-7.1, config/en-rojo/AYUD-7.5, config/en-rojo/AYUD-8.*, docs/tickets/ayud-primera-sesion.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/comun/sesiones.ts, src/aplicacion/recu/, src/dominio/recu/, src/dominio/ayud/primera-sesion.ts, tests/unidad/aplicacion/recu/, tests/unidad/dominio/recu/, tests/unidad/dominio/ayud/primera-sesion.test.ts, config/en-rojo/AYUD-4.*, config/en-rojo/AYUD-5.*, config/en-rojo/AYUD-7.1, config/en-rojo/AYUD-7.5, config/en-rojo/AYUD-8.*, tests/unidad/aplicacion/comun/que-hace-cada-contexto.test.ts, tests/unidad/aplicacion/pant/pantallas-practica.test.ts, docs/tickets/ayud-primera-sesion.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # AYUD: la primera sesión de un objetivo, con exploración, prepreguntas e instrucción
 
 **Qué:** la segunda parte de la cadena de AYUD (`docs/tickets/ayud.md`, «Cómo se dividió»). La primera sesión de un objetivo no dominado muestra su instrucción, con su diagrama y su fuente, antes de cualquier ejemplo o problema (reglas 4 y 7); en las fases intermedia y avanzada empieza antes con un intento de exploración (regla 5), y en la intermedia, con las prepreguntas tras la exploración (regla 8). Cada uno se registra con su propio contexto y pide la confianza y da feedback como cualquier ítem. Rellena la `fuente` de `InstruccionPresentada`, que añadió `ayud`, para el «Ver en tu documento» de `ayud-pantallas`. El orden de la primera sesión es una regla del dominio (`src/dominio/ayud/primera-sesion.ts`); la sesión solo la aplica.
 
-**Hecho cuando:** pasan AYUD-4.1, 4.2, 4.4, 5.1, 5.2, 5.3, 5.5, 5.7, 5.8, 7.1, 7.5, 8.1, 8.3 a 8.9, 8.11 y 8.13, y sus ficheros de `config/en-rojo/` están borrados (AYUD-5.6 y 8.12 siguen en rojo: necesitan el bucle semanal, decisión 3 de `ayud`); la interfaz elegida y la descartada están en «## Diseño» de este ticket; y `make check` da verde.
+**Hecho cuando:** pasan AYUD-4.2, 5.3, 5.5, 5.7, 5.8, 7.5, 8.3, 8.4, 8.6, 8.8, 8.9 y 8.11, y sus ficheros (7.5 no tiene fichero) de `config/en-rojo/` están borrados (AYUD-5.6 y 8.12 siguen en rojo: necesitan el bucle semanal, decisión 3 de `ayud`; AYUD-4.1, 4.4, 5.1, 5.2, 7.1, 8.1, 8.5 y 8.13 siguen en rojo porque sus pasos tienen mal el número de argumentos, y AYUD-8.7 va a `ayud-autoexplicacion`: ver «## Dudas»); la interfaz elegida y la descartada están en «## Diseño» de este ticket; y `make check` da verde.
 
 **Leer primero:** `features/ayuda.feature:148-316` (reglas 4 y 5), `:421-474` (regla 7) y `:476-632` (regla 8); la fila «Lo que entra del informe» del plan §0 (`docs/plan.md:71`); `config/parametros/numero_prepreguntas.json`; `src/aplicacion/comun/sesiones.ts:105-140`; `tests/aceptacion/pasos/ayuda-instruccion.ts`, `ayuda-exploracion.ts` y `ayuda-prepreguntas.ts`; «## Diseño» de `docs/tickets/ayud.md`.
 
@@ -45,3 +45,23 @@ Por qué: toda la regla (qué va, en qué orden y cuántos) se prueba sin sesió
 
 ## Dudas
 
+
+**(a) ¿Qué hacemos con los escenarios cuyos pasos tienen mal el número de argumentos?** Respuesta: pendiente.
+- **Hallazgo.** Fallan con «function has 0 arguments, should have N» antes de llegar al código de producto: AYUD-4.1 (`features/ayuda.feature:157`, paso en `:161`), 4.4 (`:189`, paso en `:193`), 5.1 (`:241`, paso en `:244`), 7.1 (`:435`, paso en `:437`) y 8.1 (`:516`, paso en `:519`) por `tests/aceptacion/pasos/ayuda.ts:80` («que la persona nunca ha practicado {objetivo}», cuerpo `() =>`); AYUD-5.2 (`:259` y `:260`) por `tests/aceptacion/pasos/ayuda-exploracion.ts:80` («antes de ese problema no se le ha mostrado la instrucción de {objetivo} ni el ejemplo resuelto {item}», 2 parámetros); AYUD-8.5 (`:547`) por `tests/aceptacion/pasos/ayuda-prepreguntas.ts:84` (5 parámetros, la firma declara una tupla con el resto); AYUD-8.13 (`:627`) por `tests/aceptacion/pasos/ayuda-prepreguntas.ts:200` («no ve si ha acertado ni el feedback de {item}…», 1 parámetro). Es de la fase aceptación: este carril no los toca.
+- **Propuesta (recomendada).** Un ticket de aceptación aparte que corrija esas cuatro definiciones. Aquí esos escenarios se quedan en `config/en-rojo/` y el «Hecho cuando» se estrecha a los que sí pasan. Cuando el ticket de aceptación se fusione, otro carril impl comprueba los ocho contra este código y borra sus ficheros; no se ha podido comprobar aquí si pasarían.
+- **Alternativa.** Esperar a esa corrección antes de fusionar este ticket: retrasa la cadena `ayud-autoexplicacion` y `ayud-pantallas` sin ganar nada, porque el código ya está.
+
+**(b) ¿Cuándo sale la instrucción de lo que queda por presentar?** Respuesta (dueño, 06-12-2026, en el ticket `ayud-pantallas`): por ahora la pantalla da la instrucción por vista sin guardar nada (`?instruccion=vista`), y la acción que la guarda (`estudiarInstruccion`) va en un ticket posterior.
+- **Hallazgo.** `consultarSesion` sigue devolviendo la instrucción hasta que acaba la sesión (`src/aplicacion/recu/sesion-en-curso.ts`), porque nada la marca como leída, al contrario que `estudiarEjemplo` con los ejemplos.
+- **Propuesta (recomendada).** Seguir la respuesta del dueño: no se hace aquí. `estudiarInstruccion` va en un ticket posterior, que lo creará quien lo necesite.
+- **Alternativa.** Hacerla aquí: toca `casos-de-sesion` y la interfaz, que son de otros carriles.
+
+**(c) ¿Qué muestra la primera sesión de un objetivo con un solo problema en las fases intermedia y avanzada?** Respuesta: pendiente.
+- **Hallazgo.** La exploración se lleva el único problema y, como un ítem no sale dos veces en la misma sesión (decisión de «## Diseño», regla 8), la sesión muestra la instrucción sin ejemplo ni problema después. Anotada como D-AYUD-1.
+- **Propuesta (recomendada).** Dejarlo así: es un caso raro y no rompe ninguna regla escrita. D-AYUD-1 recoge decidirlo con el dueño en `specs`.
+- **Alternativa.** Omitir la exploración si el objetivo no tiene más de un problema: es un cambio de la regla 5 y es de `specs`.
+
+**(d) ¿Dónde va AYUD-8.7?** Respuesta: pendiente.
+- **Hallazgo.** Su mesa (`tests/aceptacion/soporte/ayuda-orden.ts:100-160`) pide el elemento `autoexplicacion` tras la instrucción, y falla con «El elemento 6 de la sesión no es de tipo «autoexplicacion»». Ese elemento es de `ayud-autoexplicacion`; añadirlo aquí rompería AYUD-4.3, 5.4 y 8.10, que llaman a `escribirAutoexplicacion`, hoy `sinImplementar`.
+- **Propuesta (recomendada).** Pasar AYUD-8.7 a `ayud-autoexplicacion`, que ya lo tiene en su orden.
+- **Alternativa.** Hacerlo aquí con un elemento provisional: obliga a retocar tres escenarios que ya pasan.
