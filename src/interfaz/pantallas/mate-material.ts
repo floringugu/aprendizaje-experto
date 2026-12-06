@@ -6,6 +6,7 @@ import { LimiteDeUsoDeLaIa } from '../../aplicacion/mate/limite-de-uso.ts';
 import { escapar } from '../render/documento.ts';
 import type { PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
 import { apuntarLoAnadido, fragmentoDe, gastarLosAnadidos, resultadoDeAnadir } from './material/anadidos.ts';
+import { dominiosDeHoy } from './material/dominios-de-hoy.ts';
 import { cuerpoDeElegirDominio } from './material/elegir-dominio.ts';
 import {
   RUTA_DE_LA_URL,
@@ -285,13 +286,6 @@ export function redactarEnSegundoPlano(aplicacion: Aplicacion, dominio: string, 
 const MOTIVO_SIN_FICHERO = 'Elige un fichero.';
 const MOTIVO_SIN_URL = 'Escribe la dirección de una página.';
 
-/** Los dominios del índice de Hoy, para elegir uno; si la aplicación rechaza, ninguno. */
-function dominiosDeHoy(aplicacion: Aplicacion, dispositivo: string): readonly string[] {
-  const modelo = aplicacion.abrirPantalla({ dispositivo, pantalla: 'hoy' });
-  // `abrirPantalla` devuelve el modelo de cualquier pantalla: para `hoy` siempre es el de Hoy, pero el tipo no lo sabe.
-  return modelo.ok && modelo.valor.pantalla === 'hoy' ? modelo.valor.dominios.map(({ dominio }) => dominio) : [];
-}
-
 /** Lo que dice el aviso: la memoria de las redacciones y, si no hay apunte, si el borrador guardado tiene piezas. */
 function borradorDe(aplicacion: Aplicacion, dominio: string): EstadoDelBorrador {
   const apuntado = redacciones.get(dominio);
@@ -306,18 +300,18 @@ function borradorDe(aplicacion: Aplicacion, dominio: string): EstadoDelBorrador 
 function vistaDelDominio(
   aplicacion: Aplicacion,
   dominio: string,
-  dominios: readonly string[],
+  indice: Pick<VistaDeMaterial, 'dominios' | 'descargas'>,
 ): Resultado<VistaDeMaterial> {
   const material = aplicacion.listarMaterial({ dominio });
   if (!material.ok) {
     // Un nombre que no vale no es un 404: se vuelve a pedir en la página de elegir dominio.
-    const sinDominio = { dominios, documentos: [], borrador: { estado: 'ninguno' } } as const;
+    const sinDominio = { ...indice, documentos: [], borrador: { estado: 'ninguno' } } as const;
     return material.campo === 'dominio' ? aceptar({ ...sinDominio, errorDelDominio: material.motivo }) : material;
   }
   const anadidos = gastarLosAnadidos(dominio);
   return aceptar({
+    ...indice,
     dominio,
-    dominios,
     documentos: material.valor,
     borrador: borradorDe(aplicacion, dominio),
     ...(anadidos.length === 0 ? {} : { anadidos }),
@@ -326,12 +320,12 @@ function vistaDelDominio(
 
 /** Reúne la vista de `GET /material`: con `dominio` en la consulta, la del dominio; sin él, la de elegir uno. */
 function reunirLaVista({ aplicacion, dispositivo, parametros }: PeticionDePantalla): Resultado<VistaDeMaterial> {
-  const dominios = dominiosDeHoy(aplicacion, dispositivo);
+  const indice = dominiosDeHoy(aplicacion, dispositivo);
   const dominio = parametros.get('dominio');
   if (dominio === null) {
-    return aceptar({ dominios, documentos: [], borrador: { estado: 'ninguno' } });
+    return aceptar({ ...indice, documentos: [], borrador: { estado: 'ninguno' } });
   }
-  return vistaDelDominio(aplicacion, dominio, dominios);
+  return vistaDelDominio(aplicacion, dominio, indice);
 }
 
 /** Adonde redirige una acción: el Material del dominio. */
@@ -386,7 +380,7 @@ function pedirElBorrador({ aplicacion, parametros }: PeticionDePantalla, dominio
 
 /**
  * Material: `GET /material` y `GET /material?dominio=<dominio>`. Reúne la `VistaDeMaterial`:
- * - los dominios, del modelo de Hoy (`aplicacion.abrirPantalla({ dispositivo, pantalla: 'hoy' })`; si rechaza, ninguno);
+ * - los dominios y lo que se puede descargar de cada uno (MATE-9), del modelo de Hoy (`dominiosDeHoy`; si rechaza, ninguno);
  * - con dominio: `listarMaterial`; si rechaza con `campo` `dominio`, la página es la de elegir dominio con
  *   `errorDelDominio` (no un 404);
  * - el borrador: `redactando` o `fallo` de la memoria; si no hay apunte, `pendiente_de_revisar` si `abrirRevision`

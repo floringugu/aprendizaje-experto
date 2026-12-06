@@ -1,3 +1,5 @@
+import type { DescargaDeUnDominio } from './vista-descarga.ts';
+
 // Lo que comparten Material (`../mate-material.ts`) y sus partes en esta carpeta: las rutas, los textos fijos y la
 // vista ya reunida. Está aparte porque `mate-material.ts` está en el tope de `max-lines`; el registro de pantallas no
 // carga las subcarpetas (`registro-de-pantallas.ts`), así que esto no es una pantalla.
@@ -42,6 +44,11 @@ export interface VistaDeMaterial {
   readonly errorDelDominio?: string;
   /** Los dominios del índice de Hoy, para elegir uno. */
   readonly dominios: readonly string[];
+  /**
+   * Si se puede descargar lo aprobado de cada dominio de `dominios` (MATE-9). Un dominio que no sale aquí, porque su contenido
+   * no se pudo leer, no lleva enlaces de descarga ni texto. Sin este campo, ninguno los lleva.
+   */
+  readonly descargas?: ReadonlyMap<string, DescargaDeUnDominio>;
   /** El material del dominio, tal como se añadió (`listarMaterial`). */
   readonly documentos: readonly string[];
   readonly borrador: EstadoDelBorrador;
