@@ -2,13 +2,13 @@ import { CENTESIMAS_POR_UNIDAD } from '../comun/unidades.ts';
 import { type IntentoDeCalibracion, type IntentoQueCuenta, ultimoIntentoDeCadaItem } from './intentos.ts';
 
 /** Los dos grupos de ítems de un objetivo con silueta propia: practicados y reservados (CALI-4.4). */
-export type GrupoDeSilueta = 'practicados' | 'reservados';
+type GrupoDeSilueta = 'practicados' | 'reservados';
 
 /** El hueco entre el relleno y el contorno, el ajuste justo o el relleno que sobresale (CALI-4.2). */
-export type FormaDeLaSilueta = 'contorno_sobresale' | 'ajustada' | 'relleno_sobresale';
+type FormaDeLaSilueta = 'contorno_sobresale' | 'ajustada' | 'relleno_sobresale';
 
 /** Lo que se dibuja cuando hay ítems suficientes; todos los números salen enteros (CALI-4.3). */
-export interface DibujoDeSilueta {
+interface DibujoDeSilueta {
   /** Confianza media del último intento de cada ítem, de 0 a 100. */
   readonly contorno: number;
   /** Acierto sin ayuda del último intento de cada ítem, de 0 a 100. */
