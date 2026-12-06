@@ -3,7 +3,7 @@ fase: impl
 area: BUCL
 depende: [bucl, cali-reglas, bucl-pantallas]
 toca: [src/aplicacion/bucl/, tests/unidad/aplicacion/bucl/, config/cerradas/BUCL, config/en-rojo/BUCL-*, docs/areas/BUCL.md, docs/areas/BUCL/, src/aplicacion/comun/persistencia.ts, tests/unidad/aplicacion/comun/persistencia*.test.ts, docs/tickets/bucl-cierre.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # BUCL: conectar la calibración al paso 2 y cerrar el área
 
@@ -33,3 +33,17 @@ BUCL-2.6 pide en el paso 2 la confianza media, el acierto y la diferencia (CALI-
 - Los intentos de calibración: `exploracion` y `prepregunta` por su contexto, `reintento`, y los demás (diagnóstico, práctica, repaso, intercalado, retención, transferencia) como `intento`; los de los experimentos no se pasan. `sinAyuda` es siempre `true`: en esta aplicación ningún intento se responde viendo la respuesta (plan §0, «Acierto sin ayuda»).
 
 **Alternativa descartada: calcular las tarjetas al presentar y guardar solo «enseñadas» como una lista aparte del bucle.** Parece más simple, pero la pantalla de un bucle retomado cambiaría de objetivo si entretanto cambia la lista, y «un objetivo por bucle» dejaría de ser una propiedad del bucle. Con `tarjetas` en el bucle, retomarlo enseña lo mismo.
+
+## Deuda de BUCL
+
+Qué se hizo con cada partida de BUCL de `docs/deuda-diseno.md` al cerrar el área (06-12-2026):
+
+- **Pagada:** D-BUCL-3 (`hayRespuestas` usa el mismo filtro que la calibración, `diferencia !== undefined`).
+- **Anotadas, porque su arreglo cae fuera del `toca` de este ticket:**
+  - D-BUCL-1: el filtro de origen está en `src/dominio/ayud/ajuste.ts`; lo ve `ayud-cierre`.
+  - D-BUCL-2: `consultarRepasos` está en `src/aplicacion/plan/repasos.ts`.
+  - D-BUCL-4, 6 y 7: piden cambiar `ResultadoBucle` y `src/interfaz/pantallas/bucl/`; un dato sin pantalla que lo use sería código muerto.
+  - D-BUCL-5: `abrirTarjeta` ya está conectado; falta un ticket de interfaz que lo llame (la propuesta de la fila cambió).
+  - D-BUCL-8: el arnés visual está en `/tmp`, fuera del repositorio.
+- **Nuevas, de `revisor-codigo` y `revisor-evidencia`, anotadas sin tocar el código** (cambiarlo habría invalidado la mutación, y varias caen fuera del `toca`): D-BUCL-9 (qué intentos cuentan en el bucle, tres sitios), D-BUCL-10 (dos lecturas del algoritmo del planificador), D-BUCL-11 (repeticiones en `calibracion.ts`), D-BUCL-12 (las tarjetas se recalculan al abrirlas), D-BUCL-13 (`ejecucion.ts` con varias responsabilidades), D-BUCL-14 (nombres y métodos que pasan la llamada), D-BUCL-15 y D-BUCL-16 (textos y parámetros frente al informe).
+- D-PLAN-9 dice que `recalcular` no lo llama nada: ya no es cierto desde `bucl`. No es de BUCL.
