@@ -96,8 +96,8 @@ Given(
 // --- Exportar e importar ----------------------------------------------------------------------------
 
 When('lo exporta', () => {
-  const nombre = ultimoNombre();
-  mundo().temas.exportado = aceptado(mundo().listo().exportarTemaPersonal({ nombre }));
+  const app = mundo().listo();
+  mundo().temas.exportado = aceptado(app.exportarTemaPersonal({ nombre: ultimoNombre() }));
 });
 
 When('lo importa', () => {
@@ -119,8 +119,9 @@ When('lo importa y pide guardarlo con ese nombre', importarYGuardar);
 
 When('lo exporta, importa ese fichero y cambia el nombre a {texto} antes de guardar', (nombre: string) => {
   const temas = mundo().temas;
+  const app = mundo().listo();
   const original = ultimoNombre();
-  const exportado = aceptado(mundo().listo().exportarTemaPersonal({ nombre: original }));
+  const exportado = aceptado(app.exportarTemaPersonal({ nombre: original }));
   temas.fichero = {
     bytes: exportado.bytes,
     borrador: presente(temas.guardados.get(original), `«${original}» guardado`).borrador,
