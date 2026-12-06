@@ -51,7 +51,10 @@ describe('las pantallas del registro', () => {
     const { url } = await arrancar({ pantallas: [hola] });
     const respuesta = await fetch(`${url}/hola`);
     expect(respuesta.status).toBe(403);
-    expect(await respuesta.text()).toBe('Este móvil no está emparejado: abre /emparejar en el PC y lee el QR.');
+    expect(respuesta.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    const html = await respuesta.text();
+    expect(html).toContain('<h1>Este dispositivo no está emparejado</h1>');
+    expect(html).toContain('Pasos para emparejar');
     expect(llamadas).toEqual([]);
   });
 

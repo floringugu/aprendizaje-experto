@@ -8,6 +8,7 @@ import { dispositivoEmparejado } from '../aplicacion/pant/emparejamiento.ts';
 import { buscarEstatico } from './estaticos.ts';
 import type { CarpetasEstaticas } from './estaticos.ts';
 import { direccionPermitida, esLoopback } from './filtro.ts';
+import { paginaSinEmparejar } from './paginas.ts';
 import { documento } from './render/documento.ts';
 import type { ArchivoSubido, PantallaWeb, PeticionDePantalla, RecursoDePantalla } from './render/pantalla-web.ts';
 import {
@@ -19,6 +20,7 @@ import {
   enviarMetodoNoPermitido,
   enviarNoEncontrado,
   enviarProhibido,
+  enviarProhibidoConPagina,
   enviarRecurso,
   FRASE_CLAVE_QUE_NO_VALE,
   FRASE_SIN_EMPAREJAR,
@@ -146,7 +148,7 @@ async function mostrarPantalla(
   const { opciones } = contexto;
   const dispositivo = dispositivoDeConfianza(opciones, peticion);
   if (dispositivo === undefined) {
-    enviarProhibido(respuesta, FRASE_SIN_EMPAREJAR);
+    enviarProhibidoConPagina(respuesta, paginaSinEmparejar());
     return;
   }
   const { aplicacion } = opciones;

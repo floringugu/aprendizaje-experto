@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paginaDeEmparejamiento } from '../../../src/interfaz/paginas.ts';
+import { paginaDeEmparejamiento, paginaSinEmparejar } from '../../../src/interfaz/paginas.ts';
 
 // Las páginas que da el servidor por sí mismo (PANT, «El servidor»). Las de las pantallas se prueban en
 // tests/unidad/interfaz/pantallas/.
@@ -28,5 +28,22 @@ describe('paginaDeEmparejamiento', () => {
 
   it('no lleva barra de pestañas: el PC no es el móvil', () => {
     expect(paginaDeEmparejamiento('<svg></svg>', 'x')).not.toContain('<nav');
+  });
+});
+
+describe('paginaSinEmparejar', () => {
+  const html = paginaSinEmparejar();
+
+  it('dice que el dispositivo no está emparejado y los pasos para hacerlo, en una lista numerada', () => {
+    expect(html).toContain('<title>Este dispositivo no está emparejado</title>');
+    expect(html).toContain('<h1>Este dispositivo no está emparejado</h1>');
+    expect(html).toContain('<ol class="pasos"><li>En el PC, abre el enlace');
+    expect(html).toContain('<li>Lee el QR de esa página con la cámara del móvil.</li>');
+  });
+
+  it('es la misma para toda pantalla, sin barra de pestañas y con el tema automático', () => {
+    expect(html).not.toContain('<nav');
+    expect(html).toContain('data-tema="automatico"');
+    expect(paginaSinEmparejar()).toBe(html);
   });
 });
