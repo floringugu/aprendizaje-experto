@@ -69,13 +69,13 @@ export function diagramaEnImagen(diagrama: DiagramaDeFicha): string {
 
 /**
  * «Ver en tu documento»: `<details class="desplegable">` con un `<summary class="desplegable__titulo">` que lleva, por
- * este orden, `<svg class="desplegable__flecha" aria-hidden="true" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>` y el
+ * este orden, `<svg class="desplegable__flecha" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5"/></svg>` y el
  * texto «Ver en tu documento»; y, dentro, `<blockquote class="cita">` con `<p>«<fragmento>»</p>` y
  * `<p class="texto-suave"><documento> · <lugar></p>`. Todo texto escapado con `escapar`.
  */
 export function verEnTuDocumento(fuente: Fuente): string {
   const flecha =
-    '<svg class="desplegable__flecha" aria-hidden="true" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>';
+    '<svg class="desplegable__flecha" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5"/></svg>';
   const titulo = `<summary class="desplegable__titulo">${flecha}Ver en tu documento</summary>`;
   const cita = `<blockquote class="cita"><p>«${escapar(fuente.fragmento)}»</p><p class="texto-suave">${escapar(fuente.documento)} · ${escapar(fuente.lugar)}</p></blockquote>`;
   return `<details class="desplegable">${titulo}${cita}</details>`;

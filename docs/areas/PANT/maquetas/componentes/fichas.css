@@ -1,0 +1,150 @@
+/* Capa «componentes»: las fichas de estudio de la Sesión de práctica (AYUD), la instrucción y el ejemplo resuelto. */
+
+@layer componentes {
+  .fichas,
+  .fichas__pila {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* El progreso: un segmento por ficha, lleno hasta la actual. Solo existe cuando el cliente enseña una ficha cada vez. */
+  .fichas__progreso {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fichas__segmento {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--linea-suave);
+  }
+
+  .fichas__segmento--lleno {
+    background: var(--linea);
+  }
+
+  /* Un bloque, como en DESIGN.md: borde y radio, sin sombras. */
+  .ficha {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    background: var(--superficie);
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-bloque);
+  }
+
+  .ficha__texto {
+    margin: 0;
+    font-size: 1.3125rem;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+
+  .ficha[hidden],
+  .fichas__pie [hidden] {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .fichas__progreso:not([hidden]) ~ .fichas__pila > .ficha:not([hidden]) {
+      animation: entra 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+  }
+
+  @keyframes entra {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .fichas__pie {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--hueco);
+  }
+
+  .fichas__pie > .boton {
+    flex: 1 1 9rem;
+    min-height: 52px;
+  }
+
+  .fichas__final,
+  .fichas__final form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hueco);
+  }
+
+  .fichas__final {
+    flex: 1 1 100%;
+  }
+
+  /* «Ver en tu documento»: el desplegable con la cita. */
+  .desplegable {
+    border-top: 1px solid var(--linea-suave);
+    padding-top: 6px;
+  }
+
+  .desplegable__titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--tactil);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  .desplegable__flecha {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .desplegable__flecha {
+      transition: transform 0.2s;
+    }
+  }
+
+  .desplegable[open] .desplegable__flecha {
+    transform: scaleY(-1);
+  }
+
+  .desplegable .cita {
+    margin-top: 6px;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .cita p {
+    margin: 0;
+  }
+
+  .cita p + p {
+    margin-top: 6px;
+    font-size: var(--texto-mini);
+  }
+}
