@@ -19,6 +19,7 @@ import { DIRECCION_DE_PRUEBA, EscenarioPantallas } from './escenario-pantallas.t
 import { EscenarioPlanificador } from './escenario-planificador.ts';
 import { EscenarioRecuperacion } from './escenario-recuperacion.ts';
 import { EscenarioTareas } from './escenario-tareas.ts';
+import { EscenarioTemas } from './escenario-temas.ts';
 import { Externos } from './externos.ts';
 import { PlanificadorFsrsDePrueba } from './planificador.ts';
 import { RelojDePrueba, instanteUtc } from './reloj.ts';
@@ -95,6 +96,7 @@ export class Mundo {
   readonly planificador = new EscenarioPlanificador();
   readonly recuperacion = new EscenarioRecuperacion();
   readonly tareas = new EscenarioTareas();
+  readonly temas = new EscenarioTemas();
   private pendientes: Preparacion[] = [];
   private preparando = false;
 

@@ -6,6 +6,7 @@ import type { PeticionPieza } from '../mate/revision-del-material.ts';
 import type { FichaDePieza } from './fichas-del-borrador.ts';
 import type { Preferencias } from './preferencias.ts';
 import type { Resultado } from '../comun/resultado.ts';
+import type { SelectorDeTema, TemaVisible } from './temas.ts';
 import type { ContextoRespuesta, ItemPresentado, Sesion } from '../comun/sesiones.ts';
 
 // La puerta entre el servidor y la aplicación (PANT-1.2): sin dispositivo emparejado no se ve nada. Cada
@@ -34,8 +35,16 @@ export type DominioDeHoy =
     }
   | { readonly dominio: string; readonly estado: 'no_se_puede_abrir'; readonly motivo: string };
 
+/**
+ * El tema con el que se pinta una pantalla (PANT-4.1): sus colores resueltos, en claro y en oscuro, como datos. Opcional hasta
+ * que `pant-temas` lo arme en cada pantalla; entonces será obligatorio.
+ */
+interface ConTema {
+  readonly tema?: TemaVisible;
+}
+
 /** Hoy: los dominios del índice (`dominios.json`), en su orden. Sin plazos ni fechas de fin (§17.7). */
-export interface ModeloDeHoy {
+export interface ModeloDeHoy extends ConTema {
   readonly pantalla: 'hoy';
   readonly dominios: readonly DominioDeHoy[];
 }
@@ -57,7 +66,7 @@ export type PasoDePractica =
  * La Sesión de práctica de un dominio: la sesión en curso, que con el diagnóstico pendiente es el diagnóstico
  * (DIAG-1.1), y el paso del primer ítem que queda por presentar.
  */
-export interface ModeloDePractica {
+export interface ModeloDePractica extends ConTema {
   readonly pantalla: 'practica';
   readonly dominio: string;
   /** El tipo de la sesión en curso; `diagnostico` mientras el diagnóstico esté pendiente. */
@@ -65,9 +74,16 @@ export interface ModeloDePractica {
   readonly paso: PasoDePractica;
 }
 
+/** Ajustes: las preferencias y, con los temas (PANT-4), el selector de tema; el modo es `preferencias.tema`. */
+export interface ModeloDeAjustes extends ConTema {
+  readonly pantalla: 'ajustes';
+  readonly preferencias: Preferencias;
+  /** Los temas que se pueden elegir y el elegido. Opcional como `tema`. */
+  readonly selectorDeTema?: SelectorDeTema;
+}
+
 /** Lo que la pantalla muestra, como datos y no como HTML (el HTML lo arma `src/interfaz/pantallas/`). */
-export type ModeloDePantalla =
-  ModeloDeHoy | ModeloDePractica | { readonly pantalla: 'ajustes'; readonly preferencias: Preferencias };
+export type ModeloDePantalla = ModeloDeHoy | ModeloDePractica | ModeloDeAjustes;
 
 export type NombreDePantalla = ModeloDePantalla['pantalla'];
 
