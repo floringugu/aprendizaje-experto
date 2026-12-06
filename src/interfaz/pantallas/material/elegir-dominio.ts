@@ -1,4 +1,5 @@
 import { escapar } from '../../render/documento.ts';
+import { RUTA_DE_DESCARGAR, RUTA_DEL_FICHERO_DE_ANKI, TEXTO_TRAS_EL_DIAGNOSTICO } from './vista-descarga.ts';
 import { RUTA_DE_MATERIAL } from './vista.ts';
 import type { VistaDeMaterial } from './vista.ts';
 
@@ -7,34 +8,58 @@ import type { VistaDeMaterial } from './vista.ts';
  * un solo bloque `<section class="bloque" aria-labelledby="titulo-dominio">` con `<h2 id="titulo-dominio">Dominio</h2>`
  * y, en este orden:
  * - los dominios de `vista.dominios` como una `ul.lista` de `<li><a href="/material?dominio=<encodeURIComponent>">`
- *   con el nombre escapado (`escapar`) dentro del enlace; sin dominios, `<p>Aún no hay ningún dominio con contenido
+ *   con el nombre escapado (`escapar`) dentro del enlace y, detrás, lo que dice `descargasDe` (MATE-9); sin dominios, `<p>Aún no hay ningún dominio con contenido
  *   aprobado.</p>` en su lugar;
  * - un `<form method="get" action="/material">` con un `div.campo` (`campo campo--error` si hay `errorDelDominio`) con el
  *   `label for="dominio"` «Nombre del dominio» y el `input id="dominio" name="dominio" type="text" autocomplete="off"
  *   autocapitalize="none" spellcheck="false" required`. Con `errorDelDominio`, el input lleva además `aria-invalid="true"` y
  *   `aria-describedby="error-dominio"`, y detrás va `<p class="campo__error" id="error-dominio">` con el motivo
  *   escapado. Después, el botón `boton boton--ancho` «Abrir el dominio» (`type="submit"`).
- * Sirve también para abrir un dominio con material pero sin nada aprobado, que no sale en el índice. Sin CSS nuevo.
+ * Sirve también para abrir un dominio con material pero sin nada aprobado, que no sale en el índice. Lo único de CSS nuevo
+ * son las `.descargas` de `hoja-dialogo.css`.
  * Todo texto de fuera va escapado.
  */
 export function cuerpoDeElegirDominio(vista: VistaDeMaterial): string {
   return (
     '<main class="pantalla"><h1>Material</h1>' +
     '<section class="bloque" aria-labelledby="titulo-dominio"><h2 id="titulo-dominio">Dominio</h2>' +
-    listaDeDominios(vista.dominios) +
+    listaDeDominios(vista) +
     formularioDelDominio(vista.errorDelDominio) +
     '</section></main>'
   );
 }
 
+/**
+ * Lo que sigue al nombre de un dominio (MATE-9): con la descarga disponible, `div.descargas` con dos enlaces
+ * `boton boton--secundario`, «Descargar para leer» (la página, `RUTA_DE_DESCARGAR`) y «Descargar para Anki» (el fichero,
+ * `RUTA_DEL_FICHERO_DE_ANKI`, con `download`); si el diagnóstico no está terminado, `<p class="descargas">` con
+ * `TEXTO_TRAS_EL_DIAGNOSTICO`; y si la vista no dice nada del dominio, nada.
+ */
+function descargasDe(dominio: string, descarga: VistaDeMaterial['descargas']): string {
+  const estado = descarga?.get(dominio);
+  if (estado === 'tras_el_diagnostico') {
+    return `<p class="descargas">${TEXTO_TRAS_EL_DIAGNOSTICO}</p>`;
+  }
+  if (estado === undefined) {
+    return '';
+  }
+  const consulta = `?dominio=${encodeURIComponent(dominio)}`;
+  return (
+    '<div class="descargas">' +
+    `<a class="boton boton--secundario" href="${RUTA_DE_DESCARGAR}${consulta}">Descargar para leer</a>` +
+    `<a class="boton boton--secundario" href="${RUTA_DEL_FICHERO_DE_ANKI}${consulta}" download>Descargar para Anki</a></div>`
+  );
+}
+
 /** Los dominios del índice como enlaces; el nombre va por `encodeURIComponent` en la URL y escapado en el texto. */
-function listaDeDominios(dominios: readonly string[]): string {
+function listaDeDominios({ dominios, descargas }: VistaDeMaterial): string {
   if (dominios.length === 0) {
     return '<p>Aún no hay ningún dominio con contenido aprobado.</p>';
   }
   const enlaces = dominios.map(
     (dominio) =>
-      `<li><a href="${RUTA_DE_MATERIAL}?dominio=${encodeURIComponent(dominio)}">${escapar(dominio)}</a></li>`,
+      `<li><a href="${RUTA_DE_MATERIAL}?dominio=${encodeURIComponent(dominio)}">${escapar(dominio)}</a>` +
+      `${descargasDe(dominio, descargas)}</li>`,
   );
   return `<ul class="lista">${enlaces.join('')}</ul>`;
 }
