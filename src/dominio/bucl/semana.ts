@@ -10,5 +10,15 @@ export interface IntentoDeLaSemana {
  * intentos no sale. Las claves van en el orden en que aparece cada objetivo por primera vez.
  */
 export function aciertoPorObjetivo(intentos: readonly IntentoDeLaSemana[]): Record<string, number> {
-  throw new Error('sin implementar');
+  // Un Map conserva el orden de inserción aunque las claves parezcan números.
+  const cuentas = new Map<string, { acertados: number; total: number }>();
+  for (const intento of intentos) {
+    const cuenta = cuentas.get(intento.objetivo) ?? { acertados: 0, total: 0 };
+    cuenta.total += 1;
+    if (intento.correcta) cuenta.acertados += 1;
+    cuentas.set(intento.objetivo, cuenta);
+  }
+  const acierto: Record<string, number> = {};
+  for (const [objetivo, { acertados, total }] of cuentas) acierto[objetivo] = acertados / total;
+  return acierto;
 }

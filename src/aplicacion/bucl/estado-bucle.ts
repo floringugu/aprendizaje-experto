@@ -14,52 +14,72 @@ export interface BucleGuardado {
   readonly ajustes: readonly AjusteAyuda[];
 }
 
+/** Un bucle sin terminar: tiene paso. */
+export type BucleEnCurso = BucleGuardado & { readonly paso: ClavePaso };
+
 /**
  * El bucle semanal del dominio (BUCL): el último que empezó, con el paso en que va, y la intención de
  * implementación que dejó la persona al terminar el último que terminó. Solo guarda: cuándo toca un bucle y
  * qué hace cada paso lo decide `casos-de-bucle.ts`.
  */
 export class BucleDelDominio {
+  private ultimoBucle: BucleGuardado | undefined = undefined;
+  private ultimaIntencion: string | undefined = undefined;
+  private guardados = 0;
+
   /**
    * Los cambios que se guardan en `progreso.json` (PANT-2): uno por `empezar`, `irAlPaso` y `terminar`.
    * `restaurar` no cuenta: es volver a cargar lo ya guardado.
    */
   get cambios(): number {
-    throw new Error('sin implementar');
+    return this.guardados;
   }
 
   /** El último bucle que empezó; `undefined` si nunca ha empezado ninguno. */
   get ultimo(): BucleGuardado | undefined {
-    throw new Error('sin implementar');
+    return this.ultimoBucle;
   }
 
   /** La intención del último bucle terminado; sigue ahí mientras el siguiente no se termina. */
   get intencion(): string | undefined {
-    throw new Error('sin implementar');
+    return this.ultimaIntencion;
   }
 
-  /** Si el último bucle está sin terminar. */
-  get enCurso(): boolean {
-    throw new Error('sin implementar');
+  /** El último bucle si está sin terminar; `undefined` si no hay ninguno o ya se terminó. */
+  get enCurso(): BucleEnCurso | undefined {
+    const ultimo = this.ultimoBucle;
+    return ultimo?.paso === undefined ? undefined : { ...ultimo, paso: ultimo.paso };
   }
 
-  /** Empieza un bucle en el primer paso, que sustituye al anterior, terminado o no. La intención se conserva. */
-  empezar(bucle: Omit<BucleGuardado, 'paso'>): void {
-    throw new Error('sin implementar');
+  /**
+   * Empieza un bucle en el primer paso, que sustituye al anterior, terminado o no, y lo devuelve. La intención se
+   * conserva.
+   */
+  empezar(bucle: Omit<BucleGuardado, 'paso'>): BucleEnCurso {
+    // Copia de los ajustes: quien llamó no puede cambiar después lo guardado.
+    const empezado: BucleEnCurso = { ...bucle, ajustes: [...bucle.ajustes], paso: 'resultados' };
+    this.ultimoBucle = empezado;
+    this.guardados += 1;
+    return empezado;
   }
 
   /** El bucle en curso pasa a `paso`. Quien llama ya ha comprobado que hay un bucle en curso. */
   irAlPaso(paso: ClavePaso): void {
-    throw new Error('sin implementar');
+    if (this.ultimoBucle === undefined) return;
+    this.ultimoBucle = { ...this.ultimoBucle, paso };
+    this.guardados += 1;
   }
 
   /** Termina el bucle en curso y deja `intencion` como la de la semana. Quien llama ya ha comprobado que hay uno en curso. */
   terminar(intencion: string): void {
-    throw new Error('sin implementar');
+    if (this.ultimoBucle !== undefined) this.ultimoBucle = { ...this.ultimoBucle, paso: undefined };
+    this.ultimaIntencion = intencion;
+    this.guardados += 1;
   }
 
   /** Vuelve a poner lo que `progreso.json` tenía guardado, sin contar un cambio. */
   restaurar(ultimo: BucleGuardado | undefined, intencion: string | undefined): void {
-    throw new Error('sin implementar');
+    this.ultimoBucle = ultimo;
+    this.ultimaIntencion = intencion;
   }
 }
