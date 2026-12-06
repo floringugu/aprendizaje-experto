@@ -1,0 +1,18 @@
+---
+fase: aceptacion
+area: TARE
+depende: [specs-examen-final, arnes-quitar-hora]
+toca: [tests/aceptacion/pasos/nivel-experto.ts, tests/aceptacion/pasos/tareas.ts, tests/aceptacion/pasos/examen-final.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/soporte/evaluaciones.ts, tests/aceptacion/soporte/examen-final.ts, tests/aceptacion/soporte/escenario-tareas.ts, tests/aceptacion/soporte/tipos-de-parametro.ts, tests/aceptacion/soporte/externos.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/nivel-experto.ts, src/aplicacion/tare/examen-final.ts, src/aplicacion/comun/puertos.ts, config/alcance.json, docs/tickets/tare-pasos-examen.md]
+estado: abierto
+---
+# Pasos del examen final y del nivel experto en TARE (TARE-2 a TARE-5)
+
+**Qué:** los pasos de los escenarios que reescribió `specs-examen-final`: TARE-2.1 a 2.10 (la IA escribe el examen), TARE-3.1 a 3.7 (nivel experto), TARE-4.1 a 4.5 (corrección) y TARE-5.1 y 5.2 (suspenso). Quita los pasos que se quedan sin escenario: los de registrar una evaluación externa (`tests/aceptacion/pasos/tareas.ts:163` en adelante), los de `pasos/nivel-experto.ts` que hablan de evaluaciones y percentiles, el `Entonces` viejo de MAST-6.5 (`pasos/nivel-experto.ts:113`), `soporte/evaluaciones.ts`, el tipo `EvaluadaExterna` de `soporte/tipos-de-parametro.ts` y los tres pasos de parámetros de `pasos/configuracion.ts:17-21`, que pasan a los de `acierto_examen_final`, `examenes_finales_requeridos` y `separacion_minima_examenes_finales_meses`. Los pasos nuevos del examen van en `pasos/examen-final.ts`, y su soporte en `soporte/examen-final.ts` y en `soporte/escenario-tareas.ts`, no en `mundo.ts` ni en `acciones.ts`, que comparten todos los tickets de pasos. Escribe las firmas que llaman los pasos, con `sinImplementar`: los casos del examen en `src/aplicacion/tare/examen-final.ts` (tipos) y `casos-de-tareas.ts` (cableado), y el puerto de la IA que escribe y corrige el examen en `src/aplicacion/comun/puertos.ts`, con su doble en `soporte/externos.ts`, junto a `IaDePrueba`. Quita de `tareas.ts` los tipos y casos de la evaluación externa (`PeticionEvaluacionExterna`, `EvaluacionTarea`, `registrarEvaluacionExterna`, `consultarEvaluacionTarea` y `MotivoDescarte`) y cambia el aviso `nivel_experto_lo_deciden_evaluaciones_externas` por `nivel_experto_lo_dan_examenes_finales`, también en `nivel-experto.ts`: así `mast-pasos-examen` puede escribir el paso de MAST-6.5 sin tocar estos ficheros.
+
+**Hecho cuando:** los 24 escenarios de TARE-2 a TARE-5 tienen todos sus pasos y fallan por el código, no por pasos sin definir ni pendientes; TARE-1 pasa o falla igual que antes; ningún paso habla de evaluaciones externas ni de percentiles (`git grep -n -i -E "evaluaci.n(es)? externa|percentil" -- tests/aceptacion src/aplicacion/tare` no da nada); `make check` da verde; y el PR está fusionado.
+
+**Leer primero:** `features/tareas.feature` entera, por trozos (`grep -n "@TARE-" features/tareas.feature`); `docs/tickets/specs-examen-final.md` («Decisiones del dueño» y «Decisiones del carril»); `tests/aceptacion/pasos/nivel-experto.ts` y `pasos/tareas.ts`; `tests/aceptacion/soporte/escenario-tareas.ts` y `soporte/externos.ts:143` (`IaDePrueba`, el doble de la IA de MATE); `src/aplicacion/tare/tareas.ts`; `docs/tickets/tare-pasos.md`, el ticket de pasos anterior de TARE.
+
+## Por qué
+
+`specs-examen-final` cambió TARE-2 y TARE-3, que registraban evaluaciones externas, por el examen final que escribe y corrige la IA, y añadió TARE-4 y TARE-5. Sus 24 escenarios están en `config/en-rojo/` y no tienen pasos. Depende de `arnes-quitar-hora` porque ese ticket reescribe `tests/aceptacion/pasos/nivel-experto.ts` (el paso de TARE-3.4) y `soporte/mundo.ts`.

@@ -3,7 +3,7 @@ fase: specs
 area: TARE
 depende: [specs-quitar-hora]
 toca: [features/tareas.feature, features/dominio.feature, features/instrumentacion.feature, features/recuperacion.feature, features/diagnostico.feature, features/material.feature, config/peticion-ia.md, config/parametros/, config/en-rojo/TARE-*, config/en-rojo/MAST-*, config/en-rojo/INST-*, docs/cobertura-investigacion.md, docs/tickets/specs-examen-final.md, docs/tickets/tare-pasos-examen*.md, docs/tickets/tare-examen*.md, docs/tickets/mast-pasos-examen*.md, docs/tickets/mast-examen*.md, docs/tickets/inst-pasos-examen*.md]
-estado: abierto
+estado: hecho
 ---
 # El nivel experto lo dan dos exámenes finales que escribe y corrige la IA
 
@@ -39,3 +39,36 @@ El dueño, el 06-12-2026, al ver la maqueta de TARE: «No debería ser parte de 
 ## Tickets que siguen
 
 Escribe en este mismo PR los tickets de aceptación e impl de cada área que cambie (plan §6, «Pendientes de un área cerrada»). Sustituyen a `tare-evaluaciones`, `tare-pantallas` y `tare-cierre`, que `arnes-examen-final` descarta. Nómbralos con «examen» para que entren en el `toca` de este ticket, p. ej. `tare-pasos-examen`, `tare-examen`, `tare-examen-pantallas`, `tare-examen-cierre` y `mast-pasos-examen`, y si hace falta otro, añádelo al `toca` en el mismo PR. Cada uno lleva «Qué», «Hecho cuando», `depende` y `toca` exactos, y los que puedan ir a la vez no se solapan. El de pantallas espera una maqueta aprobada por el dueño, como decidió para TARE el 06-12-2026 («Maqueta antes»). El cierre de TARE sigue esperando a `arnes-quitar-hora`, como `tare-cierre`. El orquestador lleva esta división al dueño antes de lanzarla.
+
+Escritos en este PR (06-12-2026). Los que salen de la misma fila pueden ir a la vez: sus `toca` no se solapan.
+
+| Ticket | Fase y área | Qué | `depende` |
+| --- | --- | --- | --- |
+| `tare-pasos-examen` | aceptacion, TARE | Pasos de TARE-2 a TARE-5, firmas del examen y del puerto de la IA; quita los de la evaluación externa y cambia el aviso de MAST-6.5 | `specs-examen-final`, `arnes-quitar-hora` |
+| `mast-pasos-examen` | aceptacion, MAST | Paso nuevo de MAST-6.5 y, si pasa, fuera de `config/en-rojo/` | `tare-pasos-examen` |
+| `inst-pasos-examen` | aceptacion, INST | Pasos de `examenes_finales.csv` (INST-1.1, 1.4 y 2.1) | `tare-pasos-examen` |
+| `tare-examen` | impl, TARE | La IA escribe el examen; la aplicación lo comprueba, lo presenta, cuenta el tiempo y lo entrega (TARE-2, TARE-3.3) | `tare-pasos-examen` |
+| `tare-examen-correccion` | impl, TARE | Corrección (TARE-4), nivel experto (TARE-3), suspenso con el cambio del criterio de dominio (TARE-5) y `examenes_finales.csv` | `tare-examen`, `inst-pasos-examen` |
+| `tare-examen-pantallas` | impl, TARE | Pantallas del examen y del nivel experto; espera la maqueta aprobada por el dueño | `tare-examen-correccion` |
+| `tare-examen-cierre` | impl, TARE | Cierre de TARE (plan §16) | `tare-practica`, `tare-examen`, `tare-examen-correccion`, `tare-examen-pantallas`, `arnes-quitar-hora` |
+
+No hay `mast-examen`: el cambio del criterio de dominio lo prueba TARE-5.2, y cuando `mast-pasos-examen` saca MAST-6.5 del rojo, MAST se queda sin pendientes y un ticket impl de MAST no se podría abrir (plan §6, estado «listo»). Por eso va en `tare-examen-correccion`. `docs/tickets/inst.md` no cambia: ya depende de que TARE esté cerrada.
+
+## Decisiones del carril
+
+Lo que el carril concretó sin el dueño (06-12-2026). Ninguna reabre las decisiones 1 a 10.
+
+1. **TARE-1.3 se quita.** Enseñaba por criterio la nota que daba un evaluador externo a una tarea. Sin evaluador no tiene sentido; la descripción de TARE-1 lo explica. Cómo se corrigen las tareas es de `specs-preguntas-abiertas`.
+2. **La IA reconoce qué documentos del material son exámenes.** La persona no los marca. Solo si no hay ninguno se le permite buscar en internet (TARE-2.3, 2.4).
+3. **Si la IA no encuentra ningún examen de modelo, no hay examen**, y la aplicación invita a subir uno al material (TARE-2.5).
+4. **La aplicación no presenta un examen que no cumple lo que se puede comprobar** sin leerlo, dice qué le falta y ofrece pedirlo otra vez (TARE-2.7): todos los objetivos, la proporción de abiertas ±1 pregunta, los modelos citados, la duración y, en cada abierta, la respuesta de referencia, un ejemplo por nivel y el nivel que basta en cada criterio.
+5. **Una pregunta abierta está acertada si la mediana llega al nivel que basta en todos sus criterios.** El nivel que basta lo escribe la IA con el examen, criterio a criterio (TARE-4). Es lo que supone `specs-preguntas-abiertas`.
+6. **La nota dudosa se mira criterio a criterio:** basta con que en uno la nota más alta y la más baja se separen más de un nivel. Un examen sin ninguna pregunta que cuente no se aprueba (TARE-4.4).
+7. **El tiempo cuenta aunque la persona salga de la aplicación, y las preguntas sin responder cuentan como falladas** (TARE-2.10).
+8. **Un caso no visto es una pregunta que no repite el enunciado de un ítem del contenido ni el de una pregunta de un examen anterior.** La petición lleva esos enunciados y la aplicación rechaza un examen que repita alguno (TARE-3.3). Un enunciado parafraseado no se detecta.
+9. **Los suspendidos no cuentan para los 3 meses**, aunque caigan entre los dos aprobados (TARE-3.6), y tras el primer aprobado la aplicación dice desde qué fecha otro aprobado da el nivel experto (TARE-3.7).
+10. **Tras suspender, de un objetivo fallado solo cuentan los intentos posteriores al examen**; si no, seguiría dominado con los de antes. Un objetivo con todas sus preguntas dudosas no está fallado, y la fase no retrocede (TARE-5; descripciones de `features/dominio.feature` y de MAST-4).
+11. **`examenes_finales.csv` tiene una fila por pregunta cerrada y otra por criterio de cada abierta**, con las tres notas, la mediana, si es dudosa, si está acertada, el acierto del examen y si se aprobó (INST-1.1, 1.4).
+12. **Parámetros.** `acierto_examen_final` (0,85), `examenes_finales_requeridos` (2) y `separacion_minima_examenes_finales_meses` (3) citan la sección 4. `correcciones_por_pregunta_abierta` (3) y `diferencia_maxima_nota_dudosa` (1) citan la sección 6 (lagunas) y, en la nota, `docs/investigacion-ia-generativa.md`. Los cinco son extrapolación del autor.
+13. **Cobertura.** En `docs/cobertura-investigacion.md`, la fila 45 (rendimiento frente a profesionales) pasa de «cubierto» a «deliberado»: el 85 % sustituye al percentil.
+14. **`config/peticion-ia.md`**: la parte «Examen final» va al final del mismo fichero, con ids propios (F1-F9 para escribir, R1-R4 para corregir) y la nota de que solo vale cuando se pide un examen. El fichero se manda entero a la IA (`src/infraestructura/mate/claude-code-en-pc.ts`).
