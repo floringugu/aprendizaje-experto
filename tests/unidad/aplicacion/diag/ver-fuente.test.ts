@@ -68,6 +68,7 @@ function dependenciasDe(ficheros: Ficheros): Dependencias {
     planificadorFsrs: { programar: noSeUsa, recalcular: noSeUsa },
     ficheros,
     leerIa: () => undefined,
+    leerIaDeExamenes: () => undefined,
     libreOffice: { instalado: () => Promise.resolve(false), convertirAPdf: noSeUsa },
     web: { descargar: () => Promise.resolve(undefined) },
     claudeCode: { iniciarSesion: noSeUsa, estado: () => Promise.resolve({ iniciada: false }) },

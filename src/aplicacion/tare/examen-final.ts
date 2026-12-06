@@ -1,10 +1,13 @@
+import type { CodigoDeFalta, ExamenComprobado } from '../../dominio/tare/examen-final.ts';
 import type { CriterioRubrica } from '../comun/contenido.ts';
+import type { Entorno, Situacion } from '../comun/estado.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Resultado } from '../comun/resultado.ts';
 
 // El «Examen final» (TARE-2 a TARE-5): lo escribe la IA al dominar todos los objetivos, la aplicación
 // comprueba lo que se puede comprobar sin leerlo, y lo corrige: las cerradas solas, las abiertas la IA.
-// Aquí solo están los tipos y las firmas; los cuerpos son de `tare-examen` y `tare-examen-correccion`.
+// Aquí están los tipos, las firmas y los casos que no esperan a la IA; `empezarExamenFinal` está en
+// `escribir-examen.ts`, y la corrección de las abiertas es de `tare-examen-correccion`.
 
 // --- Lo que devuelve la IA (JSON sin validar; la aplicación lo comprueba) ---------------------------
 
@@ -46,18 +49,8 @@ export interface ExamenDeLaIa {
 
 // --- Lo que ve la persona --------------------------------------------------------------------------
 
-/** Por qué la aplicación no presenta un examen de la IA (TARE-2.5, TARE-2.7, TARE-3.3). */
-export type CodigoDeFalta =
-  | 'sin_modelos'
-  | 'sin_pregunta_de_objetivo'
-  | 'abiertas_fuera_de_proporcion'
-  | 'sin_modelo_citado'
-  | 'sin_duracion'
-  | 'abierta_sin_respuesta_de_referencia'
-  | 'abierta_sin_ejemplo_de_nivel'
-  | 'criterio_sin_nivel_que_basta'
-  | 'repite_enunciado_del_contenido'
-  | 'repite_enunciado_de_examen_anterior';
+/** Por qué la aplicación no presenta un examen de la IA (TARE-2.5, TARE-2.7, TARE-3.3); lo decide el dominio. */
+export type { CodigoDeFalta };
 
 export interface OfertaDeExamenFinal {
   readonly ofrecido: boolean;
@@ -186,4 +179,50 @@ export interface CasosDeExamenFinal {
    * mismas consecuencias que entregarlo (TARE-5: los objetivos fallados dejan de estar dominados).
    */
   registrarExamenEntregado(peticion: PeticionDeExamenEntregado): Resultado<ResultadoDelExamen>;
+}
+
+// --- Los casos ------------------------------------------------------------------------------------------
+
+/**
+ * Los casos del examen que no esperan a la IA. Todos, antes de nada, entregan el examen en curso si ya se acabó su
+ * tiempo (`entregarSiSeAcabo`): así el tiempo corre con la aplicación cerrada (TARE-2.10).
+ * - `consultarOfertaExamenFinal`: ofrecido si `todosDominados`; si no, con el aviso.
+ * - `consultarExamenFinal`: el examen en curso, presentado (`presentar`); si no hay, el último entregado, con
+ *   `respuestas` (las preguntas con respuesta) y `sinResponder`; si no hay ninguno, rechaza.
+ * - `responderPreguntaDelExamen`: guarda la respuesta. Rechaza si no hay examen en curso o la pregunta no es suya.
+ * - `entregarExamenFinal`: entrega el examen en curso (`entregar`) y da su resultado; rechaza si no hay ninguno.
+ * - `consultarResultadoExamenFinal`: el resultado del último entregado; rechaza si no hay ninguno.
+ * - `registrarExamenEntregado`: añade el examen sembrado como entregado ahora, con sus preguntas como cerradas
+ *   respondidas, y da su resultado. No aplica TARE-5 (es de `tare-examen-correccion`).
+ * El resultado (`resultadoDe`) usa `aciertoDelExamen` con el parámetro `acierto_examen_final`. Todos rechazan,
+ * como `enDominio`, un dominio que no existe.
+ */
+export function crearCasosDeExamenFinal(
+  entorno: Entorno,
+): Omit<CasosDeExamenFinal, 'empezarExamenFinal' | 'consultarCorreccionDePregunta'> {
+  throw new Error('sin cuerpo');
+}
+
+/** Si la persona domina todos los objetivos del dominio: entonces se ofrece el examen (TARE-2.1, TARE-2.2). */
+export function todosDominados(situacion: Situacion): boolean {
+  throw new Error('sin cuerpo');
+}
+
+/** Si el examen en curso ya llegó a su fin (`finDelExamen`, incluido), lo entrega con lo respondido (`entregar`). */
+export function entregarSiSeAcabo(entorno: Entorno, situacion: Situacion): void {
+  throw new Error('sin cuerpo');
+}
+
+/** Corrige el examen en curso con `corregirEntrega` y lo pasa a los entregados con la fecha del reloj. */
+function entregar(entorno: Entorno, situacion: Situacion): void {
+  throw new Error('sin cuerpo');
+}
+
+/**
+ * Lo que ve la persona: cada pregunta con sus `opciones` (vacías en las abiertas), sin `correcta` ni rúbrica; los
+ * modelos con solo `documento`, `universidad` y `direccion` (los que tengan); la duración con su origen
+ * (`origenDeLaDuracion`); y `empezadoEn` en ISO 8601.
+ */
+export function presentar(examen: ExamenComprobado, empezadoEn: Date): ExamenPresentado {
+  throw new Error('sin cuerpo');
 }

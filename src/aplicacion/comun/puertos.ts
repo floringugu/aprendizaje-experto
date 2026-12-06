@@ -118,6 +118,8 @@ export interface ModeloReconocido {
 export interface PeticionDeExamen {
   readonly objetivos: readonly { readonly id: string; readonly instruccion: string }[];
   readonly modelos: readonly ModeloReconocido[];
+  /** Lo que lee la IA de cada documento de `modelos`, en el mismo orden: para imitar su nivel y su formato (F3). */
+  readonly documentosDeLosModelos: readonly (LecturaDelDocumento & { readonly documento: string })[];
   /** Verdadero solo si no hay modelos en el material: entonces la IA busca exámenes oficiales en internet. */
   readonly puedeBuscarEnInternet: boolean;
   /** Los enunciados de los ítems del contenido y de los exámenes anteriores: el examen no puede repetirlos (TARE-3.3). */

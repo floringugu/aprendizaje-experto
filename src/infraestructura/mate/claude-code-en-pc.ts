@@ -112,7 +112,7 @@ export function crearClaudeCodeEnPc(opciones: OpcionesClaudeCode): ClaudeCodeEnP
   };
 }
 
-const EJECUTABLE_POR_DEFECTO = 'claude';
+export const EJECUTABLE_POR_DEFECTO = 'claude';
 const ARGUMENTOS_ESTADO = ['auth', 'status', '--json'];
 const ARGUMENTOS_INICIO_SESION = ['auth', 'login', '--claudeai'];
 const NOMBRE_DEL_DOCUMENTO = 'documento';
@@ -134,7 +134,7 @@ const LIMITE_DE_USO = /hit your [^\n]*limit|limit reached|rate limit/i;
 // Procesos
 // ---------------------------------------------------------------------------------------------------------
 
-interface Lanzamiento {
+export interface Lanzamiento {
   readonly ejecutable: string;
   readonly argumentos: readonly string[];
   readonly plazoMs: number;
@@ -309,7 +309,7 @@ const MODELO_POR_DEFECTO = 'opus';
 const ESFUERZO_POR_DEFECTO = 'low';
 
 /** `--model` y `--effort` de la CLI: lo que pidió quien crea el adaptador o, si no, los de por defecto. */
-function opcionesDeLaCli({ modelo, esfuerzo }: OpcionesClaudeCode): readonly string[] {
+export function opcionesDeLaCli({ modelo, esfuerzo }: OpcionesClaudeCode): readonly string[] {
   return ['--model', modelo ?? MODELO_POR_DEFECTO, '--effort', esfuerzo ?? ESFUERZO_POR_DEFECTO];
 }
 
@@ -335,7 +335,7 @@ async function redactarEnCarpeta(
   const fichero = peticion.pdf === undefined ? `${NOMBRE_DEL_DOCUMENTO}.txt` : `${NOMBRE_DEL_DOCUMENTO}.pdf`;
   await writeFile(path.join(temporal, fichero), peticion.pdf ?? peticion.texto);
   const textoDeLaPeticion = await readFile(contexto.rutaPeticion, 'utf8');
-  const ejecucion = await ejecutarCapturando({
+  return entregaDeClaudeCode({
     ejecutable: contexto.ejecutable,
     argumentos: [
       '-p',
@@ -354,6 +354,16 @@ async function redactarEnCarpeta(
     cwd: temporal,
     entrada: componerEntrada(textoDeLaPeticion, peticion, fichero),
   });
+}
+
+/**
+ * Lanza Claude Code con `lanzamiento` y devuelve el `structured_output` de su JSON. Rechaza con un `Error` sin la
+ * salida en bruto si no se puede lanzar, pasa el plazo, sale con error, avisa de un error o no entrega nada, y con
+ * `LimiteDeUsoDeLaIa` si la cuenta llegó a su límite. La usan la redacción y la IA del examen final
+ * (`src/infraestructura/tare/`).
+ */
+export async function entregaDeClaudeCode(lanzamiento: Lanzamiento): Promise<unknown> {
+  const ejecucion = await ejecutarCapturando(lanzamiento);
   // Ningún mensaje lleva la salida en bruto ni el documento: pueden contener el texto de la persona.
   if (ejecucion.tipo === 'no_lanzado') {
     throw new Error('No se pudo lanzar Claude Code: ¿está instalado?', { cause: ejecucion.causa });
