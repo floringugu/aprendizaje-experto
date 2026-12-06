@@ -56,9 +56,11 @@ Given(
 );
 
 Given(
-  'que (la persona )tiene un fichero de tema llamado {texto} que parte de {texto} con el acento {texto}, guardado en el disco como {texto}',
-  (...datos: string[]) => {
-    const [nombre = '', base = '', acento = '', enElDisco = ''] = datos;
+  /^que (?:la persona )?tiene un fichero de tema (llamado .+), guardado en el disco como «([^»]*)»$/u,
+  (descripcion: string, enElDisco: string) => {
+    const [nombre = '', base = '', acento = ''] = [...descripcion.matchAll(/«([^»]*)»/gu)].map(
+      (texto) => texto[1] ?? '',
+    );
     assert.notEqual(enElDisco, nombre, 'El nombre del fichero en el disco ha de ser otro que el del tema');
     tieneFichero({ nombre, base, acento });
   },
