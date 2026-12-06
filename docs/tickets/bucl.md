@@ -3,7 +3,7 @@ fase: impl
 area: BUCL
 depende: [PANT, bucl-pasos, ayud-ajuste]
 toca: [src/aplicacion/bucl/, src/dominio/bucl/, src/aplicacion/comun/estado-partes.ts, src/aplicacion/comun/persistencia.ts, tests/unidad/aplicacion/bucl/, tests/unidad/dominio/bucl/, tests/unidad/aplicacion/comun/persistencia*.test.ts, config/en-rojo/BUCL-*, docs/tickets/bucl.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # BUCL: la lógica del bucle semanal, sin sus pantallas ni la calibración
 
