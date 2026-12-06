@@ -2,7 +2,7 @@
 fase: impl
 area: TARE
 depende: [tare-pasos-examen]
-toca: [src/aplicacion/tare/examen-final.ts, src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/escribir-examen.ts, src/aplicacion/tare/estado-examen.ts, src/dominio/tare/, src/infraestructura/tare/, src/aplicacion/comun/puertos.ts, src/aplicacion/comun/dependencias.ts, src/aplicacion/comun/estado-partes.ts, src/aplicacion/comun/persistencia.ts, src/interfaz/servidor.ts, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, tests/unidad/infraestructura/tare/, tests/unidad/aplicacion/comun/persistencia-examen.test.ts, config/en-rojo/TARE-2.*, config/en-rojo/TARE-3.3, docs/tickets/tare-examen.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/tare/examen-final.ts, src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/escribir-examen.ts, src/aplicacion/tare/estado-examen.ts, src/dominio/tare/, src/infraestructura/tare/, src/aplicacion/comun/puertos.ts, src/aplicacion/comun/dependencias.ts, src/aplicacion/comun/estado-partes.ts, src/aplicacion/comun/persistencia.ts, src/aplicacion/comun/persistencia-examen.ts, src/infraestructura/mate/claude-code-en-pc.ts, src/interfaz/servidor.ts, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, tests/unidad/infraestructura/tare/, tests/unidad/aplicacion/comun/persistencia-examen.test.ts, tests/unidad/aplicacion/comun/dependencias-de-prueba.ts, tests/unidad/aplicacion/diag/ver-fuente.test.ts, config/en-rojo/TARE-2.*, config/en-rojo/TARE-3.3, docs/tickets/tare-examen.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # TARE: la IA escribe el examen final y la aplicación lo presenta
@@ -16,3 +16,29 @@ estado: abierto
 ## Por qué
 
 Es la primera mitad del examen final que pidió el dueño el 06-12-2026 (`docs/tickets/specs-examen-final.md`); la corrección y el nivel experto son de `tare-examen-correccion`. Sustituye a la parte de `tare-evaluaciones` (descartado) que ya no existe. Su `toca` se solapa con el de `tare-practica` (`casos-de-tareas.ts`, `persistencia.ts`, `estado-partes.ts`, `src/dominio/tare/`), así que `make tickets` no deja abrirlos a la vez.
+
+## Diseño
+
+**La interfaz elegida.** El examen de la IA es JSON sin validar (`IaDeExamenes`). Una sola función del dominio,
+`comprobarExamen(json, { objetivos, enunciadosDelContenido, enunciadosDeExamenes })` (`src/dominio/tare/examen-final.ts`),
+lo lee y lo comprueba entero: devuelve el `ExamenComprobado` o la lista de faltas, con un código por motivo
+(`CodigoDeFalta` vive en el dominio y `examen-final.ts` de la aplicación lo reexporta). Lo que no se puede leer
+(no es un objeto, una pregunta sin `id` o sin opciones…) es `formato_no_valido`, un código nuevo; lo que falta y
+tiene código propio (la duración, la respuesta de referencia, el nivel que basta, un ejemplo) da ese código. El
+`ExamenComprobado` conserva los nombres del formato de la IA, así que `progreso.json` lo guarda tal cual y al
+cargar se vuelve a leer con la misma función de formato (`leerExamen`). El dominio también da el resultado de la
+entrega (`corregirEntrega`: cerradas contra su `correcta`, sin responder fallada) y el acierto (`resultadoDelExamen`).
+
+La parte de estado `examen` (`estado-examen.ts`) solo guarda: el examen en curso (examen, `empezadoEn`,
+respuestas) y los entregados (fecha y, por pregunta, objetivo, tipo, enunciado, respuesta y resultado). Los casos
+(`examen-final.ts`, y `escribir-examen.ts` para `empezarExamenFinal`) miran el tiempo al entrar: si el examen en
+curso ya venció, lo entregan antes de responder. Así el tiempo corre con la aplicación cerrada sin temporizador
+(TARE-2.10). La corrección de las abiertas es de `tare-examen-correccion`: hasta entonces, una abierta respondida
+queda como `dudosa` (no cuenta) y las consecuencias de TARE-5 no se aplican.
+
+**La descartada.** Validar el examen con el esquema JSON en el adaptador (como `ESQUEMA_DEL_CONTENIDO`) y que el
+puerto devuelva un `ExamenDeLaIa` ya tipado, con un comprobador por regla en la aplicación, y entregar el examen
+con el puerto `Temporizador` al vencer. Se descarta: el esquema no sabe los objetivos ni los enunciados vistos, así
+que las faltas quedarían repartidas entre dos capas; la IA de prueba no pasa por el adaptador, así que el formato
+quedaría sin comprobar en los escenarios; y un temporizador no sobrevive a un reinicio, así que habría que
+reprogramarlo al cargar, con un segundo camino de entrega.

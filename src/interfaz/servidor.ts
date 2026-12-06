@@ -10,6 +10,7 @@ import { crearLibreOfficeEnPc } from '../infraestructura/mate/libreoffice-en-pc.
 import { crearTemporizadorDelSistema } from '../infraestructura/mate/temporizador-del-sistema.ts';
 import { crearWebConFetch } from '../infraestructura/mate/web-con-fetch.ts';
 import { crearPlanificadorFsrs } from '../infraestructura/plan/planificador-fsrs.ts';
+import { crearIaDeExamenesEnPc } from '../infraestructura/tare/ia-de-examenes-en-pc.ts';
 import { primeraIPv4Privada } from './filtro.ts';
 import { paginaDeEmparejamiento } from './paginas.ts';
 import { qrEnSvg } from './qr.ts';
@@ -48,7 +49,9 @@ const puerto = Number(process.env['PUERTO'] ?? PUERTO_POR_DEFECTO);
 const nombre = nombreDelServidor(process.env);
 const carpeta = carpetaDeDatos(process.env);
 const ficheros = crearFicherosEnDisco(carpeta);
-const claudeCode = crearClaudeCodeEnPc({ rutaPeticion: path.join(RAIZ, 'config', 'peticion-ia.md') });
+const opcionesDeClaudeCode = { rutaPeticion: path.join(RAIZ, 'config', 'peticion-ia.md') };
+const claudeCode = crearClaudeCodeEnPc(opcionesDeClaudeCode);
+const iaDeExamenes = crearIaDeExamenesEnPc(opcionesDeClaudeCode);
 // Sin esta llamada `haySesion()` vale `false` hasta que la persona abra Ajustes (decisión de `pant-adaptadores`).
 await claudeCode.estado();
 
@@ -59,6 +62,7 @@ const dependencias: Dependencias = {
   planificadorFsrs: crearPlanificadorFsrs(),
   ficheros,
   leerIa: () => (claudeCode.haySesion() ? claudeCode.redactor : undefined),
+  leerIaDeExamenes: () => (claudeCode.haySesion() ? iaDeExamenes : undefined),
   libreOffice: crearLibreOfficeEnPc(),
   web: crearWebConFetch(),
   claudeCode,

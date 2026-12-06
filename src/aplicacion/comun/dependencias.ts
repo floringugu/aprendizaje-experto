@@ -29,11 +29,8 @@ export interface Dependencias {
   readonly ficheros: Ficheros;
   /** La IA configurada en Ajustes, o `undefined` si no hay ninguna (MATE-2.4). Se lee en cada uso. */
   readonly leerIa: () => RedactorIa | undefined;
-  /**
-   * La IA que escribe y corrige el «Examen final» (TARE-2 y TARE-4), o `undefined` si no hay ninguna. Es opcional
-   * hasta que `tare-examen` la cablee en el servidor; después será obligatoria.
-   */
-  readonly leerIaDeExamenes?: () => IaDeExamenes | undefined;
+  /** La IA que escribe y corrige el «Examen final» (TARE-2 y TARE-4), o `undefined` si no hay ninguna. Se lee en cada uso. */
+  readonly leerIaDeExamenes: () => IaDeExamenes | undefined;
   readonly libreOffice: LibreOffice;
   readonly web: Web;
   readonly claudeCode: ClaudeCode;

@@ -29,6 +29,7 @@ import {
 } from './persistencia-lectura.ts';
 import type { Registro } from './persistencia-lectura.ts';
 import { autoexplicacionesAJson, cargarAutoexplicaciones } from './persistencia-autoexplicaciones.ts';
+import { cargarExamen, examenAJson } from './persistencia-examen.ts';
 import type { Ficheros } from './puertos.ts';
 import { aceptar, rechazar } from './resultado.ts';
 import type { Resultado } from './resultado.ts';
@@ -49,7 +50,8 @@ import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 //       "bucle"?: { "ultimo"?: { "inicio", "desde", "hasta", "paso"?: <ClavePaso>,
 //                                "ajustes": [ { "objetivo", "pasosRetiradosAntes", "pasosRetiradosDespues" }, … ],
 //                                "tarjetas"?: <objetivo>, "tarjetasEnsenadas": [ <objetivo>, … ] },
-//                   "intencion"?: <texto> } } } }  bucle.ultimo y bucle.intencion (BUCL)
+//                   "intencion"?: <texto> },      bucle.ultimo y bucle.intencion (BUCL)
+//       "examen"?: { … } } } }       examen.enCurso y examen.entregados (TARE; ver persistencia-examen.ts)
 //
 // Las fechas van en texto ISO (`toISOString`). La fase y los dominados no se guardan: salen de los cambios.
 // Tampoco las respuestas pendientes, los ítems en curso ni la sesión en curso: un reinicio los pierde, y por
@@ -134,6 +136,7 @@ function cargarDominio(estado: EstadoDominio, dominio: Registro, prefijo: string
   cargarAutoexplicaciones(estado.autoexplicaciones, dominio, prefijo);
   cargarRepasos(estado.repasos, dominio, prefijo);
   cargarBucle(estado.bucle, dominio, prefijo);
+  cargarExamen(estado.examen, dominio, prefijo);
 }
 
 function cargarRespuestas(respuestas: RespuestasDelDominio, dominio: Registro, prefijo: string): void {
@@ -289,6 +292,7 @@ function dominioAJson(estado: EstadoDominio): unknown {
       items: [...estado.repasos.todos].map(([item, repaso]) => ({ item, ...conFechaEnTexto(repaso) })),
     },
     ...bucleAJson(estado.bucle),
+    ...examenAJson(estado.examen),
   };
 }
 

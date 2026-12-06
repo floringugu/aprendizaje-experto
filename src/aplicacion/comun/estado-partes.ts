@@ -6,6 +6,7 @@ export { AutoexplicacionesDelDominio as autoexplicaciones } from '../ayud/estado
 export { AvanceDelDominio as avance } from '../mast/estado-avance.ts';
 export { PasosRetirados as ayuda } from '../ayud/estado-ayuda.ts';
 export { BucleDelDominio as bucle } from '../bucl/estado-bucle.ts';
+export { ExamenDelDominio as examen } from '../tare/estado-examen.ts';
 export { RepasosDelDominio as repasos } from '../plan/estado-repasos.ts';
 export { RespuestasDelDominio as respuestas } from '../diag/estado-respuestas.ts';
 export { SesionDelDominio as sesion } from '../recu/estado-sesion.ts';
