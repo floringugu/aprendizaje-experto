@@ -72,7 +72,7 @@ describe('verEnTuDocumento', () => {
   it('es un desplegable con la flecha, el título y la cita con su documento y su lugar', () => {
     expect(verEnTuDocumento(FUENTE)).toBe(
       '<details class="desplegable"><summary class="desplegable__titulo">' +
-        '<svg class="desplegable__flecha" aria-hidden="true" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg>' +
+        '<svg class="desplegable__flecha" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5"/></svg>' +
         'Ver en tu documento</summary>' +
         '<blockquote class="cita"><p>«La fuerza es masa por aceleración.»</p>' +
         '<p class="texto-suave">Apuntes · página 12</p></blockquote></details>',
