@@ -128,25 +128,16 @@ describe('la práctica pedida a iniciarSesion', () => {
     expect(idsDe(sesion)).toStrictEqual(['A1', 'B1', 'A2', 'B2']);
   });
 
-  it('un grupo pedido fuera de la fase se presenta por bloques, con los reservados sin responder al final', () => {
-    const items = [problema('A1', 'C1'), problema('B1', 'C2'), problema('A2', 'C1'), reservado(problema('R1', 'C2'))];
-    const sesion = aceptada(sesionDe(entornoDe({ fase: 'novato', items }), { grupo: 'G1' }));
-    expect(sesion.intercalada).toBe(false);
-    expect(idsDe(sesion)).toStrictEqual(['A1', 'A2', 'B1', 'R1']);
+  it('@INTE-1.1 un grupo pedido fuera de la fase de intercalado se rechaza con su motivo', () => {
+    const items = [problema('A1', 'C1'), problema('B1', 'C2'), reservado(problema('R1', 'C2'))];
+    const resultado = sesionDe(entornoDe({ fase: 'novato', items }), { grupo: 'G1' });
+    expect(resultado).toMatchObject({ ok: false });
+    expect(resultado.ok ? '' : resultado.motivo).toContain('G1 no se intercala ahora');
   });
 
-  it('un grupo pedido fuera de la fase deja fuera los reservados ya respondidos y los objetivos cerrados', () => {
-    const items = [problema('A1', 'C1', 'O1'), reservado(problema('R1', 'C1', 'O1')), problema('N1', 'C1', 'O3')];
-    const entorno = entornoDe({ fase: 'novato', items });
-    entorno.persona.estadoDe(DOMINIO).respuestas.registrarIntento({
-      fecha: AHORA,
-      contexto: 'transferencia',
-      item: 'R1',
-      objetivo: 'O1',
-      correcta: true,
-      pasosRetirados: 0,
-    });
-    expect(idsDe(aceptada(sesionDe(entorno, { grupo: 'G1' })))).toStrictEqual(['A1']);
+  it('@INTE-4.1 un grupo pedido sin ningún objetivo dominado se rechaza aunque la fase sea la de intercalado', () => {
+    const entorno = entornoDe({ fase: 'intermedio', items: ITEMS, dominados: [] });
+    expect(sesionDe(entorno, { grupo: 'G1' }).ok).toBe(false);
   });
 
   it('un grupo sin problemas rechaza', () => {
