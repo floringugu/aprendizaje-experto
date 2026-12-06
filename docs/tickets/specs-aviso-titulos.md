@@ -3,7 +3,7 @@ fase: specs
 area: PANT
 depende: []
 toca: [features/pantallas.feature, config/en-rojo/PANT-*, docs/tickets/specs-aviso-titulos.md, docs/tickets/pant-pasos-aviso.md, docs/tickets/pant-aviso.md]
-estado: abierto
+estado: hecho
 ---
 # La aplicación avisa, al empezar y en Ajustes, de que no da títulos
 

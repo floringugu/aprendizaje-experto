@@ -469,3 +469,51 @@ Característica: Servidor y pantallas
       Dado que la persona tiene guardados 12 temas personales
       Cuando borra uno y guarda un tema personal nuevo
       Entonces hay 12 temas personales
+
+  @PANT-9 @extrapolacion
+  Regla: Al empezar, una vez, la aplicación avisa de que no da títulos, y el aviso queda siempre en Ajustes
+    El dueño decidió el 06-12-2026 que la aplicación es autónoma pero no acredita nada: quien quiera un título o un conocimiento reglado tiene que examinarse ante quien corresponda. El aviso sale la primera vez que se abre una instalación nueva y no hay que aceptarlo para seguir: no bloquea ninguna pantalla. Se da por visto al enseñarse, y el mismo texto está siempre en el apartado «Qué es esta aplicación» de Ajustes. Todo lo de aquí es decisión del autor (`docs/tickets/specs-aviso-titulos.md`).
+
+    @PANT-9.1 @extrapolacion
+    Escenario: La primera vez que se abre una instalación nueva sale el aviso
+      Dado que la instalación es nueva y la persona nunca ha abierto la aplicación
+      Cuando la persona abre la aplicación
+      Entonces ve un aviso que dice «Esta aplicación te ayuda a estudiar con técnicas que respalda la investigación. No da títulos ni acredita conocimientos reglados: para eso tienes que examinarte en tu universidad o ante quien corresponda.»
+
+    @PANT-9.2 @extrapolacion
+    Esquema del escenario: La persona va a cualquier pantalla sin aceptar el aviso
+      Dado que la instalación es nueva y la persona nunca ha abierto la aplicación
+      Y que la persona abre la aplicación y ve el aviso
+      Cuando la persona, sin hacer nada con el aviso, abre la pantalla «<pantalla>»
+      Entonces ve la pantalla «<pantalla>»
+
+      Ejemplos:
+        | pantalla           |
+        | Hoy                |
+        | Sesión de práctica |
+        | Ajustes            |
+
+    @PANT-9.3 @extrapolacion
+    Escenario: El aviso no vuelve a salir al abrir la aplicación otra vez
+      Dado que la persona abrió la aplicación por primera vez y vio el aviso
+      Cuando la persona abre la aplicación otra vez
+      Entonces no ve el aviso
+
+    @PANT-9.4 @extrapolacion
+    Escenario: El aviso no vuelve a salir tras un reinicio del servidor
+      Dado que la persona abrió la aplicación por primera vez y vio el aviso
+      Cuando se reinicia el servidor
+      Y la persona abre la aplicación
+      Entonces no ve el aviso
+
+    @PANT-9.5 @extrapolacion
+    Escenario: Ajustes lleva «Qué es esta aplicación» con el mismo texto del aviso
+      Cuando la persona abre la pantalla «Ajustes»
+      Entonces ve el apartado «Qué es esta aplicación»
+      Y el apartado dice «Esta aplicación te ayuda a estudiar con técnicas que respalda la investigación. No da títulos ni acredita conocimientos reglados: para eso tienes que examinarte en tu universidad o ante quien corresponda.»
+
+    @PANT-9.6 @extrapolacion
+    Escenario: «Qué es esta aplicación» sigue en Ajustes después de ver el aviso
+      Dado que la persona abrió la aplicación por primera vez y vio el aviso
+      Cuando la persona abre la pantalla «Ajustes»
+      Entonces ve el apartado «Qué es esta aplicación» con el mismo texto del aviso
