@@ -76,3 +76,79 @@ export const MS_PLAZO_REDACCION_CLAUDE_CODE = 10 * SEGUNDOS_POR_MINUTO * MS_POR_
 
 /** `claude auth status --json` solo mira las credenciales guardadas: si tarda más, se da por sin sesión. */
 export const MS_PLAZO_ESTADO_CLAUDE_CODE = 30 * MS_POR_SEGUNDO;
+
+// Color de los temas (ticket `pant-temas`, PANT-5 a PANT-8): las definiciones de WCAG 2.2, de las matrices de Machado, Oliveira y
+// Fernandes (2009) para el daltonismo y de OKLab (Ottosson). Son fórmulas publicadas, no decisiones pedagógicas. Su uso está en
+// `src/dominio/pant/color.ts`; los pesos con que se calculan los colores de un tema personal, en `calculo-de-tema.ts`.
+
+/** Tres números seguidos: los canales de un color o una fila de una matriz. */
+export type Terna = readonly [number, number, number];
+
+/** Una matriz de 3×3 por filas: cada fila saca un canal del resultado. */
+export type Matriz = readonly [Terna, Terna, Terna];
+
+/** Los valores que tiene un canal de 8 bits: de 0 a 255. */
+export const VALORES_DE_CANAL = 256;
+export const CANAL_MAXIMO = VALORES_DE_CANAL - 1;
+
+/** La base de los números de un color `#rrggbb`, y las cifras de cada canal. */
+export const BASE_HEXADECIMAL = 16;
+export const CIFRAS_POR_CANAL = 2;
+
+/** De sRGB a luz lineal (WCAG 2.2): el umbral del tramo recto y los números de la curva. */
+export const UMBRAL_SRGB = 0.040_45;
+export const PENDIENTE_SRGB = 12.92;
+export const DESPLAZAMIENTO_SRGB = 0.055;
+export const ESCALA_SRGB = 1.055;
+export const EXPONENTE_SRGB = 2.4;
+export const UMBRAL_LINEAL = 0.003_130_8;
+
+/** Cuánto pesa cada canal en la luminancia relativa de WCAG 2.2, y la holgura que se suma a las dos luminancias. */
+export const PESOS_DE_LUMINANCIA: Terna = [0.2126, 0.7152, 0.0722];
+export const HOLGURA_DE_CONTRASTE = 0.05;
+
+/** Cómo ve un color quien tiene daltonismo (Machado y otros, 2009, gravedad 1): luz lineal en, luz lineal fuera. */
+export const MATRIZ_DE_DEUTERANOPIA: Matriz = [
+  [0.367_322, 0.860_646, -0.227_968],
+  [0.280_085, 0.672_501, 0.047_413],
+  [-0.011_82, 0.042_94, 0.968_881],
+];
+export const MATRIZ_DE_PROTANOPIA: Matriz = [
+  [0.152_286, 1.052_583, -0.204_868],
+  [0.114_503, 0.786_281, 0.099_216],
+  [-0.003_882, -0.048_116, 1.051_998],
+];
+
+/** OKLab: de luz lineal a las respuestas de los conos (LMS), y de la raíz cúbica de los LMS a OKLab. */
+export const LINEAL_A_LMS: Matriz = [
+  [0.412_221_470_8, 0.536_332_536_3, 0.051_445_992_9],
+  [0.211_903_498_2, 0.680_699_545_1, 0.107_396_956_6],
+  [0.088_302_461_9, 0.281_718_837_6, 0.629_978_700_5],
+];
+export const RAIZ_DE_LMS_A_OKLAB: Matriz = [
+  [0.210_454_255_3, 0.793_617_785, -0.004_072_046_8],
+  [1.977_998_495_1, -2.428_592_205, 0.450_593_709_9],
+  [0.025_904_037_1, 0.782_771_766_2, -0.808_675_766],
+];
+
+/** OKLab: de OKLab a la raíz cúbica de los LMS, y de los LMS a luz lineal. */
+export const OKLAB_A_RAIZ_DE_LMS: Matriz = [
+  [1, 0.396_337_777_4, 0.215_803_757_3],
+  [1, -0.105_561_345_8, -0.063_854_172_8],
+  [1, -0.089_484_177_5, -1.291_485_548],
+];
+export const LMS_A_LINEAL: Matriz = [
+  [4.076_741_662_1, -3.307_711_591_3, 0.230_969_929_2],
+  [-1.268_438_004_6, 2.609_757_401_1, -0.341_319_396_5],
+  [-0.004_196_086_3, -0.703_418_614_7, 1.707_614_701],
+];
+
+/** Lo que se tolera fuera de `[0, 1]` por redondeo antes de dar un color por fuera de sRGB, y los pasos de la bisección. */
+export const TOLERANCIA_DE_GAMA = 1e-9;
+export const PASOS_DE_BISECCION = 24;
+
+/** Cuántas búsquedas del color válido más cercano se recuerdan para no recorrer otra vez los 16 millones de colores. */
+export const BUSQUEDAS_GUARDADAS = 32;
+
+/** La mitad, para partir un intervalo. */
+export const MITAD = 0.5;
