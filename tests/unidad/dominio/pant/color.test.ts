@@ -130,7 +130,12 @@ describe('masCercanoConContraste (PANT-6.3)', { timeout: 30_000 }, () => {
   });
 
   it('si ningún color llega, no propone ninguno', () => {
-    expect(masCercanoConContraste('#1f3a5f', ['#1c1a17'], 22)).toBeUndefined();
+    expect(masCercanoConContraste('#1f3a5f', ['#1c1a17'], 18)).toBeUndefined();
+  });
+
+  it('con un mínimo que ni el blanco sobre el negro alcanza, no propone ninguno', () => {
+    expect(masCercanoConContraste('#1f3a5f', ['#000000'], 21.5)).toBeUndefined();
+    expect(masCercanoConContraste('#ffffff', ['#000000'], 21)).toEqual({ color: '#ffffff', distancia: 0 });
   });
 
   it('repite el resultado sin volver a buscar, y olvida las búsquedas más antiguas', () => {
