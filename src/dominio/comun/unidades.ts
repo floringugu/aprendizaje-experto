@@ -148,7 +148,7 @@ export const TOLERANCIA_DE_GAMA = 1e-9;
 export const PASOS_DE_BISECCION = 24;
 
 /** Cuántas búsquedas del color válido más cercano se recuerdan para no recorrer otra vez los 16 millones de colores. */
-export const BUSQUEDAS_GUARDADAS = 32;
+export const BUSQUEDAS_GUARDADAS = 8;
 
 /** La mitad, para partir un intervalo. */
 export const MITAD = 0.5;

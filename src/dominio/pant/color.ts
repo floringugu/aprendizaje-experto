@@ -54,10 +54,16 @@ function canalALineal(canal: number): number {
   return s <= UMBRAL_SRGB ? s / PENDIENTE_SRGB : ((s + DESPLAZAMIENTO_SRGB) / ESCALA_SRGB) ** EXPONENTE_SRGB;
 }
 
-/** La luz lineal de cada uno de los 256 valores de un canal, calculada una vez: la búsqueda del color más cercano la usa millones de veces. */
-const LINEAL_DE_CANAL: Float64Array = Float64Array.from({ length: VALORES_DE_CANAL }, (_, canal) =>
-  canalALineal(canal),
-);
+/** Un valor de un canal de 8 bits y su luz lineal. */
+type Canal = readonly [valor: number, lineal: number];
+
+/** Los 256 valores de un canal con su luz lineal, calculada una vez: la búsqueda del color más cercano la usa millones de veces. */
+const CANALES: readonly Canal[] = Array.from({ length: VALORES_DE_CANAL }, (_, valor) => [valor, canalALineal(valor)]);
+
+/** Aplica la misma función a los tres números. */
+function enCadaUno([x, y, z]: Terna, funcion: (numero: number) => number): Terna {
+  return [funcion(x), funcion(y), funcion(z)];
+}
 
 /** El canal de 8 bits de una luz lineal, ya recortada a `[0, 1]`. */
 function linealACanal(lineal: number): number {
@@ -70,12 +76,13 @@ function linealACanal(lineal: number): number {
 
 /** Los tres canales del color en luz lineal; un texto que no es `#rrggbb` es un fallo del programa, no una entrada de la persona. */
 function aLineal(color: string): Terna {
-  const canales = COLOR.exec(color)?.slice(1);
-  if (canales?.length !== PESOS_DE_LUMINANCIA.length) {
+  const encontrado = COLOR.exec(color);
+  if (encontrado === null) {
     throw new Error(`«${color}» no es un color #rrggbb`);
   }
-  const [rojo, verde, azul] = canales.map((canal) => LINEAL_DE_CANAL[Number.parseInt(canal, BASE_HEXADECIMAL)] ?? 0);
-  return [rojo ?? 0, verde ?? 0, azul ?? 0];
+  const [, rojo = '', verde = '', azul = ''] = encontrado;
+  const canal = (texto: string): number => canalALineal(Number.parseInt(texto, BASE_HEXADECIMAL));
+  return [canal(rojo), canal(verde), canal(azul)];
 }
 
 function luminanciaLineal([rojo, verde, azul]: Terna): number {
@@ -133,8 +140,7 @@ function comoLoVe(lineal: Terna, vision: VisionDeColor): Terna {
   if (vision === 'normal') {
     return lineal;
   }
-  const [rojo, verde, azul] = aplicar(DEFICIENCIAS[vision], lineal);
-  return [acotar(rojo, 0, 1), acotar(verde, 0, 1), acotar(azul, 0, 1)];
+  return enCadaUno(aplicar(DEFICIENCIAS[vision], lineal), (canal) => acotar(canal, 0, 1));
 }
 
 /** La distancia entre dos colores en OKLab, por cien, con la visión dada. */
@@ -160,8 +166,7 @@ function canalesAHex(canales: Terna): string {
 }
 
 function aHex(lineal: Terna): string {
-  const [rojo, verde, azul] = lineal.map((canal) => linealACanal(acotar(canal, 0, 1)));
-  return canalesAHex([rojo ?? 0, verde ?? 0, azul ?? 0]);
+  return canalesAHex(enCadaUno(lineal, (canal) => linealACanal(acotar(canal, 0, 1))));
 }
 
 /** Cuánto color se queda, de 0 a 1, para que el color OKLab de claridad `l` quepa en sRGB: lo más cerca de 1 que se pueda. */
@@ -216,16 +221,15 @@ function llegaAlContraste({ textos, minimo }: Busqueda, luminanciaDelColor: numb
 }
 
 /** Recorre los 256 azules de un rojo y un verde y se queda con el mejor entre `previo` y los que llegan al contraste. */
-function mejorDeLaFila(busqueda: Busqueda, [rojo, verde]: readonly [number, number], previo: Candidato): Candidato {
-  const lineales = [LINEAL_DE_CANAL[rojo] ?? 0, LINEAL_DE_CANAL[verde] ?? 0] as const;
+function mejorDeLaFila(busqueda: Busqueda, [rojo, verde]: readonly [Canal, Canal], previo: Candidato): Candidato {
   let mejor = previo;
-  for (let azul = 0; azul < VALORES_DE_CANAL; azul += 1) {
-    const lineal: Terna = [...lineales, LINEAL_DE_CANAL[azul] ?? 0];
+  for (const azul of CANALES) {
+    const lineal: Terna = [rojo[1], verde[1], azul[1]];
     if (llegaAlContraste(busqueda, luminanciaLineal(lineal))) {
       const { l, a, b } = linealAOklab(lineal);
       const alCuadrado =
         cuadrado(l - busqueda.objetivo.l) + cuadrado(a - busqueda.objetivo.a) + cuadrado(b - busqueda.objetivo.b);
-      mejor = alCuadrado < mejor.cuadrado ? { cuadrado: alCuadrado, canales: [rojo, verde, azul] } : mejor;
+      mejor = alCuadrado < mejor.cuadrado ? { cuadrado: alCuadrado, canales: [rojo[0], verde[0], azul[0]] } : mejor;
     }
   }
   return mejor;
@@ -233,8 +237,8 @@ function mejorDeLaFila(busqueda: Busqueda, [rojo, verde]: readonly [number, numb
 
 function recorrer(busqueda: Busqueda): MasCercano | undefined {
   let mejor: Candidato = { cuadrado: Number.POSITIVE_INFINITY, canales: undefined };
-  for (let rojo = 0; rojo < VALORES_DE_CANAL; rojo += 1) {
-    for (let verde = 0; verde < VALORES_DE_CANAL; verde += 1) {
+  for (const rojo of CANALES) {
+    for (const verde of CANALES) {
       mejor = mejorDeLaFila(busqueda, [rojo, verde], mejor);
     }
   }
