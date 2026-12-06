@@ -1,13 +1,18 @@
+import assert from 'node:assert/strict';
 import type {
+  CodigoDeFalta,
   ExamenDeLaIa,
+  ExamenPresentado,
   ModeloCitado,
   PeticionDeExamenEntregado,
   PreguntaAbiertaDeLaIa,
   PreguntaCerradaDeLaIa,
+  ResultadoDeEmpezar,
   ResultadoDePregunta,
   ResultadoDelExamen,
 } from '../../../src/aplicacion/tare/examen-final.ts';
 import { dominarObjetivo } from './acciones.ts';
+import { presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 import type { PreguntaDePartida } from './escenario-tareas.ts';
@@ -217,4 +222,23 @@ export function describirAcierto(resultado: ResultadoDelExamen): string {
   return cuentan === 0
     ? 'sin preguntas que cuenten'
     : `${String(acertadas)} de ${String(cuentan)} (${String(Math.round((100 * acertadas) / cuentan))} %)`;
+}
+
+// --- Cómo se mira lo que respondió la aplicación al empezar --------------------------------------------
+
+function respuestaAlEmpezar(actual: Mundo): ResultadoDeEmpezar {
+  return presente(actual.tareas.resultadoEmpezar, 'lo que respondió la aplicación al empezar el examen');
+}
+
+export function examenPresentado(actual: Mundo): ExamenPresentado {
+  const respuesta = respuestaAlEmpezar(actual);
+  assert.equal(respuesta.presentado, true, 'La aplicación no presentó el examen');
+  return respuesta.examen;
+}
+
+/** Lo que la aplicación dijo que le faltaba al examen que no presentó, y lo que ofrece hacer. */
+export function faltasDelExamen(actual: Mundo): { codigos: readonly CodigoDeFalta[]; ofrece: string } {
+  const respuesta = respuestaAlEmpezar(actual);
+  assert.equal(respuesta.presentado, false, 'La aplicación presentó un examen que no debía');
+  return { codigos: respuesta.faltas.map((falta) => falta.codigo), ofrece: respuesta.ofrece };
 }
