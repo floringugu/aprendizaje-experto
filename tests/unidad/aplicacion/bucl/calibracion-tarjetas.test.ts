@@ -16,6 +16,17 @@ function conMinimoDeDos(preparado: Preparado): void {
   preparado.fijarParametros({ ...PARAMETROS_DEL_BUCLE, minimo_items_calibracion_visual: { valor: 2 } });
 }
 
+/** Un objetivo dominado cuyos tres ítems tienen una prueba de retención con esa fecha. */
+function conRetencionEn(fecha: Date): Preparado {
+  const preparado = prepararBucle();
+  dominar(preparado.estado);
+  for (const id of ['H1', 'H2', 'H3']) {
+    registrarEn(preparado.estado, { item: id, confianza: 90 });
+    registrarEn(preparado.estado, { item: id, contexto: 'retencion', fecha });
+  }
+  return preparado;
+}
+
 describe('objetivoDeLasTarjetas: cuándo hay tarjetas', () => {
   it('@CALI-5.1 con la prueba de la última semana y ítems seguros suficientes, es ese objetivo', () => {
     const preparado = prepararBucle();
@@ -28,23 +39,11 @@ describe('objetivoDeLasTarjetas: cuándo hay tarjetas', () => {
   });
 
   it('@CALI-5.8 la prueba de una semana que no es la última no da tarjetas', () => {
-    const preparado = prepararBucle();
-    dominar(preparado.estado);
-    for (const id of ['H1', 'H2', 'H3']) {
-      registrarEn(preparado.estado, { item: id, confianza: 90 });
-      registrarEn(preparado.estado, { item: id, contexto: 'retencion', fecha: PRUEBA_DE_LA_SEMANA_2 });
-    }
-    expect(objetivoDeLasTarjetasEn(preparado)).toBeUndefined();
+    expect(objetivoDeLasTarjetasEn(conRetencionEn(PRUEBA_DE_LA_SEMANA_2))).toBeUndefined();
   });
 
   it('@CALI-5.8 un intento de retención anterior a la primera prueba no es de ninguna semana', () => {
-    const preparado = prepararBucle();
-    dominar(preparado.estado);
-    for (const id of ['H1', 'H2', 'H3']) {
-      registrarEn(preparado.estado, { item: id, confianza: 90 });
-      registrarEn(preparado.estado, { item: id, contexto: 'retencion', fecha: INICIO });
-    }
-    expect(objetivoDeLasTarjetasEn(preparado)).toBeUndefined();
+    expect(objetivoDeLasTarjetasEn(conRetencionEn(INICIO))).toBeUndefined();
   });
 
   it('@CALI-5.7 con menos tarjetas que el mínimo no hay objetivo; con exactamente el mínimo, sí', () => {

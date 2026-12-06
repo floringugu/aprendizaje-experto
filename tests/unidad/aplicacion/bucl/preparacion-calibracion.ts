@@ -5,10 +5,10 @@ import type { ContextoRespuesta } from '../../../../src/aplicacion/comun/sesione
 import { INICIO, despues } from './preparacion-bucle.ts';
 
 /** Un día después del dominio: de aquí salen las confianzas previas a la prueba. */
-export const PREVIO = despues(INICIO, 1);
+const PREVIO = despues(INICIO, 1);
 /** Con `retencion_diferida_semanas` en [2, 5], la prueba de la semana 2 cae aquí y la de la última, en `PRUEBA`. */
 export const PRUEBA_DE_LA_SEMANA_2 = despues(INICIO, 15);
-export const PRUEBA = despues(INICIO, 36);
+const PRUEBA = despues(INICIO, 36);
 
 export interface DatosConFecha {
   readonly item: string;
