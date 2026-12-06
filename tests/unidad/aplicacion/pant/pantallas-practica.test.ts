@@ -69,7 +69,7 @@ function escenaDePractica(): Escena {
 }
 
 /** Con `instruccionVista`, como la pantalla con `?instruccion=vista`, la sesión no se detiene en la instrucción. */
-function abrir(escena: Escena, dominio = DOMINIO, instruccionVista: true | undefined = true) {
+function abrir(escena: Escena, dominio = DOMINIO, instruccionVista = true) {
   return escena.casos.abrirPantalla({
     dispositivo: escena.dispositivo,
     pantalla: 'practica',
@@ -79,7 +79,7 @@ function abrir(escena: Escena, dominio = DOMINIO, instruccionVista: true | undef
 }
 
 /** El modelo de la Sesión de práctica; si `abrirPantalla` rechaza o da otra pantalla, el test falla con un error. */
-function modeloAbierto(escena: Escena, instruccionVista: true | undefined = true): ModeloDePractica {
+function modeloAbierto(escena: Escena, instruccionVista = true): ModeloDePractica {
   const resultado = abrir(escena, DOMINIO, instruccionVista);
   if (!resultado.ok) throw new Error(`Se esperaba el modelo y fue un rechazo: ${resultado.motivo}`);
   if (resultado.valor.pantalla !== 'practica')
@@ -221,7 +221,7 @@ describe('abrirPantalla de la práctica: una sesión iniciada (@RECU-6.1)', () =
     const escena = escenaDePractica();
     const iniciada = practicar(escena);
     expect(iniciada.ok && iniciada.valor.elementos[0]?.tipo).toBe('instruccion');
-    expect(modeloAbierto(escena, undefined).paso).toMatchObject({ paso: 'instruccion' });
+    expect(modeloAbierto(escena, false).paso).toMatchObject({ paso: 'instruccion' });
     expect(modeloAbierto(escena).paso).toMatchObject({ paso: 'ejemplo', ejemplo: { id: 'E1', objetivo: 'O1' } });
     estudiarElEjemplo(escena);
     expect(modeloAbierto(escena)).toMatchObject({

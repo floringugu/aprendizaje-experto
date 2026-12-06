@@ -36,7 +36,7 @@ export function abrirLaPractica(
  * `estudiarEjemplo`, que lo saca de la cola; si rechaza, no hay nada más que hacer (la página enseña lo mismo).
  */
 export function estudiarElEjemplo(peticion: PeticionDePantalla, dominio: string): void {
-  const modelo = abrirLaPractica(peticion, dominio);
+  const modelo = abrirLaPractica(peticion, dominio, true);
   if (
     modelo.ok &&
     modelo.valor.paso.paso === 'ejemplo' &&

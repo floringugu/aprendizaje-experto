@@ -71,6 +71,18 @@ describe('el ejemplo en la práctica', () => {
   });
 });
 
+describe('de la instrucción al primer ítem, con la instrucción de la sesión de verdad', () => {
+  it('empezar da la instrucción; con ella por vista sigue el ejemplo y, estudiado, el ítem, sin que la instrucción vuelva', () => {
+    const base = peticionConEjemplo();
+    const inicio = `dominio=${DOMINIO_DE_PRUEBA}`;
+    expect(cuerpoDe(base, inicio)).toContain('Seguir con la práctica');
+    expect(cuerpoDe(base, inicio)).not.toContain(ESTUDIADO);
+    expect(cuerpoDe(base, `${inicio}&instruccion=vista`)).toContain(ESTUDIADO);
+    expect(enviar(base, ESTUDIADO, CAMPOS)).toBe(`/practica?${inicio}&instruccion=vista`);
+    expect(itemActual(base)).toBeDefined();
+  });
+});
+
 describe('el diagrama del paso en curso', () => {
   it('el del ejemplo es su SVG', () => {
     const recurso = pedirDiagrama(peticionConEjemplo(), `dominio=${DOMINIO_DE_PRUEBA}&pieza=ejemplo`);

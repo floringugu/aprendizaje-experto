@@ -88,11 +88,15 @@ export function enviar(base: PeticionDePantalla, ruta: string, campos: Readonly<
 }
 
 /** La ruta de la práctica del dominio de las pruebas, y la misma con el feedback guardado. */
-export const RUTA_DE_LA_PRACTICA = `/practica?dominio=${DOMINIO_DE_PRUEBA}`;
+export const RUTA_DE_INICIO = `/practica?dominio=${DOMINIO_DE_PRUEBA}`;
+export const RUTA_DE_LA_PRACTICA = `${RUTA_DE_INICIO}&instruccion=vista`;
 export const RUTA_DEL_FEEDBACK = `${RUTA_DE_LA_PRACTICA}&paso=feedback`;
 
-/** El cuerpo de `GET /practica?<consulta>`, por defecto el del dominio de las pruebas; falla si la pantalla rechaza. */
-export function cuerpoDe(base: PeticionDePantalla, consulta = `dominio=${DOMINIO_DE_PRUEBA}`): string {
+/** El cuerpo de `GET /practica?<consulta>`, por defecto el del dominio de las pruebas con la instrucción por vista, como lo piden los enlaces de una sesión empezada; falla si la pantalla rechaza. */
+export function cuerpoDe(
+  base: PeticionDePantalla,
+  consulta = `dominio=${DOMINIO_DE_PRUEBA}&instruccion=vista`,
+): string {
   const pagina = pedir(base, consulta);
   if (!pagina.ok) {
     throw new Error(`La pantalla rechazó ${consulta}: ${pagina.motivo}`);

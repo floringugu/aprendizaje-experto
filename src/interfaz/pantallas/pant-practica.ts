@@ -289,9 +289,17 @@ export function cuerpoDePractica(modelo: ModeloDePractica): string {
   return `<main class="pantalla pantalla--sin-pestanas">${cabecera(sesion)}${pasoDeLaPractica(dominio, sesion, paso)}</main>`;
 }
 
-/** El enlace al siguiente ítem: `/practica?dominio=<dominio>`, con el dominio codificado. */
-function enlaceDeLaPractica(dominio: string): string {
+/** La práctica desde el principio: `/practica?dominio=<dominio>`, con el dominio codificado. Se detiene en la instrucción, si la hay. */
+function enlaceDeInicio(dominio: string): string {
   return `/practica?dominio=${encodeURIComponent(dominio)}`;
+}
+
+/**
+ * El enlace al siguiente paso de una sesión empezada: el de inicio con `&instruccion=vista`. Hasta que haya una acción
+ * que guarde la instrucción como estudiada (D-AYUD-2), es lo que evita que vuelva delante de cada ítem.
+ */
+function enlaceDeLaPractica(dominio: string): string {
+  return `${enlaceDeInicio(dominio)}&instruccion=vista`;
 }
 
 /**
@@ -380,7 +388,7 @@ function empezarLaPractica({ aplicacion }: PeticionDePantalla, dominio: string):
   if (objetivo !== undefined) {
     aplicacion.iniciarSesion({ dominio, tipo: 'practica', objetivo });
   }
-  return enlaceDeLaPractica(dominio);
+  return enlaceDeInicio(dominio);
 }
 
 /** Guarda el feedback del dispositivo en el dominio, en lugar del anterior, y da la ruta que lo enseña: la de la práctica con `paso=feedback`. */
@@ -395,7 +403,7 @@ function guardarElFeedback(peticion: PeticionDePantalla, dominio: string, guarda
  * respuesta salen del modelo, no del formulario: el cliente no decide cómo cuenta una respuesta.
  */
 function modeloDelFormulario(peticion: PeticionDePantalla, dominio: string): ModeloDePractica | undefined {
-  const modelo = abrirLaPractica(peticion, dominio);
+  const modelo = abrirLaPractica(peticion, dominio, true);
   if (!modelo.ok) {
     return undefined;
   }
@@ -459,7 +467,9 @@ function terminarElDiagnostico({ aplicacion }: PeticionDePantalla, dominio: stri
  * El título es el de la cabecera. Sin pestaña.
  *
  * Sus acciones leen `dominio` del formulario; sin él redirigen a `/`. Las demás redirigen a
- * `/practica?dominio=<dominio>` (con `&paso=feedback` cuando hay un feedback nuevo):
+ * `/practica?dominio=<dominio>&instruccion=vista` (con `&paso=feedback` cuando hay un feedback nuevo), salvo
+ * `/practica/empezar`, que redirige a `/practica?dominio=<dominio>`, donde la sesión se detiene en la instrucción. Todas
+ * abren el modelo con la instrucción por vista, porque sus formularios son de pasos posteriores a ella:
  * - `/practica/empezar`: `consultarProgreso` da el `objetivoActual` e `iniciarSesion` empieza una sesión de práctica
  *   de él (`tipo: 'practica'`). Si algo rechaza, no hace nada más.
  * - `/practica/responder`: vuelve a abrir el modelo; si su paso es `pregunta` y el ítem es el del formulario,
@@ -469,7 +479,7 @@ function terminarElDiagnostico({ aplicacion }: PeticionDePantalla, dominio: stri
  *   `confianza` es un entero de 0 a 100, `declararConfianza` y guarda el feedback con el ítem y la respuesta del
  *   modelo; redirige con `paso=feedback`. Si falta la confianza o no vale, vuelve al paso de la confianza (decisión 9).
  * - `/practica/ejemplo-estudiado`: vuelve a abrir el modelo; si su paso es `ejemplo` y el `ejemplo` del formulario es el
- *   suyo, `estudiarEjemplo` con su objetivo; redirige a `/practica?dominio=<dominio>`, haya aceptado o no.
+ *   suyo, `estudiarEjemplo` con su objetivo; redirige a la práctica, haya aceptado o no.
  * - `/practica/terminar-diagnostico`: `terminarDiagnostico` y redirige a `/`.
  *
  * Con `instruccion=vista` en la consulta, `abrirPantalla` se pide con `instruccionVista` y el modelo se salta la
