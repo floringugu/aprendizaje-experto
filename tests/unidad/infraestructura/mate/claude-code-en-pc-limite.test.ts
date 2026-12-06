@@ -19,13 +19,17 @@ usarCarpetaDePrueba();
 describe('redactor.redactar: límite de uso', () => {
   // Texto que `claude` escribe al llegar al límite; el adaptador no debe repetir nada de esto en su error.
   const salidaDeLimite = (resultado: string) =>
-    `echo '${JSON.stringify({ is_error: true, result: resultado, secreto: SECRETO })}'`;
+    `echo '${JSON.stringify({ is_error: true, result: resultado, secreto: SECRETO }).replaceAll("'", `'\\''`)}'`;
 
   it.each([
     ['«usage limit» con código 0', 'Claude usage limit reached|123', 0],
     ['«5-hour limit» con código 0', '5-hour limit reached ∙ resets 3pm', 0],
     ['«usage limit» con código de salida 1', 'Claude usage limit reached|123', 1],
     ['«5-hour limit» con código de salida 1', '5-hour limit reached ∙ resets 3pm', 1],
+    // El texto real de la CLI 2.1.337 (registros de esta máquina, 06-12-2026), con el nombre del límite en medio.
+    ['el límite real de 5 horas', "You've hit your 5-hour limit · resets 10pm (Europe/Madrid)", 1],
+    ['el límite real de 5 horas con código 0', "You've hit your 5-hour limit · resets 10pm (Europe/Madrid)", 0],
+    ['el límite semanal', "You've hit your weekly limit · resets Mon 9am", 1],
   ])('rechaza con LimiteDeUsoDeLaIa si la salida dice %s', async (_caso, resultado, codigo) => {
     const claude = crear(crearPega([salidaDeLimite(resultado), `exit ${String(codigo)}`]));
     const error = await rechazo(claude);
@@ -53,6 +57,12 @@ describe('redactor.redactar: límite de uso', () => {
     const error = await rechazo(crear(crearPega(['echo "usage limit reached"', 'exit 2'])));
     expect(error).not.toBeInstanceOf(LimiteDeUsoDeLaIa);
     expect(error.message).toMatch(/código 2/);
+  });
+
+  it('un aviso pasajero del servidor, que dice que no es el límite de la cuenta, no es LimiteDeUsoDeLaIa', async () => {
+    const aviso = 'Server is temporarily limiting requests (not your usage limit)';
+    const error = await rechazo(crear(crearPega([salidaDeLimite(aviso)])));
+    expect(error).not.toBeInstanceOf(LimiteDeUsoDeLaIa);
   });
 
   it('con is_error falso, un result que dice «usage limit» y structured_output devuelve la entrega', async () => {
