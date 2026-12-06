@@ -3,7 +3,7 @@ fase: specs
 area: INST
 depende: []
 toca: [features/horas.feature, features/instrumentacion.feature, features/tareas.feature, config/en-rojo/INST-*, config/en-rojo/TARE-*, docs/tickets/hora.md, docs/tickets/specs-quitar-hora.md]
-estado: abierto
+estado: hecho
 ---
 # Quitar el registro de horas (HORA) de la especificación
 

@@ -2,9 +2,10 @@
 @INST @evidencia-4 @extrapolacion
 Característica: Instrumentación y exportación CSV
   El informe propone como instrumentos bancos de preguntas con registro de acierto y latencia,
-  escalas de confianza por ítem, rúbricas con jueces ciegos y registros de horas focalizadas (sección
-  4). La aplicación registra cada evento y lo exporta en un CSV por tipo de evento, con columnas
-  fijas. La forma de los ficheros es decisión del autor.
+  escalas de confianza por ítem y rúbricas con jueces ciegos (sección 4). También propone registros
+  de horas focalizadas, pero quedan fuera por decisión del dueño (06-12-2026): ninguna regla de la
+  aplicación los usa. La aplicación registra cada evento y lo exporta en un CSV por tipo de evento,
+  con columnas fijas. La forma de los ficheros es decisión del autor.
 
   Los CSV usan coma como separador, una fila de cabecera, UTF-8, fechas ISO 8601 y punto decimal.
   Un texto libre, como el de una autoexplicación, que contenga comas o saltos de línea sale entre
@@ -35,7 +36,6 @@ Característica: Instrumentación y exportación CSV
         | objetivos_dominados.csv   | fecha,dominio,objetivo,dominado,acierto                                                          |
         | cambios_fase.csv          | fecha,dominio,fase_anterior,fase_nueva                                                           |
         | evaluaciones_externas.csv | fecha,dominio,tarea,percentil,a_ciegas,practicada,criterio,nivel                                 |
-        | horas.csv                 | fecha,dominio,minutos                                                                            |
         | autoexplicaciones.csv     | fecha,dominio,objetivo,texto                                                                     |
         | experimentos.csv          | fecha,dominio,objetivo,item,mitad,estudio_ms                                                     |
         | pantallas_calibracion.csv | fecha,dominio,objetivo,pantalla,grupo,items,aciertos                                             |
@@ -185,8 +185,8 @@ Característica: Instrumentación y exportación CSV
 
     @INST-2.1 @extrapolacion
     Escenario: Un CSV sin eventos se exporta solo con la cabecera
-      Dado que la persona no ha registrado ninguna hora
-      Cuando exporta horas.csv
+      Dado que la persona no tiene ninguna evaluación externa
+      Cuando exporta evaluaciones_externas.csv
       Entonces el fichero tiene solo la fila de cabecera
 
     @INST-2.2 @extrapolacion
@@ -198,9 +198,9 @@ Característica: Instrumentación y exportación CSV
       Y la segunda es la del 2026-03-03, del dominio «ficticio»
 
     @INST-2.3 @extrapolacion
-    Escenario: Se pueden exportar los diez CSV
+    Escenario: Se pueden exportar los nueve CSV
       Cuando la persona abre la exportación
-      Entonces puede descargar respuestas.csv, cambios_ayuda.csv, objetivos_dominados.csv, cambios_fase.csv, evaluaciones_externas.csv, horas.csv, autoexplicaciones.csv, experimentos.csv, pantallas_calibracion.csv y tarjetas_abiertas.csv
+      Entonces puede descargar respuestas.csv, cambios_ayuda.csv, objetivos_dominados.csv, cambios_fase.csv, evaluaciones_externas.csv, autoexplicaciones.csv, experimentos.csv, pantallas_calibracion.csv y tarjetas_abiertas.csv
 
   @INST-3 @evidencia-2.5 @extrapolacion
   Regla: La diferencia entre confianza y acierto se compara por semanas, antes y después de la primera pantalla
