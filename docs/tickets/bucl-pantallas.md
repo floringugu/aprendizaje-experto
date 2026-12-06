@@ -2,7 +2,7 @@
 fase: impl
 area: BUCL
 depende: [bucl, ayud-pantallas]
-toca: [src/interfaz/pantallas/bucl-*.ts, src/interfaz/pantallas/bucl/, src/aplicacion/pant/pantalla-bucle.ts, src/interfaz/cliente/principal.ts, src/interfaz/publico/estilo/componentes/bucle.css, tests/unidad/interfaz/pantallas/bucl-*, tests/unidad/interfaz/pantallas/bucl/, tests/unidad/aplicacion/pant/pantalla-bucle*.test.ts, src/interfaz/pantallas/pant-practica.ts, tests/unidad/interfaz/pantallas/pant-practica*.test.ts, src/interfaz/cliente/bucle.ts, tests/unidad/interfaz/cliente/bucle.test.ts, src/interfaz/publico/estilo/estilo.css, docs/areas/PANT/maquetas/componentes/bucle.css, docs/areas/PANT/maquetas/estilo.css, docs/areas/BUCL/capturas/, docs/tickets/bucl-pantallas.md, docs/deuda-diseno.md]
+toca: [src/interfaz/pantallas/bucl-*.ts, src/interfaz/pantallas/bucl/, src/aplicacion/pant/pantalla-bucle.ts, src/interfaz/cliente/principal.ts, src/interfaz/publico/estilo/componentes/bucle*.css, tests/unidad/interfaz/pantallas/bucl-*, tests/unidad/interfaz/pantallas/bucl/, tests/unidad/aplicacion/pant/pantalla-bucle*.test.ts, src/interfaz/pantallas/pant-practica.ts, tests/unidad/interfaz/pantallas/pant-practica*.test.ts, src/interfaz/cliente/bucle.ts, tests/unidad/interfaz/cliente/bucle.test.ts, src/interfaz/publico/estilo/estilo.css, docs/areas/PANT/maquetas/componentes/bucle*.css, docs/areas/PANT/maquetas/estilo.css, docs/areas/BUCL/capturas/, docs/tickets/bucl-pantallas.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # BUCL: las pantallas del bucle semanal, un paso por ficha

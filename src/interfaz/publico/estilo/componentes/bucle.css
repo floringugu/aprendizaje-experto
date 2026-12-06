@@ -1,0 +1,144 @@
+/* Capa «componentes»: las fichas del bucle semanal (BUCL): avisos, barras de resultados, cifras, cambios de ayuda y el pie. */
+
+@layer componentes {
+  .bucle__aviso {
+    margin: 0;
+    padding: 12px 14px;
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-control);
+    background: var(--bloque-limon);
+    font-weight: 650;
+  }
+
+  /* La lista de los cinco pasos de la entrada. */
+  .bucle__indice {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bucle__indice > li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+  }
+
+  .bucle__numero {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: var(--borde) solid var(--linea);
+    border-radius: 50%;
+    font-size: var(--texto-mini);
+    font-weight: 800;
+  }
+
+  /* El paso 1: un objetivo, su porcentaje y su barra. */
+  .bucle__resultado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 8px;
+  }
+
+  .bucle__objetivo {
+    font-weight: 700;
+  }
+
+  .bucle__valor {
+    font-size: 1.375rem;
+    font-weight: 800;
+  }
+
+  .bucle__barra {
+    flex: 1 1 100%;
+    appearance: none;
+    height: 14px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--linea-suave);
+    overflow: hidden;
+
+    &::-webkit-progress-bar {
+      background: var(--linea-suave);
+    }
+
+    &::-webkit-progress-value {
+      background: var(--linea);
+      border-radius: 7px;
+    }
+
+    &::-moz-progress-bar {
+      background: var(--linea);
+      border-radius: 7px;
+    }
+  }
+
+  /* Las tres cifras del paso 2 y la cifra grande del paso 4. */
+  .cifras {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .cifra {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 10px 8px;
+    border-radius: 14px;
+    background: var(--papel);
+    text-align: center;
+  }
+
+  .cifra__valor {
+    font-size: 1.375rem;
+    font-weight: 800;
+  }
+
+  .cifra__nombre {
+    font-size: var(--texto-mini);
+    color: var(--tinta-suave);
+  }
+
+  .cifra--grande .cifra__valor {
+    font-size: 3rem;
+    line-height: 1.1;
+  }
+
+  /* El paso 3: un objetivo cuya ayuda cambia, con su marca y su frase. */
+  .cambio {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    border: var(--borde) solid var(--linea-suave);
+    border-radius: var(--radio-control);
+  }
+
+  .cambio > p {
+    margin: 0;
+  }
+
+  .cambio .marca {
+    align-self: flex-start;
+  }
+
+  /* El pie con un formulario dentro («Siguiente», «Empezar la práctica») reparte el ancho como los botones. */
+  .fichas__pie > form {
+    flex: 1 1 9rem;
+    display: flex;
+  }
+
+  .fichas__pie > form > .boton {
+    flex: 1;
+    min-height: 52px;
+  }
+}
