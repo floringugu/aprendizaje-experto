@@ -15,7 +15,7 @@ import type { ContextoRespuesta, Sesion } from '../../../../src/aplicacion/comun
 import { colaInicial } from '../../../../src/dominio/recu/reintentos.ts';
 import { AHORA, dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
-import { ejemplo, escribirMesa, item, mesaDe, objetivo } from '../comun/revision-fabricas.ts';
+import { ejemplo, escribirMesa, mesaDe, objetivo, problema } from '../comun/revision-fabricas.ts';
 
 const DOMINIO = 'ficticio';
 const SIN_SESION = { ok: false, motivo: 'No hay ninguna sesión en curso.' };
@@ -28,8 +28,8 @@ const PARAMETROS: ParametrosJson = {
   aciertos_para_cerrar_item_en_sesion: { valor: 1 },
 };
 
-/** I1 a I6, todos con opciones «a» (correcta) y «b»; solo I1 e I2 son del diagnóstico. */
-const ITEMS = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6'].map((id) => ({ ...item(id), diagnostico: id <= 'I2' }));
+/** I1 a I6, problemas (llevan ejemplo delante) con opciones «a» (correcta) y «b»; solo I1 e I2 son del diagnóstico. */
+const ITEMS = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6'].map((id) => ({ ...problema(id), diagnostico: id <= 'I2' }));
 
 /** Un entorno con el dominio guardado y los parámetros que devuelva `leer` en cada llamada. */
 function crearEntorno(leer: () => ParametrosJson = () => PARAMETROS): Entorno {
@@ -139,22 +139,15 @@ describe('la sesión en curso: lo que queda por presentar', () => {
 
   it('@RECU-6.1 el ítem fallado vuelve marcado, y los ejemplos y los demás ítems siguen tal cual', () => {
     const entorno = entornoDePractica();
-    const iniciada = aceptado(practicar(entorno));
+    aceptado(practicar(entorno));
     responder(entorno, ['I1', 'practica', false]);
-    const porId = (id: string) => iniciada.elementos.filter((e) => e.tipo === 'item' && e.item.id === id);
-    expect(aceptado(consultar(entorno))).toStrictEqual({
-      tipo: 'practica',
-      intercalada: false,
-      elementos: [
-        iniciada.elementos[0],
-        ...porId('I2'),
-        ...porId('I3'),
-        ...porId('I4'),
-        { ...porId('I1')[0], reintento: true },
-        ...porId('I5'),
-        ...porId('I6'),
-      ],
+    const etiquetas = aceptado(consultar(entorno)).elementos.map((elemento) => {
+      if (elemento.tipo === 'ejemplo') return elemento.ejemplo.id;
+      if (elemento.tipo !== 'item') return elemento.tipo;
+      return elemento.reintento === true ? `${elemento.item.id}↺` : elemento.item.id;
     });
+    // Responder sin estudiar el ejemplo no lo quita de la cola: solo estudiarlo lo saca (AYUD-1.1).
+    expect(etiquetas).toStrictEqual(['E1', 'E1', 'I2', 'E1', 'I3', 'E1', 'I4', 'I1↺', 'E1', 'I5', 'E1', 'I6']);
   });
 
   it('@RECU-6.2 el ítem acertado deja de estar pendiente y no vuelve', () => {

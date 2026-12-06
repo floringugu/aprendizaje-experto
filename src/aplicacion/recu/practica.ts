@@ -1,4 +1,5 @@
 import { fechasDeRetencion, pruebaDeRetencionEnCurso } from '../../dominio/mast/criterio-dominio.ts';
+import { alternarEjemplosYProblemas } from '../../dominio/recu/alternancia.ts';
 import { problemasIntercalables } from '../../dominio/diag/diagnostico.ts';
 import { esReservado, reservadosDeRetencion, sinReservados } from '../../dominio/mast/transferencia.ts';
 import type { ContenidoDominio, ItemContenido, ObjetivoContenido } from '../comun/contenido.ts';
@@ -6,11 +7,12 @@ import { itemsDelObjetivo } from '../comun/contenido.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { recorridoDeRuta } from '../comun/estado.ts';
 import { parametroListaNumerica } from '../comun/parametros.ts';
+import { ejemplosVisibles } from './ejemplos.ts';
 import { presentar } from './presentacion.ts';
 import { enDominioSegunLaRegla } from '../diag/regla-del-diagnostico.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import { aceptar, rechazar } from '../comun/resultado.ts';
-import type { CasosDeSesiones, EjemploPresentado, ElementoSesion, Sesion } from '../comun/sesiones.ts';
+import type { CasosDeSesiones, ElementoSesion, Sesion } from '../comun/sesiones.ts';
 import { sesionEnCursoDe } from './sesion-en-curso.ts';
 import { sinImplementar } from '../comun/sin-implementar.ts';
 
@@ -19,33 +21,25 @@ type PeticionSesion = Parameters<CasosDeSesiones['iniciarSesion']>[0];
 // La petición de un tipo que se inicia aquí: el diagnóstico aún no se inicia con `iniciarSesion`.
 type PeticionQueSeInicia = PeticionSesion & { readonly tipo: 'practica' | 'repaso' | 'retencion' };
 
-/**
- * El primer ejemplo resuelto del objetivo, si le queda algún paso a la vista. Un objetivo dominado en
- * el diagnóstico tiene todos los pasos retirados y no muestra ejemplos; uno sin dominar, el ejemplo
- * completo (@DIAG-2.5).
- */
-function ejemploVisible(objetivo: ObjetivoContenido, pasosRetirados: number): EjemploPresentado | undefined {
-  const ejemplo = objetivo.ejemplos_resueltos[0];
-  if (ejemplo === undefined || pasosRetirados >= ejemplo.pasos.length) {
-    return undefined;
-  }
-  const pasos = ejemplo.pasos.slice(0, ejemplo.pasos.length - pasosRetirados);
-  return { id: ejemplo.id, objetivo: objetivo.id, pasos, instruccionesAutoexplicacion: [] };
-}
-
 function comoElementos(items: readonly ItemContenido[]): ElementoSesion[] {
   return items.map((item) => ({ tipo: 'item', item: presentar(item) }));
 }
 
-/** Los ítems del objetivo, sin los reservados (@MAST-8.1), detrás del ejemplo resuelto si lo hay. */
+/**
+ * Los ítems del objetivo, sin los reservados (@MAST-8.1), con un ejemplo resuelto delante de cada problema
+ * mientras al objetivo le queden pasos que mostrar (@AYUD-1.1, @AYUD-1.3). Un objetivo dominado en el
+ * diagnóstico tiene todos los pasos retirados y no muestra ejemplos (@DIAG-2.5).
+ */
 function elementosDePractica(
   contenido: ContenidoDominio,
   objetivo: ObjetivoContenido,
   pasosRetirados: number,
 ): readonly ElementoSesion[] {
-  const items = comoElementos(itemsDelObjetivo(sinReservados(contenido.items), objetivo.id));
-  const ejemplo = ejemploVisible(objetivo, pasosRetirados);
-  return ejemplo === undefined ? items : [{ tipo: 'ejemplo', ejemplo }, ...items];
+  const items = itemsDelObjetivo(sinReservados(contenido.items), objetivo.id);
+  const ejemplos = ejemplosVisibles(objetivo, pasosRetirados);
+  return alternarEjemplosYProblemas(ejemplos, items, (item) => item.tipo === 'problema').map((pieza): ElementoSesion =>
+    pieza.tipo === 'ejemplo' ? pieza : { tipo: 'item', item: presentar(pieza.item) },
+  );
 }
 
 /** Un objetivo se practica solo cuando está abierto o dominado: uno cerrado se abre al dominar el anterior (@MAST-2.2). */

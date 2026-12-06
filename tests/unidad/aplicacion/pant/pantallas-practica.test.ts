@@ -13,7 +13,7 @@ import { esEjemploPendiente } from '../../../../src/dominio/recu/reintentos.ts';
 import { consultarSesion, sesionEnCursoDe } from '../../../../src/aplicacion/recu/sesion-en-curso.ts';
 import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
-import { ejemplo, escribirMesa, item, mesaDe, objetivo } from '../comun/revision-fabricas.ts';
+import { ejemplo, escribirMesa, item, mesaDe, objetivo, problema } from '../comun/revision-fabricas.ts';
 import { TEMA_BASE } from './tema-de-prueba.ts';
 
 // `consultarSesion` sigue siendo el de verdad. Solo se sustituye, en los tests que lo dicen, por una sesión hecha a
@@ -37,7 +37,7 @@ const PARAMETROS: ParametrosJson = {
 };
 
 /** I1 e I2 son del diagnóstico; I3, no. Todos con opciones «a» (correcta) y «b», y el feedback «Feedback». */
-const ITEMS = [{ ...item('I1'), diagnostico: true }, { ...item('I2'), diagnostico: true }, item('I3')];
+const ITEMS = [{ ...problema('I1'), diagnostico: true }, { ...problema('I2'), diagnostico: true }, problema('I3')];
 
 /** Un dominio con un objetivo que tiene un ejemplo resuelto (delante del primer ítem de la práctica) y esos ítems. */
 function preparar() {
