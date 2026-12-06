@@ -26,6 +26,7 @@ import { crearInicioSesion } from '../mate/inicio-sesion.ts';
 import type { CasosDeMaterial } from '../mate/material.ts';
 import type { CasosDePantallas } from '../pant/pantallas.ts';
 import type { CasosDePreferencias } from '../pant/preferencias.ts';
+import type { CasosDePreguntasAbiertas } from '../recu/preguntas-abiertas.ts';
 import { cargarProgreso, guardandoProgreso } from './persistencia.ts';
 import { aceptar } from './resultado.ts';
 import type { Resultado } from './resultado.ts';
@@ -55,6 +56,7 @@ type GruposDeCasos = [
   CasosDeMaterial,
   CasosDePantallas,
   CasosDePreferencias,
+  CasosDePreguntasAbiertas,
   CasosDeSesiones,
   CasosDeTareas,
   CasosDeTemas,
