@@ -2,7 +2,7 @@
 fase: impl
 area: PANT
 depende: [pant, pant-adaptadores, pant-persistencia, pant-emparejamiento, pant-cliente, pant-servidor, pant-pantallas, pant-pantallas-material, pant-temas]
-toca: [src/, tests/unidad/, docs/areas/PANT.md, docs/tickets/pant-cierre.md, docs/deuda-diseno.md]
+toca: [src/, tests/unidad/, docs/areas/PANT.md, docs/areas/PANT/maquetas/, docs/tickets/pant-cierre.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # PANT: cerrar el área

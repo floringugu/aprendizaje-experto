@@ -69,9 +69,8 @@
     border-color: var(--error);
   }
 
-  /* Los controles de «Mis temas» que no son un `<input>` de texto, con el aspecto de los campos: alto táctil y colores de los tokens. */
-  .mis-temas :is(select, input[type='file']),
-  .mis-temas ::file-selector-button {
+  /* Los controles de «Mis temas» que no son un `<input>` de texto, con el aspecto de los campos: alto táctil y colores de los tokens. El botón del campo de fichero es de `formularios.css`. */
+  .mis-temas :is(select, input[type='file']) {
     border: var(--borde) solid var(--linea);
     border-radius: var(--radio-control);
     background: var(--superficie);
@@ -82,13 +81,5 @@
   .mis-temas select {
     min-height: var(--tactil);
     padding-inline: calc(var(--hueco) * 2);
-  }
-
-  .mis-temas ::file-selector-button {
-    min-height: var(--tactil);
-    margin-inline-end: calc(var(--hueco) * 2);
-    padding-inline: calc(var(--hueco) * 2);
-    font-weight: 650;
-    cursor: pointer;
   }
 }
