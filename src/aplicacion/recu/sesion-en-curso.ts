@@ -10,6 +10,7 @@ import {
   colaInicial,
   colaTrasResponder,
   esEjemploPendiente,
+  esAutoexplicacionPendiente,
   esInstruccionPendiente,
 } from '../../dominio/recu/reintentos.ts';
 import { loQueQuedaDelDiagnostico } from '../diag/diagnostico.ts';
@@ -37,6 +38,8 @@ export function sesionEnCursoDe(sesion: Sesion): SesionEnCurso {
         return [{ ejemplo: elemento.ejemplo.id }];
       case 'instruccion':
         return [{ instruccion: elemento.instruccion.objetivo }];
+      case 'autoexplicacion':
+        return [{ autoexplicacion: elemento.objetivo }];
       default:
         return [];
     }
@@ -46,16 +49,19 @@ export function sesionEnCursoDe(sesion: Sesion): SesionEnCurso {
 
 type ElementoItem = Extract<ElementoSesion, { tipo: 'item' }>;
 type ElementoInstruccion = Extract<ElementoSesion, { tipo: 'instruccion' }>;
+type ElementoAutoexplicacion = Extract<ElementoSesion, { tipo: 'autoexplicacion' }>;
 
 /**
  * Lo que queda en la cola, cada cosa tal como se presentó al iniciar la sesión: los ítems, con su `previo`
- * y con `reintento` los que vuelven, los ejemplos que aún no se han estudiado y las instrucciones. Un ítem
+ * y con `reintento` los que vuelven, los ejemplos que aún no se han estudiado, las instrucciones y las autoexplicaciones
+ * que aún no se han escrito. Un ítem
  * y un ejemplo pueden llevar el mismo id, y por eso se buscan aparte.
  */
 function elementosPorPresentar({ sesion, cola }: SesionEnCurso): readonly ElementoSesion[] {
   const items = new Map<string, ElementoItem>();
   const ejemplos = new Map<string, EjemploPresentado>();
   const instrucciones = new Map<string, ElementoInstruccion>();
+  const autoexplicaciones = new Map<string, ElementoAutoexplicacion>();
   sesion.elementos.forEach((elemento) => {
     if (elemento.tipo === 'item') {
       items.set(elemento.item.id, elemento);
@@ -63,6 +69,8 @@ function elementosPorPresentar({ sesion, cola }: SesionEnCurso): readonly Elemen
       ejemplos.set(elemento.ejemplo.id, elemento.ejemplo);
     } else if (elemento.tipo === 'instruccion') {
       instrucciones.set(elemento.instruccion.objetivo, elemento);
+    } else {
+      autoexplicaciones.set(elemento.objetivo, elemento);
     }
   });
   return cola.pendientes.flatMap((pendiente): ElementoSesion[] => {
@@ -73,6 +81,10 @@ function elementosPorPresentar({ sesion, cola }: SesionEnCurso): readonly Elemen
     if (esInstruccionPendiente(pendiente)) {
       const instruccion = instrucciones.get(pendiente.instruccion);
       return instruccion === undefined ? [] : [instruccion];
+    }
+    if (esAutoexplicacionPendiente(pendiente)) {
+      const autoexplicacion = autoexplicaciones.get(pendiente.autoexplicacion);
+      return autoexplicacion === undefined ? [] : [autoexplicacion];
     }
     const elemento = items.get(pendiente.item);
     if (elemento === undefined) {

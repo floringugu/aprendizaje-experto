@@ -1,9 +1,10 @@
 // Lo que la sesión de práctica de un objetivo presenta, en su orden: lo que se intenta antes de la instrucción,
-// la instrucción y los ejemplos alternados con los problemas (AYUD-1, AYUD-4, AYUD-5, AYUD-7.1, AYUD-8). El
+// la instrucción, su autoexplicación y los ejemplos alternados con los problemas (AYUD-1, AYUD-4, AYUD-5, AYUD-6, AYUD-7.1,
+// AYUD-8). El
 // orden lo decide `ordenarPrimeraSesion`, una regla del dominio; aquí solo se le dan los datos y se montan
 // los elementos con lo que devuelve.
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
-import { ordenarPrimeraSesion } from '../../dominio/ayud/primera-sesion.ts';
+import { ordenarPrimeraSesion, pideAutoexplicacion } from '../../dominio/ayud/primera-sesion.ts';
 import { alternarEjemplosYProblemas } from '../../dominio/recu/alternancia.ts';
 import { sinReservados } from '../../dominio/mast/transferencia.ts';
 import type { ItemContenido, ObjetivoContenido } from '../comun/contenido.ts';
@@ -75,6 +76,10 @@ export function elementosDePractica(
     ...(orden.exploracion === undefined ? [] : [comoPrevio('exploracion', orden.exploracion)]),
     ...orden.prepreguntas.map((item) => comoPrevio('prepregunta', item)),
     ...(orden.instruccion ? [{ tipo: 'instruccion' as const, instruccion: instruccionPresentada(objetivo) }] : []),
+    // La autoexplicación va detrás de la instrucción y antes de cualquier ejemplo (AYUD-6.2, AYUD-6.6, AYUD-6.7).
+    ...(orden.instruccion && pideAutoexplicacion(fase)
+      ? [{ tipo: 'autoexplicacion' as const, objetivo: objetivo.id }]
+      : []),
     ...alternados,
   ];
 }
