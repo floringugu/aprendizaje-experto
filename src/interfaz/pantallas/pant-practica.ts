@@ -337,14 +337,10 @@ function accionDelDominio(hacer: (peticion: PeticionDePantalla, dominio: string)
  */
 function empezarLaPractica({ aplicacion }: PeticionDePantalla, dominio: string): string {
   const apertura = aplicacion.abrirSesion({ dominio });
-  if (apertura.ok && apertura.valor.bucleEnCurso) {
-    return `/bucle?dominio=${encodeURIComponent(dominio)}&entrada=1`;
-  }
+  if (apertura.ok && apertura.valor.bucleEnCurso) return `/bucle?dominio=${encodeURIComponent(dominio)}&entrada=1`;
   const progreso = aplicacion.consultarProgreso({ dominio });
   const objetivo = progreso.ok ? progreso.valor.objetivoActual : undefined;
-  if (objetivo !== undefined) {
-    aplicacion.iniciarSesion({ dominio, tipo: 'practica', objetivo });
-  }
+  if (objetivo !== undefined) aplicacion.iniciarSesion({ dominio, tipo: 'practica', objetivo });
   return enlaceDeInicio(dominio);
 }
 
@@ -427,8 +423,9 @@ function terminarElDiagnostico({ aplicacion }: PeticionDePantalla, dominio: stri
  * `/practica?dominio=<dominio>&instruccion=vista` (con `&paso=feedback` cuando hay un feedback nuevo), salvo
  * `/practica/empezar`, que redirige a `/practica?dominio=<dominio>`, donde la sesión se detiene en la instrucción. Todas
  * abren el modelo con la instrucción por vista, porque sus formularios son de pasos posteriores a ella:
- * - `/practica/empezar`: `consultarProgreso` da el `objetivoActual` e `iniciarSesion` empieza una sesión de práctica
- *   de él (`tipo: 'practica'`). Si algo rechaza, no hace nada más.
+ * - `/practica/empezar`: antes, `abrirSesion`: con un bucle semanal en curso (`bucleEnCurso`) redirige a
+ *   `/bucle?dominio=<dominio>&entrada=1` y no empieza la sesión. Si no, `consultarProgreso` da el `objetivoActual` e
+ *   `iniciarSesion` empieza una sesión de práctica de él (`tipo: 'practica'`). Si algo rechaza, no hace nada más.
  * - `/practica/responder`: vuelve a abrir el modelo; si su paso es `pregunta` y el ítem es el del formulario,
  *   `responderItem` con el contexto del modelo (no del formulario) y la `respuesta` recortada; una respuesta vacía
  *   no se envía. Si `responderItem` devuelve el feedback (un reintento), lo guarda y redirige con `paso=feedback`.

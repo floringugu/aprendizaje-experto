@@ -18,7 +18,7 @@ export interface CambioDeAyuda {
 }
 
 /** El paso 3, «Ajuste de la ayuda»: solo lo que cambia (decisión 3 del dueño), y los que siguen igual en una línea. */
-export interface AjusteDeLaAyuda {
+interface AjusteDeLaAyuda {
   /**
    * Si es el primer bucle: la persona no ha terminado ninguno todavía (`revisionPlan.puedeConfirmarAnterior` falso).
    * Solo entonces la ficha enseña la explicación; después queda plegada (decisión 2 del dueño).

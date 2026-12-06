@@ -12,7 +12,7 @@ import { pantalla } from '../../../../src/interfaz/pantallas/bucl-bucle.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 
 export const DOMINIO = 'fisica';
-export const PROXIMO_BUCLE = new Date(2026, 11, 14, 12);
+const PROXIMO_BUCLE = new Date(2026, 11, 14, 12);
 
 /** Lo que cambia cada prueba del bucle que presenta `ejecutarBucle`. */
 export interface Escenario {
@@ -53,7 +53,7 @@ export function resultadoDelBucle(escenario: Escenario): ResultadoBucle {
 }
 
 /** Los cuatro casos de uso del bucle, como dobles que anotan cómo los llaman. */
-export function casosDoblesDelBucle(escenario: Escenario = {}): { casos: Partial<Aplicacion>; llamadas: Llamadas } {
+function casosDoblesDelBucle(escenario: Escenario = {}): { casos: Partial<Aplicacion>; llamadas: Llamadas } {
   const llamadas: Llamadas = { orden: [], terminar: [] };
   const apertura: AperturaSesion = {
     bucles: 0,
