@@ -7,7 +7,13 @@ import type { FichaDePieza } from './fichas-del-borrador.ts';
 import type { Preferencias } from './preferencias.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import type { SelectorDeTema, TemaVisible } from './temas.ts';
-import type { ContextoRespuesta, ItemPresentado, Sesion } from '../comun/sesiones.ts';
+import type {
+  ContextoRespuesta,
+  EjemploPresentado,
+  InstruccionPresentada,
+  ItemPresentado,
+  Sesion,
+} from '../comun/sesiones.ts';
 
 // La puerta entre el servidor y la aplicación (PANT-1.2): sin dispositivo emparejado no se ve nada. Cada
 // pantalla arma su modelo en su fichero, `pantalla-<pantalla>.ts` (PANT, «Una pantalla por fichero»).
@@ -52,11 +58,17 @@ export interface ModeloDeHoy extends ConTema {
  * - `pregunta`: el ítem, ya presentado (queda en curso, MATE-7.1), y el contexto con el que se responde. Sin la
  *   respuesta correcta: `ItemPresentado` no la lleva (RECU-1.2).
  * - `confianza`: el ítem ya tiene una respuesta que espera la confianza (CALI-1.1); `respuesta` es la que dio.
+ * - `instruccion`: lo que toca es la instrucción de un objetivo (AYUD-4), que la pantalla enseña en fichas. Se da
+ *   por vista pidiendo el modelo con `instruccionVista`; hasta que `ayud-primera-sesion` la ponga en la sesión, no sale.
+ * - `ejemplo`: lo que toca es un ejemplo resuelto (AYUD-1), con los pasos que no se han retirado; la pantalla lo enseña en
+ *   fichas y, al terminarlo, llama a `estudiarEjemplo`, que lo saca de la cola.
  * - `sin_items`: la sesión no tiene ningún ítem por presentar, o no hay ninguna sesión en curso.
  */
 export type PasoDePractica =
   | { readonly paso: 'pregunta'; readonly item: ItemPresentado; readonly contexto: ContextoRespuesta }
   | { readonly paso: 'confianza'; readonly item: ItemPresentado; readonly respuesta: string }
+  | { readonly paso: 'instruccion'; readonly instruccion: InstruccionPresentada }
+  | { readonly paso: 'ejemplo'; readonly ejemplo: EjemploPresentado }
   | { readonly paso: 'sin_items' };
 
 /**
@@ -90,6 +102,11 @@ interface PeticionPantalla {
   readonly pantalla: NombreDePantalla;
   /** El dominio de la pantalla que es de uno (`practica`); las demás no lo miran. */
   readonly dominio?: string | undefined;
+  /**
+   * Solo `practica`: la persona ya vio la instrucción que toca, y el modelo sigue por lo que viene detrás. No guarda
+   * nada: cada petición que la lleva se salta las instrucciones del principio de la sesión.
+   */
+  readonly instruccionVista?: true | undefined;
 }
 
 export interface CasosDePantallas {
