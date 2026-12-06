@@ -218,7 +218,7 @@ export function abrirSesionDePracticaAntesDelBucle(mundo: Mundo): { apertura: Ap
   mundo.reloj.avanzarDias(1);
   const apertura = aceptado(mundo.aplicacion().abrirSesion({ dominio: mundo.dominio }));
   assert.equal(apertura.bucles, 0, 'El bucle semanal ya toca: no es antes del bucle');
-  return { apertura, sesion: iniciarSesionDePractica(mundo) };
+  return { apertura, sesion: iniciarSesionDePractica(mundo, { objetivo: 'O1' }) };
 }
 
 /** Las dos personas responden lo mismo: aciertan todo O1 y solo el primer ítem de los demás objetivos. */

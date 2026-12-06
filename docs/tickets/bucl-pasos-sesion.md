@@ -3,7 +3,7 @@ fase: aceptacion
 area: BUCL
 depende: [bucl]
 toca: [tests/aceptacion/soporte/calibracion.ts, config/en-rojo/BUCL-2.5, docs/tickets/bucl-pasos-sesion.md]
-estado: abierto
+estado: hecho
 ---
 # El soporte de BUCL-2.5 abre la práctica con un objetivo
 
