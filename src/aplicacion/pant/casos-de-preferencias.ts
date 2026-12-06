@@ -1,12 +1,11 @@
 import type { Entorno } from '../comun/estado.ts';
 import { aceptar, rechazarElCampo, type Resultado } from '../comun/resultado.ts';
-import { codificarJson } from '../mate/mesa-guardada.ts';
 import {
   type CasosDePreferencias,
+  escribirPreferencias,
   esTema,
   leerPreferencias,
   type Preferencias,
-  RUTA_DE_PREFERENCIAS,
 } from './preferencias.ts';
 
 /**
@@ -39,7 +38,7 @@ export const crearCasosDePreferencias: (entorno: Entorno) => CasosDePreferencias
         tema: cambios.tema ?? actuales.tema,
         vibracion: cambios.vibracion ?? actuales.vibracion,
       };
-      ficheros.escribir(RUTA_DE_PREFERENCIAS, codificarJson(resultantes));
+      escribirPreferencias(ficheros, { ...resultantes });
       return aceptar(resultantes);
     },
   };
