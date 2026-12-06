@@ -8,6 +8,7 @@
     "src/interfaz/**/*.ts",
     "!src/interfaz/servidor.ts",
     "!src/interfaz/cliente/principal.ts",
+    "!src/interfaz/cliente/intencion.ts",
     "!src/aplicacion/comun/aplicacion.ts",
     "!src/aplicacion/comun/contenido.ts",
     "!src/aplicacion/mast/criterio-dominio.ts",
