@@ -3,7 +3,7 @@ fase: aceptacion
 area: PANT
 depende: [pant-pasos-temas, pant-cierre]
 toca: [tests/aceptacion/pasos/temas-ficheros.ts, tests/aceptacion/pasos/temas-borrar.ts, config/cerradas/PANT, config/en-rojo/PANT-*, docs/tickets/pant-pasos-temas-listo.md]
-estado: abierto
+estado: hecho
 ---
 # Cuatro pasos de los temas de PANT piden el nombre del tema antes de ejecutar la preparación pendiente, y con ellos se cierra PANT
 
@@ -19,7 +19,8 @@ Lo encontró el carril `pant-temas` (fase impl), que no puede tocar `tests/acept
 
 ## Decisiones del dueño (06-12-2026)
 
-1. **Esperar al cierre: el PR #168 de este ticket queda abierto sin fusionar, y el último paso del cierre de PANT (`make cerrar-area A=PANT`, `config/cerradas/PANT` y el borrado de los cuatro ficheros de `config/en-rojo/`) va en él, junto con el arreglo de los pasos.** Porque el arreglo y el borrado no pueden fusionarse por separado: sin el arreglo los cuatro escenarios fallan y no se pueden sacar de `config/en-rojo/`; con el arreglo y sin el cierre, PANT queda con cero ficheros en `config/en-rojo/` y el arnés lo lee como «fallan todos». Y `pant-cierre`, al ser impl, no puede tocar `tests/aceptacion/` para hacer el arreglo él.
+1. **Este PR borra los cuatro ficheros de `config/en-rojo/` y cierra PANT** (crea `config/cerradas/PANT`), después de que `pant-cierre` esté hecho; es la propuesta que hizo el carril, ampliada con el cierre. Porque el arreglo y el borrado no pueden fusionarse por separado: sin el arreglo los cuatro escenarios fallan y no se pueden sacar de `config/en-rojo/`; con el arreglo y sin el cierre, PANT queda con cero ficheros en `config/en-rojo/` y el arnés lo lee como «fallan todos».
+2. **Lo fusiona el dueño**, porque `config/cerradas/` tiene dueño: el PR va sin fusión automática.
 
 ## Cómo queda
 
