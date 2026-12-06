@@ -85,3 +85,55 @@ describe('cuerpoDeElegirDominio: el formulario', () => {
     expect(cuerpo).not.toContain('a"<b>');
   });
 });
+
+describe('cuerpoDeElegirDominio: las descargas de cada dominio (MATE-9)', () => {
+  const ENLACE_DEL_DOMINIO = '<li><a href="/material?dominio=ficticio">ficticio</a>';
+
+  it('con la descarga disponible, tras el enlace van dos botones secundarios: para leer y para Anki, este con download', () => {
+    const descargas = new Map([['ficticio', 'disponible' as const]]);
+    expect(cuerpoDeElegirDominio(vistaDe({ dominios: ['ficticio'], descargas }))).toContain(
+      `${ENLACE_DEL_DOMINIO}<div class="descargas">` +
+        '<a class="boton boton--secundario" href="/material/descargar?dominio=ficticio">Descargar para leer</a>' +
+        '<a class="boton boton--secundario" href="/material/descargar/anki?dominio=ficticio" download>' +
+        'Descargar para Anki</a></div></li>',
+    );
+  });
+
+  it('el nombre del dominio va codificado en la URL de los dos enlaces de descarga', () => {
+    const descargas = new Map([['a b&c', 'disponible' as const]]);
+    const cuerpo = cuerpoDeElegirDominio(vistaDe({ dominios: ['a b&c'], descargas }));
+    expect(cuerpo).toContain('href="/material/descargar?dominio=a%20b%26c"');
+    expect(cuerpo).toContain('href="/material/descargar/anki?dominio=a%20b%26c" download');
+  });
+
+  it('con el diagnóstico sin terminar no hay enlaces: un párrafo dice que se puede descargar después', () => {
+    const descargas = new Map([['ficticio', 'tras_el_diagnostico' as const]]);
+    const cuerpo = cuerpoDeElegirDominio(vistaDe({ dominios: ['ficticio'], descargas }));
+    expect(cuerpo).toContain(
+      `${ENLACE_DEL_DOMINIO}<p class="descargas">Se puede descargar después del diagnóstico</p></li>`,
+    );
+    expect(cuerpo).not.toContain('Descargar para');
+    expect(cuerpo).not.toContain('/material/descargar');
+  });
+
+  it('sin `descargas` en la vista, o sin entrada del dominio, no sale nada tras el enlace', () => {
+    const sinMapa = cuerpoDeElegirDominio(vistaDe({ dominios: ['ficticio'] }));
+    const sinEntrada = cuerpoDeElegirDominio(vistaDe({ dominios: ['ficticio'], descargas: new Map() }));
+    for (const cuerpo of [sinMapa, sinEntrada]) {
+      expect(cuerpo).toContain(`${ENLACE_DEL_DOMINIO}</li>`);
+      expect(cuerpo).not.toContain('descargas');
+    }
+  });
+
+  it('cada dominio lleva lo suyo: uno disponible, otro pendiente y otro sin nada', () => {
+    const descargas = new Map([
+      ['uno', 'disponible' as const],
+      ['dos', 'tras_el_diagnostico' as const],
+    ]);
+    const cuerpo = cuerpoDeElegirDominio(vistaDe({ dominios: ['uno', 'dos', 'tres'], descargas }));
+    expect(cuerpo).toContain('href="/material/descargar?dominio=uno"');
+    expect(cuerpo).not.toContain('/material/descargar?dominio=dos');
+    expect(cuerpo.match(/Se puede descargar después del diagnóstico/g)).toHaveLength(1);
+    expect(cuerpo).toContain('<li><a href="/material?dominio=tres">tres</a></li>');
+  });
+});
