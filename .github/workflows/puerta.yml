@@ -2,6 +2,7 @@
 #   rama    el nombre de la rama del PR sigue el formato de los carriles y su área existe (scripts/arnes/ci.ts)
 #   rutas  el PR no toca las rutas que la fase de su rama no puede tocar (scripts/arnes/rutas-fase.ts)
 #   check   make check con la fase y el área de la rama, el objetivo de esa fase si es otro, y make mutacion
+#           (en un PR, incremental desde el fichero que guardó el último push a main; main la hace completa)
 # Usa el arnés de la rama del PR, salvo rutas, que ejecuta el script de la base. Los valores del evento
 # llegan a los scripts por env, nunca con ${{ }} dentro de run.
 name: puerta
@@ -73,4 +74,21 @@ jobs:
         run: |
           objetivo="$(node scripts/arnes/ci.ts objetivo)"
           if [ -n "$objetivo" ]; then make "$objetivo"; fi
+      # Mutación incremental (docs/plan.md §9). Stryker guarda su resultado en reports/stryker-incremental.json, que
+      # no está en git: sin caché, cada ejecución empezaba de cero. Solo un push a main lo guarda, y lo hace tras una
+      # ejecución completa (el runner empieza sin el fichero), así que lo que reutiliza un PR sale siempre de una
+      # ejecución completa. Un PR lo restaura por prefijo y no guarda nada: la caché de un PR solo la leen las
+      # repeticiones de ese PR, y las cachés son inmutables. Sin caché, el paso no falla (fail-on-cache-miss es false)
+      # y Stryker hace la ejecución completa.
+      - if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: mutacion-incremental-${{ github.sha }}
+          restore-keys: mutacion-incremental-
       - run: make mutacion
+      - if: github.event_name == 'push'
+        uses: actions/cache/save@v6
+        with:
+          path: reports/stryker-incremental.json
+          key: mutacion-incremental-${{ github.sha }}
