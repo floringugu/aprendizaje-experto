@@ -2,8 +2,8 @@
 fase: aceptacion
 area: AYUD
 depende: [ayud-pasos]
-toca: [tests/aceptacion/pasos/ayuda.ts, config/en-rojo/AYUD-3.1, docs/tickets/ayud-pasos-ayud31.md, docs/tickets/ayud.md]
-estado: abierto
+toca: [tests/aceptacion/pasos/ayuda.ts, config/en-rojo/AYUD-3.1, config/en-rojo/AYUD-6.6, config/en-rojo/AYUD-7.5, docs/tickets/ayud-pasos-ayud31.md, docs/tickets/ayud.md]
+estado: hecho
 ---
 # AYUD-3.1: que su último paso mire lo que ve la persona, no los nombres de los campos
 
@@ -20,3 +20,7 @@ Los dos pasos finales de AYUD-3.1 se contradicen. `ayuda.ts:208-210` exige que `
 ## Decisiones del dueño (06-12-2026)
 
 1. **Se arregla la prueba, no el código.** El escenario pide que la persona no vea ninguna instrucción de autoexplicación. Eso se comprueba en los textos que ve, no en los nombres internos. Quitar el campo cuando la combinación está apagada cambiaría lo que `ayud-autoexplicacion` espera y tocaría igualmente `tests/aceptacion/`.
+
+## Añadido al hacerlo
+
+Con el código de `ayud`, AYUD-6.6 y AYUD-7.5 también pasan (se probó con `npx cucumber-js --profile area --tags '@AYUD-6.6 or @AYUD-7.5'`), pero seguían en `config/en-rojo/` y `make check-aceptacion` fallaba con «no falla». Ningún carril abierto los toca, así que este PR borra también `config/en-rojo/AYUD-6.6` y `AYUD-7.5` y los añade al `toca`. `ayud-autoexplicacion` y `ayud-primera-sesion` los citan en su `toca` y en su «Hecho cuando»: ya no habrá nada que borrar de esos dos; deben seguir pasando.
