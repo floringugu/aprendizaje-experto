@@ -1,11 +1,11 @@
 import { fechasDeRetencion, pruebaDeRetencionEnCurso } from '../../dominio/mast/criterio-dominio.ts';
-import { problemasIntercalables } from '../../dominio/diag/diagnostico.ts';
 import { esReservado, reservadosDeRetencion, sinReservados } from '../../dominio/mast/transferencia.ts';
 import type { ItemContenido } from '../comun/contenido.ts';
 import { itemsDelObjetivo } from '../comun/contenido.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { recorridoDeRuta } from '../comun/estado.ts';
 import { parametroListaNumerica } from '../comun/parametros.ts';
+import { mezclaDelGrupo, primerGrupoConMezcla } from '../inte/intercalado.ts';
 import { elementosDePractica } from './primera-sesion.ts';
 import { presentar } from './presentacion.ts';
 import { enDominioSegunLaRegla } from '../diag/regla-del-diagnostico.ts';
@@ -47,24 +47,104 @@ function sinGastar(situacion: Situacion, items: readonly ItemContenido[]): reado
   return items.filter((item) => !esReservado(item) || !respondidos.has(item.id));
 }
 
+/** Los ítems con esos ids, en el orden de la lista. */
+function itemsPorId(items: readonly ItemContenido[], ids: readonly string[]): readonly ItemContenido[] {
+  const porId = new Map(items.map((item) => [item.id, item]));
+  return ids.flatMap((id) => porId.get(id) ?? []);
+}
+
 /**
- * Los problemas de las categorías del grupo de parecidas, en el orden del contenido, con los
- * problemas reservados que aún no se han respondido: van a la mezcla (@MAST-8.3, INTE-5). Es lo
- * mínimo para MAST: el orden por turnos, la fase de intercalado y cuándo entra un reservado (INTE-5.1)
- * son del área INTE.
+ * La sesión de un grupo de parecidas que pide la persona. Si la regla de INTE da una mezcla, se intercala,
+ * con los reservados que aún no se han respondido al final (@MAST-8.3, @INTE-5). Si no da nada (la persona
+ * no está en la fase de intercalado, o aún no domina ningún objetivo del grupo), el grupo se presenta por
+ * bloques, sin mezclar y con los reservados sin responder al final, y la sesión no es intercalada (@INTE-1).
  */
-function sesionIntercalada(situacion: Situacion, grupo: string): Resultado<Sesion> {
-  const { contenido } = situacion;
-  const delGrupo = contenido.categorias.filter((categoria) => categoria.grupo_parecidas === grupo);
-  const problemas = new Set(problemasIntercalables(contenido.items, delGrupo));
-  const items = sinGastar(
+function sesionIntercalada(entorno: Entorno, situacion: Situacion, grupo: string): Resultado<Sesion> {
+  const mezcla = itemsPorId(situacion.contenido.items, mezclaDelGrupo(entorno, situacion, grupo));
+  if (mezcla.length > 0) {
+    return aceptar({ tipo: 'practica', intercalada: true, elementos: comoElementos(mezcla) });
+  }
+  const estados = recorridoDeRuta(situacion).estados;
+  const delGrupo = new Set(
+    situacion.contenido.categorias.filter((categoria) => categoria.grupo_parecidas === grupo).map((c) => c.id),
+  );
+  const problemas = sinGastar(
     situacion,
-    contenido.items.filter((item) => problemas.has(item.id)),
+    situacion.contenido.items.filter(
+      (item) =>
+        item.tipo === 'problema' &&
+        item.categoria !== undefined &&
+        delGrupo.has(item.categoria) &&
+        estados.get(item.objetivo) !== 'cerrado',
+    ),
+  );
+  // Los reservados van tras los demás, como en la mezcla (@INTE-5.1).
+  const porBloques = [
+    ...enBloquesDeCategoria(problemas.filter((item) => !esReservado(item))),
+    ...problemas.filter(esReservado),
+  ];
+  if (porBloques.length === 0) {
+    return rechazar(`El grupo ${grupo} no tiene problemas que practicar ahora.`);
+  }
+  return aceptar({ tipo: 'practica', intercalada: false, elementos: comoElementos(porBloques) });
+}
+
+/** Los ítems agrupados por categoría, cada una en un solo tramo, en el orden en que aparece cada una (@INTE-2.2). */
+function enBloquesDeCategoria(items: readonly ItemContenido[]): readonly ItemContenido[] {
+  const categorias = [...new Set(items.map((item) => item.categoria))];
+  return categorias.flatMap((categoria) => items.filter((item) => item.categoria === categoria));
+}
+
+/**
+ * La práctica de una categoría, por bloques y sin mezclarla con otras (@INTE-2.2): sus ítems no reservados,
+ * de los objetivos que ya se pueden practicar.
+ */
+function sesionDeCategoria(situacion: Situacion, categoria: string): Resultado<Sesion> {
+  const estados = recorridoDeRuta(situacion).estados;
+  const items = sinReservados(situacion.contenido.items).filter(
+    (item) => item.categoria === categoria && estados.get(item.objetivo) !== 'cerrado',
   );
   if (items.length === 0) {
-    return rechazar(`El grupo ${grupo} no tiene problemas que intercalar.`);
+    return rechazar(`La categoría ${categoria} no tiene nada que practicar ahora.`);
   }
-  return aceptar({ tipo: 'practica', intercalada: true, elementos: comoElementos(items) });
+  return aceptar({ tipo: 'practica', intercalada: false, elementos: comoElementos(items) });
+}
+
+/**
+ * La práctica sin que la persona elija nada. En la fase de intercalado, la mezcla del primer grupo que la
+ * tenga (@INTE-1.1); en otra (o sin nada que mezclar), por bloques: el objetivo actual y, con todos
+ * dominados, los ítems de todos por categoría (@INTE-1.1, @INTE-1.2).
+ */
+function sesionPorDefecto(entorno: Entorno, situacion: Situacion): Resultado<Sesion> {
+  const grupo = primerGrupoConMezcla(entorno, situacion);
+  if (grupo !== undefined) {
+    return sesionIntercalada(entorno, situacion, grupo);
+  }
+  const { actual } = recorridoDeRuta(situacion);
+  if (actual !== undefined) {
+    return sesionDePractica(entorno, situacion, actual);
+  }
+  const items = enBloquesDeCategoria(sinReservados(situacion.contenido.items));
+  return items.length === 0
+    ? rechazar('No hay nada que practicar todavía.')
+    : aceptar({ tipo: 'practica', intercalada: false, elementos: comoElementos(items) });
+}
+
+/** La práctica que pide la petición: de un objetivo, de una categoría, de un grupo o la que toca ahora. */
+function sesionDePracticaPedida(
+  entorno: Entorno,
+  situacion: Situacion,
+  peticion: PeticionQueSeInicia,
+): Resultado<Sesion> {
+  if (peticion.objetivo !== undefined) {
+    return sesionDePractica(entorno, situacion, peticion.objetivo);
+  }
+  if (peticion.categoria !== undefined) {
+    return sesionDeCategoria(situacion, peticion.categoria);
+  }
+  return peticion.grupo === undefined
+    ? sesionPorDefecto(entorno, situacion)
+    : sesionIntercalada(entorno, situacion, peticion.grupo);
 }
 
 /**
@@ -118,9 +198,7 @@ function pruebaDeRetencion(entorno: Entorno, situacion: Situacion, idObjetivo: s
 function sesionDelTipo(entorno: Entorno, situacion: Situacion, peticion: PeticionQueSeInicia): Resultado<Sesion> {
   switch (peticion.tipo) {
     case 'practica':
-      return peticion.grupo === undefined
-        ? sesionDePractica(entorno, situacion, peticion.objetivo)
-        : sesionIntercalada(situacion, peticion.grupo);
+      return sesionDePracticaPedida(entorno, situacion, peticion);
     case 'repaso':
       return sesionDeRepaso(situacion, peticion.objetivo);
     case 'retencion':
