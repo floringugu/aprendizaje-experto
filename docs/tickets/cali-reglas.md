@@ -3,7 +3,7 @@ fase: impl
 area: CALI
 depende: [RECU, cali-pasos]
 toca: [src/dominio/cali/, tests/unidad/dominio/cali/, docs/tickets/cali-reglas.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # CALI: los cálculos de la calibración que enseña el bucle, como funciones puras
 
@@ -37,3 +37,10 @@ El paso 2 del bucle enseña la calibración (BUCL-2.6 pide la confianza media, e
 2. su salida sería el tipo `Calibracion` del bucle, que el dominio no puede importar, y habría que duplicarlo;
 3. la regla 2 y la 4 miran ventanas distintas (la semana, y el último intento de cada ítem), y lo ya enseñado es estado del bucle: una función grande lo escondería dentro de una caja negra que `bucl-cierre` tendría que alimentar a ciegas.
 Con cuatro funciones, `bucl-cierre` llama a las que necesita y traduce a su tipo, como con `ajustarPasosRetirados`.
+
+## Dudas
+
+**¿La frase de la silueta dice «en 1 puntos» cuando la diferencia es de un punto?** Respuesta: pendiente.
+- **Hallazgo.** La plantilla de CALI-4.2 es «La confianza supera al acierto en 30 puntos», y `fraseDeLaSilueta` (`src/dominio/cali/siluetas.ts`) la rellena siempre en plural; ningún escenario tiene una diferencia de 1.
+- **Propuesta (recomendada).** Dejarlo en plural hasta que `bucl-cierre` o un ticket de textos decida el singular, porque los textos de la pantalla son decisión del autor (CALI-6) y un escenario nuevo fijaría el dato.
+- **Alternativa.** Escribir «en 1 punto» ya, con un escenario nuevo en `features/` (esto es de la fase specs).
