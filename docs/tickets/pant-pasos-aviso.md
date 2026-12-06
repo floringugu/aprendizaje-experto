@@ -3,7 +3,7 @@ fase: aceptacion
 area: PANT
 depende: [specs-aviso-titulos]
 toca: [tests/aceptacion/pasos/, tests/aceptacion/soporte/, src/aplicacion/comun/aplicacion.ts, src/aplicacion/pant/, config/en-rojo/PANT-*, docs/areas/PANT.md, docs/tickets/pant-pasos-aviso.md]
-estado: abierto
+estado: hecho
 ---
 # Los escenarios del aviso de que no da títulos (PANT-9) tienen pasos y fallan en rojo
 
