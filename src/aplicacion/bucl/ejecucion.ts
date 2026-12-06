@@ -1,11 +1,80 @@
+import { proximoBucle } from '../../dominio/bucl/calendario.ts';
+import { aciertoPorObjetivo } from '../../dominio/bucl/semana.ts';
+import { ajustarPasosRetirados } from '../../dominio/ayud/ajuste.ts';
+import type { OrigenDeRespuesta, RespuestaDeLaSemana } from '../../dominio/ayud/ajuste.ts';
+import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
+import { PASOS_DEL_BUCLE } from '../../dominio/bucl/pasos.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
+import { enDominio } from '../comun/estado.ts';
+import { parametroNumerico, parametroTexto } from '../comun/parametros.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Resultado } from '../comun/resultado.ts';
-import type { ResultadoBucle } from './bucle.ts';
+import { aceptar } from '../comun/resultado.ts';
+import type { ContextoRespuesta } from '../comun/sesiones.ts';
+import { QUE_HACE_CADA_CONTEXTO } from '../comun/sesiones.ts';
+import type { Intento } from '../diag/estado-respuestas.ts';
+import { consultarRepasos } from '../plan/repasos.ts';
+import type { AjusteAyuda, Calibracion, ResultadoBucle } from './bucle.ts';
 import type { BucleEnCurso } from './estado-bucle.ts';
 
 // Lo que hace un bucle semanal al empezar y lo que presenta (BUCL-2, BUCL-3). Decisiones en «## Diseño» de
 // docs/tickets/bucl.md.
+
+/** El número de intentos del diagnóstico: la semana del primer bucle empieza justo después (BUCL-1.3). */
+function primerIntentoTrasElDiagnostico(intentos: readonly Intento[]): number {
+  // Sin intentos de diagnóstico `findLastIndex` da -1 y la semana empieza en el primer intento.
+  return intentos.findLastIndex((intento) => intento.contexto === 'diagnostico') + 1;
+}
+
+/**
+ * De dónde cuenta una respuesta para el ajuste: la exploración y la prepregunta, por su contexto; un intento del
+ * ítem, solo si el ítem es un problema (@AYUD-2.1, @AYUD-5.6, @AYUD-8.12). Los hechos y los reintentos no entran.
+ */
+function origenDeLaRespuesta(contexto: ContextoRespuesta, esProblema: boolean): OrigenDeRespuesta | undefined {
+  if (contexto === 'exploracion' || contexto === 'prepregunta') return contexto;
+  return QUE_HACE_CADA_CONTEXTO[contexto].intentoDelItem && esProblema ? 'problema' : undefined;
+}
+
+/** Todas las respuestas de la semana a los ítems del objetivo, cada una con su origen. */
+function respuestasDelObjetivo(
+  { contenido }: Situacion,
+  objetivo: string,
+  semana: readonly Intento[],
+): readonly RespuestaDeLaSemana[] {
+  const problemas = new Set(contenido.items.filter((item) => item.tipo === 'problema').map((item) => item.id));
+  return semana
+    .filter((intento) => intento.objetivo === objetivo)
+    .flatMap((intento) => {
+      const origen = origenDeLaRespuesta(intento.contexto, problemas.has(intento.item));
+      return origen === undefined ? [] : [{ correcta: intento.correcta, origen }];
+    });
+}
+
+/** Paso 3: los pasos retirados que cambian de cada objetivo con las respuestas de la semana. */
+function ajustesDeLaSemana(entorno: Entorno, situacion: Situacion, semana: readonly Intento[]): readonly AjusteAyuda[] {
+  const parametros = entorno.dependencias.leerParametros();
+  const umbralRetiradaAyuda = parametroNumerico(parametros, 'umbral_retirada_ayuda');
+  const pasosRetiradosPorAjuste = parametroNumerico(parametros, 'pasos_retirados_por_ajuste');
+  const ajustes = situacion.contenido.objetivos.map((objetivo): AjusteAyuda => {
+    const antes = situacion.estado.ayuda.pasosRetiradosDe(objetivo.id);
+    const despues = ajustarPasosRetirados({
+      pasosRetirados: antes,
+      // El mayor número de pasos de sus ejemplos; sin ejemplos, 0 (no hay nada que retirar).
+      pasosTotales: Math.max(0, ...objetivo.ejemplos_resueltos.map((ejemplo) => ejemplo.pasos.length)),
+      respuestas: respuestasDelObjetivo(situacion, objetivo.id, semana),
+      umbralRetiradaAyuda,
+      pasosRetiradosPorAjuste,
+    });
+    return { objetivo: objetivo.id, pasosRetiradosAntes: antes, pasosRetiradosDespues: despues };
+  });
+  return ajustes.filter((ajuste) => ajuste.pasosRetiradosDespues !== ajuste.pasosRetiradosAntes);
+}
+
+/** Guarda los pasos que cambian con una sola llamada; si no cambia ninguno, no llama. */
+function guardarAjustes(situacion: Situacion, ajustes: readonly AjusteAyuda[]): void {
+  if (ajustes.length === 0) return;
+  situacion.estado.ayuda.fijar(new Map(ajustes.map((ajuste) => [ajuste.objetivo, ajuste.pasosRetiradosDespues])));
+}
 
 /**
  * Empieza un bucle en `situacion` y lo devuelve ya guardado, en el paso 1:
@@ -20,7 +89,70 @@ import type { BucleEnCurso } from './estado-bucle.ts';
  * - `inicio` es la hora del reloj.
  */
 export function empezarBucle(entorno: Entorno, situacion: Situacion): BucleEnCurso {
-  throw new Error('sin implementar');
+  const { bucle, respuestas } = situacion.estado;
+  const desde = bucle.ultimo?.hasta ?? primerIntentoTrasElDiagnostico(respuestas.intentos);
+  const hasta = respuestas.intentos.length;
+  const ajustes = ajustesDeLaSemana(entorno, situacion, respuestas.intentos.slice(desde, hasta));
+  guardarAjustes(situacion, ajustes);
+  return bucle.empezar({ inicio: entorno.dependencias.reloj.ahora(), desde, hasta, ajustes });
+}
+
+/** Paso 4: con FSRS, cada tarjeta se recalcula con la retención de ahora; SM-2 no depende de la configuración. */
+function recalcularRepasos(entorno: Entorno, { estado }: Situacion): void {
+  const parametros = entorno.dependencias.leerParametros();
+  if (parametroTexto(parametros, 'planificador_algoritmo', 'principal') !== 'fsrs') return;
+  const retencionObjetivo = parametroNumerico(parametros, 'retencion_objetivo_fsrs');
+  const ahora = entorno.dependencias.reloj.ahora();
+  // Copia: `programar` cambia el mapa que se está recorriendo.
+  for (const [item, repaso] of [...estado.repasos.todos]) {
+    if (repaso.fsrs === undefined) continue;
+    const salida = entorno.dependencias.planificadorFsrs.recalcular({ tarjeta: repaso.fsrs, retencionObjetivo, ahora });
+    estado.repasos.programar(item, { ...repaso, fsrs: salida.tarjeta, fecha: salida.proximoRepaso });
+  }
+}
+
+/** Lo que el paso 4 enseña: la ventana de la periodicidad y los repasos que caen dentro, el último día incluido. */
+function repasosDeLaVentana(entorno: Entorno, peticion: PeticionDominio): Resultado<ResultadoBucle['repasos']> {
+  const ventanaDias = parametroNumerico(entorno.dependencias.leerParametros(), 'periodicidad_bucle_dias');
+  const repasos = consultarRepasos(entorno, peticion);
+  if (!repasos.ok) return repasos;
+  // `proximoBucle` es solo «fecha + días», lo que se necesita para el borde de la ventana.
+  const limite = proximoBucle(entorno.dependencias.reloj.ahora(), ventanaDias).getTime();
+  const cantidad = repasos.valor.filter((repaso) => repaso.fecha.getTime() <= limite).length;
+  return aceptar({ ventanaDias, cantidad });
+}
+
+/** Paso 2: solo si hay respuestas con confianza; sus cálculos los conecta `bucl-cierre`. */
+function calibracionVacia(semana: readonly Intento[]): Calibracion {
+  const hayRespuestas = semana.some((intento) => intento.confianza !== undefined);
+  return { hayRespuestas, siluetas: [], tarjetas: [], textos: [] };
+}
+
+/** Paso 5: pide la intención y recuerda el sueño; ofrece confirmar la anterior si la hay. */
+function revisionDelPlan(intencionAnterior: string | undefined): ResultadoBucle['revisionPlan'] {
+  return {
+    pideIntencion: true,
+    formatoIntencion: 'si X, entonces Y',
+    recordatorioSueno: true,
+    puedeConfirmarAnterior: intencionAnterior !== undefined,
+    ...sinIndefinidos({ intencionAnterior }),
+  };
+}
+
+/** Los cinco pasos del bucle, a partir de su semana fijada al empezar. */
+function presentar({ estado }: Situacion, bucle: BucleEnCurso, repasos: ResultadoBucle['repasos']): ResultadoBucle {
+  const semana = estado.respuestas.intentos.slice(bucle.desde, bucle.hasta);
+  // El acierto del paso 1 solo cuenta intentos del ítem: ni exploración, ni prepreguntas, ni reintentos (BUCL-2.4, 2.7).
+  const delItem = semana.filter((intento) => QUE_HACE_CADA_CONTEXTO[intento.contexto].intentoDelItem);
+  return {
+    pasos: PASOS_DEL_BUCLE,
+    pasoActual: bucle.paso,
+    resultados: { aciertoSinAyudaPorObjetivo: aciertoPorObjetivo(delItem), pideAutoevaluacion: false },
+    calibracion: calibracionVacia(semana),
+    ajustes: bucle.ajustes,
+    repasos,
+    revisionPlan: revisionDelPlan(estado.bucle.intencion),
+  };
 }
 
 /**
@@ -40,5 +172,12 @@ export function empezarBucle(entorno: Entorno, situacion: Situacion): BucleEnCur
  *   `intencionAnterior` (la de `estado.bucle.intencion`, solo si la hay) y `puedeConfirmarAnterior` si la hay.
  */
 export function ejecutarBucle(entorno: Entorno, peticion: PeticionDominio): Resultado<ResultadoBucle> {
-  throw new Error('sin implementar');
+  return enDominio(entorno, peticion.dominio, (situacion) => {
+    // Un bucle en curso no repite el paso 3: usa los ajustes guardados con él.
+    const bucle = situacion.estado.bucle.enCurso ?? empezarBucle(entorno, situacion);
+    // Los repasos se recalculan siempre, antes de contarlos: la configuración puede haber cambiado (BUCL-2.3).
+    recalcularRepasos(entorno, situacion);
+    const repasos = repasosDeLaVentana(entorno, peticion);
+    return repasos.ok ? aceptar(presentar(situacion, bucle, repasos.valor)) : repasos;
+  });
 }
