@@ -5,6 +5,8 @@
 #                          del área en curso) y la cobertura de los IDs
 #   make check-specs       fase specs (etapa 2): features/ y parámetros válidos
 #   make check-aceptacion  fase aceptacion (etapa 3): el área en curso falla en rojo y las cerradas, en verde
+#   make check-aceptacion-resto  lo que check-aceptacion añade a make check; la CI ejecuta make check y esto,
+#                          y no repite los pasos de make check (scripts/arnes/comun/fases.ts)
 # Y el hook SubagentStop (.claude/hooks/exigir-check-implementador.ts), la del implementador:
 #   make check-implementador  los pasos estáticos y los tests unitarios, sin código muerto
 # Al cerrar un área, para que la aplicación y la aceptación del área en curso estén en verde:
@@ -27,6 +29,8 @@
 # nuevas, antes de abrir varios carriles de la misma fase.
 
 ESTATICOS := tipos lint formato duplicacion codigo-muerto capas unidad tickets
+# Lo que check-aceptacion pasa y make check no.
+SOLO_ACEPTACION := estado-aceptacion
 
 # Ejecuta los pasos en orden y dice cuál falla.
 define ejecutar_pasos
@@ -37,7 +41,7 @@ define ejecutar_pasos
 	printf '\n✓ Todo en verde.\n'
 endef
 
-.PHONY: check check-specs check-aceptacion cerrar-area check-implementador mutacion fase abrir retirar rama aprobar despachar manana bloqueos tickets tablero juguete instalar formatear
+.PHONY: check check-specs check-aceptacion check-aceptacion-resto cerrar-area check-implementador mutacion fase abrir retirar rama aprobar despachar manana bloqueos tickets tablero juguete instalar formatear
 
 check:
 	$(call ejecutar_pasos,$(ESTATICOS) specs aceptacion cobertura-ids)
@@ -46,7 +50,10 @@ check-specs:
 	$(call ejecutar_pasos,$(ESTATICOS) specs)
 
 check-aceptacion:
-	$(call ejecutar_pasos,$(ESTATICOS) specs estado-aceptacion)
+	$(call ejecutar_pasos,$(ESTATICOS) specs $(SOLO_ACEPTACION))
+
+check-aceptacion-resto:
+	$(call ejecutar_pasos,$(SOLO_ACEPTACION))
 
 # El área A en curso, completa: la aceptación y la cobertura incluyen sus escenarios. A tiene que ser
 # el área en curso del checkout, la que lee scripts/arnes/comun/alcance.ts (comprobar-area.ts).
@@ -62,8 +69,8 @@ cerrar-area:
 check-implementador:
 	$(call ejecutar_pasos,$(filter-out codigo-muerto,$(ESTATICOS)))
 
-# Mutation testing de src/dominio/. No forma parte de make check: es lento. La CI lo ejecuta al final
-# (.github/workflows/puerta.yml).
+# Mutation testing de src/. No forma parte de make check: es lento. La CI lo ejecuta en su propio job,
+# a la vez que make check (.github/workflows/puerta.yml).
 mutacion:
 	npm run --silent mutacion
 
