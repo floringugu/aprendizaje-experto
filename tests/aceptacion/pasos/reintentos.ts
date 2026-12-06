@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { ContextoRespuesta, Repaso, Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
-import { dominarObjetivo, responder } from '../soporte/acciones.ts';
+import { dominarObjetivo, llegarAFase, responder } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
@@ -23,6 +23,7 @@ const OTROS_ANTES_DEL_REINTENTO = 3;
 const DIAS_HASTA_EL_REPASO = 8;
 const GRUPO_INTERCALADO = 'G1';
 const CATEGORIA_INTERCALADA = 'C1';
+const FASE_INTERCALADA = 'intermedio';
 
 /** El ítem que la persona falló en su primer intento de la sesión. */
 function itemFallado(): string {
@@ -273,12 +274,23 @@ function fallarEnPractica(contexto: ContextoRespuesta): (actual: Mundo, item: st
   };
 }
 
-/** Falla el ítem, que pasa a ser un problema de una categoría con grupo, en una sesión intercalada. */
+/**
+ * Falla el ítem, que pasa a ser un problema de una categoría con grupo, en una sesión intercalada.
+ *
+ * La aplicación solo da una sesión de grupo en la fase intermedia y con los objetivos dominados
+ * (INTE-1.1, INTE-4.1). Se prepara lo que preparan los antecedentes de `intercalado.feature`: la fase de
+ * intercalado configurada «intermedio» y la persona en esa fase, con los objetivos dominados, el del ítem
+ * incluido, para que el ítem entre en la mezcla.
+ */
 function fallarEnIntercalada(reservado: boolean): (actual: Mundo, item: string) => void {
   return (actual, item) => {
     const contenido = actual.contenido();
     contenido.hacerIntercalables(0);
     contenido.cambiarItem(item, { tipo: 'problema', categoria: CATEGORIA_INTERCALADA, reservado });
+    actual.establecerParametro('fase_intercalado', FASE_INTERCALADA);
+    actual.preparar(() => {
+      llegarAFase(actual, FASE_INTERCALADA);
+    });
     iniciarSesionDePractica(actual, { grupo: GRUPO_INTERCALADO });
     responder(actual, { item, correcta: false, contexto: 'intercalado' });
   };

@@ -3,7 +3,7 @@ fase: aceptacion
 area: INTE
 depende: []
 toca: [tests/aceptacion/pasos/reintentos.ts, tests/aceptacion/pasos/intercalado.ts, tests/aceptacion/soporte/, docs/tickets/recu-pasos-intercalada.md]
-estado: abierto
+estado: hecho
 ---
 # El paso de RECU-6.8 falla el ítem en una sesión intercalada de verdad
 
