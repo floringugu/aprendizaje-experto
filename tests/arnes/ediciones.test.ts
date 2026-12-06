@@ -17,7 +17,7 @@ const LISTA = "export { a } from './a.ts';\nexport { c } from './c.ts';\nexport 
 describe('claveDeOrden', () => {
   it('ordena un import o un export por su ruta, y cualquier otra línea por su texto sin sangría', () => {
     expect(claveDeOrden("import type { B } from './b.ts';")).toBe('./b.ts');
-    expect(claveDeOrden('    ...crearCasosDeHoras(entorno),')).toBe('...crearCasosDeHoras(entorno),');
+    expect(claveDeOrden('    ...crearCasosDeTemas(entorno),')).toBe('...crearCasosDeTemas(entorno),');
   });
 });
 
