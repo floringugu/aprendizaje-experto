@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: INTE
-depende: [PANT, mast-pasos-fase-avanzada, inte-pasos, inte-regla, ayud-autoexplicacion]
+depende: [PANT, mast-pasos-fase-avanzada, inte-pasos, inte-regla, ayud-autoexplicacion, recu-pasos-intercalada]
 toca: [src/aplicacion/comun/sesiones.ts, src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/practica.ts, src/aplicacion/inte/intercalado.ts, src/dominio/inte/, src/interfaz/pantallas/inte-*.ts, tests/unidad/interfaz/pantallas/inte-*.test.ts, tests/unidad/aplicacion/inte/intercalado*.test.ts, tests/unidad/aplicacion/recu/, tests/unidad/dominio/inte/, config/cerradas/INTE, config/en-rojo/INTE-*, docs/areas/INTE.md, docs/tickets/inte.md, docs/deuda-diseno.md]
 estado: abierto
 ---
@@ -30,10 +30,11 @@ estado: abierto
 
 1. **La regla ya, el montaje luego.** `inte-regla` escribe la regla ahora; este ticket la conecta cuando `ayud-autoexplicacion` deje de tocar la sesión.
 2. **El último PR de este ticket cierra INTE**, y lo fusiona el dueño.
+3. **Un grupo pedido fuera de la fase se rechaza.** Si se pide una sesión de un grupo de parecidas y la regla no da mezcla (fuera de la fase de intercalado o sin objetivos dominados), la aplicación la rechaza con un motivo claro. El paso de RECU-6.8 que pide el grupo en novato lo arregla `recu-pasos-intercalada`.
 
 ## Dudas
 
-**¿Qué debe hacer la sesión cuando la persona pide un grupo de parecidas fuera de la fase de intercalado, o con objetivos sin dominar?** Respuesta: pendiente.
+**¿Qué debe hacer la sesión cuando la persona pide un grupo de parecidas fuera de la fase de intercalado, o con objetivos sin dominar?** Respuesta (dueño, 06-12-2026): rechazar la petición fuera de la fase; el paso de RECU-6.8 lo arregla `recu-pasos-intercalada`.
 - **Hallazgo.** Los escenarios RECU-6.8 (`features/recuperacion.feature:349`, pasos en `tests/aceptacion/pasos/reintentos.ts:278-284`) piden una sesión del grupo G1 con la persona en novato y sin ningún objetivo dominado, y esperan que se acepte. La regla de `inte-regla` devuelve la lista vacía en esa situación (INTE-1.1 y INTE-4.1), así que rechazar la petición rompe esos dos escenarios, que pasan hoy. Los pasos de aceptación no se tocan en este carril.
 - **Propuesta (recomendada, ya aplicada en `src/aplicacion/recu/practica.ts`).** Si la regla no da mezcla, el grupo pedido se presenta por bloques de categoría, sin mezclar, con los reservados sin responder al final, y la sesión sale con `intercalada: false`. La práctica sin petición concreta (INTE-1.1, INTE-1.2) usa la regla tal cual. Es lo más cercano al comportamiento de antes que no finge una mezcla fuera de la fase.
 - **Alternativa.** Rechazar el grupo fuera de la fase («aún no toca intercalar»). Es más fiel a INTE-1, pero obliga a cambiar los pasos de RECU-6.8 (carril de aceptación) para que dominen un objetivo y pongan la fase antes de pedir el grupo.

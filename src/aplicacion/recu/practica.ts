@@ -54,39 +54,19 @@ function itemsPorId(items: readonly ItemContenido[], ids: readonly string[]): re
 }
 
 /**
- * La sesión de un grupo de parecidas que pide la persona. Si la regla de INTE da una mezcla, se intercala,
- * con los reservados que aún no se han respondido al final (@MAST-8.3, @INTE-5). Si no da nada (la persona
- * no está en la fase de intercalado, o aún no domina ningún objetivo del grupo), el grupo se presenta por
- * bloques, sin mezclar y con los reservados sin responder al final, y la sesión no es intercalada (@INTE-1).
+ * La sesión intercalada de un grupo de parecidas: los problemas y el orden que da la regla de INTE, con los
+ * reservados que aún no se han respondido al final (@MAST-8.3, @INTE-5). Si la regla no da mezcla (la
+ * persona no está en la fase de intercalado, o aún no domina ningún objetivo del grupo), se rechaza: quien
+ * pide un grupo concreto no quiere otra cosa, y presentarlo por bloques fingiría una mezcla (@INTE-1).
  */
 function sesionIntercalada(entorno: Entorno, situacion: Situacion, grupo: string): Resultado<Sesion> {
   const mezcla = itemsPorId(situacion.contenido.items, mezclaDelGrupo(entorno, situacion, grupo));
-  if (mezcla.length > 0) {
-    return aceptar({ tipo: 'practica', intercalada: true, elementos: comoElementos(mezcla) });
+  if (mezcla.length === 0) {
+    return rechazar(
+      `El grupo ${grupo} no se intercala ahora: solo se intercala en la fase de intercalado, con problemas de objetivos dominados.`,
+    );
   }
-  const estados = recorridoDeRuta(situacion).estados;
-  const delGrupo = new Set(
-    situacion.contenido.categorias.filter((categoria) => categoria.grupo_parecidas === grupo).map((c) => c.id),
-  );
-  const problemas = sinGastar(
-    situacion,
-    situacion.contenido.items.filter(
-      (item) =>
-        item.tipo === 'problema' &&
-        item.categoria !== undefined &&
-        delGrupo.has(item.categoria) &&
-        estados.get(item.objetivo) !== 'cerrado',
-    ),
-  );
-  // Los reservados van tras los demás, como en la mezcla (@INTE-5.1).
-  const porBloques = [
-    ...enBloquesDeCategoria(problemas.filter((item) => !esReservado(item))),
-    ...problemas.filter(esReservado),
-  ];
-  if (porBloques.length === 0) {
-    return rechazar(`El grupo ${grupo} no tiene problemas que practicar ahora.`);
-  }
-  return aceptar({ tipo: 'practica', intercalada: false, elementos: comoElementos(porBloques) });
+  return aceptar({ tipo: 'practica', intercalada: true, elementos: comoElementos(mezcla) });
 }
 
 /** Los ítems agrupados por categoría, cada una en un solo tramo, en el orden en que aparece cada una (@INTE-2.2). */
