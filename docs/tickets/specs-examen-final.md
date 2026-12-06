@@ -2,7 +2,7 @@
 fase: specs
 area: TARE
 depende: [specs-quitar-hora]
-toca: [features/tareas.feature, features/dominio.feature, features/instrumentacion.feature, features/recuperacion.feature, features/diagnostico.feature, features/material.feature, config/peticion-ia.md, config/parametros/, config/en-rojo/TARE-*, config/en-rojo/MAST-*, config/en-rojo/INST-*, docs/tickets/specs-examen-final.md, docs/tickets/tare-pasos-examen*.md, docs/tickets/tare-examen*.md, docs/tickets/mast-pasos-examen*.md, docs/tickets/mast-examen*.md]
+toca: [features/tareas.feature, features/dominio.feature, features/instrumentacion.feature, features/recuperacion.feature, features/diagnostico.feature, features/material.feature, config/peticion-ia.md, config/parametros/, config/en-rojo/TARE-*, config/en-rojo/MAST-*, config/en-rojo/INST-*, docs/cobertura-investigacion.md, docs/tickets/specs-examen-final.md, docs/tickets/tare-pasos-examen*.md, docs/tickets/tare-examen*.md, docs/tickets/mast-pasos-examen*.md, docs/tickets/mast-examen*.md, docs/tickets/inst-pasos-examen*.md]
 estado: abierto
 ---
 # El nivel experto lo dan dos exámenes finales que escribe y corrige la IA

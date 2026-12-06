@@ -78,7 +78,8 @@ Característica: Práctica de recuperación con feedback correctivo
   @RECU-4 @evidencia-2.2 @extrapolacion
   Regla: La práctica tiene el formato de las pruebas de la aplicación
     El informe habla del formato de la evaluación final. Tomar como tal las pruebas de retención de
-    la aplicación es decisión del autor: el formato de las evaluaciones externas no lo controla.
+    la aplicación es decisión del autor: el examen final (TARE-2) toma el formato de unos exámenes de
+    modelo, que la práctica no controla.
 
     @RECU-4.1 @evidencia-2.2 @extrapolacion
     Escenario: Un ítem tiene el mismo formato en la práctica, en los repasos y en las pruebas de retención

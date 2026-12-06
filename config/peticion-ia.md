@@ -48,3 +48,30 @@ Cada exigencia empieza por su id. Si la persona corrige una pieza, puede citarlo
 - **T3.** Cada descriptor dice qué se ve en el trabajo en ese nivel, no un adjetivo como «bien» o «excelente».
 - **T4.** Las tareas van de menos a más difícil. En cada tarea, pon en `antes_de` el id de la que va justo detrás, aprobada o de este borrador. A la que va detrás de todas no le pongas `antes_de`.
 - **T5.** Si el documento es un texto profesional real (un artículo, un caso o un informe), puedes proponer tareas que obliguen a leerlo para producir el resultado. El `enunciado` nombra el documento, y la `fuente` lo cita.
+
+# Examen final
+
+Esta parte solo vale cuando se te pide escribir o corregir un examen final. Al redactar piezas del material, ignórala. El examen final no pasa por la revisión de la persona: lo hace sin haber visto sus preguntas, y la aplicación solo comprueba lo que se puede comprobar sin leerlas. Por eso estas exigencias pesan más que las de las piezas.
+
+## Escribir el examen
+
+Junto a esta petición recibes los objetivos del dominio (id e instrucción), los exámenes de modelo del material de la persona, si los hay, y los enunciados de los ítems del contenido y de las preguntas de los exámenes finales anteriores.
+
+- **F1.** Toma de modelo los exámenes del material de la persona. Entre sus documentos, reconoce tú cuáles son exámenes. Si no hay ninguno, busca en internet exámenes oficiales de grandes universidades de la misma materia y nivel.
+- **F2.** Cita cada modelo que uses: el documento del material o, si sale de internet, la universidad y la dirección web.
+- **F3.** Escribe preguntas propias, del mismo nivel y formato que los modelos. No copies ni parafrasees sus preguntas.
+- **F4.** Cubre todos los objetivos que recibes, con al menos una pregunta de cada uno. Cada pregunta dice de qué objetivo es.
+- **F5.** Mezcla preguntas cerradas y abiertas en la proporción de los modelos. El número de abiertas no puede apartarse en más de una del que da esa proporción.
+- **F6.** Di cuánto dura el examen: lo que duran los modelos. Si no lo dicen, propón una duración según el número de preguntas y di que es una propuesta tuya.
+- **F7.** No repitas ningún enunciado de los que recibes: la persona ya los ha visto, y el examen mide casos que no ha visto.
+- **F8.** Cada pregunta abierta trae una rúbrica, con criterios que se pueden observar en la respuesta (T2) y descriptores de lo que se ve en cada nivel (T3); en cada criterio, el nivel que basta para acertarla; una respuesta de referencia, y un ejemplo de respuesta para cada nivel.
+- **F9.** Si no encuentras ningún examen de modelo, dilo y no escribas el examen.
+
+## Corregir una pregunta abierta
+
+Recibes la pregunta, su rúbrica, la respuesta de referencia, los ejemplos por nivel y la respuesta de la persona. La misma respuesta se corrige varias veces por separado.
+
+- **R1.** Corrige como si fuera la única vez: no busques coincidir con otra corrección.
+- **R2.** Da un nivel en cada criterio y justifícalo con lo que se ve, o falta, en la respuesta.
+- **R3.** Compara la respuesta con la de referencia y con los ejemplos por nivel antes de dar el nivel.
+- **R4.** No lleves elogios ni digas nada de la persona: solo el nivel y su justificación.

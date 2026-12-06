@@ -11,7 +11,8 @@ Característica: Criterio de dominio
   fue correcto. De cada sesión cuenta solo el primer intento de cada ítem: los reintentos de la
   misma sesión (RECU-6) no cuentan, porque la persona acaba de ver la respuesta y un objetivo se
   daría por dominado justo después de enseñársela. Es decisión del autor. Los ítems reservados miden
-  la transferencia a casos nuevos y no cuentan (MAST-8). Este es también el acierto sin ayuda que
+  la transferencia a casos nuevos y no cuentan (MAST-8). Tras suspender un examen final, de un
+  objetivo que falló en él solo cuentan los intentos posteriores al examen (TARE-5). Este es también el acierto sin ayuda que
   usan el ajuste de la ayuda (AYUD-2) y el bucle semanal (BUCL-2): los reintentos tampoco cuentan
   allí.
   Un intento es sin ayuda cuando, mientras la persona responde, no ve ningún ejemplo resuelto ni la
@@ -146,6 +147,8 @@ Característica: Criterio de dominio
 
   @MAST-4 @evidencia-2.3 @extrapolacion
   Regla: Un objetivo deja de estar dominado si su acierto baja del umbral
+    También deja de estarlo un objetivo que la persona falla en un examen final suspendido, y desde
+    entonces su acierto solo cuenta los intentos posteriores al examen (TARE-5).
 
     Antecedentes:
       Dado que el umbral de dominio configurado es del 85 %
@@ -252,7 +255,7 @@ Característica: Criterio de dominio
       Y que O1, O2 y O3 están dominados
       Cuando consulta su nivel
       Entonces no figura como experta
-      Y la aplicación indica que el nivel experto lo deciden las evaluaciones externas
+      Y la aplicación indica que el nivel experto lo dan los exámenes finales
 
     @MAST-6.6 @evidencia-3 @evidencia-4 @extrapolacion
     Escenario: Mientras los problemas de un objetivo nuevo no se han intercalado, la fase no avanza
@@ -407,7 +410,7 @@ Característica: Criterio de dominio
     secundaria). Un ítem reservado (`reservado: true` en el contenido) es un caso que la persona no
     practica: se le presenta una sola vez. Sirve para pasar a la fase avanzada (MAST-6.7) y en las
     pruebas de retención, y nunca para dominar un objetivo. Medir la transferencia con ítems
-    reservados, y no con las evaluaciones externas, y repartirlos así es decisión del autor.
+    reservados, y no con el examen final (TARE), y repartirlos así es decisión del autor.
 
     El reparto (MAST-8.3): los problemas reservados de categorías con grupo van a la mezcla
     (INTE-5). Los demás reservados (hechos, y problemas de categorías sin grupo) se reparten a
