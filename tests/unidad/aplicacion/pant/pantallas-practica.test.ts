@@ -69,12 +69,13 @@ function escenaDePractica(): Escena {
 }
 
 /** Con `instruccionVista`, como la pantalla con `?instruccion=vista`, la sesión no se detiene en la instrucción. */
-function abrir(escena: Escena, dominio = DOMINIO, instruccionVista = true) {
-  return escena.casos.abrirPantalla({
-    dispositivo: escena.dispositivo,
+function abrir(escena: Escena, dominio = DOMINIO, vista = true) {
+  const { dispositivo, casos } = escena;
+  return casos.abrirPantalla({
+    dispositivo,
     pantalla: 'practica',
     dominio,
-    instruccionVista: instruccionVista ? true : undefined,
+    instruccionVista: vista ? true : undefined,
   });
 }
 
@@ -241,8 +242,7 @@ describe('abrirPantalla de la práctica: una sesión iniciada (@RECU-6.1)', () =
     const escena = escenaDePractica();
     practicarTrasElEjemplo(escena);
     contestar(escena, ['I1', 'practica', 'b']);
-    // El ejemplo del objetivo va delante de cada ítem. Entre el intento y su reintento va un ítem
-    // (`items_entre_intento_y_reintento`): I2, y luego vuelve I1.
+    // Delante de cada ítem va el ejemplo; entre el intento y su reintento, un ítem (`items_entre_intento_y_reintento`).
     expect(modeloAbierto(escena).paso.paso).toBe('ejemplo');
     estudiarElEjemplo(escena);
     expect(modeloAbierto(escena).paso).toMatchObject({ paso: 'pregunta', contexto: 'practica', item: { id: 'I2' } });
@@ -276,12 +276,7 @@ const MEZCLA = { tipo: 'practica', intercalada: true } as const;
 const CONTEXTOS: readonly CasoDeContexto[] = [
   { cual: 'una práctica', sesion: PRACTICA, vuelve: false, contexto: 'practica' },
   { cual: 'un repaso', sesion: { tipo: 'repaso', intercalada: false }, vuelve: false, contexto: 'repaso' },
-  {
-    cual: 'una prueba de retención',
-    sesion: { tipo: 'retencion', intercalada: false },
-    vuelve: false,
-    contexto: 'retencion',
-  },
+  { cual: 'una retención', sesion: { tipo: 'retencion', intercalada: false }, vuelve: false, contexto: 'retencion' },
   { cual: 'la mezcla (@INTE-5)', sesion: MEZCLA, vuelve: false, contexto: 'intercalado' },
   { cual: 'un repaso mezclado', sesion: { tipo: 'repaso', intercalada: true }, vuelve: false, contexto: 'intercalado' },
   { cual: 'un ítem que vuelve', sesion: PRACTICA, vuelve: true, contexto: 'reintento' },
@@ -327,12 +322,9 @@ describe('abrirPantalla de la práctica: el papel previo', () => {
     return modeloAbierto(escena);
   };
 
-  it.each(['exploracion', 'prepregunta'] as const)(
-    '@AYUD-5 @AYUD-8 un elemento %s se responde con ese contexto',
-    (papel) => {
-      expect(previo({ previo: papel }).paso).toMatchObject({ paso: 'pregunta', contexto: papel, item: { id: 'I3' } });
-    },
-  );
+  it.each(['exploracion', 'prepregunta'] as const)('@AYUD-5 @AYUD-8 un elemento %s tiene ese contexto', (papel) => {
+    expect(previo({ previo: papel }).paso).toMatchObject({ paso: 'pregunta', contexto: papel, item: { id: 'I3' } });
+  });
 
   it('el papel previo gana a la mezcla', () => {
     expect(previo({ previo: 'exploracion' }, MEZCLA).paso).toMatchObject({ contexto: 'exploracion' });
