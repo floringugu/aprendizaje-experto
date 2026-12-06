@@ -77,10 +77,24 @@ Then('la sesión empieza con un problema de {objetivo}', comprobarEmpiezaConExpl
 
 Then('empieza con el problema de exploración de {objetivo}', comprobarEmpiezaConExploracion);
 
-Then('antes de ese problema no se le ha mostrado la instrucción de {objetivo} ni el ejemplo resuelto {item}', () => {
-  const sesion = sesionDelEscenario();
-  assert.equal(sesion.elementos[0]?.tipo, 'item', 'Antes del primer problema se le muestra algo');
-});
+Then(
+  'antes de ese problema no se le ha mostrado la instrucción de {objetivo} ni el ejemplo resuelto {item}',
+  (objetivo: string, ejemplo: string) => {
+    const sesion = sesionDelEscenario();
+    assert.equal(sesion.elementos[0]?.tipo, 'item', 'Antes del primer problema se le muestra algo');
+    const problema = posicionDe(sesion, (elemento) => elemento.tipo === 'item');
+    const instruccion = posicionDe(
+      sesion,
+      (elemento) => elemento.tipo === 'instruccion' && elemento.instruccion.objetivo === objetivo,
+    );
+    const ejemploVisto = posicionDe(
+      sesion,
+      (elemento) => elemento.tipo === 'ejemplo' && elemento.ejemplo.id === ejemplo,
+    );
+    assert.ok(instruccion === -1 || instruccion > problema, `La instrucción de ${objetivo} va antes del problema`);
+    assert.ok(ejemploVisto === -1 || ejemploVisto > problema, `El ejemplo ${ejemplo} va antes del problema`);
+  },
+);
 
 Then(
   'tras el feedback del problema, lo siguiente que presenta la sesión es la instrucción {texto}',

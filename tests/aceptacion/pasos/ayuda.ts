@@ -76,9 +76,17 @@ Given('que la persona practicó {objetivo} en una sesión anterior', (objetivo: 
   });
 });
 
-// La persona nunca ha practicado nada si el escenario no dice lo contrario: no hay nada que preparar.
-Given('que la persona nunca ha practicado {objetivo}', () => {
-  // Sin cuerpo a propósito.
+// La persona nunca ha practicado nada si el escenario no dice lo contrario: no hay nada que preparar,
+// solo se comprueba que el objetivo nombrado no tiene sesión previa de la persona.
+Given('que la persona nunca ha practicado {objetivo}', (objetivo: string) => {
+  const actual = mundo();
+  actual.preparar(() => {
+    assert.equal(
+      actual.sesion,
+      undefined,
+      `La persona ya tiene una sesión cuando debería no haber practicado ${objetivo}`,
+    );
+  });
 });
 
 // Los pasos se retiran por el camino de verdad: bucles semanales con todos los problemas acertados.

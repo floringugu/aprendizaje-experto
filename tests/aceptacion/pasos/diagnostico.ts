@@ -7,6 +7,7 @@ import { progresoDe, responder } from '../soporte/acciones.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
+import { darProblemas } from '../soporte/ayuda.ts';
 
 // Pasos del diagnóstico inicial (DIAG). Aquí la persona nunca ha hecho el diagnóstico antes del
 // escenario: lo hace el propio escenario, así que se desactiva el diagnóstico previo de los demás.
@@ -145,7 +146,19 @@ Given('acierta {int} de los {int} ítems de tipo «problema» de cada objetivo',
     });
 });
 
+// Fuera de DIAG el contenido no trae ítems de diagnóstico: los objetivos nombrados reciben problemas que lo son.
+function asegurarItemsDeDiagnostico(objetivo: string): void {
+  if (itemsDe(mundo(), objetivo).length > 0) {
+    return;
+  }
+  darProblemas(mundo(), objetivo);
+  const contenido = mundo().contenido();
+  contenido.items = contenido.items.map((item) => (item.objetivo === objetivo ? { ...item, diagnostico: true } : item));
+}
+
 Given('que en el diagnóstico la persona domina {objetivo} y no domina {objetivo}', (dominado: string, otro: string) => {
+  asegurarItemsDeDiagnostico(dominado);
+  asegurarItemsDeDiagnostico(otro);
   acertarEnElDiagnostico(itemsDe(mundo(), dominado), itemsDe(mundo(), dominado).length);
   acertarEnElDiagnostico(itemsDe(mundo(), otro), 0);
 });
@@ -156,7 +169,7 @@ When('abre el dominio {texto}', (dominio: string) => {
   mundo().diagnostico.apertura = aceptado(mundo().listo().abrirDominio({ dominio }));
 });
 
-function hacerElDiagnosticoDeLaPersona(): void {
+export function hacerElDiagnosticoDeLaPersona(): void {
   const actual = mundo();
   actual.listo();
   actual.diagnostico.resultado = hacerDiagnostico(actual, { persona: 0, confianza: actual.confianza });

@@ -137,6 +137,10 @@ export function explicarInstruccion(actual: Mundo, peticion: { objetivo: string;
 export function practicarEnUnaSesionAnterior(actual: Mundo, objetivo: string): void {
   actual.listo();
   darProblemasSiNoHay(actual, objetivo);
+  // La primera sesión solo termina con la práctica: si todo lo respondido fuesen la exploración y las prepreguntas,
+  // el objetivo seguiría sin primera sesión (`esPrimeraSesion`). Un problema hace de exploración en las fases
+  // intermedia y avanzada, así que hacen falta dos para que quede uno que se responda como práctica.
+  actual.contenido().asegurarProblemas(objetivo, 2);
   const sesion = iniciarSesionDePractica(actual, { objetivo });
   for (const elemento of sesion.elementos) {
     if (elemento.tipo === 'item' && elemento.reintento !== true) {
