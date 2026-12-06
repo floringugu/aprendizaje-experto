@@ -60,6 +60,9 @@ export interface ModeloDeHoy extends ConTema {
  * - `confianza`: el ítem ya tiene una respuesta que espera la confianza (CALI-1.1); `respuesta` es la que dio.
  * - `instruccion`: lo que toca es la instrucción de un objetivo (AYUD-4), que la pantalla enseña en fichas. Se da
  *   por vista pidiendo el modelo con `instruccionVista`; hasta que `ayud-primera-sesion` la ponga en la sesión, no sale.
+ * - `autoexplicacion`: lo que toca es explicar con las propias palabras el porqué de la instrucción de un objetivo
+ *   (AYUD-6.2, intermedio y avanzado), que se enseña de solo lectura. Al escribirla, `escribirAutoexplicacion` la saca de
+ *   la cola y el ejemplo del objetivo pasa a ser lo que toca (AYUD-6.8).
  * - `ejemplo`: lo que toca es un ejemplo resuelto (AYUD-1), con los pasos que no se han retirado; la pantalla lo enseña en
  *   fichas y, al terminarlo, llama a `estudiarEjemplo`, que lo saca de la cola.
  * - `sin_items`: la sesión no tiene ningún ítem por presentar, o no hay ninguna sesión en curso.
@@ -68,6 +71,7 @@ export type PasoDePractica =
   | { readonly paso: 'pregunta'; readonly item: ItemPresentado; readonly contexto: ContextoRespuesta }
   | { readonly paso: 'confianza'; readonly item: ItemPresentado; readonly respuesta: string }
   | { readonly paso: 'instruccion'; readonly instruccion: InstruccionPresentada }
+  | { readonly paso: 'autoexplicacion'; readonly instruccion: InstruccionPresentada }
   | { readonly paso: 'ejemplo'; readonly ejemplo: EjemploPresentado }
   | { readonly paso: 'sin_items' };
 

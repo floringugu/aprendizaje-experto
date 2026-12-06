@@ -3,8 +3,8 @@ import type { Resultado } from '../../../aplicacion/comun/resultado.ts';
 import type { ModeloDePractica } from '../../../aplicacion/pant/pantallas.ts';
 import type { PeticionDePantalla, RecursoDePantalla } from '../../render/pantalla-web.ts';
 
-// Lo que `pant-practica.ts` necesita para el estudio de la instrucción y del ejemplo (AYUD): volver a abrir el modelo, dar
-// por estudiado el ejemplo y servir el diagrama del paso en curso. Va aparte para no alargar la pantalla.
+// Lo que `pant-practica.ts` necesita para el estudio de la instrucción y del ejemplo y la autoexplicación (AYUD): volver a abrir el modelo, dar
+// por estudiado el ejemplo, escribir la autoexplicación y servir el diagrama del paso en curso. Va aparte para no alargar la pantalla.
 
 /**
  * Vuelve a abrir el modelo de la práctica, con la misma puerta que el `GET`: el dispositivo y el dominio se comprueban
@@ -45,6 +45,25 @@ export function estudiarElEjemplo(peticion: PeticionDePantalla, dominio: string)
     const { id, objetivo } = modelo.valor.paso.ejemplo;
     peticion.aplicacion.estudiarEjemplo({ dominio, objetivo, ejemplo: id });
   }
+}
+
+/**
+ * `/practica/autoexplicacion`: solo con el modelo en el paso `autoexplicacion` y el `objetivo` del formulario; un formulario
+ * viejo no escribe la de otro. Llama a `escribirAutoexplicacion` con el `texto` tal cual, que la saca de la cola. Da `true`
+ * si el texto se rechazó (en blanco): la pantalla vuelve con su aviso. Con cualquier otra cosa da `false`, y la página
+ * enseña el paso que toque.
+ */
+export function escribirLaAutoexplicacion(peticion: PeticionDePantalla, dominio: string): boolean {
+  const modelo = abrirLaPractica(peticion, dominio, true);
+  if (!modelo.ok || modelo.valor.paso.paso !== 'autoexplicacion') {
+    return false;
+  }
+  const { objetivo } = modelo.valor.paso.instruccion;
+  if (objetivo !== peticion.parametros.get('objetivo')) {
+    return false;
+  }
+  const texto = peticion.parametros.get('texto') ?? '';
+  return !peticion.aplicacion.escribirAutoexplicacion({ dominio, objetivo, texto }).ok;
 }
 
 /**
