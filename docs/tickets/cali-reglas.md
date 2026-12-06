@@ -21,3 +21,19 @@ El paso 2 del bucle enseña la calibración (BUCL-2.6 pide la confianza media, e
 
 1. **CALI calcula antes y el bucle solo enseña.** Las reglas de la calibración son de CALI. El bucle las llama en su paso 2 cuando se conecta, en `bucl-cierre`.
 2. **El resto de CALI se divide más adelante**: las reglas 1 y 3, y el experimento de releer frente a recuperar (reglas 7 a 13). `docs/tickets/cali.md` sigue abierto hasta entonces.
+
+## Diseño
+
+**Interfaz elegida: cuatro funciones puras, una por regla, sobre una lista plana de intentos.** Todas en `src/dominio/cali/`; ninguna importa de `src/aplicacion/` ni lee el reloj o `config/parametros/`.
+
+- `intentos.ts`: el tipo `IntentoDeCalibracion` (ítem, objetivo, `correcta`, `sinAyuda`, `reservado`, `fecha` y `origen`: `'intento' | 'exploracion' | 'prepregunta' | 'reintento'`; la confianza solo falta en el reintento) y `ultimoIntentoDeCadaItem`: entre los intentos que cuentan (`origen: 'intento'`) el más reciente de cada ítem, que es el primero de su última sesión porque el reintento no cuenta. Con la misma fecha gana el primero de la lista.
+- `diferencia.ts`, CALI-2: `diferenciaDeLaSemana(intentos, semana: { desde, hasta })` devuelve `{ confianzaMedia, acierto, diferencia }` en puntos, o `undefined` sin respuestas que cuenten. La semana es `(desde, hasta]`: lo posterior al bucle anterior hasta el actual, como la de la exportación de INST-3.
+- `siluetas.ts`, CALI-4: `siluetasDeCalibracion(intentos, minimoItems)` devuelve una `SiluetaDeCalibracion` por objetivo y grupo con algún ítem respondido, objetivos en el orden en que aparecen, practicados antes que reservados. Con menos ítems que el mínimo no lleva `dibujo` y su `texto` es «Aún no hay datos suficientes: 4 de 5 ítems». Los porcentajes son enteros y la frase se calcula con ellos.
+- `tarjetas.ts`, CALI-5: `tarjetasDeRetencion({ objetivo, semana, semanasDeRetencion, prueba, previos, confianzaAltaMinima, minimoItems })` devuelve las tarjetas con su recuento, o `undefined` si la prueba no es la de la última semana configurada o hay menos tarjetas que el mínimo. `prueba` son los intentos de la prueba (ítem, `correcta`, `reservado`, `fecha`); `previos`, los intentos anteriores del objetivo, de los que cuenta el último de cada ítem antes de la prueba. Cada tarjeta lleva la confianza declarada, para que abrirla (CALI-5.6) no necesite otro dato que el enunciado, que es del contenido.
+- `pantalla.ts`, CALI-6: `pantallaDeCalibracion({ tarjetasPendientes, siluetas })` elige la pantalla del bucle: las tarjetas del primer objetivo pendiente, o si no hay, las siluetas; y devuelve sus `textos`. Quien llama pasa solo las tarjetas que no se han enseñado y apunta cuáles enseñó: «una sola vez» y «un objetivo por bucle» salen de eso, sin que el dominio guarde estado.
+
+**Interfaz descartada: una sola función `calibrar(todo) → Calibracion`**, que reciba los intentos, la ventana de la semana, las pruebas de retención hechas, los tres parámetros y lo ya enseñado, y devuelva la pantalla entera del paso 2. Tiene la interfaz más estrecha y esconde el reparto en reglas. Se descarta porque:
+1. cada regla usa una parte distinta de la entrada (la ventana, solo CALI-2; el último intento por ítem, solo CALI-4; la prueba y la confianza alta, solo CALI-5), así que cada test unitario tendría que armar una entrada entera para ejercitar una regla;
+2. su salida sería el tipo `Calibracion` del bucle, que el dominio no puede importar, y habría que duplicarlo;
+3. la regla 2 y la 4 miran ventanas distintas (la semana, y el último intento de cada ítem), y lo ya enseñado es estado del bucle: una función grande lo escondería dentro de una caja negra que `bucl-cierre` tendría que alimentar a ciegas.
+Con cuatro funciones, `bucl-cierre` llama a las que necesita y traduce a su tipo, como con `ajustarPasosRetirados`.
