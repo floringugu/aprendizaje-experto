@@ -13,8 +13,9 @@ import type { EvaluadaExterna } from '../soporte/tipos-de-parametro.ts';
 // practicando en la aplicación ni dominar los objetivos.
 
 const HORA_DE_PRACTICA = '09:00:00';
+const ITEM_INICIAL = 'I1';
 const DIAS_POR_ANIO = 365;
-const ITEMS_DE_USO = Array.from({ length: 50 }, (_, posicion) => `I${posicion + 1}`);
+const ITEMS_DE_USO = Array.from({ length: 50 }, (_, posicion) => `I${String(posicion + 1)}`);
 const AVISO_CONVENCION: CodigoAviso = 'definicion_es_convencion_no_estandar';
 const AVISO_DECIDEN_EVALUACIONES: CodigoAviso = 'nivel_experto_lo_deciden_evaluaciones_externas';
 const MOTIVO_TAREA_PRACTICADA: MotivoDescarte = 'tarea_practicada';
@@ -52,7 +53,7 @@ Given('que la persona ha respondido {int} ítems durante {int} años', (items: n
     const hoy = actual.reloj.ahora().getTime();
     for (let dia = 0; dia < dias; dia += 1) {
       actual.reloj.fijar(new Date(hoy - (dias - dia) * MS_POR_DIA));
-      responder(actual, { item: ITEMS_DE_USO[dia % ITEMS_DE_USO.length]!, correcta: true });
+      responder(actual, { item: ITEMS_DE_USO[dia % ITEMS_DE_USO.length] ?? ITEM_INICIAL, correcta: true });
     }
     actual.reloj.fijar(new Date(hoy));
   });
