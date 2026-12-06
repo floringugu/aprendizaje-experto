@@ -147,6 +147,7 @@ export class Mundo {
       planificadorFsrs: this.planificadorFsrs,
       ficheros: this.externos.ficheros,
       leerIa: () => this.externos.leerIa(),
+      leerIaDeExamenes: () => this.externos.leerIaDeExamenes(),
       libreOffice: this.externos.libreOffice,
       web: this.externos.web,
       claudeCode: this.externos.claudeCode,

@@ -1,5 +1,6 @@
 // Puertos: lo que la aplicación necesita del exterior. Los implementa infraestructura (o, en los
 // escenarios de aceptación, un doble de prueba). Todas las fechas se interpretan en UTC.
+import type { CriterioRubrica } from './contenido.ts';
 
 /** Reloj de la aplicación. Nadie más llama a `new Date()`: así los escenarios controlan el tiempo. */
 export interface Reloj {
@@ -102,6 +103,50 @@ export interface RedactorIa {
    * no puede redactar (sin sesión, sin red), rechaza la promesa.
    */
   redactar(peticion: PeticionDeRedaccion): Promise<unknown>;
+}
+
+/** Un examen que la IA reconoció entre los documentos del material: su modelo para escribir el examen final. */
+export interface ModeloReconocido {
+  readonly documento: string;
+  readonly preguntasCerradas: number;
+  readonly preguntasAbiertas: number;
+  /** `undefined` si el documento no dice cuánto dura. */
+  readonly minutos?: number;
+}
+
+/** Lo que la aplicación le pide a la IA para escribir el «Examen final» (TARE-2). */
+export interface PeticionDeExamen {
+  readonly objetivos: readonly { readonly id: string; readonly instruccion: string }[];
+  readonly modelos: readonly ModeloReconocido[];
+  /** Verdadero solo si no hay modelos en el material: entonces la IA busca exámenes oficiales en internet. */
+  readonly puedeBuscarEnInternet: boolean;
+  /** Los enunciados de los ítems del contenido y de los exámenes anteriores: el examen no puede repetirlos (TARE-3.3). */
+  readonly enunciadosVistos: readonly string[];
+}
+
+/** Una pasada de corrección de una pregunta abierta (TARE-4). */
+export interface PeticionDeCorreccion {
+  readonly pregunta: string;
+  readonly rubrica: readonly CriterioRubrica[];
+  readonly respuestaDeReferencia: string;
+  readonly ejemplosPorNivel: readonly { readonly nivel: number; readonly ejemplo: string }[];
+  readonly respuesta: string;
+}
+
+/**
+ * La IA que reconoce los exámenes del material, escribe el «Examen final» y corrige sus preguntas abiertas
+ * (TARE-2 y TARE-4). Es un puerto aparte de `RedactorIa`: no redacta borradores del material. Lo que
+ * devuelve es JSON sin validar; la aplicación comprueba el formato (TARE-2.7).
+ */
+export interface IaDeExamenes {
+  /** Cuáles de los documentos del material son exámenes, con sus cifras (TARE-2.3). */
+  reconocerExamenes(
+    documentos: readonly (LecturaDelDocumento & { readonly documento: string })[],
+  ): Promise<readonly ModeloReconocido[]>;
+  /** El examen en el formato de `ExamenDeLaIa`, o `null` si debía buscar modelos en internet y no halló ninguno (TARE-2.5). */
+  escribirExamen(peticion: PeticionDeExamen): Promise<unknown>;
+  /** Una pasada de corrección; la aplicación la pide `correcciones_por_pregunta_abierta` veces por pregunta. */
+  corregirRespuesta(peticion: PeticionDeCorreccion): Promise<unknown>;
 }
 
 /** LibreOffice, instalado en el PC: es un programa aparte, no una dependencia de npm (MATE-1.2). */

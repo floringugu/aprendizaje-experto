@@ -1,8 +1,13 @@
 import type { ContenidoDominio } from '../../../src/aplicacion/comun/contenido.ts';
 import type {
   Ficheros,
+  IaDeExamenes,
+  LecturaDelDocumento,
   LibreOffice,
+  ModeloReconocido,
   PaginaDescargada,
+  PeticionDeCorreccion,
+  PeticionDeExamen,
   RedactorIa,
   Temporizador,
   Web,
@@ -153,6 +158,51 @@ export class IaDePrueba implements RedactorIa {
   }
 }
 
+/**
+ * La IA del «Examen final» (TARE-2 y TARE-4). Reconoce como exámenes los documentos que el escenario
+ * declaró en `examenesDelMaterial`; escribe el examen que le dejó el escenario en `respuestaExamen`;
+ * y corrige cada pregunta abierta con la nota que dé `correccion` para esa pasada. Anota lo que le pidieron.
+ */
+export class IaDeExamenesDePrueba implements IaDeExamenes {
+  /** Los exámenes del material, por documento: lo que la IA «reconoce» entre los documentos que recibe. */
+  readonly examenesDelMaterial = new Map<string, Omit<ModeloReconocido, 'documento'>>();
+  /** El examen que escribe; `undefined` si el escenario no lo preparó (entonces la prueba falla al pedirlo). */
+  respuestaExamen: unknown;
+  /** Verdadero: la IA buscó en internet y no encontró ningún examen de modelo (TARE-2.5). */
+  sinExamenesEnInternet = false;
+  /** El JSON de la corrección de la pasada `vez` (1, 2…) de la pregunta; sin él, la IA no corrige. */
+  correccion: ((peticion: PeticionDeCorreccion, vez: number) => unknown) | undefined;
+  readonly reconocimientos: (readonly string[])[] = [];
+  readonly peticionesDeExamen: PeticionDeExamen[] = [];
+  readonly peticionesDeCorreccion: PeticionDeCorreccion[] = [];
+
+  reconocerExamenes(
+    documentos: readonly (LecturaDelDocumento & { readonly documento: string })[],
+  ): Promise<readonly ModeloReconocido[]> {
+    this.reconocimientos.push(documentos.map((documento) => documento.documento));
+    return Promise.resolve(
+      documentos.flatMap((documento) => {
+        const examen = this.examenesDelMaterial.get(documento.documento);
+        return examen === undefined ? [] : [{ ...examen, documento: documento.documento }];
+      }),
+    );
+  }
+
+  escribirExamen(peticion: PeticionDeExamen): Promise<unknown> {
+    this.peticionesDeExamen.push(peticion);
+    return Promise.resolve(this.sinExamenesEnInternet && peticion.puedeBuscarEnInternet ? null : this.respuestaExamen);
+  }
+
+  corregirRespuesta(peticion: PeticionDeCorreccion): Promise<unknown> {
+    const vez = this.peticionesDeCorreccion.filter((previa) => previa.pregunta === peticion.pregunta).length + 1;
+    this.peticionesDeCorreccion.push(peticion);
+    if (this.correccion === undefined) {
+      return Promise.reject(new Error('La IA de prueba no tiene corrección preparada'));
+    }
+    return Promise.resolve(this.correccion(peticion, vez));
+  }
+}
+
 interface Programada {
   readonly vence: number;
   readonly accion: () => void;
@@ -197,6 +247,7 @@ export class Externos {
   readonly libreOffice = new LibreOfficeDePrueba();
   readonly web = new WebDePrueba();
   readonly ia = new IaDePrueba();
+  readonly iaDeExamenes = new IaDeExamenesDePrueba();
   iaConfigurada = true;
   readonly temporizador: TemporizadorDePrueba;
   readonly claudeCode = new ClaudeCodeDePrueba();
@@ -208,5 +259,9 @@ export class Externos {
 
   leerIa(): RedactorIa | undefined {
     return this.iaConfigurada ? this.ia : undefined;
+  }
+
+  leerIaDeExamenes(): IaDeExamenes | undefined {
+    return this.iaConfigurada ? this.iaDeExamenes : undefined;
   }
 }
