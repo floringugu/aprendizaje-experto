@@ -1,6 +1,7 @@
 import type { EstadoEnRuta } from '../../dominio/mast/ruta.ts';
 import type { Fase } from '../mast/dominio.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
+import type { Pendiente } from '../mate/mesa.ts';
 import type { PeticionPieza } from '../mate/revision-del-material.ts';
 import type { FichaDePieza } from './fichas-del-borrador.ts';
 import type { Preferencias } from './preferencias.ts';
@@ -98,4 +99,10 @@ export interface CasosDePantallas {
    * `sin_diagrama` si no trae diagrama. Es lo que sirve la ruta de la imagen del diagrama.
    */
   diagramaDeLaPieza(peticion: PeticionPieza): Resultado<string>;
+  /**
+   * La pieza pendiente del borrador con ese id, tal como está guardada (`Pendiente`, de mesa.ts: con su tipo y, en un
+   * ejemplo, su objetivo y si va aparte), para rellenar el formulario de «Corregir». No escribe nada. Rechaza como
+   * `fichasDelBorrador` y, además, con `causa` `pieza_no_encontrada` si la pieza no está en el borrador.
+   */
+  piezaDelBorrador(peticion: PeticionPieza): Resultado<Pendiente>;
 }

@@ -1,7 +1,8 @@
 /*
  * Lo que la hoja servida (`estilo/`, idéntica a la de las maquetas: `tests/unidad/interfaz/estilo.test.ts`) no tiene
- * porque las maquetas no son HTML real: la hoja de la fuente como `<dialog>` y el diagrama como `<img>`. Va sin capa,
- * para ganar al reinicio del navegador y a las capas de la hoja (decisiones 4, 5 y 8 de `pant-pantallas-material`;
+ * porque las maquetas no son HTML real: la hoja de la fuente como `<dialog>`, el diagrama como `<img>` y los `textarea` de
+ * Corregir (los campos de las maquetas solo son `input`). Va sin capa, para ganar al reinicio del navegador y a las
+ * capas de la hoja (decisiones 4, 5, 8 y 10 de `pant-pantallas-material`;
  * `docs/areas/PANT/prototipo-interfaz.md`, técnica 4).
  */
 
@@ -79,4 +80,23 @@ dialog.hoja[open]::backdrop {
 
 :root[data-tema='oscuro'] .diagrama > img {
   filter: invert(1) hue-rotate(180deg);
+}
+
+/* Los `textarea` de Corregir, con el aspecto de `.campo input` (`estilo/componentes/formularios.css`). */
+.campo textarea {
+  min-height: 52px;
+  padding: 12px 14px;
+  border: var(--borde) solid var(--linea);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--tinta);
+  font: inherit;
+  min-width: 0;
+  resize: vertical;
+}
+
+.campo--error textarea {
+  border-color: var(--error);
+  border-width: 3px;
+  padding: 10.5px 12.5px;
 }

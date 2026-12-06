@@ -3,6 +3,7 @@ import { dominioValido } from '../comun/dominio-valido.ts';
 import type { Ficheros } from '../comun/puertos.ts';
 import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
 import { leerMesa } from '../mate/mesa-guardada.ts';
+import { pendientesDelBorrador, type Pendiente } from '../mate/mesa.ts';
 import { dispositivoEmparejado } from './emparejamiento.ts';
 import { diagramaDeLaPieza, fichasDelBorrador, type FichaDePieza } from './fichas-del-borrador.ts';
 import { modeloDeHoy } from './pantalla-hoy.ts';
@@ -47,6 +48,25 @@ function diagramaDeUnaPieza(ficheros: Ficheros, dominio: string, pieza: string):
     : rechazarPorCausa('sin_diagrama', `La pieza «${pieza}» no trae diagrama.`);
 }
 
+/** La pieza pendiente con ese id (`pendientesDelBorrador`); mismos rechazos que `diagramaDeUnaPieza` menos `sin_diagrama`. */
+function piezaDeUnDominio(ficheros: Ficheros, dominio: string, pieza: string): Resultado<Pendiente> {
+  const valido = dominioValido(dominio);
+  if (!valido.ok) {
+    return valido;
+  }
+  const lectura = leerMesa(ficheros, valido.valor);
+  if (!lectura.ok) {
+    return lectura;
+  }
+  const encontrada = pendientesDelBorrador(lectura.valor.mesa.borrador).find(({ pieza: { id } }) => id === pieza);
+  return encontrada === undefined
+    ? rechazarPorCausa(
+        'pieza_no_encontrada',
+        `No hay ninguna pieza pendiente «${pieza}» en el borrador de «${dominio}».`,
+      )
+    : aceptar(encontrada);
+}
+
 /** Los casos de las pantallas (PANT-1.2): sin dispositivo emparejado no se ve nada. */
 export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (entorno) => {
   const { ficheros } = entorno.dependencias;
@@ -69,5 +89,6 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
     },
     fichasDelBorrador: ({ dominio }) => fichasDeUnDominio(ficheros, dominio),
     diagramaDeLaPieza: ({ dominio, pieza }) => diagramaDeUnaPieza(ficheros, dominio, pieza),
+    piezaDelBorrador: ({ dominio, pieza }) => piezaDeUnDominio(ficheros, dominio, pieza),
   };
 };

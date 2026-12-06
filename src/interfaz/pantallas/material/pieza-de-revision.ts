@@ -2,6 +2,7 @@ import type { FiltroRevision, Marca } from '../../../aplicacion/mate/revision.ts
 import type { FichaDePieza } from '../../../aplicacion/pant/fichas-del-borrador.ts';
 import { escapar } from '../../render/documento.ts';
 import { hojaDeFuente, idDeLaHoja } from './hoja-de-fuente.ts';
+import { enlaceDeCorregir } from './vista-corregir.ts';
 import { RUTA_DE_APROBAR, RUTA_DE_DESCARTAR, RUTA_DEL_DIAGRAMA } from './vista-revision.ts';
 import type { PiezaDeRevision } from './vista-revision.ts';
 
@@ -78,15 +79,16 @@ function diagramaDeLaFicha(ficha: FichaDePieza, dominio: string): string {
 }
 
 /** Los botones de la pieza, todos hijos directos del `div`: la hoja servida los coloca con `.botones--pieza > .boton`. */
-function botonesDeLaPieza(ficha: FichaDePieza): string {
+function botonesDeLaPieza(ficha: FichaDePieza, dominio: string, filtro: FiltroRevision): string {
   const id = escapar(ficha.id);
   const articulo = CON_ARTICULO[ficha.tipo];
   const verFuente = ficha.tieneFuente
     ? '<button class="boton boton--secundario" type="button" command="show-modal" ' +
       `commandfor="${idDeLaHoja(ficha.id)}" aria-label="Ver fuente de ${id}">Ver fuente</button>`
     : '';
+  const corregir = `<a class="boton boton--secundario" href="${escapar(enlaceDeCorregir(dominio, ficha.id, filtro))}" aria-label="Corregir ${articulo} ${id}">Corregir ${articulo}…</a>`;
   return (
-    `<div class="botones botones--pieza">${verFuente}` +
+    `<div class="botones botones--pieza">${verFuente}${corregir}` +
     `<button class="boton boton--secundario" type="submit" form="descartar-${id}" aria-label="Descartar ${articulo} ${id}">Descartar ${articulo}</button>` +
     `<button class="boton" type="submit" form="aprobar-${id}" aria-label="Aprobar ${articulo} ${id}">Aprobar ${articulo}</button></div>`
   );
@@ -123,13 +125,14 @@ function formularioDeLaPieza(
  * 5. `<div class="botones botones--pieza">` con, solo botones HIJOS DIRECTOS (la hoja servida los coloca con `.botones--pieza > .boton`):
  *    - si `tieneFuente`: `<button class="boton boton--secundario" type="button" command="show-modal" commandfor="<idDeLaHoja>"
  *      aria-label="Ver fuente de <id>">Ver fuente</button>`;
+ *    - `<a class="boton boton--secundario" href="<enlaceDeCorregir(dominio, id, filtro)>" aria-label="Corregir <CON_ARTICULO> <id>">Corregir <CON_ARTICULO>…</a>`
+ *      (un enlace, no un botón: lleva a la pantalla de Corregir; el `&` del `href` va como `&amp;`);
  *    - `<button class="boton boton--secundario" type="submit" form="descartar-<id>" aria-label="Descartar <CON_ARTICULO> <id>">Descartar <CON_ARTICULO></button>`;
  *    - `<button class="boton" type="submit" form="aprobar-<id>" aria-label="Aprobar <CON_ARTICULO> <id>">Aprobar <CON_ARTICULO></button>`;
  * 6. detrás del `div`, los dos formularios `<form id="aprobar-<id>" method="post" action="<RUTA_DE_APROBAR>">` y
  *    `descartar-<id>` (`RUTA_DE_DESCARTAR`), cada uno con `dominio`, `pieza` (el id) y `filtro` ocultos;
  * 7. si `tieneFuente`: `hojaDeFuente(id, fuente)` (si la pieza no trae `fuente`, un rechazo con «No se ha podido abrir la
  *    fuente.»).
- * Sin botón «Corregir» hasta que exista su pantalla.
  */
 export function articuloDePieza(pieza: PiezaDeRevision, dominio: string, filtro: FiltroRevision): string {
   const { ficha } = pieza;
@@ -141,7 +144,7 @@ export function articuloDePieza(pieza: PiezaDeRevision, dominio: string, filtro:
     marcasDeLaPieza(pieza) +
     contenidoDeLaFicha(ficha) +
     diagramaDeLaFicha(ficha, dominio) +
-    botonesDeLaPieza(ficha) +
+    botonesDeLaPieza(ficha, dominio, filtro) +
     formularioDeLaPieza('aprobar', ficha.id, { dominio, filtro }) +
     formularioDeLaPieza('descartar', ficha.id, { dominio, filtro }) +
     `${hoja}</article>`
