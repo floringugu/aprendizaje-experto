@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Fuente } from '../../../../src/aplicacion/comun/contenido.ts';
 import {
@@ -235,5 +237,42 @@ describe('origenDelDiagrama', () => {
 
   it('codifica el dominio', () => {
     expect(origenDelDiagrama('a b&c', 'instruccion')).toBe(`${RUTA_DEL_DIAGRAMA}?dominio=a+b%26c&pieza=instruccion`);
+  });
+});
+
+// La hoja de las fichas, en lo que se puede medir sin navegador del §17.1 (el contraste de los tokens lo mide
+// `maquetas.test.ts`, y `estilo.test.ts` que esta hoja es la de las maquetas).
+describe('la hoja de las fichas', () => {
+  const css = readFileSync(
+    path.join(
+      import.meta.dirname,
+      '..',
+      '..',
+      '..',
+      '..',
+      'src',
+      'interfaz',
+      'publico',
+      'estilo',
+      'componentes',
+      'fichas.css',
+    ),
+    'utf8',
+  );
+
+  it('solo se anima cuando no se pide reducir el movimiento', () => {
+    const fuera = css.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n {2}\}\n/gu, '');
+    expect(css).toContain('@media (prefers-reduced-motion: no-preference)');
+    expect(fuera).not.toMatch(/animation|transition/u);
+  });
+
+  it('no pone colores sueltos: todos salen de los tokens', () => {
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgb|hsl/iu);
+  });
+
+  it('ningún control baja de la zona táctil de 44 px', () => {
+    const alturas = [...css.matchAll(/min-height:\s*(\d+)px/gu)].map(([, alto = '0']) => Number(alto));
+    expect(alturas.every((alto) => alto >= 44)).toBe(true);
+    expect(css).toContain('min-height: var(--tactil)');
   });
 });
