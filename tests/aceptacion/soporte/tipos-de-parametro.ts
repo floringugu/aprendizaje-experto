@@ -106,39 +106,6 @@ defineParameterType({
   },
 });
 
-/** Una evaluación externa descrita en una frase: «T2 del 2026-01-15, a ciegas, con el percentil 85». */
-export interface EvaluadaExterna {
-  readonly tarea: string;
-  readonly fecha: string;
-  readonly percentil: number;
-  /** `true` si la frase dice «a ciegas»; `undefined` si no dice nada (lo da otro paso). */
-  readonly aCiegas: true | undefined;
-}
-
-defineParameterType({
-  name: 'evaluada',
-  regexp: /(T\d+) del (\d{4}-\d{2}-\d{2})(, a ciegas,)? con el percentil (-?\d+)/,
-  transformer: (...grupos: (string | undefined)[]): EvaluadaExterna => {
-    const [tarea = '', fecha = '', ciegas, percentil = ''] = grupos;
-    return { tarea, fecha, percentil: Number(percentil), aCiegas: ciegas === undefined ? undefined : true };
-  },
-});
-
-// «evaluada a ciegas» o «evaluada sin ocultar quién la hizo» → ¿a ciegas?
-defineParameterType({
-  name: 'ocultacion',
-  regexp: /evaluada a ciegas|evaluada sin ocultar quién la hizo/,
-  transformer: (frase: string) => frase === 'evaluada a ciegas',
-});
-
-// «un «2» en «Planteamiento» y un «1» en «Resultado»» → { Planteamiento: 2, Resultado: 1 }
-defineParameterType({
-  name: 'niveles',
-  regexp: /un «\d+» en «[^»]+»(?: y un «\d+» en «[^»]+»)*/,
-  transformer: (frase: string) =>
-    Object.fromEntries([...frase.matchAll(/un «(\d+)» en «([^»]+)»/g)].map((m) => [m[2] ?? '', Number(m[1])])),
-});
-
 const FUENTE = /«([^»]+)», página (\d+), «([^»]*)»/;
 
 /** «apuntes.pdf», página 12, «La regla…» → la fuente de una pieza; «sin fuente» → `undefined` (MATE). */

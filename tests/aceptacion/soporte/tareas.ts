@@ -51,3 +51,17 @@ export function practicarEnOrden(actual: Mundo, tareas: readonly string[]): void
     assert.equal(actual.tareas.tareaPresentada.tarea, tarea, `La aplicación debía presentar ${tarea} en su turno`);
   });
 }
+
+/**
+ * La persona llega a la fase avanzada, pide tareas hasta que le toca la indicada y la deja
+ * practicada en la aplicación. El contenido tiene que estar completo.
+ */
+export function practicarTarea(actual: Mundo, tarea: string): void {
+  llegarAFase(actual, 'avanzado_experto');
+  const app = actual.aplicacion();
+  const encontrada = actual.contenido().tareas.some(() => {
+    actual.tareas.tareaPresentada = aceptado(app.pedirTarea({ dominio: actual.dominio }));
+    return actual.tareas.tareaPresentada.tarea === tarea;
+  });
+  assert.ok(encontrada, `La aplicación no presenta ${tarea}`);
+}
