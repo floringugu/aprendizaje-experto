@@ -3,7 +3,6 @@ import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { esTema } from '../../aplicacion/pant/preferencias.ts';
 import type { Preferencias, Tema } from '../../aplicacion/pant/preferencias.ts';
-import type { SelectorDeTema } from '../../aplicacion/pant/temas.ts';
 import { hojaDelTema, RUTA_DE_LA_HOJA_DEL_TEMA } from '../render/hoja-de-tema.ts';
 import type { PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
 import {
@@ -13,7 +12,17 @@ import {
   cuerpoDelBloqueClaudeCode,
 } from './ajustes/bloque-claude-code.ts';
 import type { VistaDeClaudeCode } from './ajustes/bloque-claude-code.ts';
+import { borrarElTema, exportarElTema, importarElTema, renombrarElTema } from './ajustes/acciones-de-temas.ts';
+import {
+  cuerpoDelBloqueDeMisTemas,
+  RUTA_DE_BORRAR_TEMA,
+  RUTA_DE_EXPORTAR_TEMA,
+  RUTA_DE_IMPORTAR_TEMA,
+  RUTA_DE_RENOMBRAR_TEMA,
+} from './ajustes/bloque-de-mis-temas.ts';
+import type { VistaDeMisTemas } from './ajustes/bloque-de-mis-temas.ts';
 import { CAMPO_DEL_TEMA_ELEGIDO, cuerpoDelBloqueDelTema, RUTA_DE_ELEGIR_TEMA } from './ajustes/bloque-del-tema.ts';
+import { tomarElRechazoDeTemas } from './temas/rechazo-de-temas.ts';
 import {
   apuntarElRechazoDelCodigo,
   quitarElRechazoDelCodigo,
@@ -86,7 +95,8 @@ function bloqueDeLaVibracion(encendida: boolean): string {
 /**
  * El `<main class="pantalla">` de Ajustes, con el `<h1>Ajustes</h1>` y, como la maqueta, un formulario `<form
  * class="bloque" method="post" action="/ajustes">` por bloque, cada uno con su `aria-labelledby` al `<h2>`:
- * - «Tema»: `cuerpoDelBloqueDelTema(selector)`, el primero; su formulario envía a `RUTA_DE_ELEGIR_TEMA`;
+ * - «Tema»: `cuerpoDelBloqueDelTema(temas.selector)`, el primero; su formulario envía a `RUTA_DE_ELEGIR_TEMA`;
+ * - «Mis temas»: `cuerpoDelBloqueDeMisTemas(temas)`, detrás del selector: crear, editar, exportar, renombrar, borrar e importar;
  * - «Modo» (`titulo-modo`, antes «Tema»): el `fieldset` con el control segmentado (`segmentos`, `segmento`) de `tema`:
  *   Automático, Claro y Oscuro, con `checked` en el de las preferencias, y «Automático sigue el modo del sistema.»
  *   (`ayuda-modo`), enlazado al `fieldset` con `aria-describedby`;
@@ -101,12 +111,13 @@ function bloqueDeLaVibracion(encendida: boolean): string {
  */
 export function cuerpoDeAjustes(
   preferencias: Preferencias,
-  selector: SelectorDeTema,
+  temas: VistaDeMisTemas,
   claudeCode: VistaDeClaudeCode,
 ): string {
   return (
     '<main class="pantalla"><h1>Ajustes</h1>' +
-    cuerpoDelBloqueDelTema(selector) +
+    cuerpoDelBloqueDelTema(temas.selector) +
+    cuerpoDelBloqueDeMisTemas(temas) +
     bloqueDelModo(preferencias.tema) +
     bloqueDeLaVibracion(preferencias.vibracion) +
     cuerpoDelBloqueClaudeCode(claudeCode) +
@@ -197,6 +208,10 @@ async function cancelarLaSesion({ aplicacion }: PeticionDePantalla): Promise<str
  * `RUTA_DE_LA_HOJA_DEL_TEMA` (`/tema.css`, `text/css; charset=utf-8`) da `hojaDelTema(consultarTemaElegido())`: la de los
  * colores del tema personal elegido, o vacía si es de fábrica. Lo enlaza `documento` en todas las páginas.
  *
+ * Los temas personales: tres acciones que redirigen (`acciones-de-temas.ts`) —`RUTA_DE_RENOMBRAR_TEMA`, `RUTA_DE_BORRAR_TEMA` y
+ * `RUTA_DE_IMPORTAR_TEMA`— y el recurso `RUTA_DE_EXPORTAR_TEMA`. La página toma el rechazo que dejaron (`tomarElRechazoDeTemas`) y se lo pasa a
+ * `cuerpoDeAjustes` con el selector.
+ *
  * Tres acciones de Claude Code, cada una redirige a `/ajustes`:
  * - `RUTA_DE_INICIAR_SESION`: `iniciarSesionClaudeCode`, y quita el rechazo del código apuntado;
  * - `RUTA_DE_ENVIAR_CODIGO`: `enviarCodigo({ codigo })` con el campo `codigo` del formulario (vacío si falta). Si la
@@ -221,7 +236,11 @@ export const pantalla: PantallaWeb = {
     }
     return aceptar({
       titulo: 'Ajustes',
-      cuerpo: cuerpoDeAjustes(modelo.valor.preferencias, modelo.valor.selectorDeTema, claudeCode.valor),
+      cuerpo: cuerpoDeAjustes(
+        modelo.valor.preferencias,
+        { selector: modelo.valor.selectorDeTema, rechazo: tomarElRechazoDeTemas(aplicacion) },
+        claudeCode.valor,
+      ),
       pestana: 'ajustes',
     });
   },
@@ -232,11 +251,15 @@ export const pantalla: PantallaWeb = {
       return '/ajustes';
     },
     [RUTA_DE_ELEGIR_TEMA]: elegirElTema,
+    [RUTA_DE_RENOMBRAR_TEMA]: renombrarElTema,
+    [RUTA_DE_BORRAR_TEMA]: borrarElTema,
+    [RUTA_DE_IMPORTAR_TEMA]: importarElTema,
     [RUTA_DE_INICIAR_SESION]: iniciarSesion,
     [RUTA_DE_ENVIAR_CODIGO]: enviarElCodigo,
     [RUTA_DE_CANCELAR_SESION]: cancelarLaSesion,
   },
   recursos: {
+    [RUTA_DE_EXPORTAR_TEMA]: exportarElTema,
     [RUTA_DE_LA_HOJA_DEL_TEMA]: ({ aplicacion }) =>
       aceptar({ tipo: 'text/css; charset=utf-8', cuerpo: hojaDelTema(aplicacion.consultarTemaElegido()) }),
   },

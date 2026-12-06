@@ -2,7 +2,7 @@
 fase: impl
 area: PANT
 depende: [pant-pasos-temas, pant-pantallas-material]
-toca: [src/aplicacion/pant/, src/aplicacion/comun/aplicacion.ts, src/dominio/pant/, src/dominio/comun/unidades.ts, src/interfaz/pantallas/pant-ajustes.ts, src/interfaz/pantallas/pant-temas*.ts, src/interfaz/render/, src/interfaz/cliente/, src/interfaz/publico/estilo/, src/interfaz/servidor-http.ts, tests/unidad/aplicacion/pant/, tests/unidad/dominio/pant/, tests/unidad/interfaz/, config/en-rojo/PANT-*, docs/areas/PANT.md, docs/areas/PANT/DESIGN.md, docs/areas/PANT/maquetas/, docs/deuda-diseno.md, docs/tickets/pant-temas.md]
+toca: [src/aplicacion/pant/, src/aplicacion/comun/aplicacion.ts, src/dominio/pant/, src/dominio/comun/unidades.ts, src/interfaz/pantallas/pant-ajustes.ts, src/interfaz/pantallas/pant-temas*.ts, src/interfaz/pantallas/ajustes/, src/interfaz/pantallas/temas/, src/interfaz/render/, src/interfaz/cliente/, src/interfaz/publico/estilo/, src/interfaz/servidor-http.ts, tests/unidad/aplicacion/pant/, tests/unidad/dominio/pant/, tests/unidad/interfaz/, config/en-rojo/PANT-*, docs/areas/PANT.md, docs/areas/PANT/DESIGN.md, docs/areas/PANT/maquetas/, docs/deuda-diseno.md, docs/tickets/pant-temas.md]
 estado: abierto
 ---
 # PANT: el selector de tema base y los temas personales, con su editor, su comprobación y su fichero

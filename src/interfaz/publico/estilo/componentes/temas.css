@@ -1,4 +1,4 @@
-/* Capa «componentes»: el editor de un tema personal, sus campos de color y su vista previa. */
+/* Capa «componentes»: el editor de un tema personal, sus campos de color y su vista previa, y la lista «Mis temas» de Ajustes. */
 
 @layer componentes {
   /* La columna de bloques del editor: el mismo hueco que entre las partes de una pantalla. */
@@ -82,6 +82,47 @@
       padding: var(--hueco);
       font-size: var(--texto-pequeno);
       overflow-wrap: anywhere;
+    }
+  }
+
+  /* «Mis temas» de Ajustes: la lista de los temas personales, uno por fila plegable. */
+  .temas-personales {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--hueco);
+  }
+
+  /*
+   * Un tema personal plegado: el nombre es el `<summary>`, del alto de un objetivo táctil, y al abrirlo salen sus acciones
+   * en columna, una debajo de otra, del ancho de la pantalla (412 px): el nombre largo se parte en vez de salirse.
+   */
+  .tema-personal {
+    padding: 0 calc(var(--hueco) * 2);
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-bloque);
+    background: var(--superficie);
+
+    & > summary {
+      display: flex;
+      align-items: center;
+      min-height: var(--tactil);
+      font-weight: 650;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+
+    /* Todo lo que hay detrás del nombre: los enlaces y los formularios, con el mismo hueco entre ellos. */
+    & > :not(summary) {
+      margin-block-end: var(--hueco);
+    }
+
+    /* Los enlaces «Editar» y «Exportar» ocupan toda la fila, como el botón de un formulario. */
+    & > .boton {
+      display: flex;
+      width: 100%;
     }
   }
 }
