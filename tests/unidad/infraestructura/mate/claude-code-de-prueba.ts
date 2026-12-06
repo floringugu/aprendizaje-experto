@@ -2,8 +2,13 @@ import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect } from 'vitest';
+import { falloDeLaPiezaSuelta, type TipoDePieza } from '../../../../src/aplicacion/comun/formato-contenido.ts';
 import type { PeticionDeRedaccion } from '../../../../src/aplicacion/comun/puertos.ts';
-import { crearClaudeCodeEnPc, type ClaudeCodeEnPc } from '../../../../src/infraestructura/mate/claude-code-en-pc.ts';
+import {
+  crearClaudeCodeEnPc,
+  type ClaudeCodeEnPc,
+  type OpcionesClaudeCode,
+} from '../../../../src/infraestructura/mate/claude-code-en-pc.ts';
 
 // Ayudantes compartidos por las pruebas del adaptador de `ClaudeCode` (`claude-code-en-pc*.test.ts`). No se llama
 // `*.test.ts` para que Vitest no lo ejecute como prueba: solo lo importan los ficheros de prueba, y así cada uno
@@ -55,11 +60,14 @@ export function crearPega(cuerpo: readonly string[]): string {
 
 export const PETICION_DE_PRUEBA = '# Petición de prueba\n\nRedacta piezas del documento.\n';
 
-export function crear(ejecutable: string, plazoRedaccionMs?: number): ClaudeCodeEnPc {
+/** Las opciones del adaptador que una prueba puede cambiar además del ejecutable: el plazo, el modelo y el esfuerzo. */
+export type OpcionesExtra = Pick<OpcionesClaudeCode, 'modelo' | 'esfuerzo'>;
+
+export function crear(ejecutable: string, plazoRedaccionMs?: number, extra: OpcionesExtra = {}): ClaudeCodeEnPc {
   writeFileSync(enCarpeta('peticion.md'), PETICION_DE_PRUEBA);
   const rutaPeticion = enCarpeta('peticion.md');
   const plazo = plazoRedaccionMs === undefined ? {} : { plazoRedaccionMs };
-  return crearClaudeCodeEnPc({ rutaPeticion, ejecutable, ...plazo });
+  return crearClaudeCodeEnPc({ rutaPeticion, ejecutable, ...plazo, ...extra });
 }
 
 export const SECRETO = 'SECRETO-DE-LA-SALIDA-9137';
@@ -97,4 +105,85 @@ export async function rechazo(claude: ClaudeCodeEnPc): Promise<Error> {
   const error = await claude.redactor.redactar(peticionTexto).catch((causa: unknown) => causa);
   expect(error).toBeInstanceOf(Error);
   return error as Error;
+}
+
+/** El valor que sigue a una opción en los argumentos con que se lanzó la pega, p. ej. `--model` → `sonnet`. */
+export function despuesDe(opcion: string): string | undefined {
+  const argumentos = argumentosRegistrados();
+  return argumentos[argumentos.indexOf(opcion) + 1];
+}
+
+/** Un trozo del esquema, como JSON ya leído: lo justo para recorrerlo en las pruebas. */
+export interface Esquema {
+  readonly required?: readonly string[];
+  readonly enum?: readonly string[];
+  readonly anyOf?: readonly Esquema[];
+  readonly items?: Esquema;
+  readonly properties?: Readonly<Record<string, Esquema>>;
+}
+
+/** Redacta una vez y devuelve el esquema que el adaptador pasó en `--json-schema`. */
+export async function esquemaRegistrado(opciones: OpcionesExtra = {}): Promise<Esquema> {
+  await crear(pegaDeRedaccion(RESPUESTA_BUENA), undefined, opciones).redactor.redactar(peticionPdf);
+  return JSON.parse(despuesDe('--json-schema') ?? '') as Esquema;
+}
+
+/** Las cinco listas del esquema, por nombre. */
+export const piezasDelEsquema = (esquema: Esquema): Readonly<Record<string, Esquema>> => esquema.properties ?? {};
+
+/** Lo que el esquema pide en una pieza (`required`), o nada si no hay pieza. */
+export const requeridas = (esquema: Esquema | undefined): readonly string[] => esquema?.required ?? [];
+
+/** Una pieza mínima por tipo, con la lista del esquema donde va: solo lleva lo que el formato exige. */
+export const PIEZAS_MINIMAS = {
+  objetivo: ['objetivos', { id: 'O1', instruccion: 'Sumar', ejemplos_resueltos: [] }],
+  ejemplo: ['ejemplos_resueltos', { id: 'E1', pasos: ['2 + 2 = 4'] }],
+  item: [
+    'items',
+    {
+      id: 'I1',
+      objetivo: 'O1',
+      tipo: 'problema',
+      diagnostico: false,
+      enunciado: '¿2 + 2?',
+      respuesta: { opciones: ['3', '4'], correcta: '4' },
+      feedback: 'Suma 2 y 2.',
+    },
+  ],
+  categoria: ['categorias', { id: 'C1', descripcion: 'Sumas' }],
+  tarea: [
+    'tareas',
+    {
+      id: 'T1',
+      enunciado: 'Explica',
+      rubrica: [{ criterio: 'Claridad', niveles: [{ nivel: 1, descriptor: 'Clara' }] }],
+    },
+  ],
+} as const;
+
+/** Por cada propiedad de `pieza`, la que `falloDeLaPiezaSuelta` dice que falta al quitársela (o `undefined`). */
+export function fallosAlQuitarCadaPropiedad(tipo: TipoDePieza, pieza: Record<string, unknown>): (string | undefined)[] {
+  return Object.keys(pieza).map((quitada) => {
+    const resto = Object.fromEntries(Object.entries(pieza).filter(([propiedad]) => propiedad !== quitada));
+    return falloDeLaPiezaSuelta(tipo, resto)?.falta;
+  });
+}
+
+/** Lo que el formato exige y el esquema aún no pide, por tipo de pieza: hoy `diagnostico` del ítem (booleano obligatorio). */
+export const LAGUNAS: Readonly<Record<string, readonly string[]>> = { item: ['diagnostico'] };
+/** Lo que el esquema pide de más a propósito: `objetivo` en un ejemplo aparte, que dentro del objetivo no se exige. */
+export const EXTRAS: Readonly<Record<string, readonly string[]>> = { ejemplo: ['objetivo'] };
+
+/**
+ * Lo que de la forma del esquema importa en las pruebas: las propiedades obligatorias de la pieza de cada lista (en
+ * el orden de las listas), los valores de `tipo` del ítem y las propiedades obligatorias de cada rama de `respuesta`.
+ */
+export function resumenDelEsquema(esquema: Esquema) {
+  const listas = Object.entries(piezasDelEsquema(esquema));
+  const item = piezasDelEsquema(esquema)['items']?.items?.properties;
+  return {
+    requeridas: Object.fromEntries(listas.map(([nombre, lista]) => [nombre, requeridas(lista.items)])),
+    tipoDelItem: item?.['tipo']?.enum,
+    ramasDeLaRespuesta: (item?.['respuesta']?.anyOf ?? []).map(requeridas),
+  };
 }
