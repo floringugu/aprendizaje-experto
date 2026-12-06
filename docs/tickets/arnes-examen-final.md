@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: []
 toca: [docs/plan.md, docs/tickets/tare-evaluaciones.md, docs/tickets/tare-pantallas.md, docs/tickets/tare-cierre.md, docs/tickets/tare-practica.md, docs/tickets/arnes-examen-final.md]
-estado: abierto
+estado: hecho
 ---
 # El plan deja la evaluación externa y pasa a los exámenes finales
 

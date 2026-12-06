@@ -3,7 +3,7 @@ fase: impl
 area: TARE
 depende: [tare-practica]
 toca: [src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/evaluaciones.ts, src/aplicacion/tare/nivel-experto.ts, src/aplicacion/tare/estado-tareas.ts, src/aplicacion/comun/persistencia.ts, src/aplicacion/inst/csv.ts, src/dominio/tare/, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, tests/unidad/aplicacion/inst/, tests/unidad/aplicacion/comun/persistencia-tareas.test.ts, config/en-rojo/TARE-1.3, config/en-rojo/TARE-2.1, config/en-rojo/TARE-2.2, config/en-rojo/TARE-3.1, config/en-rojo/TARE-3.2, config/en-rojo/TARE-3.3, config/en-rojo/TARE-3.5, docs/tickets/tare-evaluaciones.md, docs/deuda-diseno.md]
-estado: abierto
+estado: descartado
 ---
 # TARE: las evaluaciones externas y el nivel experto
 
@@ -21,3 +21,7 @@ estado: abierto
 
 1. **Después de `tare-practica`**, no a la vez: necesita sus tareas practicadas y comparte `casos-de-tareas.ts`.
 2. **No espera a TARE-3.4.** Se lanza en cuanto se fusione `tare-practica`; TARE-3.4 la comprueba `tare-cierre`, cuando `arnes-quitar-hora` haya puesto sus pasos.
+
+## Descartado (06-12-2026)
+
+Este ticket registraba evaluaciones externas y decidía con ellas el nivel experto, y el dueño decidió el 06-12-2026 que la aplicación es autónoma y no tiene evaluaciones externas. Lo sustituyen los tickets que escribe `specs-examen-final` (`tare-examen*`, `tare-pasos-examen*`, `mast-pasos-examen*`), con el «Examen final» de la propia aplicación. Lo descarta `arnes-examen-final`.
