@@ -387,3 +387,20 @@ Cambio de specs de MATE ya cerrada, para que el área se reabra una vez antes de
 
 - Paga D25 en parte (`lecturaDelDocumento` ya no rechaza una página web), agrava D22 y D23, y anota D-MATE-1 a D-MATE-3 (`docs/deuda-diseno.md`). Los de D-MATE-1 y D-MATE-2 salen de `revisor-codigo`.
 - Del revisor de código, arreglado en el mismo PR: los comentarios de `material.ts` que contaban la historia (`documento_sin_pdf`) o un `pdf` que ya es `pdf` o `texto`; los nombres `aceptarSiHayTexto` y `quitarLoQueNoSeLee`; `lecturaDelDocumento` decide una sola vez entre PDF y texto; y dos aserciones de test que repetían un `toStrictEqual`.
+
+## La descarga de lo aprobado (MATE-9, ticket `mate-descarga`, 06-12-2026)
+
+- **Caso de uso** (`descarga-de-contenido.ts`): `descargarParaLeer` y `descargarParaAnki` dan lo aprobado de un dominio, sin borrador ni reservados, y rechazan con `diagnostico_pendiente` («Se puede descargar después del diagnóstico») mientras el diagnóstico no esté hecho. Del documento salen la fuente (`documento` y `lugar`, sin el fragmento), las preguntas numeradas desde 1 y, al final, el solucionario con todas las respuestas aceptadas y las rúbricas.
+- **Interfaz** (`pantallas/mate-descarga.ts`, `pantallas/material/`): junto a cada dominio de Material, «Descargar para leer» y «Descargar para Anki», o el texto «Se puede descargar después del diagnóstico»; si el contenido del dominio no se pudo leer, nada. `GET /material/descargar?dominio=` es una página de lectura sin pestañas, con su CSS de impresión y el botón «Guardar como PDF», que el cliente conecta con `window.print()`; en la impresión no salen los botones, los colores son claros aunque el tema sea oscuro y el solucionario empieza hoja nueva. El diagrama va como `<img>` en `/material/descargar/diagrama`. El fichero de Anki es un recurso adjunto, `<dominio>-anki.txt` (`Recurso.adjunto`, `enviarRecurso`).
+
+### Interfaces descartadas y por qué
+
+**La descarga para leer:**
+
+- **Elegida:** una página del servidor que se imprime con `window.print()`. El navegador del móvil guarda el PDF desde su diálogo y no hace falta ninguna dependencia.
+- **Descartada:** (a) un `.html` descargable como adjunto: obliga a abrirlo en el PC para sacar el PDF y a incrustar cada SVG en base64; (b) generar el PDF en el servidor: pide una dependencia nueva (un navegador sin cabeza o una biblioteca de PDF) y otra cosa que instalar en el PC.
+
+**El fichero de Anki:**
+
+- **Elegida:** texto con tabuladores y las cabeceras `#separator:tab`, `#html:true` y `#tags column:3`. Los campos son HTML, así que se escapan; un tabulador pasa a `&#9;`, un salto de línea a `<br>` y un `#` inicial a `&#35;`, para que ni una cabecera ni un campo partan la línea.
+- **Descartada:** un paquete `.apkg`, que pide una dependencia (SQLite y un ZIP) para dar lo mismo que importa el texto.
