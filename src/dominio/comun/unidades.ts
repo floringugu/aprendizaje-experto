@@ -152,3 +152,9 @@ export const BUSQUEDAS_GUARDADAS = 32;
 
 /** La mitad, para partir un intervalo. */
 export const MITAD = 0.5;
+
+/** Un cuarto, el peso más pequeño con que un color de un tema personal sigue a lo que elige la persona. */
+export const CUARTO = 0.25;
+
+/** El matiz de un color de un tema personal pesa menos en el modo oscuro: lo que elige la persona es el del claro. */
+export const ATENUACION_DEL_MATIZ_OSCURO = 0.8;
