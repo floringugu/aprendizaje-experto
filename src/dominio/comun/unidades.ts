@@ -88,7 +88,7 @@ export type Terna = readonly [number, number, number];
 export type Matriz = readonly [Terna, Terna, Terna];
 
 /** Los valores que tiene un canal de 8 bits: de 0 a 255. */
-export const VALORES_DE_CANAL = 256;
+const VALORES_DE_CANAL = 256;
 export const CANAL_MAXIMO = VALORES_DE_CANAL - 1;
 
 /** La base de los números de un color `#rrggbb`, y las cifras de cada canal. */
@@ -146,9 +146,6 @@ export const LMS_A_LINEAL: Matriz = [
 /** Lo que se tolera fuera de `[0, 1]` por redondeo antes de dar un color por fuera de sRGB, y los pasos de la bisección. */
 export const TOLERANCIA_DE_GAMA = 1e-9;
 export const PASOS_DE_BISECCION = 24;
-
-/** Cuántas búsquedas del color válido más cercano se recuerdan para no recorrer otra vez los 16 millones de colores. */
-export const BUSQUEDAS_GUARDADAS = 8;
 
 /** La mitad, para partir un intervalo. */
 export const MITAD = 0.5;
