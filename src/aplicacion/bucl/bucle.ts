@@ -1,8 +1,9 @@
+import type { ClavePaso } from '../../dominio/bucl/pasos.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Resultado } from '../comun/resultado.ts';
 
-/** Los cinco pasos del bucle semanal, en el orden del informe (BUCL-2.1). */
-export type ClavePaso = 'resultados' | 'calibracion' | 'ajuste_ayuda' | 'repasos' | 'revision_plan';
+/** Los cinco pasos del bucle semanal, en el orden del informe (BUCL-2.1); su orden está en `dominio/bucl/pasos.ts`. */
+export type { ClavePaso };
 
 /** Los dos grupos de ítems de un objetivo que tienen cada uno su silueta: practicados y reservados (CALI-4.4). */
 export type GrupoDeItems = 'practicados' | 'reservados';
@@ -72,7 +73,8 @@ export interface Calibracion {
   readonly textos: readonly string[];
 }
 
-interface AjusteAyuda {
+/** El cambio de pasos retirados de un objetivo en el paso 3: solo salen los objetivos cuyos pasos cambian (AYUD-2.5). */
+export interface AjusteAyuda {
   readonly objetivo: string;
   readonly pasosRetiradosAntes: number;
   readonly pasosRetiradosDespues: number;
@@ -80,6 +82,8 @@ interface AjusteAyuda {
 
 export interface ResultadoBucle {
   readonly pasos: readonly ClavePaso[];
+  /** El paso en que va la persona: el primero al empezar el bucle y, si lo retoma, el que dejó guardado. */
+  readonly pasoActual: ClavePaso;
   readonly resultados: {
     /** Fracción de 0 a 1 por objetivo con intentos sin ayuda en la semana. */
     readonly aciertoSinAyudaPorObjetivo: Readonly<Record<string, number>>;
@@ -100,7 +104,13 @@ export interface ResultadoBucle {
 export interface AperturaSesion {
   /** Cuántos bucles se han ejecutado al abrir la sesión: nunca más de uno (BUCL-1.2). */
   readonly bucles: number;
+  /** Cuándo toca el siguiente bucle: el inicio del último más la periodicidad (el instante de abrir, si aún no hay base). */
   readonly proximoBucle: Date;
+  /**
+   * Hay un bucle sin terminar, nuevo o de una sesión anterior: se presenta antes de la práctica con
+   * `ejecutarBucle`, que lo retoma en `pasoActual`. `bucles` solo cuenta los que empieza esta apertura.
+   */
+  readonly bucleEnCurso: boolean;
 }
 
 export type IntencionDelPlan =
@@ -109,7 +119,16 @@ export type IntencionDelPlan =
 export interface CasosDeBucle {
   /** La persona abre la aplicación para estudiar; si toca, se ejecuta el bucle (BUCL-1). */
   abrirSesion(peticion: PeticionDominio): Resultado<AperturaSesion>;
+  /**
+   * Empieza un bucle si no hay uno en curso (aplica el paso 3 y guarda su semana) y, si lo hay, lo vuelve a
+   * presentar sin repetir el ajuste. Cada vez recalcula los repasos con la configuración actual (BUCL-2.3).
+   */
   ejecutarBucle(peticion: PeticionDominio): Resultado<ResultadoBucle>;
+  /**
+   * La persona acaba el paso en curso y pasa al siguiente, que queda guardado para retomarlo. Rechaza si no hay
+   * bucle en curso o si va en el último paso, que se acaba con `terminarBucle`. Devuelve el paso nuevo.
+   */
+  avanzarPaso(peticion: PeticionDominio): Resultado<ClavePaso>;
   /** No se termina sin intención de implementación (BUCL-3.1). */
   terminarBucle(peticion: { readonly dominio: string; readonly intencion?: IntencionDelPlan }): Resultado<null>;
   /** Abre la tarjeta de un ítem de la última pantalla de calibración o del último resultado del experimento. */
