@@ -1,5 +1,6 @@
 import type { FalloNumerico } from '../../dominio/recu/correccion.ts';
 import type { ClaseDeRespuesta } from '../../dominio/recu/reintentos.ts';
+import type { Fuente } from './contenido.ts';
 import type { PeticionDominio } from './peticiones.ts';
 import type { Resultado } from './resultado.ts';
 
@@ -99,6 +100,11 @@ export interface EjemploPresentado {
    * diagrama y también si tiene pasos retirados: daría el paso retirado (AYUD-7.3).
    */
   readonly diagrama?: string;
+  /**
+   * De dónde sale el ejemplo en el material de la persona, si se redactó a partir de él; la pantalla la usa
+   * para «Ver en tu documento». Ausente en el contenido escrito a mano, que no la lleva.
+   */
+  readonly fuente?: Fuente;
 }
 
 /** La instrucción de un objetivo, que se muestra en su primera sesión y no mientras se responde (AYUD-4). */
@@ -107,6 +113,8 @@ export interface InstruccionPresentada {
   readonly texto: string;
   /** El SVG del objetivo, para mostrarlo junto a su texto (AYUD-7.1); ausente si no tiene diagrama. */
   readonly diagrama?: string;
+  /** De dónde sale la instrucción en el material de la persona; ausente en el contenido escrito a mano. */
+  readonly fuente?: Fuente;
 }
 
 /**
@@ -182,7 +190,13 @@ export interface CasosDeSesiones {
     readonly item: string;
     readonly contexto: ContextoRespuesta;
   }): Resultado<ItemPresentado>;
-  /** La persona estudia un ejemplo resuelto: el siguiente ítem que responda cuenta «tras ejemplo». */
+  /**
+   * La persona estudia un ejemplo resuelto de un objetivo, con los pasos que le quedan a la vista (AYUD-1.2) y,
+   * si no tiene ninguno retirado, su diagrama (AYUD-7.2, AYUD-7.3). Sale de lo que queda por presentar de la
+   * sesión en curso, si está en ella; se puede estudiar sin sesión en curso. Rechaza un ejemplo que no es del
+   * objetivo, un objetivo aún cerrado y un ejemplo con todos los pasos retirados: no hay nada que estudiar.
+   * No pide autoexplicación (AYUD-3.1). Registrar que el siguiente ítem se responde «tras ejemplo» (INST) no se hace aquí.
+   */
   estudiarEjemplo(peticion: {
     readonly dominio: string;
     readonly objetivo: string;
