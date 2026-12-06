@@ -3,7 +3,7 @@ fase: impl
 area: AYUD
 depende: [PANT, mast-pasos-fase-avanzada, ayud-pasos]
 toca: [src/dominio/ayud/ajuste.ts, tests/unidad/dominio/ayud/ajuste.test.ts, docs/tickets/ayud-ajuste.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # AYUD: la regla del ajuste semanal de los pasos retirados
 
