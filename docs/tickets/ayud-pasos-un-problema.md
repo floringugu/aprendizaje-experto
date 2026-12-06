@@ -3,7 +3,7 @@ fase: aceptacion
 area: AYUD
 depende: [specs-exploracion-un-problema]
 toca: [tests/aceptacion/pasos/ayuda-prepreguntas.ts, config/en-rojo/AYUD-5.9, docs/tickets/ayud-pasos-un-problema.md, docs/tickets/ayud-exploracion-un-problema.md]
-estado: abierto
+estado: hecho
 ---
 # El paso «O4 solo tiene un ítem de tipo «problema»» existe, y AYUD-5.9 sale del rojo
 
