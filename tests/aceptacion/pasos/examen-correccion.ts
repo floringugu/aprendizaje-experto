@@ -11,6 +11,15 @@ import { presente } from '../soporte/comprobar.ts';
 import { describirAcierto, preguntasSembradas, responderYEntregar, sembrarExamen } from '../soporte/examen-final.ts';
 import type { PreguntaDePartida } from '../soporte/escenario-tareas.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
+import {
+  correccionDeAbierta,
+  cuentaComoIntento,
+  enunciadoDeAbierta,
+  esAbiertaDePractica,
+  fijarNivelQueBasta,
+  responderYDeclarar,
+  resultadoDeAbierta,
+} from '../soporte/preguntas-abiertas.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 
 // Pasos de la corrección del «Examen final» (TARE-4): las cerradas se corrigen solas; las abiertas, la IA
@@ -20,6 +29,7 @@ import type { Mundo } from '../soporte/mundo.ts';
 const RESPUESTA_DE_LA_PERSONA = 'Respuesta de la persona';
 const JUSTIFICACION_POR_DEFECTO = 'Justificación de la IA';
 const TEXTO_NOTA_DUDOSA = 'Nota dudosa: no cuenta para el aprobado';
+const TEXTO_NOTA_DUDOSA_EN_LA_PRACTICA = 'Nota dudosa: no cuenta para el dominio';
 const PASADAS_DE_CORRECCION = 3;
 
 interface AbiertaDeExamen {
@@ -116,6 +126,13 @@ function cambiarAbierta(
 
 /** Deja en cola que la persona responda `id` y entregue: corre cuando el paso siguiente lo pida. */
 function responderYEntregarDespues(actual: Mundo, id: string, respuesta: string): void {
+  if (esAbiertaDePractica(actual, id)) {
+    // En la práctica no hay examen que entregar: la persona responde y declara su confianza (RECU-7).
+    actual.prepararAsincrono(async () => {
+      await responderYDeclarar(actual, { item: id, respuesta });
+    });
+    return;
+  }
   actual.prepararAsincrono(() => responderYEntregar(actual, { [id]: respuesta }));
 }
 
@@ -133,11 +150,17 @@ function resultadoDelExamen(actual: Mundo): ResultadoDelExamen {
 }
 
 function resultadoDe(actual: Mundo, id: string): ResultadoDePregunta {
+  if (esAbiertaDePractica(actual, id)) {
+    return resultadoDeAbierta(actual, id);
+  }
   const pregunta = resultadoDelExamen(actual).preguntas.find((candidata) => candidata.id === id);
   return presente(pregunta, `el resultado de ${id}`).resultado;
 }
 
 function correccionDe(actual: Mundo, pregunta: string): CorreccionDePregunta {
+  if (esAbiertaDePractica(actual, pregunta)) {
+    return correccionDeAbierta(actual, pregunta);
+  }
   const correccion = aceptado(actual.listo().consultarCorreccionDePregunta({ dominio: actual.dominio, pregunta }));
   actual.tareas.correccion = correccion;
   return correccion;
@@ -176,6 +199,10 @@ Given(
 );
 
 Given('que en {texto} basta el nivel {int} para acertar {item}', (criterio: string, nivel: number, id: string) => {
+  if (esAbiertaDePractica(mundo(), id)) {
+    fijarNivelQueBasta(mundo(), { id, criterio, nivel });
+    return;
+  }
   cambiarAbierta(mundo(), id, (abierta) => ({
     ...abierta,
     rubrica: abierta.rubrica.map((fila) => (fila.criterio === criterio ? { ...fila, nivel_que_basta: nivel } : fila)),
@@ -207,7 +234,9 @@ Then('{item} queda {resultado_de_pregunta}', (id: string, resultado: ResultadoDe
 
 Then('la IA no corrige {item}', (id: string) => {
   const actual = mundo();
-  const enunciado = preguntaDePartida(actual, id).enunciado;
+  const enunciado = esAbiertaDePractica(actual, id)
+    ? enunciadoDeAbierta(actual, id)
+    : preguntaDePartida(actual, id).enunciado;
   const corregidas = actual.externos.iaDeExamenes.peticionesDeCorreccion.map((peticion) => peticion.pregunta);
   assert.ok(!corregidas.includes(enunciado), `La IA corrigió ${id}`);
 });
@@ -245,6 +274,10 @@ Then('{item} es «nota dudosa»', (id: string) => {
 });
 
 Then('{item} no cuenta ni como acertada ni como fallada', (id: string) => {
+  if (esAbiertaDePractica(mundo(), id)) {
+    assert.ok(!cuentaComoIntento(mundo(), id), `${id} cuenta como acierto o como fallo`);
+    return;
+  }
   const resultado = resultadoDelExamen(mundo());
   const cuentan = resultado.preguntas.filter((pregunta) => pregunta.resultado !== 'dudosa');
   assert.ok(!cuentan.some((pregunta) => pregunta.id === id), `${id} cuenta para el acierto`);
@@ -252,7 +285,7 @@ Then('{item} no cuenta ni como acertada ni como fallada', (id: string) => {
 });
 
 Then('la persona ve {texto} junto a {item}', (texto: string, id: string) => {
-  assert.equal(texto, TEXTO_NOTA_DUDOSA);
+  assert.equal(texto, esAbiertaDePractica(mundo(), id) ? TEXTO_NOTA_DUDOSA_EN_LA_PRACTICA : TEXTO_NOTA_DUDOSA);
   assert.equal(correccionDe(mundo(), id).notaDudosa, true);
 });
 
