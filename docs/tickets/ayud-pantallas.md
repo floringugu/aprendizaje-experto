@@ -48,7 +48,7 @@ Por qué: sirve el HTML completo y funciona sin JavaScript; el cliente solo deci
 
 ## Dudas
 
-**¿Cómo se da por vista la instrucción de la sesión, y qué enunciado lleva un ejemplo?** Respuesta: pendiente.
+**¿Cómo se da por vista la instrucción de la sesión, y qué enunciado lleva un ejemplo?** Respuesta (dueño, 06-12-2026): lo que ya se puede. La pantalla da por vista la instrucción sin guardar nada (`?instruccion=vista`); la acción que la guarda llega en un ticket posterior. Encima del ejemplo va «Ejemplo resuelto», el nombre de su objetivo y el diagrama; el enunciado, si se quiere, es un ticket specs aparte.
 - **Hallazgo.** `sesionEnCursoDe` (`src/aplicacion/recu/sesion-en-curso.ts`) no pone la instrucción en la cola, y `CasosDeSesiones` no tiene un caso de uso para darla por vista, como `estudiarEjemplo` para el ejemplo; `ayud-primera-sesion` es quien la pone en la sesión. Además, `EjemploPresentado` no trae enunciado (el contenido solo tiene `pasos`), y el ticket pide «su enunciado y su diagrama arriba».
 - **Propuesta (recomendada).** Mientras tanto, la pantalla da por vista la instrucción sin guardar nada, con `?instruccion=vista`; arriba del ejemplo va «Ejemplo resuelto» con el nombre de su objetivo y el diagrama. Cuando `ayud-primera-sesion` diga cómo se consume la instrucción, se cambia el enlace por esa acción; y si se quiere un enunciado, es un ticket specs que lo añada al contenido.
 - **Alternativa.** Esperar a `ayud-primera-sesion` antes de hacer la ficha de la instrucción: bloquea este carril sin necesidad, porque la ficha y su prueba no dependen de eso.
