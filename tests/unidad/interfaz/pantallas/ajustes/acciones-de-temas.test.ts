@@ -162,7 +162,7 @@ describe('POST /temas/importar (@PANT-7.2, @PANT-7.4, @PANT-7.5, @PANT-7.9, @PAN
     expect(tomarElRechazoDeTemas(peticion.aplicacion)).toBe(lectura.ok ? undefined : lectura.motivo);
   });
 
-  it('un fichero que no se lee lleva en el motivo la frase de cada aviso, tras el motivo general (@PANT-7.5)', () => {
+  it('un fichero que no se lee apunta el motivo general, la frase de los tres primeros avisos, cuántos faltan y cómo seguir (@PANT-7.5)', () => {
     const peticion = peticionEmparejada();
     const bytes = codificarFicheroDeTema('Oscuro', borradorQueNoSeLee());
     const lectura = peticion.aplicacion.leerFicheroDeTema({ bytes });
@@ -170,20 +170,26 @@ describe('POST /temas/importar (@PANT-7.2, @PANT-7.4, @PANT-7.5, @PANT-7.9, @PAN
       throw new Error('El fichero de prueba debería no leerse');
     }
     expect(lectura.causa).toBe('no_se_lee');
+    expect(lectura.avisos.length).toBeGreaterThan(3);
     expect(importarElTema(conFichero(peticion, bytes))).toBe('/ajustes#error-temas');
-    const motivo = tomarElRechazoDeTemas(peticion.aplicacion);
-    expect(motivo?.startsWith(lectura.motivo)).toBe(true);
-    for (const aviso of lectura.avisos) {
-      expect(motivo).toContain(textoDelAviso(aviso));
-    }
-    expect(lectura.avisos.length).toBeGreaterThan(0);
+    expect(tomarElRechazoDeTemas(peticion.aplicacion)).toBe(
+      [
+        lectura.motivo,
+        ...lectura.avisos.slice(0, 3).map(textoDelAviso),
+        `Y ${String(lectura.avisos.length - 3)} más.`,
+        'No se ha importado nada. Cambia esos colores en el fichero e inténtalo de nuevo.',
+      ].join(' '),
+    );
   });
 
-  it('un fichero demasiado grande se rechaza con su motivo (@PANT-7.9)', () => {
+  it('un fichero demasiado grande o que no es un tema deja el motivo de la aplicación tal cual (@PANT-7.4, @PANT-7.9)', () => {
     const peticion = peticionEmparejada();
     const grande = new Uint8Array(1 + codificarFicheroDeTema('Bosque', BORRADOR).length * 100);
-    expect(importarElTema(conFichero(peticion, grande))).toBe('/ajustes#error-temas');
-    expect(tomarElRechazoDeTemas(peticion.aplicacion)).toBeDefined();
+    for (const bytes of [grande, CODIFICADOR.encode('esto no es JSON')]) {
+      const lectura = peticion.aplicacion.leerFicheroDeTema({ bytes });
+      expect(importarElTema(conFichero(peticion, bytes))).toBe('/ajustes#error-temas');
+      expect(tomarElRechazoDeTemas(peticion.aplicacion)).toBe(lectura.ok ? undefined : lectura.motivo);
+    }
   });
 
   it('con el máximo de temas personales no se importa otro (@PANT-8.7)', () => {

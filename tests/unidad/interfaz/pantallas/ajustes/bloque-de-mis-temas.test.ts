@@ -39,7 +39,9 @@ describe('las rutas del bloque', () => {
 
 describe('cuerpoDelBloqueDeMisTemas, sin temas personales (@PANT-5.1, @PANT-8.5)', () => {
   it('es una sección con su título, el formulario de crear y el de importar, en ese orden, y sin lista', () => {
-    expect(SIN_PERSONALES.startsWith('<section class="bloque" aria-labelledby="titulo-mis-temas">')).toBe(true);
+    expect(SIN_PERSONALES.startsWith('<section class="bloque mis-temas" aria-labelledby="titulo-mis-temas">')).toBe(
+      true,
+    );
     expect(SIN_PERSONALES.endsWith('</section>')).toBe(true);
     expect(SIN_PERSONALES).toContain('<h2 id="titulo-mis-temas">Mis temas</h2>');
     expect(SIN_PERSONALES).not.toContain('<ul');
@@ -63,7 +65,8 @@ describe('cuerpoDelBloqueDeMisTemas, sin temas personales (@PANT-5.1, @PANT-8.5)
     expect(SIN_PERSONALES).toContain(
       '<form class="campo" method="post" action="/temas/importar" enctype="multipart/form-data">' +
         '<label for="fichero-de-tema">Importar un tema</label>' +
-        '<input id="fichero-de-tema" name="fichero" type="file" accept=".json,application/json" required>' +
+        '<input id="fichero-de-tema" name="fichero" type="file" accept=".json,application/json" required aria-describedby="ayuda-fichero-de-tema">' +
+        '<p class="texto-suave" id="ayuda-fichero-de-tema">Elige un fichero .json exportado desde aquí. Antes de guardarlo lo repasas y puedes cambiarle el nombre.</p>' +
         '<button class="boton boton--ancho" type="submit">Importar el tema</button></form>',
     );
   });
@@ -83,16 +86,17 @@ describe('cuerpoDelBloqueDeMisTemas, con temas personales (@PANT-7.1, @PANT-8.1,
     const html = cuerpoDelBloqueDeMisTemas({ selector: selectorCon(personal('Bosque')) });
     expect(html).toContain(
       '<ul class="temas-personales"><li><details class="tema-personal"><summary>Bosque</summary>' +
-        '<a class="boton boton--secundario" href="/temas/editar?reemplaza=Bosque">Editar</a>' +
-        '<a class="boton boton--secundario" href="/temas/exportar?nombre=Bosque" download>Exportar</a>' +
+        '<a class="boton boton--secundario" href="/temas/editar?reemplaza=Bosque" aria-label="Editar «Bosque»">Editar</a>' +
+        '<a class="boton boton--secundario" href="/temas/exportar?nombre=Bosque" download aria-label="Exportar «Bosque»">Exportar</a>' +
         '<form class="campo" method="post" action="/temas/renombrar">' +
         '<input type="hidden" name="nombre" value="Bosque">' +
         '<label for="nuevo-nombre-0">Nuevo nombre</label>' +
         '<input id="nuevo-nombre-0" name="nuevoNombre" type="text" autocomplete="off" required>' +
-        '<button class="boton boton--ancho" type="submit">Renombrar</button></form>' +
-        '<form class="campo" method="post" action="/temas/borrar">' +
+        '<button class="boton boton--secundario boton--ancho" type="submit" aria-label="Renombrar «Bosque»">Renombrar</button></form>' +
+        '<form class="campo tema-personal__borrar" method="post" action="/temas/borrar">' +
         '<input type="hidden" name="nombre" value="Bosque">' +
-        '<button class="boton boton--secundario boton--ancho" type="submit">Borrar</button></form>' +
+        '<button class="boton boton--secundario boton--ancho" type="submit" aria-label="Borrar «Bosque»">Borrar</button>' +
+        '<p class="texto-suave">Si es el tema que usas, vuelve Base. Puedes exportarlo antes.</p></form>' +
         '</details></li></ul>',
     );
   });
@@ -137,6 +141,10 @@ describe('cuerpoDelBloqueDeMisTemas, con temas personales (@PANT-7.1, @PANT-8.1,
     expect(html.match(new RegExp(`name="nombre" value="${escapado}"`, 'g'))).toHaveLength(2);
     expect(html).toContain(`href="/temas/editar?reemplaza=${codificado}"`);
     expect(html).toContain(`href="/temas/exportar?nombre=${codificado}" download`);
+    // El nombre accesible de cada acción lleva el nombre, escapado, y empieza por el texto visible.
+    for (const accion of ['Editar', 'Exportar', 'Renombrar', 'Borrar']) {
+      expect(html).toContain(`aria-label="${accion} «${escapado}»">${accion}</`);
+    }
     // Lo que escribió la persona no llega como HTML: ningún `<b>` ni comilla suelta en un atributo.
     expect(html).not.toContain('<b>');
     expect(html).not.toContain('value="a"b"');

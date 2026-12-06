@@ -15,7 +15,7 @@ import {
   conElColor,
   parametrosDelEditor,
 } from './borrador-del-editor.ts';
-import { textoDelAviso } from './textos-de-temas.ts';
+import { etiquetaDelColor, textoDelAviso } from './textos-de-temas.ts';
 
 // El editor de un tema personal (PANT-5 y PANT-6). No hay maqueta: el CSS común (`componentes/temas.css`) sale de la de Ajustes.
 
@@ -64,6 +64,15 @@ const BLOQUES_DE_LA_VISTA_PREVIA: readonly (readonly [string, string])[] = [
   ['limon', 'Limón'],
 ];
 
+/** La ayuda que va bajo la etiqueta de un campo de color, si la tiene: el campo la enlaza con `aria-describedby`. */
+const AYUDAS_DE_CAMPO: Readonly<Partial<Record<CampoEditable, string>>> = {
+  acento: 'Es el color del botón principal y de la opción elegida.',
+};
+
+const TEXTO_SIN_AVISOS =
+  'El tema pasa la comprobación en claro y en oscuro: contraste de textos y bordes, y colores distinguibles con deuteranopia y protanopia.';
+const TEXTO_CON_AVISOS = 'Mientras haya avisos, el tema no se guarda.';
+
 const ETIQUETAS_DE_MODO: Readonly<Record<ModoDeColor, string>> = { claro: 'Claro', oscuro: 'Oscuro' };
 
 /** Los parámetros del editor tal como van en una URL dentro de un atributo HTML: `&` escapado. */
@@ -74,6 +83,8 @@ function consultaEscapada(vista: VistaDelEditor, borrador = vista.editor.borrado
 /**
  * Lo que sigue a un aviso: si falla un texto sobre un bloque y hay propuesta para ese bloque, el enlace que pone el color
  * propuesto. El campo de la propuesta es el del fondo del texto (`bloque-menta`…), porque solo se propone para bloques.
+ * El espacio duro evita que «Usar» y el color se separen en dos líneas; el `aria-label` empieza por el texto visible y dice
+ * a qué bloque se aplica, porque leído suelto «Usar #a1b2c3» no dice nada.
  */
 function enlaceDeLaPropuesta(vista: VistaDelEditor, aviso: AvisoDeTema): string {
   if (aviso.tipo !== 'contraste_de_texto') {
@@ -84,7 +95,8 @@ function enlaceDeLaPropuesta(vista: VistaDelEditor, aviso: AvisoDeTema): string 
     return '';
   }
   const consulta = consultaEscapada(vista, conElColor(vista.editor.borrador, propuesta.campo, propuesta.color));
-  return ` <a href="${RUTA_DEL_EDITOR}?${consulta}">Usar ${propuesta.color}</a>`;
+  const etiqueta = `Usar ${propuesta.color} en ${etiquetaDelColor(aviso.fondo)}`;
+  return `<a class="enlace-de-propuesta" href="${RUTA_DEL_EDITOR}?${consulta}" aria-label="${escapar(etiqueta)}">Usar&nbsp;${propuesta.color}</a>`;
 }
 
 function elementoDelAviso(vista: VistaDelEditor, aviso: AvisoDeTema): string {
@@ -107,7 +119,7 @@ function bloqueDelNombre(vista: VistaDelEditor): string {
   const conError = rechazo !== undefined;
   const atributosDelError = conError ? ' aria-invalid="true" aria-describedby="error-nombre"' : '';
   const parrafoDelError = conError
-    ? `<p class="campo__error" id="error-nombre" role="alert">${escapar(rechazo)}</p>`
+    ? `<p class="campo__error" id="error-nombre" role="alert" tabindex="-1">${escapar(rechazo)}</p>`
     : '';
   return (
     '<section class="bloque"><h2>Nombre</h2>' +
@@ -117,11 +129,21 @@ function bloqueDelNombre(vista: VistaDelEditor): string {
   );
 }
 
-/** Un campo de color: su etiqueta y el selector de color del navegador, con el color del borrador. */
+/**
+ * Un campo de color: su etiqueta y el selector de color del navegador, con el color del borrador. Si el campo tiene ayuda, va
+ * bajo la etiqueta, las dos en una columna a la izquierda, y el selector la lleva en `aria-describedby`.
+ */
 function campoDeColor(vista: VistaDelEditor, campo: CampoEditable): string {
+  const etiqueta = `<label for="${campo}">${ETIQUETAS_DE_CAMPO[campo]}</label>`;
+  const ayuda = AYUDAS_DE_CAMPO[campo];
+  const texto =
+    ayuda === undefined
+      ? etiqueta
+      : `<div class="campo-de-color__texto">${etiqueta}<p class="texto-suave" id="ayuda-${campo}">${ayuda}</p></div>`;
+  const describedby = ayuda === undefined ? '' : ` aria-describedby="ayuda-${campo}"`;
   return (
-    `<div class="campo-de-color"><label for="${campo}">${ETIQUETAS_DE_CAMPO[campo]}</label>` +
-    `<input id="${campo}" name="${campo}" type="color" value="${colorDelCampo(vista.editor.borrador, campo)}"></div>`
+    `<div class="campo-de-color">${texto}` +
+    `<input id="${campo}" name="${campo}" type="color" autocomplete="off" value="${colorDelCampo(vista.editor.borrador, campo)}"${describedby}></div>`
   );
 }
 
@@ -136,7 +158,7 @@ function bloqueDeLosColores(vista: VistaDelEditor): string {
 /** Una opción del interruptor claro/oscuro: el claro viene marcado. */
 function segmentoDelModo(modo: ModoDeColor): string {
   const marcado = modo === 'claro' ? ' checked' : '';
-  return `<label class="segmento"><input type="radio" name="${CAMPO_DEL_MODO}" value="${modo}"${marcado}>${ETIQUETAS_DE_MODO[modo]}</label>`;
+  return `<label class="segmento"><input type="radio" name="${CAMPO_DEL_MODO}" value="${modo}" autocomplete="off"${marcado}>${ETIQUETAS_DE_MODO[modo]}</label>`;
 }
 
 /** Una opción de la maqueta de la vista previa, con las clases de las opciones de una pregunta. */
@@ -176,7 +198,7 @@ function bloqueDeLaVistaPrevia(vista: VistaDelEditor): string {
   return (
     '<section class="bloque"><h2>Vista previa</h2>' +
     `<fieldset><legend>Modo de la vista previa</legend><div class="segmentos">${segmentos}</div></fieldset>` +
-    `<div class="vista-previa" role="group" aria-label="Vista previa del tema">${maquetaDeLaVistaPrevia()}</div>` +
+    `<div class="vista-previa" role="group" aria-label="Vista previa del tema" aria-hidden="true">${maquetaDeLaVistaPrevia()}</div>` +
     `<link rel="stylesheet" id="${ID_DE_LA_HOJA_DE_LA_VISTA_PREVIA}" href="${RUTA_DE_LA_VISTA_PREVIA}?${consultaEscapada(vista)}">` +
     '</section>'
   );
@@ -195,18 +217,21 @@ function botonesDelEditor(): string {
 
 /**
  * El bloque de los avisos: `<section class="bloque" id="avisos" role="status">` con `<h2>Comprobación</h2>` y:
- * - sin avisos: `<p>Todos los textos se leen bien, en claro y en oscuro.</p>`;
- * - con avisos: `<ul class="lista">` con un `<li>` por aviso, con `textoDelAviso` escapado, y detrás de cada texto que falla por
- *   contraste, si hay una propuesta de su campo (`revision.propuestas`), `<a href="/temas/editar?…">Usar #rrggbb</a>` donde el
- *   enlace lleva los parámetros del editor con ese campo cambiado al color propuesto (`parametrosDelEditor`).
+ * - sin avisos: `<p>El tema pasa la comprobación en claro y en oscuro: contraste de textos y bordes, y colores distinguibles
+ *   con deuteranopia y protanopia.</p>`;
+ * - con avisos: `<p>Mientras haya avisos, el tema no se guarda.</p>` y `<ul class="lista">` con un `<li>` por aviso, con
+ *   `textoDelAviso` escapado, y detrás de cada texto que falla por contraste, si hay una propuesta de su campo
+ *   (`revision.propuestas`), `<a class="enlace-de-propuesta" href="/temas/editar?…" aria-label="Usar #rrggbb en <etiquetaDelColor
+ *   del bloque>">Usar&nbsp;#rrggbb</a>` donde el enlace lleva los parámetros del editor con ese campo cambiado al color
+ *   propuesto (`parametrosDelEditor`).
  * El cliente sustituye su contenido al cambiar un color, así que no depende de nada fuera de él.
  */
 export function cuerpoDeLosAvisos(vista: VistaDelEditor): string {
   const { avisos } = vista.revision;
   const contenido =
     avisos.length === 0
-      ? '<p>Todos los textos se leen bien, en claro y en oscuro.</p>'
-      : `<ul class="lista">${avisos.map((aviso) => elementoDelAviso(vista, aviso)).join('')}</ul>`;
+      ? `<p>${TEXTO_SIN_AVISOS}</p>`
+      : `<p>${TEXTO_CON_AVISOS}</p><ul class="lista">${avisos.map((aviso) => elementoDelAviso(vista, aviso)).join('')}</ul>`;
   return `<section class="bloque" id="${ID_DE_LOS_AVISOS}" role="status"><h2>Comprobación</h2>${contenido}</section>`;
 }
 
@@ -216,15 +241,18 @@ export function cuerpoDeLosAvisos(vista: VistaDelEditor): string {
  * 1. campos ocultos `base` y, si hay, `reemplaza`;
  * 2. `<section class="bloque">` con `<h2>Nombre</h2>` y un `div.campo` con `label for="nombre"` «Nombre del tema» e
  *    `input id="nombre" name="nombre" type="text" autocomplete="off" value=…` (con `campo--error`, `aria-invalid="true"`,
- *    `aria-describedby="error-nombre"` y un `<p class="campo__error" id="error-nombre" role="alert">` con el `rechazo` si lo hay);
+ *    `aria-describedby="error-nombre"` y un `<p class="campo__error" id="error-nombre" role="alert" tabindex="-1">` con el
+ *    `rechazo` si lo hay: el guardado rechazado redirige a `#error-nombre` y el foco va al mensaje);
  * 3. `<section class="bloque">` con `<h2>Colores</h2>`, un `div.campo-de-color` por cada campo de `editor.camposEditables`, en
  *    su orden, con `label for="<campo>"` («Fondo», «Acento», «Bloque melocotón», «Bloque menta», «Bloque cielo», «Bloque
- *    limón») y `input id="<campo>" name="<campo>" type="color" value="<borrador>"`, y `<p class="texto-suave">` «El acierto y
+ *    limón») y `input id="<campo>" name="<campo>" type="color" autocomplete="off" value="<borrador>"` (el del acento va con una
+ *    ayuda bajo su etiqueta: `div.campo-de-color__texto` con la `label` y `<p class="texto-suave" id="ayuda-acento">` «Es el
+ *    color del botón principal y de la opción elegida.», y `aria-describedby="ayuda-acento"` en el `input`), y `<p class="texto-suave">` «El acierto y
  *    el fallo son los de «<base>»; el modo oscuro lo calcula la aplicación a partir de estos colores.»;
  * 4. `<section class="bloque">` con `<h2>Vista previa</h2>`, un `<fieldset>` con `<legend>` «Modo de la vista previa» y un
  *    `div.segmentos` con un `label.segmento` por cada `editor.modosDeLaVistaPrevia` («Claro», «Oscuro») con
- *    `input type="radio" name="modo-de-la-vista-previa" value="claro|oscuro"` (el claro con `checked`), el `div.vista-previa`
- *    (`aria-label="Vista previa del tema"`; dentro, solo con las clases del CSS común: un título, un texto y uno suave, los
+ *    `input type="radio" name="modo-de-la-vista-previa" value="claro|oscuro" autocomplete="off"` (el claro con `checked`), el
+ *    `div.vista-previa` (`aria-label="Vista previa del tema"` y `aria-hidden="true"`, porque es una maqueta; dentro, solo con las clases del CSS común: un título, un texto y uno suave, los
  *    cuatro bloques, un botón principal «Botón principal» (`span`, no se pulsa), una opción elegida y otra sin elegir, un
  *    acierto y un fallo) y, detrás, `<link rel="stylesheet" id="ID_DE_LA_HOJA_DE_LA_VISTA_PREVIA"
  *    href="/temas/vista-previa.css?<parametrosDelEditor>">`;

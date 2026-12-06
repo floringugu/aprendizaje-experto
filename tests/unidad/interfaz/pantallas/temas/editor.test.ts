@@ -21,7 +21,13 @@ const CONSULTA_DE_BORRADOR =
   'fondo=%23111111&amp;acento=%23222222&amp;bloque-melocoton=%23333333&amp;bloque-menta=%23444444&amp;bloque-cielo=%23555555&amp;bloque-limon=%23666666';
 
 const CAMPO_DE_COLOR = (campo: string, etiqueta: string, valor: string): string =>
-  `<div class="campo-de-color"><label for="${campo}">${etiqueta}</label><input id="${campo}" name="${campo}" type="color" value="${valor}"></div>`;
+  `<div class="campo-de-color"><label for="${campo}">${etiqueta}</label><input id="${campo}" name="${campo}" type="color" autocomplete="off" value="${valor}"></div>`;
+
+/** El campo del acento: lleva su ayuda bajo la etiqueta, enlazada con `aria-describedby`. */
+const CAMPO_DEL_ACENTO = (valor: string): string =>
+  '<div class="campo-de-color"><div class="campo-de-color__texto"><label for="acento">Acento</label>' +
+  '<p class="texto-suave" id="ayuda-acento">Es el color del botón principal y de la opción elegida.</p></div>' +
+  `<input id="acento" name="acento" type="color" autocomplete="off" value="${valor}" aria-describedby="ayuda-acento"></div>`;
 
 /** La maqueta de la vista previa: solo con clases del CSS común, nada que se pulse. */
 const MAQUETA =
@@ -66,7 +72,7 @@ describe('cuerpoDelEditor', () => {
         '<input id="nombre" name="nombre" type="text" autocomplete="off" value=""></div></section>' +
         '<section class="bloque"><h2>Colores</h2>' +
         CAMPO_DE_COLOR('fondo', 'Fondo', '#111111') +
-        CAMPO_DE_COLOR('acento', 'Acento', '#222222') +
+        CAMPO_DEL_ACENTO('#222222') +
         CAMPO_DE_COLOR('bloque-melocoton', 'Bloque melocotón', '#333333') +
         CAMPO_DE_COLOR('bloque-menta', 'Bloque menta', '#444444') +
         CAMPO_DE_COLOR('bloque-cielo', 'Bloque cielo', '#555555') +
@@ -74,10 +80,10 @@ describe('cuerpoDelEditor', () => {
         '<p class="texto-suave">El acierto y el fallo son los de «Mar»; el modo oscuro lo calcula la aplicación a partir de estos colores.</p></section>' +
         '<section class="bloque"><h2>Vista previa</h2>' +
         '<fieldset><legend>Modo de la vista previa</legend><div class="segmentos">' +
-        '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="claro" checked>Claro</label>' +
-        '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="oscuro">Oscuro</label>' +
+        '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="claro" autocomplete="off" checked>Claro</label>' +
+        '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="oscuro" autocomplete="off">Oscuro</label>' +
         '</div></fieldset>' +
-        `<div class="vista-previa" role="group" aria-label="Vista previa del tema">${MAQUETA}</div>` +
+        `<div class="vista-previa" role="group" aria-label="Vista previa del tema" aria-hidden="true">${MAQUETA}</div>` +
         `<link rel="stylesheet" id="hoja-de-la-vista-previa" href="/temas/vista-previa.css?base=Mar&amp;${CONSULTA_DE_BORRADOR}">` +
         '</section>' +
         AVISOS_SIN_NADA +
@@ -126,7 +132,7 @@ describe('cuerpoDelEditor', () => {
     expect(html).toContain(
       '<div class="campo campo--error"><label for="nombre">Nombre del tema</label>' +
         '<input id="nombre" name="nombre" type="text" autocomplete="off" value="" aria-invalid="true" aria-describedby="error-nombre">' +
-        `<p class="campo__error" id="error-nombre" role="alert">Ya hay ${HOSTIL_ESCAPADO}</p></div>`,
+        `<p class="campo__error" id="error-nombre" role="alert" tabindex="-1">Ya hay ${HOSTIL_ESCAPADO}</p></div>`,
     );
   });
 
@@ -161,6 +167,32 @@ describe('cuerpoDelEditor', () => {
     expect(html).not.toContain('name="acento"');
   });
 
+  it('todos los selectores de color y los radios del modo llevan autocomplete="off"', () => {
+    const html = cuerpoDelEditor(vista());
+    const campos = [...html.matchAll(/<input [^>]*type="(?:color|radio)"[^>]*>/g)].map(([campo]) => campo);
+    expect(campos).toHaveLength(8);
+    for (const campo of campos) {
+      expect(campo).toContain(' autocomplete="off"');
+    }
+  });
+
+  it('solo el acento lleva una ayuda bajo su etiqueta, enlazada con aria-describedby (@PANT-5.2)', () => {
+    const html = cuerpoDelEditor(vista());
+    expect([...html.matchAll(/aria-describedby="ayuda-/g)]).toHaveLength(1);
+    expect(html).toContain(
+      '<p class="texto-suave" id="ayuda-acento">Es el color del botón principal y de la opción elegida.</p>',
+    );
+    expect(html).toContain(
+      'id="acento" name="acento" type="color" autocomplete="off" value="#222222" aria-describedby="ayuda-acento"',
+    );
+  });
+
+  it('la vista previa es una maqueta: está oculta a los lectores de pantalla', () => {
+    expect(cuerpoDelEditor(vista())).toContain(
+      '<div class="vista-previa" role="group" aria-label="Vista previa del tema" aria-hidden="true">',
+    );
+  });
+
   it('el editor no deja cambiar el acierto, el fallo ni nada más que los seis colores (@PANT-5.2)', () => {
     const html = cuerpoDelEditor(vista());
     expect([...html.matchAll(/type="color"/g)]).toHaveLength(6);
@@ -181,8 +213,8 @@ describe('cuerpoDelEditor', () => {
     );
     expect(html).toContain(
       '<div class="segmentos">' +
-        '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="oscuro">Oscuro</label>' +
-        '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="claro" checked>Claro</label>' +
+        '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="oscuro" autocomplete="off">Oscuro</label>' +
+        '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="claro" autocomplete="off" checked>Claro</label>' +
         '</div>',
     );
   });

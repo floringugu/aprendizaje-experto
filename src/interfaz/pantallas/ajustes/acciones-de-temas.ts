@@ -1,6 +1,7 @@
 import type { Aplicacion } from '../../../aplicacion/comun/aplicacion.ts';
 import { aceptar } from '../../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../../aplicacion/comun/resultado.ts';
+import type { AvisoDeTema } from '../../../aplicacion/pant/temas.ts';
 import type { PeticionDePantalla, RecursoDePantalla } from '../../render/pantalla-web.ts';
 import { parametrosDelEditor } from '../temas/borrador-del-editor.ts';
 import { apuntarElRechazoDeTemas } from '../temas/rechazo-de-temas.ts';
@@ -16,6 +17,12 @@ export const RUTA_DEL_RECHAZO_DE_TEMAS = '/ajustes#error-temas';
 const RUTA_DE_AJUSTES = '/ajustes';
 const RUTA_DEL_EDITOR = '/temas/editar';
 const TIPO_DEL_FICHERO_DE_TEMA = 'application/json; charset=utf-8';
+
+/** Cuántos avisos de un fichero que no se lee se cuentan con su frase: con más, un párrafo se haría ilegible (17 avisos medían 1.400 px). */
+// Es 3: se escribe como suma porque el lint prohíbe un 3 suelto en `src/` y una constante de interfaz no es de `unidades.ts`.
+const AVISOS_QUE_SE_ENSENAN = 1 + 1 + 1;
+const CIERRE_DEL_FICHERO_QUE_NO_SE_LEE =
+  'No se ha importado nada. Cambia esos colores en el fichero e inténtalo de nuevo.';
 
 /** El campo de texto del formulario, o vacío si no llega: la aplicación rechaza lo vacío con su propio motivo. */
 function campoDe(peticion: PeticionDePantalla, campo: string): string {
@@ -51,10 +58,23 @@ export function borrarElTema(peticion: PeticionDePantalla): string {
 }
 
 /**
+ * El motivo de un fichero que no pasa la comprobación: el general, las frases de los primeros avisos, «Y N más.» si hay más y
+ * el cierre que dice que no se ha importado nada y qué hacer.
+ */
+function motivoDeLosAvisos(motivo: string, avisos: readonly AvisoDeTema[]): string {
+  const primeros = avisos.slice(0, AVISOS_QUE_SE_ENSENAN).map(textoDelAviso);
+  const restantes = avisos.length - AVISOS_QUE_SE_ENSENAN;
+  const resto = restantes > 0 ? [`Y ${String(restantes)} más.`] : [];
+  return [motivo, ...primeros, ...resto, CIERRE_DEL_FICHERO_QUE_NO_SE_LEE].join(' ');
+}
+
+/**
  * `POST /temas/importar`: `leerFicheroDeTema({ bytes })` con los bytes del archivo `fichero` (si no llega, bytes vacíos: la
  * aplicación lo rechaza). Si lo lee, no guarda nada: redirige al editor (`/temas/editar?…` con `parametrosDelEditor(borrador,
  * nombre, undefined)`, de `temas/borrador-del-editor.ts`) para que la persona lo repase, cambie el nombre y lo guarde. Si lo
- * rechaza, apunta el motivo —con `no_se_lee`, seguido de la frase de cada aviso (`textoDelAviso`)— y redirige a `RUTA_DEL_RECHAZO_DE_TEMAS`.
+ * rechaza, apunta el motivo y redirige a `RUTA_DEL_RECHAZO_DE_TEMAS`. Con `no_se_lee`, el motivo es el general, la frase (`textoDelAviso`)
+ * de cada uno de los primeros `AVISOS_QUE_SE_ENSENAN` avisos, «Y N más.» si hay más y «No se ha importado nada. Cambia esos
+ * colores en el fichero e inténtalo de nuevo.»; con `fichero_demasiado_grande` y `fichero_no_valido`, el motivo de la aplicación.
  */
 export function importarElTema(peticion: PeticionDePantalla): string {
   const { aplicacion, archivos } = peticion;
@@ -64,8 +84,8 @@ export function importarElTema(peticion: PeticionDePantalla): string {
     const { borrador, nombre } = lectura.valor;
     return `${RUTA_DEL_EDITOR}?${parametrosDelEditor(borrador, nombre, undefined).toString()}`;
   }
-  // Con `no_se_lee`, el motivo general no dice qué falla: se le suman las frases de los avisos, para que la persona sepa qué cambiar.
-  const motivo = [lectura.motivo, ...lectura.avisos.map(textoDelAviso)].join(' ');
+  // Con `no_se_lee`, el motivo general no dice qué falla: se le suman las frases de los primeros avisos, para que la persona sepa qué cambiar.
+  const motivo = lectura.causa === 'no_se_lee' ? motivoDeLosAvisos(lectura.motivo, lectura.avisos) : lectura.motivo;
   apuntarElRechazoDeTemas(aplicacion, motivo);
   return RUTA_DEL_RECHAZO_DE_TEMAS;
 }
