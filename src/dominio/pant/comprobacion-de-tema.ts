@@ -8,41 +8,41 @@ import type { AvisoDeTema, ColoresDelTema, ModoDeColor, NombreDeColor, VisionDeC
 
 /** Los tres números de `config/parametros/` con los que se mide un tema. */
 export interface Umbrales {
+  readonly distancia: number;
   readonly texto: number;
   readonly control: number;
-  readonly distancia: number;
 }
 
-type Pares = readonly (readonly [NombreDeColor, readonly NombreDeColor[]])[];
+/** Cada color, con los fondos sobre los que se mide. */
+type SobreFondos = Readonly<Partial<Record<NombreDeColor, readonly NombreDeColor[]>>>;
 
-const FONDOS_DE_TEXTO: readonly NombreDeColor[] = [
+const SOBRE_PAPEL_Y_BLOQUES: readonly NombreDeColor[] = [
   'papel',
   'superficie',
   ...BLOQUES.map((bloque) => `bloque-${bloque}` as const),
 ];
-
-const FONDOS_DE_ESTADO: readonly NombreDeColor[] = ['acierto', 'fallo'];
+const SOBRE_EL_VEREDICTO: readonly NombreDeColor[] = ['acierto', 'fallo'];
 
 /** Cada texto con los fondos sobre los que va. */
-const TEXTOS: Pares = [
-  ['tinta', [...FONDOS_DE_TEXTO, 'pista']],
-  ['tinta-suave', FONDOS_DE_TEXTO],
-  ['boton-texto', ['boton', 'boton-pulsado']],
-  ['pestana-activa-tinta', ['pestana-activa']],
-  ['elegida-tinta', ['elegida']],
-  ['acierto-tinta', ['acierto']],
-  ['fallo-tinta', ['fallo']],
-  ['error', ['papel', 'superficie']],
-];
+const TEXTOS: SobreFondos = {
+  tinta: [...SOBRE_PAPEL_Y_BLOQUES, 'pista'],
+  'tinta-suave': SOBRE_PAPEL_Y_BLOQUES,
+  'boton-texto': ['boton', 'boton-pulsado'],
+  'pestana-activa-tinta': ['pestana-activa'],
+  'elegida-tinta': ['elegida'],
+  'acierto-tinta': ['acierto'],
+  'fallo-tinta': ['fallo'],
+  error: ['papel', 'superficie'],
+};
 
 /** Lo que no es texto pero hay que ver: el foco y el borde de los controles. */
-const CONTROLES: Pares = [
-  ['foco', [...FONDOS_DE_TEXTO, ...FONDOS_DE_ESTADO]],
-  ['linea', FONDOS_DE_TEXTO],
-  ['boton', [...FONDOS_DE_TEXTO, ...FONDOS_DE_ESTADO]],
-  ['pista-borde', FONDOS_DE_TEXTO],
-  ['elegida-tinta', ['elegida']],
-];
+const CONTROLES: SobreFondos = {
+  foco: [...SOBRE_PAPEL_Y_BLOQUES, ...SOBRE_EL_VEREDICTO],
+  linea: SOBRE_PAPEL_Y_BLOQUES,
+  boton: [...SOBRE_PAPEL_Y_BLOQUES, ...SOBRE_EL_VEREDICTO],
+  'pista-borde': SOBRE_PAPEL_Y_BLOQUES,
+  'elegida-tinta': ['elegida'],
+};
 
 /** Lo que no puede parecerse: el acierto y el fallo, y la opción elegida con el veredicto y con una sin elegir. */
 const QUE_SE_DISTINGUEN: readonly (readonly [NombreDeColor, NombreDeColor])[] = [
@@ -62,8 +62,8 @@ interface ContrasteCorto {
   readonly contraste: number;
 }
 
-function contrastesCortos(colores: ColoresDelTema, pares: Pares, minimo: number): ContrasteCorto[] {
-  return pares.flatMap(([color, fondos]) =>
+function contrastesCortos(colores: ColoresDelTema, pares: SobreFondos, minimo: number): ContrasteCorto[] {
+  return (Object.entries(pares) as [NombreDeColor, readonly NombreDeColor[]][]).flatMap(([color, fondos]) =>
     fondos.flatMap((fondo) =>
       MODOS.map((modo) => ({
         color,

@@ -14,32 +14,6 @@ export const TEMAS_BASE: readonly NombreDeTemaBase[] = ['Base', 'Mar', 'Arcilla'
 export const BLOQUES: readonly NombreDeBloque[] = ['melocoton', 'menta', 'cielo', 'limon'];
 export const MODOS: readonly ModoDeColor[] = ['claro', 'oscuro'];
 
-/** Todas las variables de color de un tema (sin los guiones de `--nombre`). */
-export const NOMBRES_DE_COLOR: readonly NombreDeColor[] = [
-  'papel',
-  'superficie',
-  'tinta',
-  'tinta-suave',
-  'linea',
-  'linea-suave',
-  ...BLOQUES.map((bloque) => `bloque-${bloque}` as const),
-  'elegida',
-  'elegida-tinta',
-  'boton',
-  'boton-texto',
-  'boton-pulsado',
-  'pestana-activa',
-  'pestana-activa-tinta',
-  'pista',
-  'pista-borde',
-  'acierto',
-  'acierto-tinta',
-  'fallo',
-  'fallo-tinta',
-  'error',
-  'foco',
-];
-
 const DE_FABRICA: Readonly<Record<NombreDeTemaBase, ColoresDelTema>> = {
   Base: {
     papel: { claro: '#f6f1e7', oscuro: '#171512' },
@@ -150,6 +124,9 @@ const DE_FABRICA: Readonly<Record<NombreDeTemaBase, ColoresDelTema>> = {
     foco: { claro: '#145ec1', oscuro: '#80c5ff' },
   },
 };
+
+/** Todas las variables de color de un tema (sin los guiones de `--nombre`), en el orden de `tokens.css`. */
+export const NOMBRES_DE_COLOR = Object.keys(DE_FABRICA.Base) as readonly NombreDeColor[];
 
 /** Los colores del tema de fábrica, cada uno en claro y en oscuro. */
 export function coloresDeFabrica(nombre: NombreDeTemaBase): ColoresDelTema {
