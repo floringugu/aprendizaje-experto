@@ -6,7 +6,12 @@
 // le toque volver, y entonces se registra sin cambiar la sesión. Lo hacen así los escenarios de otras
 // áreas que solo necesitan un intento con ese contexto (MAST-1.8, PLAN-1.5).
 import type { EntradaInicial } from '../../dominio/recu/reintentos.ts';
-import { colaInicial, colaTrasResponder, esEjemploPendiente } from '../../dominio/recu/reintentos.ts';
+import {
+  colaInicial,
+  colaTrasResponder,
+  esEjemploPendiente,
+  esInstruccionPendiente,
+} from '../../dominio/recu/reintentos.ts';
 import { loQueQuedaDelDiagnostico } from '../diag/diagnostico.ts';
 import type { Entorno } from '../comun/estado.ts';
 import { enDominio } from '../comun/estado.ts';
@@ -17,7 +22,7 @@ import type { PeticionDominio } from '../comun/peticiones.ts';
 import { diagnosticoPendiente, enDominioSegunLaRegla } from '../diag/regla-del-diagnostico.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import { aceptar, rechazar } from '../comun/resultado.ts';
-import type { EjemploPresentado, ElementoSesion, ItemPresentado, Sesion } from '../comun/sesiones.ts';
+import type { EjemploPresentado, ElementoSesion, Sesion } from '../comun/sesiones.ts';
 import { QUE_HACE_CADA_CONTEXTO } from '../comun/sesiones.ts';
 
 const SIN_SESION = 'No hay ninguna sesión en curso.';
@@ -30,6 +35,8 @@ export function sesionEnCursoDe(sesion: Sesion): SesionEnCurso {
         return [elemento.item.id];
       case 'ejemplo':
         return [{ ejemplo: elemento.ejemplo.id }];
+      case 'instruccion':
+        return [{ instruccion: elemento.instruccion.objetivo }];
       default:
         return [];
     }
@@ -37,19 +44,25 @@ export function sesionEnCursoDe(sesion: Sesion): SesionEnCurso {
   return { sesion, cola: colaInicial(entradas) };
 }
 
+type ElementoItem = Extract<ElementoSesion, { tipo: 'item' }>;
+type ElementoInstruccion = Extract<ElementoSesion, { tipo: 'instruccion' }>;
+
 /**
- * Lo que queda en la cola, cada cosa tal como se presentó al iniciar la sesión: los ítems, con
- * `reintento` los que vuelven, y los ejemplos que aún no se han estudiado. Un ítem y un ejemplo pueden
- * llevar el mismo id, y por eso se buscan aparte.
+ * Lo que queda en la cola, cada cosa tal como se presentó al iniciar la sesión: los ítems, con su `previo`
+ * y con `reintento` los que vuelven, los ejemplos que aún no se han estudiado y las instrucciones. Un ítem
+ * y un ejemplo pueden llevar el mismo id, y por eso se buscan aparte.
  */
 function elementosPorPresentar({ sesion, cola }: SesionEnCurso): readonly ElementoSesion[] {
-  const items = new Map<string, ItemPresentado>();
+  const items = new Map<string, ElementoItem>();
   const ejemplos = new Map<string, EjemploPresentado>();
+  const instrucciones = new Map<string, ElementoInstruccion>();
   sesion.elementos.forEach((elemento) => {
     if (elemento.tipo === 'item') {
-      items.set(elemento.item.id, elemento.item);
+      items.set(elemento.item.id, elemento);
     } else if (elemento.tipo === 'ejemplo') {
       ejemplos.set(elemento.ejemplo.id, elemento.ejemplo);
+    } else if (elemento.tipo === 'instruccion') {
+      instrucciones.set(elemento.instruccion.objetivo, elemento);
     }
   });
   return cola.pendientes.flatMap((pendiente): ElementoSesion[] => {
@@ -57,12 +70,16 @@ function elementosPorPresentar({ sesion, cola }: SesionEnCurso): readonly Elemen
       const ejemplo = ejemplos.get(pendiente.ejemplo);
       return ejemplo === undefined ? [] : [{ tipo: 'ejemplo', ejemplo }];
     }
-    const item = items.get(pendiente.item);
-    if (item === undefined) {
+    if (esInstruccionPendiente(pendiente)) {
+      const instruccion = instrucciones.get(pendiente.instruccion);
+      return instruccion === undefined ? [] : [instruccion];
+    }
+    const elemento = items.get(pendiente.item);
+    if (elemento === undefined) {
       return [];
     }
     // `reintento: undefined` no vale con `exactOptionalPropertyTypes`: la propiedad solo está si vuelve.
-    return [pendiente.reintento ? { tipo: 'item', item, reintento: true } : { tipo: 'item', item }];
+    return [pendiente.reintento ? { ...elemento, reintento: true } : elemento];
   });
 }
 

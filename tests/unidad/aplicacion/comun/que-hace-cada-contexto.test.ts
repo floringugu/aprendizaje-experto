@@ -24,7 +24,7 @@ describe('QUE_HACE_CADA_CONTEXTO', () => {
     ]);
   });
 
-  it('@RECU-6.8 la clase en la cola de la sesión: mide, ensena, reintento o no cuenta', () => {
+  it('@RECU-6.8 la clase en la cola de la sesión: mide, ensena, reintento, previa o no cuenta', () => {
     const clases = Object.fromEntries(
       Object.entries(QUE_HACE_CADA_CONTEXTO).map(([contexto, { clase }]) => [contexto, clase]),
     );
@@ -35,8 +35,8 @@ describe('QUE_HACE_CADA_CONTEXTO', () => {
       intercalado: 'ensena',
       retencion: 'mide',
       transferencia: 'mide',
-      exploracion: undefined,
-      prepregunta: undefined,
+      exploracion: 'previa',
+      prepregunta: 'previa',
       reintento: 'reintento',
       experimento_estudio: undefined,
       experimento_prueba: undefined,
