@@ -1,14 +1,32 @@
 ---
 fase: impl
 area: INTE
-depende: [PANT, mast-pasos-fase-avanzada, inte-pasos]
-toca: [src/aplicacion/comun/sesiones.ts, src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/practica.ts, src/aplicacion/inte/intercalado.ts, src/dominio/inte/intercalado.ts, src/interfaz/pantallas/inte-*.ts, tests/unidad/interfaz/pantallas/inte-*.test.ts, tests/unidad/aplicacion/inte/intercalado*.test.ts, tests/unidad/dominio/inte/intercalado*.test.ts, config/cerradas/INTE, config/en-rojo/INTE-*, docs/areas/INTE.md, docs/deuda-diseno.md]
+depende: [PANT, mast-pasos-fase-avanzada, inte-pasos, inte-regla, ayud-autoexplicacion]
+toca: [src/aplicacion/comun/sesiones.ts, src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/practica.ts, src/aplicacion/inte/intercalado.ts, src/dominio/inte/, src/interfaz/pantallas/inte-*.ts, tests/unidad/interfaz/pantallas/inte-*.test.ts, tests/unidad/aplicacion/inte/intercalado*.test.ts, tests/unidad/aplicacion/recu/, tests/unidad/dominio/inte/, config/cerradas/INTE, config/en-rojo/INTE-*, docs/areas/INTE.md, docs/tickets/inte.md, docs/deuda-diseno.md]
 estado: abierto
 ---
-# INTE: intercalado
+# INTE: conectar la regla del intercalado a la sesión y cerrar el área
 
-**Qué:** grueso: la primera conversación lo divide en tickets (plan §6, «Tickets») y este se estrecha o pasa a `descartado`. El intercalado de las sesiones, y sus pantallas sobre las de PANT. Sus pantallas van en sus propios ficheros de `src/interfaz/pantallas/` (PANT, «Una pantalla por fichero»), así que ya no comparte `src/interfaz/`; comparte `sesiones.ts` o `respuestas.ts` con algunas: el solape de `toca` pone esas áreas en serie. Antes va `inte-pasos`, que deja con pasos los escenarios que specs añadió al área después de su etapa 3.
+**Qué:** estrechado el 06-12-2026 (tabla «Cómo se dividió» abajo). La sesión usa la regla de `inte-regla` (`src/dominio/inte/intercalado.ts`) en lugar de `sesionIntercalada` (`src/aplicacion/recu/practica.ts:70-95`, «lo mínimo para MAST»). Así salen del rojo INTE-1.1, 1.2, 2.1, 2.2, 4.1 y 5.1, y se borran sus ficheros de `config/en-rojo/`. Si alguna pantalla tiene que enseñar algo del intercalado, va en su propio fichero de `src/interfaz/pantallas/` (PANT, «Una pantalla por fichero»). Después, los pasos de cierre del plan §16 para INTE: `revisor-codigo`, `revisor-evidencia`, `make mutacion`, `docs/areas/INTE.md` con la plantilla de áreas (juntando la sección «## Diseño» de `inte-regla` y la suya), las partidas de INTE de `docs/deuda-diseno.md`, `make cerrar-area A=INTE` y `config/cerradas/INTE`.
 
-**Hecho cuando:** `make cerrar-area A=INTE` da verde y el área está cerrada (plan §16), con `make check` en verde.
+**Hecho cuando:** no queda ningún fichero `INTE-*` en `config/en-rojo/`; `make cerrar-area A=INTE` y `make check` dan verde; `docs/areas/INTE.md` está escrito; y el PR que crea `config/cerradas/INTE` está fusionado por el dueño, porque esa carpeta tiene dueño (`.github/CODEOWNERS`).
 
-**Leer primero:** `features/intercalado.feature`; la fila «Lo que entra del informe» del plan §0 (`docs/plan.md:70`, «Intercalado de un objetivo nuevo»); `tests/aceptacion/pasos/intercalado.ts`; `src/dominio/comun/turnos.ts`; `docs/areas/PANT.md`.
+**Leer primero:** `features/intercalado.feature`; la fila «Lo que entra del informe» del plan §0 (`docs/plan.md:70`, «Intercalado de un objetivo nuevo»); la sección «## Diseño» de `docs/tickets/inte-regla.md`; `tests/aceptacion/pasos/intercalado.ts`; `src/aplicacion/recu/practica.ts`; `src/dominio/comun/turnos.ts`; `docs/areas/PANT.md`.
+
+## Por qué
+
+`inte` era grueso: su «Qué» pedía dividirlo en la primera conversación (plan §6, «Tickets»). Comparte `sesiones.ts` y `practica.ts` con la cadena de AYUD (`ayud-primera-sesion` y `ayud-autoexplicacion`), así que su montaje espera a que AYUD termine con la sesión. La regla, que no comparte nada, va antes en `inte-regla`.
+
+## Cómo se dividió (06-12-2026)
+
+| Ticket | Qué hace | Espera además a |
+|---|---|---|
+| `inte-regla` | La regla del intercalado como función pura de `src/dominio/inte/`, con sus tests | nada |
+| `inte` (este) | Conecta la regla a la sesión, saca del rojo los seis escenarios y cierra el área | `inte-regla` y `ayud-autoexplicacion` |
+
+`inte-regla` puede tener carril ya. `inte` va después.
+
+## Decisiones del dueño (06-12-2026)
+
+1. **La regla ya, el montaje luego.** `inte-regla` escribe la regla ahora; este ticket la conecta cuando `ayud-autoexplicacion` deje de tocar la sesión.
+2. **El último PR de este ticket cierra INTE**, y lo fusiona el dueño.

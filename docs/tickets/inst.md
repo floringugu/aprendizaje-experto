@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: INST
-depende: [AYUD, INTE, CALI, HORA, TARE, BUCL, inst-pasos]
+depende: [AYUD, INTE, CALI, TARE, BUCL, inst-pasos]
 toca: [src/aplicacion/inst/exportacion.ts, src/aplicacion/inst/csv.ts, src/aplicacion/inst/casos-de-exportacion.ts, src/interfaz/pantallas/inst-*.ts, tests/unidad/interfaz/pantallas/inst-*.test.ts, tests/unidad/aplicacion/inst/exportacion*.test.ts, tests/unidad/aplicacion/inst/csv*.test.ts, config/cerradas/INST, config/en-rojo/INST-*, docs/areas/INST.md, docs/deuda-diseno.md]
 estado: abierto
 ---
