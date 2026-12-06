@@ -18,9 +18,7 @@ export interface TareaListada {
 
 /** Avisos que acompañan al nivel; son códigos, el texto sale del catálogo de textos. */
 export type CodigoAviso =
-  | 'nivel_experto_lo_dan_examenes_finales'
-  | 'definicion_es_convencion_no_estandar'
-  | 'no_da_titulos';
+  'nivel_experto_lo_dan_examenes_finales' | 'definicion_es_convencion_no_estandar' | 'no_da_titulos';
 
 export interface NivelExperto {
   readonly cumpleDefinicionOperativa: boolean;
