@@ -3,7 +3,7 @@ fase: specs
 area: AYUD
 depende: []
 toca: [features/ayuda.feature, config/en-rojo/AYUD-5.9, docs/tickets/specs-exploracion-un-problema.md]
-estado: abierto
+estado: hecho
 ---
 # Un objetivo con un solo problema no lo gasta en la exploración
 
@@ -21,3 +21,10 @@ estado: abierto
 
 1. **Sin exploración si el objetivo tiene un solo problema.** Ese problema queda para el ejemplo y la práctica, como cuando no hay exploración.
 2. **El código lo cambia otro ticket**, `ayud-exploracion-un-problema`, que se lanza cuando se fusione este.
+
+## Dudas
+
+**AYUD-5.9 usa una frase de paso nueva: ¿quién escribe sus pasos, y con qué ticket?** Respuesta: pendiente.
+- **Hallazgo.** Ninguna frase existente deja a un objetivo con un solo problema (`tests/aceptacion/pasos/ayuda.ts:65` «tiene problemas» da varios; `ayuda-prepreguntas.ts:49` y `:72` reemplazan los ítems por hechos). El escenario usa «Dado que O4 solo tiene un ítem de tipo «problema»». Las otras frases del escenario ya existen (`ayuda-exploracion.ts:61` y `:65`, `ayuda-instruccion.ts:77`). Sus pasos son de la fase aceptación; el fichero `config/en-rojo/AYUD-5.9` ya cubre el rojo hasta entonces.
+- **Propuesta (recomendada).** Un ticket aceptacion pequeño, hermano de `ayud-exploracion-un-problema`, que escriba el paso con `reemplazarItems` (un solo ítem `problema`) en `tests/aceptacion/pasos/ayuda-prepreguntas.ts`. Debe fusionarse antes de que el ticket de código quite el escenario del rojo.
+- **Alternativa.** Reescribir el escenario con una frase existente: no hay ninguna que deje un solo problema, así que habría que cambiar un paso ya usado por otros escenarios.
