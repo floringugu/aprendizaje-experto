@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { EventoInicioSesion } from '../../../../src/aplicacion/comun/puertos.ts';
+import { falloDeLaPiezaSuelta, type TipoDePieza } from '../../../../src/aplicacion/comun/formato-contenido.ts';
 import { crearClaudeCodeEnPc } from '../../../../src/infraestructura/mate/claude-code-en-pc.ts';
 import {
   argumentosRegistrados,
@@ -14,14 +15,23 @@ import {
   DOCUMENTO_SECRETO,
   enCarpeta,
   ENTREGA,
+  despuesDe,
   esperar,
+  fallosAlQuitarCadaPropiedad,
+  esquemaRegistrado,
+  EXTRAS,
+  LAGUNAS,
   leer,
   noExiste,
+  PIEZAS_MINIMAS,
   pegaDeRedaccion,
   PETICION_DE_PRUEBA,
   peticionPdf,
   peticionTexto,
+  piezasDelEsquema,
   rechazo,
+  requeridas,
+  resumenDelEsquema,
   RESPUESTA_BUENA,
   SECRETO,
   temporalesDelAdaptador,
@@ -187,17 +197,49 @@ describe('iniciarSesion', () => {
 });
 
 describe('redactor.redactar', () => {
-  it('lanza el programa con los argumentos del contrato y un esquema con las cinco listas', async () => {
-    await crear(pegaDeRedaccion(RESPUESTA_BUENA)).redactor.redactar(peticionPdf);
+  it('lanza el programa con los argumentos del contrato, sin --model ni --effort si no se piden', async () => {
+    await esquemaRegistrado();
     const argumentos = argumentosRegistrados();
-    const despuesDe = (opcion: string) => argumentos[argumentos.indexOf(opcion) + 1];
     expect(argumentos).toContain('-p');
     expect(argumentos).toContain('--no-session-persistence');
     expect(['--tools', '--allowedTools', '--output-format'].map(despuesDe)).toEqual(['Read', 'Read', 'json']);
-    const esquema = JSON.parse(despuesDe('--json-schema') ?? '') as { type: string; properties: object };
-    const lista = { type: 'array', items: { type: 'object' } };
-    const listas = { objetivos: lista, ejemplos_resueltos: lista, items: lista, categorias: lista, tareas: lista };
-    expect(esquema).toEqual({ type: 'object', properties: listas });
+    expect(argumentos.filter((a) => a === '--model' || a === '--effort')).toEqual([]);
+  });
+
+  it('con modelo y esfuerzo añade `--model` y `--effort` con sus valores', async () => {
+    await esquemaRegistrado({ modelo: 'sonnet', esfuerzo: 'high' });
+    expect(despuesDe('--model')).toBe('sonnet');
+    expect(despuesDe('--effort')).toBe('high');
+  });
+
+  it('el esquema tiene las cinco listas, con las propiedades obligatorias de cada pieza, `tipo` y `respuesta`', async () => {
+    expect(resumenDelEsquema(await esquemaRegistrado())).toEqual({
+      requeridas: {
+        objetivos: ['id', 'instruccion', 'ejemplos_resueltos'],
+        ejemplos_resueltos: ['id', 'pasos', 'objetivo'],
+        items: ['id', 'objetivo', 'tipo', 'enunciado', 'respuesta', 'feedback'],
+        categorias: ['id', 'descripcion'],
+        tareas: ['id', 'enunciado', 'rubrica'],
+      },
+      tipoDelItem: ['hecho', 'problema'],
+      ramasDeLaRespuesta: [['opciones', 'correcta'], ['aceptadas'], ['valor']],
+    });
+  });
+
+  // Contrato entre el esquema y la aplicación (MATE-2.3): el esquema debe pedir todo lo que `falloDeLaPiezaSuelta`
+  // exige, para que una entrega que lo cumple no falle por una propiedad que el esquema no dijo. Dos diferencias
+  // conocidas: LAGUNAS, lo que el formato exige y el esquema aún no pide (`diagnostico` del ítem, booleano
+  // obligatorio en formato-contenido.ts; cuando el esquema lo pida, este test falla y se vacía), y EXTRAS, lo que el
+  // esquema pide de más a propósito (`objetivo` en un ejemplo aparte, que el formato no exige dentro del objetivo).
+  it.each(Object.entries(PIEZAS_MINIMAS))('el esquema de %s pide lo que exige el formato', async (tipo, caso) => {
+    const [lista, pieza] = caso as readonly [string, Record<string, unknown>];
+    const delEsquema = requeridas(piezasDelEsquema(await esquemaRegistrado())[lista]?.items);
+    const exigidas = Object.keys(pieza);
+    expect(exigidas.filter((propiedad) => !delEsquema.includes(propiedad))).toEqual(LAGUNAS[tipo] ?? []);
+    expect(delEsquema.filter((propiedad) => !exigidas.includes(propiedad))).toEqual(EXTRAS[tipo] ?? []);
+    // La pieza mínima cumple el formato, y quitarle cualquiera de sus propiedades da fallo en esa propiedad.
+    expect(falloDeLaPiezaSuelta(tipo as TipoDePieza, pieza)).toBeUndefined();
+    expect(fallosAlQuitarCadaPropiedad(tipo as TipoDePieza, pieza)).toEqual(exigidas);
   });
 
   it('con un PDF, devuelve el structured_output y trabaja en una carpeta temporal con `documento.pdf`, que borra', async () => {

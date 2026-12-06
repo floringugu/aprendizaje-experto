@@ -11,6 +11,7 @@ import type {
 } from '../../aplicacion/comun/puertos.ts';
 import { LimiteDeUsoDeLaIa } from '../../aplicacion/mate/limite-de-uso.ts';
 import { MS_PLAZO_ESTADO_CLAUDE_CODE, MS_PLAZO_REDACCION_CLAUDE_CODE } from '../../dominio/comun/unidades.ts';
+import { ESQUEMA_DEL_CONTENIDO } from './esquema-del-contenido.ts';
 
 // Claude Code instalado en el PC: el inicio de sesión (MATE-8), su estado y el redactor de borradores
 // (PANT, «Adaptadores»; MATE, «Mecanismo» 2).
@@ -22,6 +23,10 @@ export interface OpcionesClaudeCode {
   readonly ejecutable?: string;
   /** Lo que se espera a una redacción antes de cortarla y rechazar. Por defecto, 600 000 ms. */
   readonly plazoRedaccionMs?: number;
+  /** El modelo de la redacción (`--model`: un alias como `opus` o `sonnet`, o un nombre completo). Sin él, el de la CLI. */
+  readonly modelo?: string;
+  /** El esfuerzo de la redacción (`--effort`: `low`, `medium`, `high`, `xhigh` o `max`). Sin él, el de la CLI. */
+  readonly esfuerzo?: string;
 }
 
 /**
@@ -53,15 +58,18 @@ export interface ClaudeCodeEnPc extends ClaudeCode {
  *   en su entrada; `cortar()` lo termina con SIGTERM. Ninguno de los dos hace nada si el proceso ya terminó.
  * - **`redactor.redactar(peticion)`**: crea una carpeta temporal y escribe ahí el documento (`documento.pdf`
  *   con el `pdf`, o `documento.txt` con el `texto`). Lanza `<ejecutable> -p --tools Read --allowedTools Read
- *   --no-session-persistence --output-format json --json-schema <ESQUEMA>` con esa carpeta como directorio de
+ *   --no-session-persistence --output-format json --json-schema <ESQUEMA_DEL_CONTENIDO>` con esa carpeta como directorio de
  *   trabajo, y le pasa por la entrada estándar el texto de `rutaPeticion` y, a continuación, el nombre del
  *   documento, su fichero, `aprobado` y, si lo hay, `reservadosDe`, en JSON. Del JSON que escribe el
  *   programa devuelve `structured_output`. Rechaza con un `Error` (sin la salida en bruto, que puede llevar
  *   texto del documento) si no se puede lanzar, sale con error, `is_error` es verdadero, no hay
  *   `structured_output` o pasa el plazo (lo corta). Borra la carpeta temporal en todos los casos.
- *   `ESQUEMA` es solo la forma de la entrega: un objeto con las listas `objetivos`, `ejemplos_resueltos`,
- *   `items`, `categorias` y `tareas`, cada una de objetos. Qué piezas cumplen el formato lo decide la
- *   aplicación (MATE-2.3), no el esquema.
+ *   `ESQUEMA_DEL_CONTENIDO` (esquema-del-contenido.ts) es la forma exacta del formato del contenido (contenido.ts): un objeto con las listas `objetivos`
+ *   (con sus `ejemplos_resueltos`), `ejemplos_resueltos` aparte, `items` (con `respuesta` de opciones, de
+ *   aceptadas o numérica), `categorias` y `tareas` (con `rubrica`), cada pieza con sus propiedades obligatorias. Las
+ *   reglas que un esquema no dice (opciones repetidas, `correcta` entre las `opciones`, SVG) las sigue decidiendo
+ *   la aplicación (MATE-2.3). Con `modelo` o `esfuerzo` añade `--model` o `--effort` a la orden; sin ellos, la CLI
+ *   usa los suyos.
  */
 export function crearClaudeCodeEnPc(opciones: OpcionesClaudeCode): ClaudeCodeEnPc {
   const ejecutable = opciones.ejecutable ?? EJECUTABLE_POR_DEFECTO;
@@ -92,7 +100,12 @@ export function crearClaudeCodeEnPc(opciones: OpcionesClaudeCode): ClaudeCodeEnP
     redactor: {
       redactar: (peticion) =>
         redactarEnCarpetaTemporal(
-          { ejecutable, plazoMs: plazoRedaccionMs, rutaPeticion: opciones.rutaPeticion },
+          {
+            ejecutable,
+            plazoMs: plazoRedaccionMs,
+            rutaPeticion: opciones.rutaPeticion,
+            opcionesDeLaCli: opcionesDeLaCli(opciones),
+          },
           peticion,
         ),
     },
@@ -116,21 +129,6 @@ const PIDE_CODIGO = /(paste|enter)[^\n]*code|code[^\n]*(paste|here)/i;
 // reached» y «rate limit» siguen por las versiones anteriores. No vale «usage limit» a secas: la CLI tiene un aviso de
 // 429 pasajero, «Server is temporarily limiting requests (not your usage limit)», que no es un límite de la cuenta.
 const LIMITE_DE_USO = /hit your [^\n]*limit|limit reached|rate limit/i;
-
-/** Una lista de objetos: así se entrega cada tipo de pieza. Las listas pueden faltar (la aplicación lo tolera). */
-const LISTA_DE_OBJETOS = { type: 'array', items: { type: 'object' } };
-
-/** Solo la forma de la entrega; qué piezas cumplen el formato lo decide la aplicación (MATE-2.3). */
-const ESQUEMA = {
-  type: 'object',
-  properties: {
-    objetivos: LISTA_DE_OBJETOS,
-    ejemplos_resueltos: LISTA_DE_OBJETOS,
-    items: LISTA_DE_OBJETOS,
-    categorias: LISTA_DE_OBJETOS,
-    tareas: LISTA_DE_OBJETOS,
-  },
-};
 
 // ---------------------------------------------------------------------------------------------------------
 // Procesos
@@ -302,6 +300,16 @@ interface ContextoDeRedaccion {
   readonly ejecutable: string;
   readonly plazoMs: number;
   readonly rutaPeticion: string;
+  /** `--model` y `--effort`, si se pidieron; va delante de `--json-schema`. */
+  readonly opcionesDeLaCli: readonly string[];
+}
+
+/** `--model` y `--effort` de la CLI para lo que pidió quien crea el adaptador; vacío si no pidió ninguno. */
+function opcionesDeLaCli({ modelo, esfuerzo }: OpcionesClaudeCode): readonly string[] {
+  return [
+    ...(modelo === undefined ? [] : ['--model', modelo]),
+    ...(esfuerzo === undefined ? [] : ['--effort', esfuerzo]),
+  ];
 }
 
 async function redactarEnCarpetaTemporal(
@@ -335,10 +343,11 @@ async function redactarEnCarpeta(
       '--allowedTools',
       'Read',
       '--no-session-persistence',
+      ...contexto.opcionesDeLaCli,
       '--output-format',
       'json',
       '--json-schema',
-      JSON.stringify(ESQUEMA),
+      JSON.stringify(ESQUEMA_DEL_CONTENIDO),
     ],
     plazoMs: contexto.plazoMs,
     cwd: temporal,
