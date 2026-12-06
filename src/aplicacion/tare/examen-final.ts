@@ -65,7 +65,7 @@ export interface OfertaDeExamenFinal {
   readonly avisos: readonly 'el_examen_aparece_al_dominar_todos_los_objetivos'[];
 }
 
-export interface PreguntaPresentada {
+interface PreguntaPresentada {
   readonly id: string;
   readonly objetivo: string;
   readonly tipo: 'cerrada' | 'abierta';
