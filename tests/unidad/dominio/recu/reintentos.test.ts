@@ -4,6 +4,7 @@ import {
   colaTrasEstudiar,
   colaTrasResponder,
   esEjemploPendiente,
+  esInstruccionPendiente,
   type ClaseDeRespuesta,
   type ColaDeSesion,
   type ReglasDeReintento,
@@ -14,11 +15,17 @@ const REGLAS: ReglasDeReintento = { separacion: 3, aciertosParaCerrar: 1 };
 
 const ITEMS_I1_A_I7 = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7'];
 
-/** La cola como texto, en el orden en que se presenta: el ítem que vuelve lleva ↺ detrás y el ejemplo va entre corchetes. */
+/**
+ * La cola como texto, en el orden en que se presenta: el ítem que vuelve lleva ↺ detrás, el ejemplo va entre
+ * corchetes y la instrucción entre ángulos.
+ */
 const enTexto = (cola: ColaDeSesion): string[] =>
   cola.pendientes.map((pendiente) => {
     if (esEjemploPendiente(pendiente)) {
       return `[${pendiente.ejemplo}]`;
+    }
+    if (esInstruccionPendiente(pendiente)) {
+      return `<${pendiente.instruccion}>`;
     }
     return pendiente.reintento ? `${pendiente.item}↺` : pendiente.item;
   });

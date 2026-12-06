@@ -43,6 +43,29 @@ export interface PrimeraSesion<Item> {
   readonly resto: readonly Item[];
 }
 
+/** Lo que devuelve `findIndex` cuando ningún ítem cumple la condición. */
+const sinPosicion = -1;
+
+/** Fases en las que la primera sesión empieza por un problema de exploración (AYUD-5.1, AYUD-5.2). */
+const fasesConExploracion: ReadonlySet<Fase> = new Set<Fase>(['intermedio', 'avanzado_experto']);
+
+/**
+ * Las posiciones de las prepreguntas: los primeros hechos con opciones, en su orden y sin contar la
+ * exploración, solo en la fase intermedia (AYUD-8.1 a 8.6). Con un número negativo no hay ninguna: `slice`
+ * con un negativo contaría desde el final.
+ */
+function elegirPosicionesDePrepreguntas<Item>(
+  entrada: EntradaPrimeraSesion<Item>,
+  posicionExploracion: number,
+): number[] {
+  if (entrada.fase !== 'intermedio') return [];
+  const candidatas: number[] = [];
+  entrada.items.forEach((item, posicion) => {
+    if (posicion !== posicionExploracion && entrada.esHechoConOpciones(item)) candidatas.push(posicion);
+  });
+  return candidatas.slice(0, Math.max(0, entrada.numeroPrepreguntas));
+}
+
 /**
  * Ordena la primera sesión de un objetivo. Fuera de la primera sesión no hay instrucción, exploración ni
  * prepreguntas, y `resto` son todos los ítems. En la primera sesión la instrucción va siempre; la
@@ -51,5 +74,20 @@ export interface PrimeraSesion<Item> {
  * cambia la lista de ítems.
  */
 export function ordenarPrimeraSesion<Item>(entrada: EntradaPrimeraSesion<Item>): PrimeraSesion<Item> {
-  throw new Error(`Sin implementar: ${String(entrada.fase)}`);
+  if (!entrada.esPrimeraSesion) {
+    return { instruccion: false, prepreguntas: [], resto: [...entrada.items] };
+  }
+  // Se trabaja con posiciones y no con los ítems: así dos ítems iguales (o primitivos repetidos) no se
+  // confunden al quitarlos del resto.
+  const posicionExploracion = fasesConExploracion.has(entrada.fase)
+    ? entrada.items.findIndex((item) => entrada.esProblema(item))
+    : sinPosicion;
+  const posicionesPrepreguntas = elegirPosicionesDePrepreguntas(entrada, posicionExploracion);
+  const usadas = new Set([posicionExploracion, ...posicionesPrepreguntas]);
+  const resto = entrada.items.filter((_, posicion) => !usadas.has(posicion));
+  const prepreguntas = posicionesPrepreguntas.map((posicion) => entrada.items[posicion] as Item);
+  if (posicionExploracion === sinPosicion) {
+    return { instruccion: true, prepreguntas, resto };
+  }
+  return { exploracion: entrada.items[posicionExploracion] as Item, instruccion: true, prepreguntas, resto };
 }

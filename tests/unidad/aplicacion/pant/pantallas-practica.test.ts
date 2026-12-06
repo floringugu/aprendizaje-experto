@@ -9,7 +9,7 @@ import { crearCasosDePantallas } from '../../../../src/aplicacion/pant/casos-de-
 import type { ModeloDePractica } from '../../../../src/aplicacion/pant/pantallas.ts';
 import { crearCasosDeSesiones } from '../../../../src/aplicacion/recu/casos-de-sesiones.ts';
 import { presentar } from '../../../../src/aplicacion/recu/presentacion.ts';
-import { esEjemploPendiente } from '../../../../src/dominio/recu/reintentos.ts';
+import { esItemPendiente } from '../../../../src/dominio/recu/reintentos.ts';
 import { consultarSesion, sesionEnCursoDe } from '../../../../src/aplicacion/recu/sesion-en-curso.ts';
 import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
@@ -114,7 +114,7 @@ const practicar = (escena: Escena) =>
 function ponerSesion(escena: Escena, sesion: Sesion, vuelven: readonly string[] = []): void {
   const { cola } = sesionEnCursoDe(sesion);
   const pendientes = cola.pendientes.map((pendiente) =>
-    esEjemploPendiente(pendiente) ? pendiente : { ...pendiente, reintento: vuelven.includes(pendiente.item) },
+    esItemPendiente(pendiente) ? { ...pendiente, reintento: vuelven.includes(pendiente.item) } : pendiente,
   );
   escena.entorno.persona.estadoDe(DOMINIO).sesion.cambiar({ sesion, cola: { ...cola, pendientes } });
 }
@@ -200,10 +200,10 @@ describe('abrirPantalla de la práctica: sin sesión en curso (@RECU-6.7)', () =
 });
 
 describe('abrirPantalla de la práctica: una sesión iniciada (@RECU-6.1)', () => {
-  it('salta el ejemplo y presenta el primer ítem con el contexto de práctica', () => {
+  it('salta la instrucción y presenta el primer ítem con el contexto de práctica', () => {
     const escena = escenaDePractica();
     const iniciada = practicar(escena);
-    expect(iniciada.ok && iniciada.valor.elementos[0]?.tipo).toBe('ejemplo');
+    expect(iniciada.ok && iniciada.valor.elementos[0]?.tipo).toBe('instruccion');
     expect(modeloAbierto(escena)).toMatchObject({
       sesion: 'practica',
       paso: { paso: 'pregunta', contexto: 'practica', item: { id: 'I1' } },

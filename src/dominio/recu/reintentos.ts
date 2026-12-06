@@ -9,6 +9,14 @@ interface ItemPendiente {
 }
 
 /**
+ * La instrucción de un objetivo nuevo, que queda por presentar en la primera sesión (AYUD-4). Va en la misma
+ * cola que los ítems, en su sitio, pero no cuenta como ítem para separar un reintento y no vuelve.
+ */
+interface InstruccionPendiente {
+  readonly instruccion: string;
+}
+
+/**
  * Un ejemplo resuelto que queda por estudiar. Va en la misma cola que los ítems, en su sitio, pero no
  * cuenta como ítem para separar un reintento (@RECU-6.1) y no vuelve: se estudia o no se estudia.
  */
@@ -16,12 +24,22 @@ interface EjemploPendiente {
   readonly ejemplo: string;
 }
 
-/** Lo que queda por presentar de la sesión: un ítem o un ejemplo resuelto. */
-export type Pendiente = ItemPendiente | EjemploPendiente;
+/** Lo que queda por presentar de la sesión: un ítem, un ejemplo resuelto o la instrucción de un objetivo. */
+export type Pendiente = ItemPendiente | EjemploPendiente | InstruccionPendiente;
 
-/** Si lo que queda por presentar es un ejemplo resuelto y no un ítem. */
+/** Si lo que queda por presentar es un ejemplo resuelto. */
 export function esEjemploPendiente(pendiente: Pendiente): pendiente is EjemploPendiente {
   return 'ejemplo' in pendiente;
+}
+
+/** Si lo que queda por presentar es la instrucción de un objetivo. */
+export function esInstruccionPendiente(pendiente: Pendiente): pendiente is InstruccionPendiente {
+  return 'instruccion' in pendiente;
+}
+
+/** Si lo que queda por presentar es un ítem: lo único que cuenta para separar un reintento y que puede volver. */
+export function esItemPendiente(pendiente: Pendiente): pendiente is ItemPendiente {
+  return 'item' in pendiente;
 }
 
 /** Lo que queda por presentar de la sesión, en el orden en que se presenta. */
@@ -50,8 +68,10 @@ export interface ReglasDeReintento {
  *   (@RECU-6.1) y no si se acierta (@RECU-6.2).
  * - `mide`: un intento que solo mide (diagnóstico, prueba de retención, caso reservado). Nunca vuelve
  *   (@RECU-6.8).
+ * - `previa`: la exploración o una prepregunta de la primera sesión de un objetivo. Sale de la cola, acierte o
+ *   falle, y no vuelve: la instrucción llega después y no se repite ninguna prepregunta (@AYUD-5.3, @AYUD-8.9).
  */
-export type ClaseDeRespuesta = 'reintento' | 'ensena' | 'mide';
+export type ClaseDeRespuesta = 'reintento' | 'ensena' | 'mide' | 'previa';
 
 export interface RespuestaEnSesion {
   readonly item: string;
@@ -59,10 +79,10 @@ export interface RespuestaEnSesion {
   readonly clase: ClaseDeRespuesta;
 }
 
-/** Lo que lleva una sesión recién iniciada, en el orden en que se presenta: ítems por su id y ejemplos. */
-export type EntradaInicial = string | EjemploPendiente;
+/** Lo que lleva una sesión recién iniciada, en el orden en que se presenta: ítems por su id, ejemplos e instrucciones. */
+export type EntradaInicial = string | EjemploPendiente | InstruccionPendiente;
 
-/** La cola de una sesión recién iniciada: sus ítems y ejemplos, en orden, y ningún ítem vuelve todavía. */
+/** La cola de una sesión recién iniciada: sus ítems, ejemplos e instrucciones, en orden, y ningún ítem vuelve todavía. */
 export function colaInicial(entradas: readonly EntradaInicial[]): ColaDeSesion {
   const pendientes = entradas.map((entrada): Pendiente =>
     typeof entrada === 'string' ? { item: entrada, reintento: false } : entrada,
@@ -77,7 +97,7 @@ function posicionDelReintento(pendientes: readonly Pendiente[], separacion: numb
   }
   let items = 0;
   for (const [posicion, pendiente] of pendientes.entries()) {
-    items += esEjemploPendiente(pendiente) ? 0 : 1;
+    items += esItemPendiente(pendiente) ? 1 : 0;
     if (items === separacion) {
       return posicion + 1;
     }
@@ -125,7 +145,7 @@ export function colaTrasResponder(
   const { item, clase } = respuesta;
   const esReintento = clase === 'reintento';
   const posicion = cola.pendientes.findIndex(
-    (pendiente) => !esEjemploPendiente(pendiente) && pendiente.item === item && pendiente.reintento === esReintento,
+    (pendiente) => esItemPendiente(pendiente) && pendiente.item === item && pendiente.reintento === esReintento,
   );
   if (posicion === -1) {
     return cola;

@@ -130,10 +130,10 @@ describe('el diagnóstico pendiente', () => {
 });
 
 describe('la sesión en curso: lo que queda por presentar', () => {
-  it('@RECU-6.1 una sesión recién iniciada tiene todo por presentar, con su ejemplo delante', () => {
+  it('@RECU-6.1 una sesión recién iniciada tiene todo por presentar, con su instrucción y su ejemplo delante', () => {
     const entorno = entornoDePractica();
     const iniciada = aceptado(practicar(entorno));
-    expect(iniciada.elementos[0]?.tipo).toBe('ejemplo');
+    expect(iniciada.elementos.slice(0, 2).map((elemento) => elemento.tipo)).toStrictEqual(['instruccion', 'ejemplo']);
     expect(consultar(entorno)).toStrictEqual({ ok: true, valor: iniciada });
   });
 
@@ -147,7 +147,21 @@ describe('la sesión en curso: lo que queda por presentar', () => {
       return elemento.reintento === true ? `${elemento.item.id}↺` : elemento.item.id;
     });
     // Responder sin estudiar el ejemplo no lo quita de la cola: solo estudiarlo lo saca (AYUD-1.1).
-    expect(etiquetas).toStrictEqual(['E1', 'E1', 'I2', 'E1', 'I3', 'E1', 'I4', 'I1↺', 'E1', 'I5', 'E1', 'I6']);
+    expect(etiquetas).toStrictEqual([
+      'instruccion',
+      'E1',
+      'E1',
+      'I2',
+      'E1',
+      'I3',
+      'E1',
+      'I4',
+      'I1↺',
+      'E1',
+      'I5',
+      'E1',
+      'I6',
+    ]);
   });
 
   it('@RECU-6.2 el ítem acertado deja de estar pendiente y no vuelve', () => {
@@ -283,7 +297,7 @@ describe('sesionTrasElIntento', () => {
   const sesion: Sesion = { tipo: 'practica', intercalada: false, elementos: [] };
   const enCurso: SesionEnCurso = { sesion, cola: colaInicial(['I1', 'I2']) };
   const intento = (contexto: ContextoRespuesta, correcta: boolean) => ({ item: 'I1', contexto, correcta });
-  const NO_CUENTAN: ContextoRespuesta[] = ['exploracion', 'prepregunta', 'experimento_estudio', 'experimento_prueba'];
+  const NO_CUENTAN: ContextoRespuesta[] = ['experimento_estudio', 'experimento_prueba'];
 
   it('@RECU-6.7 sin sesión en curso no cambia nada ni lee los parámetros', () => {
     const leer = vi.fn(() => PARAMETROS);
