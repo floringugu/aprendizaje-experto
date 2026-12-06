@@ -175,7 +175,7 @@ export interface CasosDeExamenFinal {
   }): Resultado<null>;
   /** Entrega el examen: corrige las cerradas solas y las abiertas con la IA, tres veces cada una (TARE-4). */
   entregarExamenFinal(peticion: PeticionDominio): Promise<Resultado<ResultadoDelExamen>>;
-  /** El resultado del último examen entregado. */
+  /** El resultado del último examen entregado; se rechaza si la persona aún no ha entregado ninguno. */
   consultarResultadoExamenFinal(peticion: PeticionDominio): Resultado<ResultadoDelExamen>;
   consultarCorreccionDePregunta(peticion: {
     readonly dominio: string;

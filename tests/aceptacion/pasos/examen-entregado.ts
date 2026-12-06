@@ -145,7 +145,11 @@ Given('un examen final de {texto} del {fecha} con un acierto del {fraccion}', se
 Given('otro examen final de {texto} del {fecha} con un acierto del {fraccion}', sembrarExamenDe);
 
 Given('que no ha aprobado ningún examen final', () => {
-  // Es el estado de partida: todavía no se ha entregado ningún examen.
+  const actual = mundo();
+  actual.preparar(() => {
+    const resultado = actual.aplicacion().consultarResultadoExamenFinal({ dominio: actual.dominio });
+    assert.equal(resultado.ok, false, 'La aplicación dice que ya hay un examen final entregado');
+  });
 });
 
 When('la IA devuelve un examen con una pregunta {pregunta_vista}', async (vista: PreguntaVista) => {
