@@ -3,6 +3,7 @@ import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { esTema } from '../../aplicacion/pant/preferencias.ts';
 import type { Preferencias, Tema } from '../../aplicacion/pant/preferencias.ts';
+import { cuerpoDelBloqueDelAviso } from '../render/bloque-del-aviso.ts';
 import { hojaDelTema, RUTA_DE_LA_HOJA_DEL_TEMA } from '../render/hoja-de-tema.ts';
 import type { PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
 import {
@@ -92,6 +93,12 @@ function bloqueDeLaVibracion(encendida: boolean): string {
   );
 }
 
+/** Los dos últimos bloques de Ajustes: el de Claude Code y el apartado «Qué es esta aplicación» (PANT-9.5). */
+interface DetrasDelModo {
+  readonly claudeCode: VistaDeClaudeCode;
+  readonly queEsEstaAplicacion: string;
+}
+
 /**
  * El `<main class="pantalla">` de Ajustes, con el `<h1>Ajustes</h1>` y, como la maqueta, un formulario `<form
  * class="bloque" method="post" action="/ajustes">` por bloque, cada uno con su `aria-labelledby` al `<h2>`:
@@ -107,20 +114,18 @@ function bloqueDeLaVibracion(encendida: boolean): string {
  *   siempre `vibracion`, también con el interruptor apagado, y la acción sepa que viene de este bloque.
  * Los formularios del modo y de la vibración acaban con su botón (`boton boton--ancho`) dentro de `<noscript>`, «Guardar el modo» y «Guardar la
  * vibración»: con JavaScript, el cliente guarda al cambiar un control y el botón sobra.
- * Detrás de los dos va `cuerpoDelBloqueClaudeCode(claudeCode)`, su propio bloque.
+ * Detrás de los dos va `cuerpoDelBloqueClaudeCode(detras.claudeCode)`, su propio bloque, y al final, justo antes de `</main>`,
+ * `cuerpoDelBloqueDelAviso(detras.queEsEstaAplicacion)`: «Qué es esta aplicación», siempre, sin formulario ni botón (PANT-9.5).
  */
-export function cuerpoDeAjustes(
-  preferencias: Preferencias,
-  temas: VistaDeMisTemas,
-  claudeCode: VistaDeClaudeCode,
-): string {
+export function cuerpoDeAjustes(preferencias: Preferencias, temas: VistaDeMisTemas, detras: DetrasDelModo): string {
   return (
     '<main class="pantalla"><h1>Ajustes</h1>' +
     cuerpoDelBloqueDelTema(temas.selector) +
     cuerpoDelBloqueDeMisTemas(temas) +
     bloqueDelModo(preferencias.tema) +
     bloqueDeLaVibracion(preferencias.vibracion) +
-    cuerpoDelBloqueClaudeCode(claudeCode) +
+    cuerpoDelBloqueClaudeCode(detras.claudeCode) +
+    cuerpoDelBloqueDelAviso(detras.queEsEstaAplicacion) +
     '</main>'
   );
 }
@@ -202,7 +207,7 @@ async function cancelarLaSesion({ aplicacion }: PeticionDePantalla): Promise<str
  * La página espera a la aplicación (`pagina` devuelve una promesa): además del modelo de `abrirPantalla`, pide
  * `consultarAjustes` (si hay sesión de Claude Code) y `consultarInicioSesion` (lo que pide el inicio en marcha); si
  * cualquiera de las dos rechaza, la página es un 404 como con el modelo. Con el inicio en marcha, el bloque sondea.
- * Pasa a `cuerpoDeAjustes` el motivo apuntado del último código rechazado (`rechazoDelCodigoDe`).
+ * Pasa a `cuerpoDeAjustes` el `queEsEstaAplicacion` del modelo, para el apartado del aviso, y el motivo apuntado del último código rechazado (`rechazoDelCodigoDe`).
  *
  * Una acción del tema y una hoja: `RUTA_DE_ELEGIR_TEMA` (`elegirElTema`) redirige a `/ajustes`, y el recurso
  * `RUTA_DE_LA_HOJA_DEL_TEMA` (`/tema.css`, `text/css; charset=utf-8`) da `hojaDelTema(consultarTemaElegido())`: la de los
@@ -239,7 +244,7 @@ export const pantalla: PantallaWeb = {
       cuerpo: cuerpoDeAjustes(
         modelo.valor.preferencias,
         { selector: modelo.valor.selectorDeTema, rechazo: tomarElRechazoDeTemas(aplicacion) },
-        claudeCode.valor,
+        { claudeCode: claudeCode.valor, queEsEstaAplicacion: modelo.valor.queEsEstaAplicacion },
       ),
       pestana: 'ajustes',
     });

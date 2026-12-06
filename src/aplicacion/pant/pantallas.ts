@@ -53,7 +53,7 @@ export interface ModeloDeHoy extends ConTema {
   /**
    * `TEXTO_DEL_AVISO` (aviso.ts) la primera vez que se abre Hoy en una instalación nueva, y no sale más (PANT-9.1,
    * PANT-9.3, PANT-9.4). Se da por visto al enseñarse; no hay que aceptarlo y no bloquea ninguna pantalla (PANT-9.2).
-   * Opcional hasta que impl lo escriba: sin él, el modelo es el de siempre.
+   * Opcional: sin él, el modelo es el de siempre.
    */
   readonly aviso?: string | undefined;
 }
@@ -101,9 +101,9 @@ export interface ModeloDeAjustes extends ConTema {
   readonly selectorDeTema: SelectorDeTema;
   /**
    * El apartado «Qué es esta aplicación» (`APARTADO_DEL_AVISO`): `TEXTO_DEL_AVISO`, siempre, se haya visto ya el
-   * aviso o no (PANT-9.5, PANT-9.6). Opcional hasta que impl lo escriba.
+   * aviso o no (PANT-9.5, PANT-9.6).
    */
-  readonly queEsEstaAplicacion?: string | undefined;
+  readonly queEsEstaAplicacion: string;
 }
 
 /** Lo que la pantalla muestra, como datos y no como HTML (el HTML lo arma `src/interfaz/pantallas/`). */

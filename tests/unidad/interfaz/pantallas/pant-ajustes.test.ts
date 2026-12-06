@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { TEXTO_DEL_AVISO } from '../../../../src/aplicacion/pant/aviso.ts';
 import type { Preferencias, Tema } from '../../../../src/aplicacion/pant/preferencias.ts';
 import { cuerpoDelBloqueDeMisTemas } from '../../../../src/interfaz/pantallas/ajustes/bloque-de-mis-temas.ts';
 import { cuerpoDelBloqueDelTema } from '../../../../src/interfaz/pantallas/ajustes/bloque-del-tema.ts';
 import { cuerpoDelBloqueClaudeCode } from '../../../../src/interfaz/pantallas/ajustes/bloque-claude-code.ts';
 import type { VistaDeClaudeCode } from '../../../../src/interfaz/pantallas/ajustes/bloque-claude-code.ts';
 import type { VistaDeMisTemas } from '../../../../src/interfaz/pantallas/ajustes/bloque-de-mis-temas.ts';
+import { cuerpoDelBloqueDelAviso } from '../../../../src/interfaz/render/bloque-del-aviso.ts';
 import { cuerpoDeAjustes, pantalla } from '../../../../src/interfaz/pantallas/pant-ajustes.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { conModelo, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
@@ -60,12 +62,15 @@ function formularioDeLaVibracion(encendida: boolean): string {
 }
 
 describe('cuerpoDeAjustes (@PANT-3.1)', () => {
-  const html = cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SIN_TEMAS_PERSONALES, SIN_SESION);
+  const html = cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SIN_TEMAS_PERSONALES, {
+    claudeCode: SIN_SESION,
+    queEsEstaAplicacion: TEXTO_DEL_AVISO,
+  });
 
-  it('es el <main class="pantalla"> con el <h1>Ajustes</h1>, los bloques del tema, «Mis temas», el modo, la vibración y el de Claude Code, en ese orden (@PANT-4.1)', () => {
+  it('es el <main class="pantalla"> con el <h1>Ajustes</h1>, los bloques del tema, «Mis temas», el modo, la vibración, el de Claude Code y el del aviso, en ese orden (@PANT-4.1)', () => {
     expect(html).toBe(
       '<main class="pantalla"><h1>Ajustes</h1>' +
-        `${cuerpoDelBloqueDelTema(SELECTOR_NUEVO)}${cuerpoDelBloqueDeMisTemas(SIN_TEMAS_PERSONALES)}${formularioDelModo('automatico')}${formularioDeLaVibracion(true)}${cuerpoDelBloqueClaudeCode(SIN_SESION)}</main>`,
+        `${cuerpoDelBloqueDelTema(SELECTOR_NUEVO)}${cuerpoDelBloqueDeMisTemas(SIN_TEMAS_PERSONALES)}${formularioDelModo('automatico')}${formularioDeLaVibracion(true)}${cuerpoDelBloqueClaudeCode(SIN_SESION)}${cuerpoDelBloqueDelAviso(TEXTO_DEL_AVISO)}</main>`,
     );
   });
 
@@ -91,9 +96,13 @@ describe('cuerpoDeAjustes (@PANT-3.1)', () => {
 
   it('pasa al bloque del tema el selector que recibe', () => {
     const selector = { ...SELECTOR_NUEVO, elegido: 'Prado' };
-    expect(cuerpoDeAjustes({ tema: 'claro', vibracion: false }, { selector }, SIN_SESION)).toContain(
-      cuerpoDelBloqueDelTema(selector),
-    );
+    expect(
+      cuerpoDeAjustes(
+        { tema: 'claro', vibracion: false },
+        { selector },
+        { claudeCode: SIN_SESION, queEsEstaAplicacion: TEXTO_DEL_AVISO },
+      ),
+    ).toContain(cuerpoDelBloqueDelTema(selector));
   });
 
   it('en el formulario del modo, el fieldset «Modo» lleva los tres modos en orden y su ayuda enlazada', () => {
@@ -137,7 +146,9 @@ describe('cuerpoDeAjustes (@PANT-3.1)', () => {
     expect(html.indexOf('<section class="bloque" id="claude-code"')).toBeGreaterThan(
       html.indexOf('id="titulo-vibracion"'),
     );
-    expect(html).toContain(`${cuerpoDelBloqueClaudeCode(SIN_SESION)}</main>`);
+    expect(html).toContain(
+      `${cuerpoDelBloqueClaudeCode(SIN_SESION)}${cuerpoDelBloqueDelAviso(TEXTO_DEL_AVISO)}</main>`,
+    );
   });
 
   it('pasa al bloque la vista que recibe: con sesión iniciada y un inicio en marcha, es el bloque de esa vista', () => {
@@ -146,19 +157,28 @@ describe('cuerpoDeAjustes (@PANT-3.1)', () => {
       inicio: { enMarcha: true, enlace: 'https://claude.ai/x', pideCodigo: true },
       rechazoDelCodigo: 'motivo',
     };
-    expect(cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SIN_TEMAS_PERSONALES, vista)).toContain(
-      cuerpoDelBloqueClaudeCode(vista),
-    );
+    expect(
+      cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SIN_TEMAS_PERSONALES, {
+        claudeCode: vista,
+        queEsEstaAplicacion: TEXTO_DEL_AVISO,
+      }),
+    ).toContain(cuerpoDelBloqueClaudeCode(vista));
   });
 
   it.each(TEMAS)('con el modo %s marca solo ese', (tema) => {
-    const delTema = cuerpoDeAjustes({ tema, vibracion: true }, SIN_TEMAS_PERSONALES, SIN_SESION);
+    const delTema = cuerpoDeAjustes({ tema, vibracion: true }, SIN_TEMAS_PERSONALES, {
+      claudeCode: SIN_SESION,
+      queEsEstaAplicacion: TEXTO_DEL_AVISO,
+    });
     expect(temasMarcados(delTema)).toEqual([tema]);
     expect(delTema).toContain(formularioDelModo(tema));
   });
 
   it('con la vibración apagada el interruptor no lleva checked, pero el campo oculto sigue', () => {
-    const apagada = cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SIN_TEMAS_PERSONALES, SIN_SESION);
+    const apagada = cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SIN_TEMAS_PERSONALES, {
+      claudeCode: SIN_SESION,
+      queEsEstaAplicacion: TEXTO_DEL_AVISO,
+    });
     expect(apagada).toContain(formularioDeLaVibracion(false));
     expect(apagada).toContain('role="switch" value="si" aria-describedby="ayuda-vibracion"></div>');
     expect(apagada).not.toContain('checked></div>');
@@ -179,7 +199,10 @@ describe('la pantalla Ajustes', () => {
       ok: true,
       valor: {
         titulo: 'Ajustes',
-        cuerpo: cuerpoDeAjustes({ tema: 'oscuro', vibracion: false }, SIN_TEMAS_PERSONALES, SIN_SESION),
+        cuerpo: cuerpoDeAjustes({ tema: 'oscuro', vibracion: false }, SIN_TEMAS_PERSONALES, {
+          claudeCode: SIN_SESION,
+          queEsEstaAplicacion: TEXTO_DEL_AVISO,
+        }),
         pestana: 'ajustes',
       },
     });
@@ -188,7 +211,10 @@ describe('la pantalla Ajustes', () => {
   it('sin preferencias guardadas muestra las de por defecto: tema automático y vibración encendida', async () => {
     const resultado = await pantalla.pagina(peticionEmparejada());
     expect(resultado.ok ? resultado.valor.cuerpo : '').toBe(
-      cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SIN_TEMAS_PERSONALES, SIN_SESION),
+      cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SIN_TEMAS_PERSONALES, {
+        claudeCode: SIN_SESION,
+        queEsEstaAplicacion: TEXTO_DEL_AVISO,
+      }),
     );
   });
 

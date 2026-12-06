@@ -4,6 +4,7 @@ import type { Ficheros } from '../comun/puertos.ts';
 import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
 import { leerMesa } from '../mate/mesa-guardada.ts';
 import { pendientesDelBorrador, type Pendiente } from '../mate/mesa.ts';
+import { TEXTO_DEL_AVISO } from './aviso.ts';
 import { dispositivoEmparejado } from './emparejamiento.ts';
 import { diagramaDeLaPieza, fichasDelBorrador, type FichaDePieza } from './fichas-del-borrador.ts';
 import { modeloDeHoy } from './pantalla-hoy.ts';
@@ -88,6 +89,8 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
           preferencias: leerPreferencias(ficheros),
           tema: temaElegido(temas),
           selectorDeTema: selectorDeTema(temas),
+          // Siempre el texto, y sin tocar el aviso de Hoy: abrir Ajustes primero no lo gasta (PANT-9.5, PANT-9.6).
+          queEsEstaAplicacion: TEXTO_DEL_AVISO,
         });
       }
       // `practica` es de un dominio: sin él no hay nada que presentar.
