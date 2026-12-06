@@ -51,7 +51,10 @@ Característica: Práctica de recuperación con feedback correctivo
       Y no contiene elogios, reproches, notas ni mensajes sobre la persona
 
   @RECU-3 @evidencia-2.5 @extrapolacion
-  Regla: La corrección es automática
+  Regla: La corrección es automática, salvo en las preguntas abiertas
+    Esta regla es la de los ítems cerrados: de opciones, de respuesta escrita y numéricos. Una pregunta
+    abierta de práctica no se compara con ninguna respuesta: la corrige la IA (RECU-7). La persona
+    nunca corrige sus respuestas, tampoco las de una pregunta abierta (RECU-3.3, RECU-7.3).
 
     @RECU-3.1 @extrapolacion
     Esquema del escenario: Una respuesta escrita se compara sin distinguir mayúsculas ni espacios sobrantes
@@ -360,3 +363,155 @@ Característica: Práctica de recuperación con feedback correctivo
       Cuando la persona falla I1, responde I2, acierta I1 en su primer reintento y responde I3
       Entonces I1 vuelve a presentarse una vez más antes de I4
       Y si lo acierta de nuevo, ya no vuelve a presentarse en esa sesión
+
+  @RECU-7 @extrapolacion
+  Regla: Una pregunta abierta de práctica la corrige la IA con el método del examen final
+    Hay preguntas que no caben en una opción ni en una respuesta que se compare con un texto. La
+    práctica admite preguntas abiertas, y la IA las corrige con el mismo método que el examen final
+    (TARE-4): la pregunta trae, escritos con ella, su rúbrica (criterios con niveles y descriptores),
+    una respuesta de referencia, un ejemplo de respuesta por nivel y, en cada criterio, el nivel que
+    basta para acertarla. En el contenido, el ítem abierto lleva en `respuesta` la `rubrica`, la
+    `referencia` y los `ejemplos`, y no lleva `opciones`, `aceptadas` ni `valor`. A diferencia de las
+    del examen final, estas preguntas pasan por la revisión del material (MATE-5): la persona las
+    aprueba antes de practicarlas. La IA corrige `correcciones_por_pregunta_abierta` (3) veces, cada
+    vez por separado, y en cada criterio cuenta la nota del medio (la mediana). La pregunta está
+    acertada si en todos sus criterios la mediana llega al nivel que basta. Si en algún criterio la
+    nota más alta y la más baja se separan más de `diferencia_maxima_nota_dudosa` (1 nivel), la
+    pregunta es «nota dudosa».
+
+    Una pregunta abierta es un ítem más: la acertada es un acierto y la fallada, un fallo, y los dos
+    cuentan para el dominio (MAST-1), la calibración (CALI-2), la ayuda, la fase y el planificador,
+    como cualquier ítem. La nota dudosa y la pregunta que la IA no pudo corregir no cuentan ni como
+    acierto ni como fallo: no generan ninguna fila en `respuestas.csv` (INST-1.2), el ítem sigue sin
+    intento (MAST-1.3) y no vuelve a presentarse en la sesión, porque no hay fallo que reintentar
+    (RECU-6). Los frenos son los de cualquier ítem: la persona declara su confianza antes de ver la
+    corrección (CALI-1) y no corrige su respuesta (RECU-3.3). La autoexplicación se pide una vez, tras
+    la instrucción de un objetivo (AYUD-6), no en cada ítem, así que esta regla no la cambia.
+
+    La evidencia sobre el corrector con rúbrica es bajo-moderada y muy dependiente del dominio, y el
+    informe de la IA generativa solo defiende al corrector como señal formativa, no como medida
+    (`docs/investigacion-ia-generativa.md`, sección 3). Con la respuesta de referencia, los criterios
+    y ejemplos por nivel, un estudio de escritura en segunda lengua llegó a QWK 0,81 con un ejemplo
+    por nivel, y sin ese contexto otros bajaron a QWK 0,22-0,26 o a una correlación de 0,28; el
+    efecto de los ejemplos por nivel es mixto. En tareas abiertas universitarias un estudio (un
+    curso, una lengua) halló un acuerdo con humanos bajo y no significativo y una consistencia
+    mala entre réplicas, W < 0,30, y el sesgo hacia la indulgencia aparece en casi todos los estudios
+    (resumen, puntos 1 y 5). Que varias correcciones del mismo modelo mejoren la fiabilidad al corregir
+    con rúbrica no está probado: el informe habla de varias muestras o de varios modelos, y lo midió en
+    otras tareas. De ahí las tres correcciones, la nota dudosa y el aviso de que la nota de la IA puede
+    tener errores. La mediana no corrige la indulgencia, y no hay una persona en el circuito, que el
+    informe recomienda. Que la pregunta abierta de práctica cuente para el dominio, y no solo sea una
+    señal formativa, es decisión del dueño (06-12-2026, `docs/tickets/specs-preguntas-abiertas.md`,
+    decisión 4), igual que en el examen final, y puede inflar el dominio. Que la rúbrica y la
+    referencia no se enseñen antes de responder (RECU-7.1) es el recuerdo antes de ver la respuesta
+    (RECU-1) aplicado a ellas; que una respuesta en blanco no se corrija (RECU-7.2) y que una pregunta
+    que la IA no puede corregir no cuente (RECU-7.8) son decisiones del autor, sin evidencia propia.
+    Que las cifras de 3 y de 1 nivel basten es extrapolación del autor: el informe no da ninguna.
+
+    Antecedentes:
+      Dado que O1 tiene la pregunta abierta I8, cuya rúbrica tiene el criterio «Argumento» con estos niveles:
+        | nivel | descriptor                                     |
+        | 0     | no da ningún argumento                         |
+        | 1     | da un argumento, pero no lo apoya en la teoría |
+        | 2     | da un argumento apoyado en la teoría           |
+      Y que en «Argumento» basta el nivel 2 para acertar I8
+      Y que la respuesta de referencia de I8 es «El argumento correcto apoya la postura en la teoría T1.»
+
+    @RECU-7.1 @evidencia-2.2 @extrapolacion
+    Escenario: La pregunta abierta se presenta sin la rúbrica ni la referencia
+      Cuando se le presenta I8 a la persona
+      Entonces ve el enunciado y un campo para escribir su respuesta
+      Pero no ve la rúbrica, ni la respuesta de referencia, ni la corrección hasta haber respondido
+
+    @RECU-7.2 @extrapolacion
+    Esquema del escenario: Una respuesta en blanco no se envía ni se corrige
+      Cuando la persona envía <texto> como respuesta a I8
+      Entonces la aplicación no acepta la respuesta
+      Y la IA no corrige I8
+      Y I8 sigue sin responder
+
+      Ejemplos:
+        | texto                           |
+        | un texto vacío                  |
+        | un texto hecho solo de espacios |
+
+    @RECU-7.3 @evidencia-2.5
+    Escenario: La persona nunca corrige su propia pregunta abierta
+      Cuando la persona responde a I8
+      Entonces la aplicación no le pregunta si cree que ha acertado
+      Y no le pide que ponga su propia nota
+
+    @RECU-7.4 @extrapolacion
+    Escenario: La confianza se declara antes de ver la corrección
+      Cuando la persona envía su respuesta a I8
+      Entonces la aplicación le pide que declare su confianza
+      Y no le enseña la corrección de I8 hasta que la haya declarado
+
+    @RECU-7.5 @extrapolacion
+    Esquema del escenario: La nota de un criterio es la mediana de las tres correcciones
+      Dado que la persona respondió I8 y declaró su confianza
+      Cuando la IA corrige I8 tres veces y da en «Argumento» los niveles <niveles>
+      Entonces la nota de «Argumento» es <mediana>
+      Y I8 queda <resultado>
+
+      Ejemplos:
+        | niveles | mediana | resultado |
+        | 2, 2, 1 | 2       | acertada  |
+        | 1, 2, 1 | 1       | fallada   |
+        | 0, 1, 1 | 1       | fallada   |
+
+    @RECU-7.6 @extrapolacion
+    Escenario: Si las tres notas se separan más de un nivel, la pregunta es «nota dudosa» y no cuenta
+      Dado que la persona respondió I8 y declaró su confianza
+      Cuando la IA corrige I8 tres veces y da en «Argumento» los niveles 0, 2 y 1
+      Entonces I8 es «nota dudosa»
+      Y I8 no cuenta ni como acertada ni como fallada
+      Y la persona ve «Nota dudosa: no cuenta para el dominio» junto a I8
+      Y I8 no vuelve a presentarse en esa sesión
+
+    @RECU-7.7 @extrapolacion
+    Esquema del escenario: Solo las preguntas acertadas y las falladas dejan una fila en respuestas.csv
+      Dado que la persona respondió I8 en una sesión de práctica y declaró su confianza
+      Cuando <situación>
+      Entonces <fila>
+
+      Ejemplos:
+        | situación                                                | fila                                                   |
+        | la IA corrige I8 tres veces y da en «Argumento» 2, 2 y 2 | respuestas.csv tiene una fila de I8 con correcta true  |
+        | la IA corrige I8 tres veces y da en «Argumento» 1, 1 y 1 | respuestas.csv tiene una fila de I8 con correcta false |
+        | la IA corrige I8 tres veces y da en «Argumento» 0, 2 y 1 | respuestas.csv no tiene ninguna fila de I8             |
+
+    @RECU-7.8 @extrapolacion
+    Escenario: Si la IA no puede corregir la pregunta, no cuenta y la sesión sigue
+      Dado que la persona respondió I8 y declaró su confianza
+      Cuando la IA no responde a la corrección de I8
+      Entonces la aplicación le indica que no se ha podido corregir I8
+      Y I8 no cuenta ni como acertada ni como fallada
+      Y respuestas.csv no tiene ninguna fila de I8
+      Y la sesión sigue con el ítem siguiente
+
+    @RECU-7.9 @extrapolacion
+    Escenario: La corrección enseña cada criterio con su nivel y su justificación, la referencia y el aviso de que puede tener errores
+      Dado que la mediana de «Argumento» en I8 es 1, con la justificación de la IA «Defiende la postura, pero no cita ninguna teoría.»
+      Cuando la persona consulta la corrección de I8
+      Entonces ve en «Argumento» el nivel «1», con el descriptor «da un argumento, pero no lo apoya en la teoría»
+      Y ve el descriptor del nivel más alto, «da un argumento apoyado en la teoría»
+      Y ve la justificación «Defiende la postura, pero no cita ninguna teoría.»
+      Y ve la respuesta de referencia «El argumento correcto apoya la postura en la teoría T1.»
+      Y ve el aviso «La nota de la IA puede tener errores.»
+      Y no ve elogios, reproches ni mensajes sobre la persona
+
+    @RECU-7.10 @extrapolacion
+    Escenario: Una pregunta abierta fallada vuelve en la misma sesión y se corrige otra vez
+      Dado que la persona falló I8 en su primer intento de la sesión
+      Cuando responde tres ítems de otros y se le presenta I8 otra vez
+      Y responde I8 de nuevo
+      Entonces no se le pide que declare su confianza
+      Y la IA corrige I8 tres veces más
+
+    @RECU-7.11 @extrapolacion
+    Escenario: Las correcciones y la diferencia máxima se leen de la configuración
+      Dado que se cambia el parámetro «correcciones_por_pregunta_abierta» a 5 y «diferencia_maxima_nota_dudosa» a 0
+      Y que la persona respondió I8 y declaró su confianza
+      Cuando la IA corrige I8 cinco veces y da en «Argumento» los niveles 2, 2, 2, 2 y 1
+      Entonces I8 es «nota dudosa»

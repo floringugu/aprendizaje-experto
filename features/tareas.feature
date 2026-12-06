@@ -30,11 +30,26 @@ Característica: Tareas representativas y exámenes de nivel
       | 1     | lo identifica, pero elige mal datos  |
       | 2     | lo identifica y elige bien los datos |
 
-  @TARE-1 @evidencia-4 @evidencia-2.2
+  @TARE-1 @evidencia-4 @evidencia-2.2 @extrapolacion
   Regla: En la fase avanzada se practica con tareas representativas
-    La aplicación no puntúa las tareas (TARE-1.2). Hasta el 06-12-2026, TARE-1.3 enseñaba por
-    criterio la nota que daba un evaluador externo a una tarea; se quitó con la evaluación externa.
-    Cómo se corrigen las tareas lo decide `docs/tickets/specs-preguntas-abiertas.md`.
+    La IA corrige el trabajo que la persona entrega en una tarea con el mismo método que las
+    preguntas abiertas del examen final (TARE-4) y de la práctica (RECU-7): la tarea trae su rúbrica,
+    una respuesta de referencia y un ejemplo de trabajo por nivel, escritos con ella. La IA corrige
+    `correcciones_por_pregunta_abierta` (3) veces, cada vez por separado, y en cada criterio cuenta la
+    nota del medio (la mediana). Si en algún criterio la nota más alta y la más baja se separan más
+    de `diferencia_maxima_nota_dudosa` (1 nivel), ese criterio es «nota dudosa» y la persona no ve
+    ningún nivel en él. La corrección es feedback sobre la tarea: la aplicación no la puntúa en
+    conjunto ni la cuenta para el dominio, la ayuda ni la fase, que no dependen de las tareas. Hasta
+    el 06-12-2026, TARE-1.3 enseñaba por criterio la nota que daba un evaluador externo; se quitó con
+    la evaluación externa. Que la IA corrija las tareas, igual que las preguntas abiertas, es decisión
+    del dueño (06-12-2026, `docs/tickets/specs-preguntas-abiertas.md`, decisión 2); que no cuenten
+    para el dominio es decisión del autor, porque las tareas no son ítems. La evidencia del corrector
+    es bajo-moderada y muy dependiente del dominio (`docs/investigacion-ia-generativa.md`, resumen,
+    puntos 1 y 5; TARE-4), y las tareas representativas son el caso en que el informe da menos
+    fiabilidad al corrector (sección 3). La IA sustituye aquí al feedback de expertos de la sección 4,
+    sin evidencia de su efecto sobre el aprendizaje: de ahí las tres correcciones, la nota dudosa y el
+    aviso de que la nota de la IA puede tener errores. Que las cifras de 3 y de 1 nivel basten es
+    extrapolación del autor.
 
     @TARE-1.1 @evidencia-4 @extrapolacion
     Escenario: Las tareas se presentan en el orden del contenido, de menos a más difícil, con su rúbrica
@@ -43,11 +58,11 @@ Característica: Tareas representativas y exámenes de nivel
       Entonces se le presenta T1 con su enunciado y su rúbrica
       Y T1 queda marcada como practicada
 
-    @TARE-1.2 @evidencia-4 @evidencia-2.5
-    Escenario: La aplicación no puntúa las tareas ni pide autoevaluarlas
-      Dado que la persona ha hecho la tarea T1
-      Entonces la aplicación no le asigna ninguna puntuación
-      Y no le pide que puntúe su propio trabajo
+    @TARE-1.2 @evidencia-4 @evidencia-2.5 @extrapolacion
+    Escenario: La persona no puntúa su propia tarea: la corrige la IA
+      Dado que la persona ha entregado su trabajo de la tarea T1
+      Entonces la aplicación no le pide que puntúe su propio trabajo
+      Y la IA corrige el trabajo de T1
 
     @TARE-1.4 @evidencia-4 @extrapolacion
     Escenario: Tras practicar las primeras tareas, la siguiente es la que sigue en el orden
@@ -69,6 +84,42 @@ Característica: Tareas representativas y exámenes de nivel
       Y que la persona está en la fase «avanzado_experto»
       Cuando pide tareas de práctica hasta que no quedan más
       Entonces ninguna de ellas es T9
+
+    @TARE-1.7 @extrapolacion
+    Esquema del escenario: La nota de un criterio de una tarea es la mediana de las tres correcciones
+      Dado que la persona entregó su trabajo de la tarea T1
+      Cuando la IA corrige T1 tres veces y da en «Planteamiento» los niveles <niveles>
+      Entonces la nota de «Planteamiento» es <mediana>
+
+      Ejemplos:
+        | niveles | mediana |
+        | 2, 2, 1 | 2       |
+        | 1, 2, 1 | 1       |
+        | 0, 1, 1 | 1       |
+
+    @TARE-1.8 @extrapolacion
+    Escenario: Si las tres notas de un criterio se separan más de un nivel, ese criterio es «nota dudosa»
+      Dado que la persona entregó su trabajo de la tarea T1
+      Cuando la IA corrige T1 tres veces y da en «Planteamiento» los niveles 0, 2 y 1
+      Entonces «Planteamiento» es «nota dudosa»
+      Y la persona ve «Nota dudosa» en «Planteamiento», sin ningún nivel
+
+    @TARE-1.9 @extrapolacion
+    Escenario: La corrección enseña cada criterio con su nivel y su justificación, la referencia y el aviso de que puede tener errores
+      Dado que la mediana de «Planteamiento» en T1 es 1, con la justificación de la IA «Identifica qué pide el problema, pero elige mal los datos.»
+      Y que la respuesta de referencia de T1 es «Se plantea la ecuación con los datos A y B.»
+      Cuando la persona consulta la corrección de T1
+      Entonces ve en «Planteamiento» el nivel «1», con el descriptor «lo identifica, pero elige mal datos»
+      Y ve el descriptor del nivel más alto, «lo identifica y elige bien los datos»
+      Y ve la justificación «Identifica qué pide el problema, pero elige mal los datos.»
+      Y ve la respuesta de referencia «Se plantea la ecuación con los datos A y B.»
+      Y ve el aviso «La nota de la IA puede tener errores.»
+
+    @TARE-1.10 @extrapolacion
+    Escenario: La corrección de una tarea no cuenta para el dominio, la ayuda ni la fase
+      Dado que la persona entregó su trabajo de la tarea T1
+      Cuando la IA corrige T1 tres veces y da en «Planteamiento» el nivel 0
+      Entonces el dominio, la ayuda y la fase de la persona no cambian
 
   @TARE-2 @evidencia-4 @evidencia-2.2 @extrapolacion
   Regla: Al dominar todos los objetivos, la IA escribe un «Examen final» del nivel de unos exámenes de modelo

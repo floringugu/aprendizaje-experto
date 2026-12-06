@@ -1,8 +1,8 @@
 {
-  "descripcion": "Diferencia máxima, en niveles de la rúbrica, entre la nota más alta y la más baja de las correcciones de un criterio. Si se supera en algún criterio, la pregunta abierta es «nota dudosa» y no cuenta para el acierto.",
+  "descripcion": "Diferencia máxima, en niveles de la rúbrica, entre la nota más alta y la más baja de las correcciones de un criterio. Si se supera en algún criterio, la pregunta abierta (de un examen final o de la práctica) es «nota dudosa» y no cuenta; en una tarea, ese criterio es «nota dudosa» y no enseña nivel.",
   "valor": 1,
   "seccion": ["6"],
   "nivel_evidencia": "extrapolación del autor",
   "extrapolacion": true,
-  "nota": "La sección 6 (lagunas) dice que no se revisó la IA generativa como tutor, y la corrección con IA tampoco se trata. docs/investigacion-ia-generativa.md (resumen, puntos 1 y 5) documenta la poca consistencia entre réplicas en tareas abiertas, pero no da un umbral de desacuerdo. Un nivel fue decisión del dueño (06-12-2026)."
+  "nota": "La sección 6 (lagunas) dice que no se revisó la IA generativa como tutor, y la corrección con IA tampoco se trata. docs/investigacion-ia-generativa.md (resumen, puntos 1 y 5) documenta la poca consistencia entre réplicas en tareas abiertas, pero no da un umbral de desacuerdo. Un nivel fue decisión del dueño (06-12-2026), y el mismo vale para la práctica y las tareas (docs/tickets/specs-preguntas-abiertas.md)."
 }
