@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Preferencias, Tema } from '../../../../src/aplicacion/pant/preferencias.ts';
+import { cuerpoDelBloqueDeMisTemas } from '../../../../src/interfaz/pantallas/ajustes/bloque-de-mis-temas.ts';
 import { cuerpoDelBloqueDelTema } from '../../../../src/interfaz/pantallas/ajustes/bloque-del-tema.ts';
 import { cuerpoDelBloqueClaudeCode } from '../../../../src/interfaz/pantallas/ajustes/bloque-claude-code.ts';
 import type { VistaDeClaudeCode } from '../../../../src/interfaz/pantallas/ajustes/bloque-claude-code.ts';
+import type { VistaDeMisTemas } from '../../../../src/interfaz/pantallas/ajustes/bloque-de-mis-temas.ts';
 import { cuerpoDeAjustes, pantalla } from '../../../../src/interfaz/pantallas/pant-ajustes.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { conModelo, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
@@ -14,6 +16,9 @@ import { SELECTOR_NUEVO, TEMA_BASE } from '../../aplicacion/pant/tema-de-prueba.
 
 /** Lo que pinta el bloque de Claude Code con una aplicación sin sesión ni inicio en marcha: lo que lee la página de Ajustes. */
 const SIN_SESION: VistaDeClaudeCode = { sesionIniciada: false, inicio: { enMarcha: false, pideCodigo: false } };
+
+/** Lo que pinta el bloque «Mis temas» en una instalación nueva: el selector de fábrica y ningún rechazo. */
+const SIN_TEMAS_PERSONALES: VistaDeMisTemas = { selector: SELECTOR_NUEVO };
 
 const TEMAS: readonly Tema[] = ['automatico', 'claro', 'oscuro'];
 
@@ -55,12 +60,12 @@ function formularioDeLaVibracion(encendida: boolean): string {
 }
 
 describe('cuerpoDeAjustes (@PANT-3.1)', () => {
-  const html = cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SELECTOR_NUEVO, SIN_SESION);
+  const html = cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SIN_TEMAS_PERSONALES, SIN_SESION);
 
-  it('es el <main class="pantalla"> con el <h1>Ajustes</h1>, los bloques del tema, del modo y de la vibración y el de Claude Code, en ese orden (@PANT-4.1)', () => {
+  it('es el <main class="pantalla"> con el <h1>Ajustes</h1>, los bloques del tema, «Mis temas», el modo, la vibración y el de Claude Code, en ese orden (@PANT-4.1)', () => {
     expect(html).toBe(
       '<main class="pantalla"><h1>Ajustes</h1>' +
-        `${cuerpoDelBloqueDelTema(SELECTOR_NUEVO)}${formularioDelModo('automatico')}${formularioDeLaVibracion(true)}${cuerpoDelBloqueClaudeCode(SIN_SESION)}</main>`,
+        `${cuerpoDelBloqueDelTema(SELECTOR_NUEVO)}${cuerpoDelBloqueDeMisTemas(SIN_TEMAS_PERSONALES)}${formularioDelModo('automatico')}${formularioDeLaVibracion(true)}${cuerpoDelBloqueClaudeCode(SIN_SESION)}</main>`,
     );
   });
 
@@ -86,7 +91,7 @@ describe('cuerpoDeAjustes (@PANT-3.1)', () => {
 
   it('pasa al bloque del tema el selector que recibe', () => {
     const selector = { ...SELECTOR_NUEVO, elegido: 'Prado' };
-    expect(cuerpoDeAjustes({ tema: 'claro', vibracion: false }, selector, SIN_SESION)).toContain(
+    expect(cuerpoDeAjustes({ tema: 'claro', vibracion: false }, { selector }, SIN_SESION)).toContain(
       cuerpoDelBloqueDelTema(selector),
     );
   });
@@ -141,19 +146,19 @@ describe('cuerpoDeAjustes (@PANT-3.1)', () => {
       inicio: { enMarcha: true, enlace: 'https://claude.ai/x', pideCodigo: true },
       rechazoDelCodigo: 'motivo',
     };
-    expect(cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SELECTOR_NUEVO, vista)).toContain(
+    expect(cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SIN_TEMAS_PERSONALES, vista)).toContain(
       cuerpoDelBloqueClaudeCode(vista),
     );
   });
 
   it.each(TEMAS)('con el modo %s marca solo ese', (tema) => {
-    const delTema = cuerpoDeAjustes({ tema, vibracion: true }, SELECTOR_NUEVO, SIN_SESION);
+    const delTema = cuerpoDeAjustes({ tema, vibracion: true }, SIN_TEMAS_PERSONALES, SIN_SESION);
     expect(temasMarcados(delTema)).toEqual([tema]);
     expect(delTema).toContain(formularioDelModo(tema));
   });
 
   it('con la vibración apagada el interruptor no lleva checked, pero el campo oculto sigue', () => {
-    const apagada = cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SELECTOR_NUEVO, SIN_SESION);
+    const apagada = cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SIN_TEMAS_PERSONALES, SIN_SESION);
     expect(apagada).toContain(formularioDeLaVibracion(false));
     expect(apagada).toContain('role="switch" value="si" aria-describedby="ayuda-vibracion"></div>');
     expect(apagada).not.toContain('checked></div>');
@@ -174,7 +179,7 @@ describe('la pantalla Ajustes', () => {
       ok: true,
       valor: {
         titulo: 'Ajustes',
-        cuerpo: cuerpoDeAjustes({ tema: 'oscuro', vibracion: false }, SELECTOR_NUEVO, SIN_SESION),
+        cuerpo: cuerpoDeAjustes({ tema: 'oscuro', vibracion: false }, SIN_TEMAS_PERSONALES, SIN_SESION),
         pestana: 'ajustes',
       },
     });
@@ -183,7 +188,7 @@ describe('la pantalla Ajustes', () => {
   it('sin preferencias guardadas muestra las de por defecto: tema automático y vibración encendida', async () => {
     const resultado = await pantalla.pagina(peticionEmparejada());
     expect(resultado.ok ? resultado.valor.cuerpo : '').toBe(
-      cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SELECTOR_NUEVO, SIN_SESION),
+      cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SIN_TEMAS_PERSONALES, SIN_SESION),
     );
   });
 
@@ -228,10 +233,13 @@ describe('la acción POST /ajustes (@PANT-3.2)', () => {
     return peticion.aplicacion.consultarPreferencias();
   }
 
-  it('esta es la acción de las preferencias; luego la del tema y las tres del inicio de sesión de Claude Code', () => {
+  it('esta es la acción de las preferencias; luego la del tema, las tres de «Mis temas» y las tres del inicio de sesión de Claude Code', () => {
     expect(Object.keys(pantalla.acciones ?? {})).toEqual([
       '/ajustes',
       '/ajustes/elegir-tema',
+      '/temas/renombrar',
+      '/temas/borrar',
+      '/temas/importar',
       '/ajustes/iniciar-sesion',
       '/ajustes/enviar-codigo',
       '/ajustes/cancelar-sesion',

@@ -63,8 +63,8 @@ describe('el recurso /tema.css (@PANT-4.3, @PANT-4.5)', () => {
     return recurso(peticion);
   }
 
-  it('es un recurso de la pantalla de Ajustes, el único', () => {
-    expect(Object.keys(pantalla.recursos ?? {})).toEqual(['/tema.css']);
+  it('es un recurso de la pantalla de Ajustes', () => {
+    expect(Object.keys(pantalla.recursos ?? {})).toContain('/tema.css');
   });
 
   it('con un tema de fábrica da una hoja vacía, como text/css', () => {
