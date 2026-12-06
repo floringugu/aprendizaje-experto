@@ -37,6 +37,8 @@ export const PARAMETROS_DE_PRUEBA: ParametrosJson = {
   items_entre_intento_y_reintento: { valor: 1 },
   aciertos_para_cerrar_item_en_sesion: { valor: 1 },
   tolerancia_numerica_relativa: { valor: 0.01 },
+  // El del bucle semanal: `abrirSesion` lo lee al empezar una sesión de práctica.
+  periodicidad_bucle_dias: { valor: 7 },
   // Los de los temas, de `config/parametros/`: guardar un tema personal los lee.
   contraste_minimo_texto: { valor: 4.5 },
   contraste_minimo_foco_y_bordes: { valor: 3 },
