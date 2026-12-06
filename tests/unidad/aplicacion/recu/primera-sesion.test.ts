@@ -107,6 +107,7 @@ describe('elementosDePractica: el orden de la primera sesión por fase', () => {
       'prepregunta:H1',
       'prepregunta:H2',
       'instruccion',
+      'autoexplicacion',
       'item:HA',
       'item:H3',
       'item:P2',
@@ -117,6 +118,7 @@ describe('elementosDePractica: el orden de la primera sesión por fase', () => {
     expect(etiquetas(elementosDe(entornoEn('avanzado_experto')))).toStrictEqual([
       'exploracion:P1',
       'instruccion',
+      'autoexplicacion',
       'item:HA',
       'item:H1',
       'item:H2',
@@ -131,7 +133,7 @@ describe('elementosDePractica: el orden de la primera sesión por fase', () => {
     [0, [], ['item:HA', 'item:H1', 'item:H2', 'item:H3', 'item:P2']],
   ])('@AYUD-8.3 con numero_prepreguntas %i hay esas prepreguntas', (numero, prepreguntas, resto) => {
     const etiquetado = etiquetas(elementosDe(entornoEn('intermedio', { prepreguntas: numero })));
-    expect(etiquetado).toStrictEqual(['exploracion:P1', ...prepreguntas, 'instruccion', ...resto]);
+    expect(etiquetado).toStrictEqual(['exploracion:P1', ...prepreguntas, 'instruccion', 'autoexplicacion', ...resto]);
   });
 });
 
@@ -257,7 +259,7 @@ describe('elementosDePractica: los elementos previos y los ejemplos', () => {
 
   it('@AYUD-8.1 los ítems que no son previos no llevan la clave `previo`', () => {
     const elementos = elementosDe(entornoEn('intermedio'));
-    const delResto = elementos.slice(4);
+    const delResto = elementos.slice(5);
     expect(delResto.every((elemento) => !('previo' in elemento))).toBe(true);
   });
 
@@ -274,6 +276,7 @@ describe('elementosDePractica: los elementos previos y los ejemplos', () => {
       'prepregunta:H1',
       'prepregunta:H2',
       'instruccion',
+      'autoexplicacion',
       'item:HA',
       'item:H3',
       'ejemplo:E1',

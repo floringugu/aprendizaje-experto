@@ -2,6 +2,7 @@
 // de su nombre, que es el que ven los casos de uso (`estado.avance`, `estado.respuestas`…). Cada línea trae
 // la clase del módulo de un área. Un área nueva con estado propio escribe su `estado-<parte>.ts` y añade
 // aquí su línea, y nada más: estado.ts no cambia.
+export { AutoexplicacionesDelDominio as autoexplicaciones } from '../ayud/estado-autoexplicaciones.ts';
 export { AvanceDelDominio as avance } from '../mast/estado-avance.ts';
 export { PasosRetirados as ayuda } from '../ayud/estado-ayuda.ts';
 export { BucleDelDominio as bucle } from '../bucl/estado-bucle.ts';

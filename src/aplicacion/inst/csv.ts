@@ -1,6 +1,7 @@
 // La exportación en CSV (INST): un fichero por cada clase de registro, con las filas de todos los
 // dominios de la persona en orden cronológico (INST-2.2). Por ahora solo los ficheros que llena el
-// criterio de dominio (MAST): respuestas.csv, objetivos_dominados.csv y cambios_fase.csv.
+// criterio de dominio (MAST) y la autoexplicación (AYUD): respuestas.csv, objetivos_dominados.csv, cambios_fase.csv y
+// autoexplicaciones.csv.
 //
 // Cada fichero se describe con sus columnas propias y cómo sacar sus filas del estado de un
 // dominio. Lo que comparten todos (las columnas fecha y dominio, el formato y el orden) va en
@@ -74,6 +75,17 @@ const FICHEROS = new Map<string, FicheroCsv>([
       columnas: ['fase_anterior', 'fase_nueva'],
       filas: (estado) =>
         estado.avance.cambiosFase.map((cambio) => ({ fecha: cambio.fecha, valores: [cambio.anterior, cambio.nueva] })),
+    },
+  ],
+  [
+    'autoexplicaciones.csv',
+    {
+      columnas: ['objetivo', 'texto'],
+      filas: (estado) =>
+        estado.autoexplicaciones.todas.map((escrita) => ({
+          fecha: escrita.fecha,
+          valores: [escrita.objetivo, escrita.texto],
+        })),
     },
   ],
 ]);

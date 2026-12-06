@@ -24,8 +24,16 @@ interface EjemploPendiente {
   readonly ejemplo: string;
 }
 
-/** Lo que queda por presentar de la sesión: un ítem, un ejemplo resuelto o la instrucción de un objetivo. */
-export type Pendiente = ItemPendiente | EjemploPendiente | InstruccionPendiente;
+/**
+ * La autoexplicación de la instrucción de un objetivo, que queda por pedir justo detrás de ella (AYUD-6). Como la
+ * instrucción, no cuenta como ítem para separar un reintento y no vuelve: se escribe o no se escribe.
+ */
+interface AutoexplicacionPendiente {
+  readonly autoexplicacion: string;
+}
+
+/** Lo que queda por presentar de la sesión: un ítem, un ejemplo resuelto, la instrucción de un objetivo o su autoexplicación. */
+export type Pendiente = ItemPendiente | EjemploPendiente | InstruccionPendiente | AutoexplicacionPendiente;
 
 /** Si lo que queda por presentar es un ejemplo resuelto. */
 export function esEjemploPendiente(pendiente: Pendiente): pendiente is EjemploPendiente {
@@ -35,6 +43,11 @@ export function esEjemploPendiente(pendiente: Pendiente): pendiente is EjemploPe
 /** Si lo que queda por presentar es la instrucción de un objetivo. */
 export function esInstruccionPendiente(pendiente: Pendiente): pendiente is InstruccionPendiente {
   return 'instruccion' in pendiente;
+}
+
+/** Si lo que queda por presentar es la autoexplicación de la instrucción de un objetivo. */
+export function esAutoexplicacionPendiente(pendiente: Pendiente): pendiente is AutoexplicacionPendiente {
+  return 'autoexplicacion' in pendiente;
 }
 
 /** Si lo que queda por presentar es un ítem: lo único que cuenta para separar un reintento y que puede volver. */
@@ -79,10 +92,10 @@ export interface RespuestaEnSesion {
   readonly clase: ClaseDeRespuesta;
 }
 
-/** Lo que lleva una sesión recién iniciada, en el orden en que se presenta: ítems por su id, ejemplos e instrucciones. */
-export type EntradaInicial = string | EjemploPendiente | InstruccionPendiente;
+/** Lo que lleva una sesión recién iniciada, en el orden en que se presenta: ítems por su id, ejemplos, instrucciones y autoexplicaciones. */
+export type EntradaInicial = string | EjemploPendiente | InstruccionPendiente | AutoexplicacionPendiente;
 
-/** La cola de una sesión recién iniciada: sus ítems, ejemplos e instrucciones, en orden, y ningún ítem vuelve todavía. */
+/** La cola de una sesión recién iniciada: sus ítems, ejemplos, instrucciones y autoexplicaciones, en orden, y ningún ítem vuelve todavía. */
 export function colaInicial(entradas: readonly EntradaInicial[]): ColaDeSesion {
   const pendientes = entradas.map((entrada): Pendiente =>
     typeof entrada === 'string' ? { item: entrada, reintento: false } : entrada,
@@ -118,6 +131,14 @@ function insertarDetras(
 export function colaTrasEstudiar(cola: ColaDeSesion, ejemplo: string): ColaDeSesion {
   const posicion = cola.pendientes.findIndex(
     (pendiente) => esEjemploPendiente(pendiente) && pendiente.ejemplo === ejemplo,
+  );
+  return posicion === -1 ? cola : { ...cola, pendientes: cola.pendientes.toSpliced(posicion, 1) };
+}
+
+/** La cola cuando la persona escribe la autoexplicación de un objetivo: sale la suya, y no cambia nada si ya no está. */
+export function colaTrasAutoexplicar(cola: ColaDeSesion, objetivo: string): ColaDeSesion {
+  const posicion = cola.pendientes.findIndex(
+    (pendiente) => esAutoexplicacionPendiente(pendiente) && pendiente.autoexplicacion === objetivo,
   );
   return posicion === -1 ? cola : { ...cola, pendientes: cola.pendientes.toSpliced(posicion, 1) };
 }

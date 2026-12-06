@@ -49,6 +49,18 @@ const sinPosicion = -1;
 /** Fases en las que la primera sesión empieza por un problema de exploración (AYUD-5.1, AYUD-5.2). */
 const fasesConExploracion: ReadonlySet<Fase> = new Set<Fase>(['intermedio', 'avanzado_experto']);
 
+/** Fases en las que tras la instrucción se pide una autoexplicación (AYUD-6.1, AYUD-6.2). */
+const fasesConAutoexplicacion: ReadonlySet<Fase> = new Set<Fase>(['intermedio', 'avanzado_experto']);
+
+/**
+ * Si, tras la instrucción de un objetivo nuevo, se le pide a la persona que la explique con sus palabras: en las
+ * fases intermedia y avanzada y no en la novato (AYUD-6.1, AYUD-6.2). Solo tiene sentido donde hay instrucción,
+ * que es la primera sesión del objetivo: quien llama lo combina con `ordenarPrimeraSesion(...).instruccion`.
+ */
+export function pideAutoexplicacion(fase: Fase): boolean {
+  return fasesConAutoexplicacion.has(fase);
+}
+
 /**
  * Las posiciones de las prepreguntas: los primeros hechos con opciones, en su orden y sin contar la
  * exploración, solo en la fase intermedia (AYUD-8.1 a 8.6). Con un número negativo no hay ninguna: `slice`

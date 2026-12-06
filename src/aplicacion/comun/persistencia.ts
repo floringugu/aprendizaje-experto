@@ -2,6 +2,7 @@ import { PASOS_DEL_BUCLE } from '../../dominio/bucl/pasos.ts';
 import type { ClavePaso } from '../../dominio/bucl/pasos.ts';
 import type { Fase } from '../../dominio/mast/fases.ts';
 import type { MemoriaSm2 } from '../../dominio/plan/planificador.ts';
+import type { AutoexplicacionesDelDominio } from '../ayud/estado-autoexplicaciones.ts';
 import type { PasosRetirados } from '../ayud/estado-ayuda.ts';
 import type { AjusteAyuda } from '../bucl/bucle.ts';
 import type { BucleDelDominio, BucleGuardado } from '../bucl/estado-bucle.ts';
@@ -25,6 +26,7 @@ import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 //       "cambiosDominado": [ <CambioDominado>, … ], avance.cambiosDominado
 //       "cambiosFase": [ <CambioFase>, … ],          avance.cambiosFase
 //       "pasosRetirados": { "<objetivo>": <número>, … }, ayuda.todos
+//       "autoexplicaciones"?: [ { "fecha", "objetivo", "texto" }, … ], autoexplicaciones.todas (AYUD)
 //       "repasos": { "horizonte"?: <texto>,
 //                    "items": [ { "item", "fecha", "fsrs"?, "sm2"? }, … ] },  repasos.horizonte y repasos.todos
 //       "bucle"?: { "ultimo"?: { "inicio", "desde", "hasta", "paso"?: <ClavePaso>,
@@ -34,7 +36,7 @@ import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 // Las fechas van en texto ISO (`toISOString`). La fase y los dominados no se guardan: salen de los cambios.
 // Tampoco las respuestas pendientes, los ítems en curso ni la sesión en curso: un reinicio los pierde, y por
 // eso una respuesta sin confianza no sobrevive (@PANT-2.3). Los repasos van en una lista y no en un objeto
-// por ítem para que conserven el orden en que se programaron. Un bucle vacío no se escribe. Un `paso` ausente en el bucle es un bucle
+// por ítem para que conserven el orden en que se programaron. Un bucle vacío no se escribe. Un fichero anterior sin `autoexplicaciones` carga sin ninguna. Un `paso` ausente en el bucle es un bucle
 // terminado, y un fichero anterior sin `bucle` carga con el bucle vacío. La tarjeta `fsrs` se guarda tal cual la dio el
 // puerto, sin mirarla: solo el adaptador de `ts-fsrs` conoce su forma, y la valida al usarla.
 
@@ -191,6 +193,7 @@ function cargarDominio(estado: EstadoDominio, dominio: Registro, prefijo: string
   cargarRespuestas(estado.respuestas, dominio, prefijo);
   cargarAvance(estado.avance, dominio, prefijo);
   cargarAyuda(estado.ayuda, dominio, prefijo);
+  cargarAutoexplicaciones(estado.autoexplicaciones, dominio, prefijo);
   cargarRepasos(estado.repasos, dominio, prefijo);
   cargarBucle(estado.bucle, dominio, prefijo);
 }
@@ -236,6 +239,24 @@ function cargarAyuda(ayuda: PasosRetirados, dominio: Registro, prefijo: string):
   ayuda.fijar(
     new Map(Object.keys(pasos).map((objetivo): [string, number] => [objetivo, cifra(pasos, objetivo, lugar)])),
   );
+}
+
+function cargarAutoexplicaciones(
+  autoexplicaciones: AutoexplicacionesDelDominio,
+  dominio: Registro,
+  prefijo: string,
+): void {
+  // Un fichero guardado antes de las autoexplicaciones no las tiene: carga sin ninguna.
+  if (ausente(dominio, 'autoexplicaciones')) {
+    return;
+  }
+  for (const { campos, prefijo: lugar } of elementos(dominio, 'autoexplicaciones', prefijo)) {
+    autoexplicaciones.registrar({
+      fecha: fecha(campos, 'fecha', lugar),
+      objetivo: texto(campos, 'objetivo', lugar),
+      texto: texto(campos, 'texto', lugar),
+    });
+  }
 }
 
 function cargarRepasos(repasos: RepasosDelDominio, dominio: Registro, prefijo: string): void {
@@ -329,12 +350,25 @@ function dominioAJson(estado: EstadoDominio): unknown {
     cambiosDominado: estado.avance.cambiosDominado.map(conFechaEnTexto),
     cambiosFase: estado.avance.cambiosFase.map(conFechaEnTexto),
     pasosRetirados: Object.fromEntries(estado.ayuda.todos),
+    ...autoexplicacionesAJson(estado.autoexplicaciones),
     repasos: {
       horizonte: estado.repasos.horizonte,
       items: [...estado.repasos.todos].map(([item, repaso]) => ({ item, ...conFechaEnTexto(repaso) })),
     },
     ...bucleAJson(estado.bucle),
   };
+}
+
+/**
+ * Las autoexplicaciones como van en el fichero, con la fecha en texto. Sin ninguna no se escribe `autoexplicaciones`: el
+ * fichero de quien nunca ha escrito una es el mismo que antes de ellas.
+ */
+function autoexplicacionesAJson(autoexplicaciones: AutoexplicacionesDelDominio): {
+  readonly autoexplicaciones?: unknown;
+} {
+  return autoexplicaciones.todas.length === 0
+    ? {}
+    : { autoexplicaciones: autoexplicaciones.todas.map(conFechaEnTexto) };
 }
 
 /**
