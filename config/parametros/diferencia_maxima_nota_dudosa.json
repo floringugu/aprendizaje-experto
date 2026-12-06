@@ -1,0 +1,8 @@
+{
+  "descripcion": "Diferencia máxima, en niveles de la rúbrica, entre la nota más alta y la más baja de las correcciones de un criterio. Si se supera en algún criterio, la pregunta abierta es «nota dudosa» y no cuenta para el acierto.",
+  "valor": 1,
+  "seccion": ["6"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El informe base no estudia la corrección con IA (sección 6, lagunas). docs/investigacion-ia-generativa.md (resumen, puntos 1 y 5) documenta la poca consistencia entre réplicas en tareas abiertas, pero no da un umbral de desacuerdo. Un nivel fue decisión del dueño (06-12-2026)."
+}

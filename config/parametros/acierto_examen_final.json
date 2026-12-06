@@ -1,0 +1,8 @@
+{
+  "descripcion": "Acierto mínimo en un examen final, sin contar las preguntas con nota dudosa, para aprobarlo. Un objetivo con un acierto menor en el examen está fallado y vuelve a la práctica.",
+  "valor": 0.85,
+  "seccion": ["4", "3"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Ocupa el lugar del criterio (i) de la definición operativa de nivel experto (sección 4: «en o por encima del percentil 80–90» de una muestra de profesionales, «una convención propuesta, no un estándar validado»), que la aplicación no puede medir porque no tiene esa muestra. Usar el 85 %, el mismo criterio de dominio de la sección 3 (~80–90 %), fue decisión del dueño (06-12-2026); que equivalga al percentil no está probado."
+}

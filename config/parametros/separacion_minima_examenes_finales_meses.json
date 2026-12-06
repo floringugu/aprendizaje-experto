@@ -1,5 +1,5 @@
 {
-  "descripcion": "Separación mínima, en meses, entre las evaluaciones externas de nivel experto.",
+  "descripcion": "Separación mínima, en meses, entre dos exámenes finales aprobados para que cuenten para el nivel experto. Los suspendidos no cuentan.",
   "valor": 3,
   "seccion": ["4"],
   "nivel_evidencia": "extrapolación del autor",
