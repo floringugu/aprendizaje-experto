@@ -1,16 +1,17 @@
 // La regla del intercalado (INTE): qué problemas entran en la mezcla de una sesión y en qué orden.
 // Es pura: recibe los datos ya leídos y no sabe del estado ni de la configuración.
 
+import { intercalarPorTurnos } from '../comun/turnos.ts';
 import type { Fase } from '../mast/fases.ts';
 
 /** Una categoría del dominio; sin `grupo`, no tiene parecidas y no se intercala (@INTE-2.2). */
-export interface CategoriaDeLaMezcla {
+interface CategoriaDeLaMezcla {
   readonly id: string;
   readonly grupo?: string;
 }
 
 /** Un objetivo y si la persona ya lo domina: uno nuevo se practica por bloques hasta dominarlo (@INTE-4.1). */
-export interface ObjetivoDeLaMezcla {
+interface ObjetivoDeLaMezcla {
   readonly id: string;
   readonly dominado: boolean;
 }
@@ -54,6 +55,48 @@ export interface EntradaDeLaMezcla {
  * ya tienen un intento intercalado, y los respondidos no vuelven (@INTE-5.1, @INTE-5.3).
  */
 export function problemasDeLaMezcla(entrada: EntradaDeLaMezcla): readonly string[] {
-  void entrada;
-  throw new Error('pendiente');
+  // Fuera de la fase configurada no se intercala; quien llama monta la sesión por bloques (@INTE-1.1, @INTE-1.2).
+  if (entrada.fase !== entrada.faseIntercalado) return [];
+  const candidatos = candidatosDelGrupo(entrada);
+  const noReservados = candidatos.filter((problema) => !problema.reservado);
+  const reservados = candidatos.filter((problema) => problema.reservado);
+  const mezclados = mezclarPorCategorias(noReservados);
+  // Los reservados esperan a que la persona haya practicado la discriminación con todos los demás (@INTE-5.1).
+  // Con una lista vacía de no reservados, `every` da verdadero y entran (no hay nada que esperar).
+  if (!noReservados.every((problema) => problema.intentoIntercalado)) return mezclados;
+  // Un reservado ya respondido dejó de ser un caso nuevo y no vuelve (@INTE-5.3).
+  const nuevos = reservados.filter((problema) => !problema.respondido);
+  return [...mezclados, ...nuevos.map((problema) => problema.id)];
+}
+
+/**
+ * Los problemas que pueden entrar en la mezcla del grupo, en el orden del contenido: de categorías del
+ * grupo (@INTE-2.1, @INTE-2.2), de objetivos dominados (@INTE-4.1) y que no son del borrador (@INTE-6.1).
+ */
+function candidatosDelGrupo(entrada: EntradaDeLaMezcla): ProblemaDeLaMezcla[] {
+  const categoriasDelGrupo = new Set(
+    entrada.categorias.filter((categoria) => categoria.grupo === entrada.grupo).map((categoria) => categoria.id),
+  );
+  // Un objetivo desconocido no está en este conjunto, así que no entra.
+  const objetivosDominados = new Set(
+    entrada.objetivos.filter((objetivo) => objetivo.dominado).map((objetivo) => objetivo.id),
+  );
+  return entrada.problemas.filter(
+    (problema) =>
+      categoriasDelGrupo.has(problema.categoria) && objetivosDominados.has(problema.objetivo) && !problema.borrador,
+  );
+}
+
+/**
+ * Agrupa por categoría (en el orden de su primera aparición, y con el orden del contenido dentro de cada una)
+ * y las mezcla por turnos, de modo que dos seguidos casi nunca son de la misma categoría (@INTE-2.1).
+ */
+function mezclarPorCategorias(problemas: readonly ProblemaDeLaMezcla[]): string[] {
+  const porCategoria = new Map<string, string[]>();
+  for (const problema of problemas) {
+    const ids = porCategoria.get(problema.categoria) ?? [];
+    ids.push(problema.id);
+    porCategoria.set(problema.categoria, ids);
+  }
+  return intercalarPorTurnos([...porCategoria.values()]);
 }

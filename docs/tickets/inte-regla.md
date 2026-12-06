@@ -3,7 +3,7 @@ fase: impl
 area: INTE
 depende: [mast-pasos-fase-avanzada, inte-pasos]
 toca: [src/dominio/inte/, tests/unidad/dominio/inte/, docs/tickets/inte-regla.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # INTE: la regla del intercalado, como función pura
 
