@@ -3,7 +3,7 @@ fase: aceptacion
 area: INST
 depende: [tare-pasos-examen]
 toca: [tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/pasos/instrumentacion-examenes.ts, docs/tickets/inst-pasos-examen.md]
-estado: abierto
+estado: hecho
 ---
 # Pasos de examenes_finales.csv en INST (INST-1.1, 1.4, 2.1 y 2.3)
 
@@ -16,3 +16,10 @@ estado: abierto
 ## Por qué
 
 `specs-examen-final` quitó `evaluaciones_externas.csv` y añadió `examenes_finales.csv`, el registro de cada examen final que pide la decisión 10 del dueño (06-12-2026). Depende de `tare-pasos-examen`, que deja los dobles y el soporte del examen, y, a través de él, de `arnes-quitar-hora`, que reescribe `pasos/instrumentacion.ts` (INST-2.1 sin `horas.csv`).
+
+## Dudas
+
+**¿Debe INST-1.4 decir qué hace con el objetivo O3, que el examen de dos preguntas no cubre?** Respuesta: pendiente.
+- **Hallazgo.** Los antecedentes de `features/instrumentacion.feature` dan el dominio «ficticio» con O1, O2 y O3, pero el examen de INST-1.4 solo tiene P1 (de O1) y P2 (de O2) y espera tres filas. La aplicación comprueba que el examen cubra todos los objetivos (`sin_pregunta_de_objetivo`, TARE-2), así que con O3 en el dominio habría una pregunta de relleno y más filas que las esperadas.
+- **Propuesta (recomendada).** Los pasos dejan el dominio solo con los objetivos que cubre el examen (`quedarseConLosObjetivosDelExamen`, `pasos/instrumentacion-examenes.ts`). No bloquea nada. Si el dueño prefiere que la spec lo diga, un ticket specs añade «Y que el dominio solo tiene los objetivos O1 y O2» al escenario.
+- **Alternativa.** Que el examen de INST-1.4 lleve también una pregunta de O3 y que la tabla tenga su fila; cambia la spec y los valores de `acierto_examen`.

@@ -4,7 +4,7 @@ import type { DataTable } from '@cucumber/cucumber';
 import type { ContextoRespuesta } from '../../../src/aplicacion/comun/sesiones.ts';
 import { responder, retirarPasos } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
-import { criterioPorDefecto, respuestaPara } from '../soporte/contenido.ts';
+import { respuestaPara } from '../soporte/contenido.ts';
 import {
   comprobarSoloLaCabecera,
   exportar,
@@ -17,7 +17,7 @@ import {
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import { instanteUtc, soloFecha } from '../soporte/reloj.ts';
 
-// Pasos de la instrumentación y la exportación CSV (INST). Los seis ficheros llevan coma como
+// Pasos de la instrumentación y la exportación CSV (INST). Los nueve ficheros llevan coma como
 // separador, una fila de cabecera y fechas ISO 8601.
 
 const MS_POR_SEGUNDO = 1000;
@@ -28,7 +28,11 @@ const FICHEROS_EXPORTABLES = [
   'cambios_ayuda.csv',
   'objetivos_dominados.csv',
   'cambios_fase.csv',
-  'evaluaciones_externas.csv',
+  'examenes_finales.csv',
+  'autoexplicaciones.csv',
+  'experimentos.csv',
+  'pantallas_calibracion.csv',
+  'tarjetas_abiertas.csv',
 ];
 
 // --- Cabeceras (INST-1.1) --------------------------------------------------------------------------
@@ -147,22 +151,10 @@ Then('no tiene ninguna fila de {item}', (id: string) => {
   assert.deepEqual(suyas, [], `El fichero tiene filas de ${id}`);
 });
 
-// --- Una evaluación externa, una fila por criterio (INST-1.4) --------------------------------------
-
-Given('que la rúbrica de {tarea} tiene los criterios {textos}', (tarea: string, criterios: string[]) => {
-  const contenido = mundo().contenido();
-  contenido.asegurarTarea(tarea);
-  contenido.fijarRubrica(tarea, criterios.map(criterioPorDefecto));
-});
-
-Then('evaluaciones_externas.csv tiene estas filas:', (tabla: DataTable) => {
-  assert.deepEqual(filasDelDominio(mundo(), 'evaluaciones_externas.csv'), tabla.hashes());
-});
-
 // --- La exportación es completa y ordenada (INST-2) ------------------------------------------------
 
-Given('que la persona no tiene ninguna evaluación externa', () => {
-  // Es el estado de partida: todavía no se ha registrado ninguna.
+Given('que la persona no ha hecho ningún examen final', () => {
+  // Es el estado de partida: todavía no se ha entregado ninguno.
 });
 
 Then('el fichero tiene solo la fila de cabecera', () => {
