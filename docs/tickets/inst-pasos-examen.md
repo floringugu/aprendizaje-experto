@@ -2,7 +2,7 @@
 fase: aceptacion
 area: INST
 depende: [tare-pasos-examen]
-toca: [tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/pasos/instrumentacion-examenes.ts, docs/tickets/inst-pasos-examen.md]
+toca: [tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/pasos/instrumentacion-examenes.ts, config/en-rojo/INST-3.1, docs/tickets/inst-pasos-examen.md]
 estado: hecho
 ---
 # Pasos de examenes_finales.csv en INST (INST-1.1, 1.4, 2.1 y 2.3)
