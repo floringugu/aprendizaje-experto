@@ -17,9 +17,9 @@ describe('cuerpoDeLosAvisos', () => {
   const FRASE_DE_CIELO =
     'El texto sobre el bloque cielo se lee mal en el modo claro: el contraste es 3,20 y el mínimo, 4,50.';
   const ENLACE_A_CIELO =
-    ' <a href="/temas/editar?base=Mar&amp;fondo=%23111111&amp;acento=%23222222&amp;bloque-melocoton=%23333333&amp;bloque-menta=%23444444&amp;bloque-cielo=%23a1b2c3&amp;bloque-limon=%23666666">Usar #a1b2c3</a>';
+    '<a class="enlace-de-propuesta" href="/temas/editar?base=Mar&amp;fondo=%23111111&amp;acento=%23222222&amp;bloque-melocoton=%23333333&amp;bloque-menta=%23444444&amp;bloque-cielo=%23a1b2c3&amp;bloque-limon=%23666666" aria-label="Usar #a1b2c3 en el bloque cielo">Usar&nbsp;#a1b2c3</a>';
 
-  it('sin avisos dice que todos los textos se leen bien, y nada más (@PANT-6.4)', () => {
+  it('sin avisos dice que el tema pasa la comprobación, con qué se comprueba, y nada más (@PANT-6.4)', () => {
     expect(cuerpoDeLosAvisos(vista())).toBe(AVISOS_SIN_NADA);
   });
 
@@ -46,17 +46,17 @@ describe('cuerpoDeLosAvisos', () => {
       ]),
     );
     expect(html).toBe(
-      '<section class="bloque" id="avisos" role="status"><h2>Comprobación</h2><ul class="lista">' +
+      '<section class="bloque" id="avisos" role="status"><h2>Comprobación</h2><p>Mientras haya avisos, el tema no se guarda.</p><ul class="lista">' +
         '<li>El borde de la pista de la confianza sobre el fondo casi no se ve en el modo oscuro: el contraste es 2,10 y el mínimo, 3,00.</li>' +
         '<li>La opción elegida y las tarjetas se confunden en el modo claro con protanopia: la distancia es 5,00 y el mínimo, 8,00.</li>' +
         '</ul></section>',
     );
-    expect(html).not.toContain('Todos los textos');
+    expect(html).not.toContain('pasa la comprobación');
   });
 
   it('un texto que falla sobre un bloque con propuesta lleva el enlace «Usar #rrggbb» con ese campo cambiado (@PANT-6.3, @PANT-6.4)', () => {
     expect(cuerpoDeLosAvisos(conAvisos([TEXTO_DE_CIELO], [{ campo: 'bloque-cielo', color: '#a1b2c3' }]))).toBe(
-      '<section class="bloque" id="avisos" role="status"><h2>Comprobación</h2><ul class="lista">' +
+      '<section class="bloque" id="avisos" role="status"><h2>Comprobación</h2><p>Mientras haya avisos, el tema no se guarda.</p><ul class="lista">' +
         `<li>${FRASE_DE_CIELO}${ENLACE_A_CIELO}</li></ul></section>`,
     );
   });
@@ -68,9 +68,11 @@ describe('cuerpoDeLosAvisos', () => {
       reemplaza: 'Antiguo',
     });
     expect(html).toContain(
-      '<a href="/temas/editar?base=Mar&amp;nombre=Noche&amp;reemplaza=Antiguo&amp;fondo=%23111111&amp;',
+      '<a class="enlace-de-propuesta" href="/temas/editar?base=Mar&amp;nombre=Noche&amp;reemplaza=Antiguo&amp;fondo=%23111111&amp;',
     );
-    expect(html).toContain('bloque-cielo=%23a1b2c3&amp;bloque-limon=%23666666">Usar #a1b2c3</a>');
+    expect(html).toContain(
+      'bloque-cielo=%23a1b2c3&amp;bloque-limon=%23666666" aria-label="Usar #a1b2c3 en el bloque cielo">Usar&nbsp;#a1b2c3</a>',
+    );
   });
 
   it('con varias propuestas, cada aviso lleva la de su bloque', () => {
@@ -86,7 +88,7 @@ describe('cuerpoDeLosAvisos', () => {
     expect(html).toContain(`${FRASE_DE_CIELO}${ENLACE_A_CIELO}</li>`);
     expect(html).toContain('El texto suave sobre el bloque menta se lee mal');
     expect(html).toContain(
-      'bloque-menta=%230a0b0c&amp;bloque-cielo=%23555555&amp;bloque-limon=%23666666">Usar #0a0b0c</a></li>',
+      'bloque-menta=%230a0b0c&amp;bloque-cielo=%23555555&amp;bloque-limon=%23666666" aria-label="Usar #0a0b0c en el bloque menta">Usar&nbsp;#0a0b0c</a></li>',
     );
   });
 

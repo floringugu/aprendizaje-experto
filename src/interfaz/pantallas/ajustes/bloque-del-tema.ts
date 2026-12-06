@@ -15,7 +15,7 @@ export const CAMPO_DEL_TEMA_ELEGIDO = 'tema-elegido';
 function opcionDelSelector(opcion: OpcionDeTema, elegida: boolean): string {
   const nombre = escapar(opcion.nombre);
   const marcado = elegida ? ' checked' : '';
-  const personal = opcion.personal ? '<span class="texto-suave">Personal</span>' : '';
+  const personal = opcion.personal ? ' <span class="texto-suave">Personal</span>' : '';
   return (
     `<li><label class="opcion"><input type="radio" name="${CAMPO_DEL_TEMA_ELEGIDO}" value="${nombre}"${marcado}>` +
     `<span class="opcion__marca" aria-hidden="true"></span>${nombre}${personal}</label></li>`
@@ -27,8 +27,8 @@ function opcionDelSelector(opcion: OpcionDeTema, elegida: boolean): string {
  * - `<fieldset aria-describedby="ayuda-tema-elegido">` con `<legend><h2 id="titulo-tema-elegido">Tema</h2></legend>` y un
  *   `<ul class="opciones">`; por cada opción de `selector.opciones`, en su orden, un `<li><label class="opcion"><input
  *   type="radio" name="CAMPO_DEL_TEMA_ELEGIDO" value="NOMBRE">` (con `checked` el de `selector.elegido`) `<span
- *   class="opcion__marca" aria-hidden="true"></span>` con el nombre y, si es personal, detrás `<span
- *   class="texto-suave">Personal</span></label></li>`. El nombre, que lo escribe la persona, va escapado (`escapar`), en
+ *   class="opcion__marca" aria-hidden="true"></span>` con el nombre y, si es personal, detrás, tras un espacio (para
+ *   que el nombre accesible sea «Bosque Personal»), `<span class="texto-suave">Personal</span></label></li>`. El nombre, que lo escribe la persona, va escapado (`escapar`), en
  *   el `value` y en el texto;
  * - `<p class="texto-suave" id="ayuda-tema-elegido">Cambia los colores. El modo, claro u oscuro, se elige aparte.</p>`;
  * - el botón `<button class="boton boton--ancho" type="submit">Usar este tema</button>`, siempre visible: elegir un tema

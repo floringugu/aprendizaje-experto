@@ -56,8 +56,8 @@ describe('cuerpoDelBloqueDelTema', () => {
     const html = cuerpoDelBloqueDelTema(selectorCon('Base', 'Bosque', 'Atardecer'));
     const valores = [...html.matchAll(/<input type="radio" name="tema-elegido" value="([^"]*)"/g)].map(([, v]) => v);
     expect(valores).toEqual(['Base', 'Mar', 'Arcilla', 'Prado', 'Bosque', 'Atardecer']);
-    expect(html).toContain('</span>Bosque<span class="texto-suave">Personal</span></label></li>');
-    expect(html).toContain('</span>Atardecer<span class="texto-suave">Personal</span></label></li>');
+    expect(html).toContain('</span>Bosque <span class="texto-suave">Personal</span></label></li>');
+    expect(html).toContain('</span>Atardecer <span class="texto-suave">Personal</span></label></li>');
   });
 
   it('«Personal» solo sale en los personales', () => {
@@ -70,7 +70,7 @@ describe('cuerpoDelBloqueDelTema', () => {
     const html = cuerpoDelBloqueDelTema(selectorCon(nombre, nombre));
     const escapado = 'a&lt;b&gt;&quot;c&quot;&amp;&#39;d&#39;';
     expect(html).toContain(
-      `<input type="radio" name="tema-elegido" value="${escapado}" checked><span class="opcion__marca" aria-hidden="true"></span>${escapado}<span class="texto-suave">Personal</span>`,
+      `<input type="radio" name="tema-elegido" value="${escapado}" checked><span class="opcion__marca" aria-hidden="true"></span>${escapado} <span class="texto-suave">Personal</span>`,
     );
     expect(html).not.toContain(nombre);
   });

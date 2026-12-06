@@ -59,4 +59,4 @@ export const BASE_HOSTIL = HOSTIL as NombreDeTemaBase;
 
 export const AVISOS_SIN_NADA =
   '<section class="bloque" id="avisos" role="status"><h2>Comprobación</h2>' +
-  '<p>Todos los textos se leen bien, en claro y en oscuro.</p></section>';
+  '<p>El tema pasa la comprobación en claro y en oscuro: contraste de textos y bordes, y colores distinguibles con deuteranopia y protanopia.</p></section>';

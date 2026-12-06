@@ -23,6 +23,8 @@ const RUTA_DEL_EDITOR = '/temas/editar';
 const RUTA_DE_LA_VISTA_PREVIA = '/temas/vista-previa.css';
 const RUTA_DE_GUARDAR = '/temas/guardar';
 const RUTA_DE_AJUSTES = '/ajustes';
+/** El mensaje del rechazo del guardado: el fragmento lleva allí el foco (el párrafo es enfocable, `tabindex="-1"`). */
+const FRAGMENTO_DEL_RECHAZO = '#error-nombre';
 
 /** El nombre del tema guardado que se edita; un `reemplaza` vacío es como no tenerlo: el editor es de un tema nuevo. */
 function reemplazoDe(parametros: URLSearchParams): string | undefined {
@@ -102,7 +104,8 @@ function hojaDeLaVistaPreviaDe({ aplicacion, parametros }: PeticionDePantalla): 
 /**
  * `POST /temas/guardar`: `guardarTemaPersonal` con `nombre`, el borrador del formulario (sobre la partida del editor, sin
  * tocar la base) y `reemplaza`. Si lo acepta, redirige a `/ajustes`. Si lo rechaza, apunta el motivo
- * (`apuntarElRechazoDeTemas`) y redirige al editor con los mismos campos (`parametrosDelEditor`), sin perder lo escrito.
+ * (`apuntarElRechazoDeTemas`) y redirige al editor con los mismos campos (`parametrosDelEditor`), sin perder lo escrito, y con el fragmento `#error-nombre`
+ * para que el foco vaya al mensaje.
  */
 function guardarElTema({ aplicacion, parametros }: PeticionDePantalla): string {
   const partida = editorDePartida(aplicacion, parametros);
@@ -118,7 +121,7 @@ function guardarElTema({ aplicacion, parametros }: PeticionDePantalla): string {
     return RUTA_DE_AJUSTES;
   }
   apuntarElRechazoDeTemas(aplicacion, guardado.motivo);
-  return `${RUTA_DEL_EDITOR}?${parametrosDelEditor(borrador, nombre, reemplaza).toString()}`;
+  return `${RUTA_DEL_EDITOR}?${parametrosDelEditor(borrador, nombre, reemplaza).toString()}${FRAGMENTO_DEL_RECHAZO}`;
 }
 
 export const pantalla: PantallaWeb = {

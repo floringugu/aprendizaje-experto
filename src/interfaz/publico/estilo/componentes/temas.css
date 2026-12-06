@@ -1,4 +1,4 @@
-/* Capa «componentes»: el editor de un tema personal, sus campos de color y su vista previa, y la lista «Mis temas» de Ajustes. */
+/* Capa «componentes»: el editor de un tema personal, sus campos de color y su vista previa. */
 
 @layer componentes {
   /* La columna de bloques del editor: el mismo hueco que entre las partes de una pantalla. */
@@ -8,7 +8,7 @@
     gap: calc(var(--hueco) * 2);
   }
 
-  /* Una fila de color: la etiqueta a la izquierda y el selector de color del navegador, grande, a la derecha. */
+  /* Una fila de color: la etiqueta (y su ayuda, debajo) a la izquierda y el selector de color, grande, a la derecha. */
   .campo-de-color {
     display: flex;
     align-items: center;
@@ -18,6 +18,16 @@
 
     & label {
       font-weight: 650;
+    }
+
+    & .campo-de-color__texto {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+
+      & p {
+        margin: 0;
+      }
     }
 
     & input {
@@ -35,8 +45,7 @@
   /*
    * La vista previa: una caja con el papel y la tinta del borrador. Sus variables las pone la hoja
    * /temas/vista-previa.css con el selector `.vista-previa`, así que todo lo de dentro lee `var(--…)` y no cambia el resto de
-   * la página. El modo lo fija `color-scheme`: claro de partida y oscuro con el interruptor, que se lee con `:has` y no
-   * necesita JavaScript.
+   * la página. El modo lo fija `color-scheme`: claro de partida y oscuro con el interruptor, que se lee con `:has`.
    */
   .vista-previa {
     display: flex;
@@ -85,44 +94,13 @@
     }
   }
 
-  /* «Mis temas» de Ajustes: la lista de los temas personales, uno por fila plegable. */
-  .temas-personales {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  /* El enlace «Usar #rrggbb» de un aviso: debajo del texto, de alto táctil y en una sola línea. */
+  .enlace-de-propuesta {
     display: flex;
-    flex-direction: column;
-    gap: var(--hueco);
-  }
-
-  /*
-   * Un tema personal plegado: el nombre es el `<summary>`, del alto de un objetivo táctil, y al abrirlo salen sus acciones
-   * en columna, una debajo de otra, del ancho de la pantalla (412 px): el nombre largo se parte en vez de salirse.
-   */
-  .tema-personal {
-    padding: 0 calc(var(--hueco) * 2);
-    border: var(--borde) solid var(--linea);
-    border-radius: var(--radio-bloque);
-    background: var(--superficie);
-
-    & > summary {
-      display: flex;
-      align-items: center;
-      min-height: var(--tactil);
-      font-weight: 650;
-      overflow-wrap: anywhere;
-      cursor: pointer;
-    }
-
-    /* Todo lo que hay detrás del nombre: los enlaces y los formularios, con el mismo hueco entre ellos. */
-    & > :not(summary) {
-      margin-block-end: var(--hueco);
-    }
-
-    /* Los enlaces «Editar» y «Exportar» ocupan toda la fila, como el botón de un formulario. */
-    & > .boton {
-      display: flex;
-      width: 100%;
-    }
+    align-items: center;
+    width: fit-content;
+    min-height: var(--tactil);
+    font-weight: 650;
+    white-space: nowrap;
   }
 }

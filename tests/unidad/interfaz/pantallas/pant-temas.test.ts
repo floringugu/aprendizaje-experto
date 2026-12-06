@@ -17,7 +17,12 @@ const MOTIVO_DE_LA_BASE = 'La base tiene que ser uno de los temas de fábrica: B
 
 /** El valor de un campo de color en el HTML del editor. */
 function valorDelCampo(html: string, campo: string): string | undefined {
-  return new RegExp(`name="${campo}" type="color" value="([^"]*)"`, 'u').exec(html)?.[1];
+  return new RegExp(`name="${campo}" type="color" autocomplete="off" value="([^"]*)"`, 'u').exec(html)?.[1];
+}
+
+/** La consulta de una redirección al editor, sin el fragmento (`#error-nombre`): lo que el servidor recibe al seguirla. */
+function consultaDe(destino: string): string {
+  return (destino.split('?')[1] ?? '').split('#')[0] ?? '';
 }
 
 /** Guarda el formulario `formulario` con la acción de guardar y devuelve a donde redirige. */
@@ -75,8 +80,8 @@ describe('GET /temas/editar con una base (@PANT-5.1, @PANT-5.2)', () => {
   it('con un bloque que no se lee, avisa y propone un color (@PANT-6.1, @PANT-6.3, @PANT-6.4)', () => {
     const html = cuerpoDe(peticionEmparejada(), 'base=Base&bloque-cielo=%231f3a5f');
     expect(html).toContain('<ul class="lista">');
-    expect(html).toContain('>Usar #');
-    expect(html).not.toContain('Todos los textos se leen bien');
+    expect(html).toContain('>Usar&nbsp;#');
+    expect(html).not.toContain('pasa la comprobación');
   });
 
   it('con un fondo cercano al de las tarjetas, avisa de los colores confundibles (@PANT-6.2)', () => {
@@ -86,7 +91,7 @@ describe('GET /temas/editar con una base (@PANT-5.1, @PANT-5.2)', () => {
 
   it('un borrador que se lee bien dice que todos los textos se leen bien (@PANT-5.3, @PANT-5.5)', () => {
     const html = cuerpoDe(peticionEmparejada(), 'base=Mar&acento=%231d6a4f');
-    expect(html).toContain('<p>Todos los textos se leen bien, en claro y en oscuro.</p>');
+    expect(html).toContain('<p>El tema pasa la comprobación en claro y en oscuro:');
   });
 
   it.each(['', 'base=Inexistente', 'base=mar', 'fondo=%23123456'])(
@@ -188,15 +193,18 @@ describe('POST /temas/guardar (@PANT-5.4, @PANT-5.5, @PANT-5.8, @PANT-5.9)', () 
     const destino = await guardar(peticion, 'base=Mar&nombre=&fondo=%23123456');
     expect(destino.startsWith('/temas/editar?base=Mar&fondo=%23123456&acento=')).toBe(true);
     expect(destino).not.toContain('nombre=');
+    expect(destino.endsWith('#error-nombre')).toBe(true);
     expect(peticion.aplicacion.elegirTema({ nombre: 'Bosque' }).ok).toBe(false);
   });
 
   it('el editor al que vuelve lleva el motivo una sola vez, junto al campo del nombre', async () => {
     const peticion = peticionEmparejada();
     const destino = await guardar(peticion, 'base=Mar&nombre=&fondo=%23123456');
-    const consulta = destino.split('?')[1] ?? '';
+    const consulta = consultaDe(destino);
     const primera = cuerpoDe(peticion, consulta);
-    expect(primera).toContain('<p class="campo__error" id="error-nombre" role="alert">El tema necesita un nombre.</p>');
+    expect(primera).toContain(
+      '<p class="campo__error" id="error-nombre" role="alert" tabindex="-1">El tema necesita un nombre.</p>',
+    );
     expect(valorDelCampo(primera, 'fondo')).toBe('#123456');
     expect(cuerpoDe(peticion, consulta)).not.toContain('campo--error');
   });
@@ -205,14 +213,14 @@ describe('POST /temas/guardar (@PANT-5.4, @PANT-5.5, @PANT-5.8, @PANT-5.9)', () 
     const peticion = peticionEmparejada();
     const destino = await guardar(peticion, 'base=Mar&nombre=');
     expect(pedir(peticion, 'base=Inexistente').ok).toBe(false);
-    expect(cuerpoDe(peticion, destino.split('?')[1] ?? '')).toContain('El tema necesita un nombre.');
+    expect(cuerpoDe(peticion, consultaDe(destino))).toContain('El tema necesita un nombre.');
   });
 
   it('un tema que no se lee, como el de «Base» con ese bloque, vuelve al editor con su motivo (@PANT-6.4)', async () => {
     const peticion = peticionEmparejada();
     const destino = await guardar(peticion, 'base=Base&nombre=Malo&bloque-cielo=%231f3a5f');
     expect(destino.startsWith('/temas/editar?base=Base&nombre=Malo&')).toBe(true);
-    expect(cuerpoDe(peticion, destino.split('?')[1] ?? '')).toContain('campo--error');
+    expect(cuerpoDe(peticion, consultaDe(destino))).toContain('campo--error');
   });
 
   it('el reemplaza viaja de vuelta al editor en el rechazo, para seguir editando el mismo tema', async () => {
