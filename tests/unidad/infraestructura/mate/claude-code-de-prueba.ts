@@ -16,11 +16,19 @@ let carpeta: string;
  * nivel superior de cada fichero de prueba, para que los `beforeEach`/`afterEach` se apliquen a ese fichero.
  */
 export function usarCarpetaDePrueba(): void {
+  let tmpdirDeFuera: string | undefined;
+
   beforeEach(() => {
+    tmpdirDeFuera = process.env['TMPDIR'];
     carpeta = mkdtempSync(path.join(tmpdir(), 'claude-code-prueba-'));
+    // El adaptador crea su carpeta temporal en `tmpdir()`: dentro de la de la prueba, y no en `/tmp`, que comparten los
+    // ficheros de prueba que corren a la vez (el de «límite» crea las suyas mientras otro las cuenta).
+    process.env['TMPDIR'] = carpeta;
   });
 
   afterEach(() => {
+    if (tmpdirDeFuera === undefined) delete process.env['TMPDIR'];
+    else process.env['TMPDIR'] = tmpdirDeFuera;
     rmSync(carpeta, { recursive: true, force: true });
   });
 }
