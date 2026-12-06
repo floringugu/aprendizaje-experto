@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import type { AjusteAyuda } from '../../../../src/aplicacion/bucl/bucle.ts';
+import { BucleDelDominio, type BucleGuardado } from '../../../../src/aplicacion/bucl/estado-bucle.ts';
+
+const INICIO = new Date('2026-03-02T09:00:00Z');
+const AJUSTES: AjusteAyuda[] = [{ objetivo: 'O1', pasosRetiradosAntes: 1, pasosRetiradosDespues: 2 }];
+
+/** Un bucle por empezar, con cada campo distinto de los demás. */
+function nuevo(): Omit<BucleGuardado, 'paso'> {
+  return { inicio: INICIO, desde: 4, hasta: 9, ajustes: AJUSTES };
+}
+
+describe('BucleDelDominio', () => {
+  it('@BUCL-3.1 al principio no hay bucle, ni intención, ni cambios, ni nada en curso', () => {
+    const bucle = new BucleDelDominio();
+    expect(bucle.ultimo).toBeUndefined();
+    expect(bucle.intencion).toBeUndefined();
+    expect(bucle.cambios).toBe(0);
+    expect(bucle.enCurso).toBeUndefined();
+  });
+
+  it('@BUCL-2.1 empezar guarda el bucle tal cual, en el primer paso, y queda en curso', () => {
+    const bucle = new BucleDelDominio();
+    const empezado = bucle.empezar(nuevo());
+    const esperado = { inicio: INICIO, desde: 4, hasta: 9, paso: 'resultados', ajustes: AJUSTES };
+    expect(bucle.ultimo).toStrictEqual(esperado);
+    expect(bucle.enCurso).toStrictEqual(esperado);
+    expect(empezado).toStrictEqual(esperado);
+    expect(bucle.cambios).toBe(1);
+  });
+
+  it('@BUCL-2.1 empezar no se deja cambiar por el array de ajustes que se le pasó', () => {
+    const ajustes = [...AJUSTES];
+    const bucle = new BucleDelDominio();
+    bucle.empezar({ inicio: INICIO, desde: 0, hasta: 1, ajustes });
+    ajustes.push({ objetivo: 'O2', pasosRetiradosAntes: 0, pasosRetiradosDespues: 1 });
+    expect(bucle.ultimo?.ajustes).toStrictEqual(AJUSTES);
+  });
+
+  it('@BUCL-2.1 irAlPaso cambia solo el paso del último bucle y suma un cambio', () => {
+    const bucle = new BucleDelDominio();
+    bucle.empezar(nuevo());
+    bucle.irAlPaso('repasos');
+    expect(bucle.ultimo).toStrictEqual({ inicio: INICIO, desde: 4, hasta: 9, paso: 'repasos', ajustes: AJUSTES });
+    expect(bucle.enCurso).toBeDefined();
+    expect(bucle.cambios).toBe(2);
+  });
+
+  it('@BUCL-2.1 irAlPaso sin ningún bucle no inventa uno ni cuenta cambio', () => {
+    const bucle = new BucleDelDominio();
+    bucle.irAlPaso('calibracion');
+    expect(bucle.ultimo).toBeUndefined();
+    expect(bucle.cambios).toBe(0);
+  });
+
+  it('@BUCL-3.1 terminar deja el bucle sin paso, guarda la intención y suma un cambio', () => {
+    const bucle = new BucleDelDominio();
+    bucle.empezar(nuevo());
+    bucle.terminar('si llega el lunes, entonces repaso');
+    expect(bucle.ultimo).toStrictEqual({ inicio: INICIO, desde: 4, hasta: 9, paso: undefined, ajustes: AJUSTES });
+    expect(bucle.intencion).toBe('si llega el lunes, entonces repaso');
+    expect(bucle.enCurso).toBeUndefined();
+    expect(bucle.cambios).toBe(2);
+  });
+
+  it('@BUCL-3.1 terminar sin ningún bucle solo guarda la intención', () => {
+    const bucle = new BucleDelDominio();
+    bucle.terminar('si X, entonces Y');
+    expect(bucle.ultimo).toBeUndefined();
+    expect(bucle.intencion).toBe('si X, entonces Y');
+    expect(bucle.cambios).toBe(1);
+  });
+
+  it('@BUCL-3.2 empezar un bucle nuevo conserva la intención anterior y sustituye al bucle', () => {
+    const bucle = new BucleDelDominio();
+    bucle.empezar(nuevo());
+    bucle.terminar('intención de la semana 1');
+    const siguiente = new Date('2026-03-09T09:00:00Z');
+    bucle.empezar({ inicio: siguiente, desde: 9, hasta: 15, ajustes: [] });
+    expect(bucle.intencion).toBe('intención de la semana 1');
+    expect(bucle.ultimo).toStrictEqual({ inicio: siguiente, desde: 9, hasta: 15, paso: 'resultados', ajustes: [] });
+    expect(bucle.enCurso).toBeDefined();
+    expect(bucle.cambios).toBe(3);
+  });
+
+  it('@BUCL-3.2 un bucle sin terminar se sustituye por uno nuevo desde el primer paso', () => {
+    const bucle = new BucleDelDominio();
+    bucle.empezar(nuevo());
+    bucle.irAlPaso('ajuste_ayuda');
+    bucle.empezar({ inicio: INICIO, desde: 9, hasta: 12, ajustes: [] });
+    expect(bucle.ultimo?.paso).toBe('resultados');
+    expect(bucle.ultimo?.desde).toBe(9);
+    expect(bucle.cambios).toBe(3);
+  });
+
+  it('@PANT-2 restaurar pone lo guardado tal cual, sin contar un cambio', () => {
+    const guardado: BucleGuardado = { inicio: INICIO, desde: 2, hasta: 7, paso: 'calibracion', ajustes: AJUSTES };
+    const bucle = new BucleDelDominio();
+    bucle.restaurar(guardado, 'si X, entonces Y');
+    expect(bucle.ultimo).toStrictEqual(guardado);
+    expect(bucle.intencion).toBe('si X, entonces Y');
+    expect(bucle.enCurso).toBeDefined();
+    expect(bucle.cambios).toBe(0);
+  });
+
+  it('@PANT-2 restaurar un bucle terminado no lo deja en curso, y restaurar sin nada lo vacía', () => {
+    const bucle = new BucleDelDominio();
+    bucle.restaurar({ inicio: INICIO, desde: 2, hasta: 7, paso: undefined, ajustes: [] }, undefined);
+    expect(bucle.enCurso).toBeUndefined();
+    expect(bucle.intencion).toBeUndefined();
+    bucle.empezar(nuevo());
+    bucle.restaurar(undefined, undefined);
+    expect(bucle.ultimo).toBeUndefined();
+    expect(bucle.enCurso).toBeUndefined();
+    expect(bucle.cambios).toBe(1);
+  });
+});

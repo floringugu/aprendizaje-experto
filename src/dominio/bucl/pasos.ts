@@ -12,5 +12,6 @@ export const PASOS_DEL_BUCLE: readonly ClavePaso[] = [
 
 /** El paso que sigue a `paso`, o `undefined` si es el último: el bucle se acaba con la intención (BUCL-3.1). */
 export function siguientePaso(paso: ClavePaso): ClavePaso | undefined {
-  throw new Error('sin implementar');
+  const posicion = PASOS_DEL_BUCLE.indexOf(paso);
+  return PASOS_DEL_BUCLE[posicion + 1];
 }
