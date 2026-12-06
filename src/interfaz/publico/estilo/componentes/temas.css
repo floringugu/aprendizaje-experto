@@ -1,0 +1,87 @@
+/* Capa «componentes»: el editor de un tema personal, sus campos de color y su vista previa. */
+
+@layer componentes {
+  /* La columna de bloques del editor: el mismo hueco que entre las partes de una pantalla. */
+  .editor {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--hueco) * 2);
+  }
+
+  /* Una fila de color: la etiqueta a la izquierda y el selector de color del navegador, grande, a la derecha. */
+  .campo-de-color {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--hueco) * 2);
+    min-height: var(--tactil);
+
+    & label {
+      font-weight: 650;
+    }
+
+    & input {
+      flex: none;
+      width: calc(var(--tactil) * 2);
+      min-height: calc(var(--tactil) + var(--hueco));
+      padding: calc(var(--hueco) / 2);
+      border: var(--borde) solid var(--linea);
+      border-radius: var(--radio-control);
+      background: var(--superficie);
+      cursor: pointer;
+    }
+  }
+
+  /*
+   * La vista previa: una caja con el papel y la tinta del borrador. Sus variables las pone la hoja
+   * /temas/vista-previa.css con el selector `.vista-previa`, así que todo lo de dentro lee `var(--…)` y no cambia el resto de
+   * la página. El modo lo fija `color-scheme`: claro de partida y oscuro con el interruptor, que se lee con `:has` y no
+   * necesita JavaScript.
+   */
+  .vista-previa {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hueco);
+    padding: calc(var(--hueco) * 2);
+    background: var(--papel);
+    color: var(--tinta);
+    border: var(--borde) solid var(--linea-suave);
+    border-radius: var(--radio-bloque);
+    color-scheme: light;
+
+    /* Es una maqueta: nada de lo de dentro se pulsa. */
+    & :is(.boton, .opcion) {
+      pointer-events: none;
+    }
+
+    & .opcion {
+      min-height: var(--tactil);
+    }
+
+    & p {
+      margin: 0;
+    }
+  }
+
+  .editor:has(input[name='modo-de-la-vista-previa'][value='oscuro']:checked) .vista-previa {
+    color-scheme: dark;
+  }
+
+  .vista-previa__titulo {
+    font-size: var(--texto-h3);
+    font-weight: 750;
+  }
+
+  /* Los cuatro bloques de color, de dos en dos; con el mismo borde y radio que los bloques de las pantallas. */
+  .vista-previa__bloques {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--hueco);
+
+    & .bloque {
+      padding: var(--hueco);
+      font-size: var(--texto-pequeno);
+      overflow-wrap: anywhere;
+    }
+  }
+}

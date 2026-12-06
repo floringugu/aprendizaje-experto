@@ -19,6 +19,11 @@
 //   las flechas recorren los temas; si responde bien, pone en `<html>` el `data-tema` del tema marcado o el
 //   `data-vibracion` (`si`/`no`) del interruptor. Si `fetch` falla, envía el formulario como siempre
 //   (`requestSubmit`).
+// - Editor de un tema (`form[data-editor-de-tema]`, solo en `/temas/editar`): al cambiar un campo (`input`), tras una
+//   pausa de `PAUSA_DEL_EDITOR_MS`, pone en el `href` de `#hoja-de-la-vista-previa` la consulta del formulario
+//   (`consultaDelEditor`) sobre `/temas/vista-previa.css`, y pide con `fetch` `/temas/editar?` con esa consulta: del HTML
+//   que llega (`DOMParser`) sustituye el contenido de `#avisos`, que dice si el tema se lee bien. Si `fetch` falla no hace
+//   nada: «Revisar los colores» sigue enviando el formulario.
 // - Sondeo: cada elemento con `data-sondear` y `id` (un aviso que cambia solo, como «Redactando el borrador…»)
 //   se vuelve a pedir cada `INTERVALO_DE_SONDEO_MS`: `fetch` de la misma página, `DOMParser` y búsqueda del elemento
 //   por su `id`. Si su HTML es distinto, se sustituye su contenido y su `data-sondear` (el elemento sigue siendo el
@@ -27,7 +32,8 @@
 // - Imprimir (`[data-imprimir]`, el botón «Guardar como PDF» del documento de descarga): al pulsarlo, `window.print()`;
 //   el diálogo del navegador ofrece guardar como PDF.
 import { SIN_DECLARAR, textoDeLaConfianza } from './confianza.ts';
-import { INTERVALO_DE_SONDEO_MS } from './constantes.ts';
+import { INTERVALO_DE_SONDEO_MS, PAUSA_DEL_EDITOR_MS } from './constantes.ts';
+import { aplazar, consultaDelEditor, direccionDeLaRevision, direccionDeLaVistaPrevia } from './editor-de-tema.ts';
 import { pasoDelSondeo, type RespuestaDelSondeo } from './sondeo.ts';
 import { toqueDeVibracion } from './vibracion.ts';
 
@@ -237,6 +243,44 @@ function sustituirElContenido(actual: HTMLElement, nuevo: HTMLElement): void {
   actual.toggleAttribute('data-sondear', nuevo.hasAttribute('data-sondear'));
 }
 
+/** Los campos de texto del formulario, en su orden (los de fichero no los hay en el editor). */
+function camposDelFormulario(formulario: HTMLFormElement): [string, string][] {
+  return [...new FormData(formulario)].flatMap(([nombre, valor]) =>
+    typeof valor === 'string' ? [[nombre, valor]] : [],
+  );
+}
+
+/** Pide la página del editor con esa consulta y, si responde, pone en `#avisos` el contenido de su comprobación. */
+async function actualizarLosAvisos(consulta: string): Promise<void> {
+  try {
+    const respuesta = await fetch(direccionDeLaRevision(consulta));
+    if (!respuesta.ok) return;
+    const pagina = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+    const actual = document.getElementById('avisos');
+    const nuevo = pagina.getElementById('avisos');
+    if (actual && nuevo) sustituirElContenido(actual, nuevo);
+  } catch {
+    // Sin red o con el PC apagado no hay nada que hacer: «Revisar los colores» sigue enviando el formulario.
+  }
+}
+
+/** Con un cambio del editor: la hoja de la vista previa lee el borrador nuevo y la comprobación se vuelve a pedir. */
+async function revisarElEditor(formulario: HTMLFormElement): Promise<void> {
+  const consulta = consultaDelEditor(camposDelFormulario(formulario));
+  document.getElementById('hoja-de-la-vista-previa')?.setAttribute('href', direccionDeLaVistaPrevia(consulta));
+  await actualizarLosAvisos(consulta);
+}
+
+/** El editor de un tema revisa el borrador tras una pausa desde el último cambio de cualquiera de sus campos. */
+function prepararElEditorDeTema(): void {
+  const formulario = document.querySelector<HTMLFormElement>('form[data-editor-de-tema]');
+  if (!formulario) return;
+  const revisar = aplazar(() => {
+    void revisarElEditor(formulario);
+  }, PAUSA_DEL_EDITOR_MS);
+  formulario.addEventListener('input', revisar);
+}
+
 /** Una vuelta del sondeo: pide, decide con `pasoDelSondeo`, sustituye si toca y, si hay que seguir, programa la siguiente. */
 async function vueltaDelSondeo(id: string, fallosSeguidos: number): Promise<void> {
   const pagina = await traerLaPagina();
@@ -284,5 +328,6 @@ document.addEventListener(
 enfocarLaBanda();
 prepararAjustes();
 prepararLosFiltros();
+prepararElEditorDeTema();
 prepararElSondeo();
 prepararLaImpresion();

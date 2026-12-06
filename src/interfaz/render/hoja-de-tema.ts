@@ -16,6 +16,14 @@ export function paletaDelTema(tema: TemaVisible): string | undefined {
   return tema.base === 'Base' ? undefined : tema.base.toLowerCase();
 }
 
+/** Las 25 variables de color del tema, `--papel: light-dark(#claro, #oscuro);` una tras otra: lo que comparten las dos hojas. */
+function variablesDelTema(tema: TemaVisible): string {
+  // `Object.entries` pierde el tipo de las claves, pero `ColoresDelTema` solo tiene `NombreDeColor`: son las 25 variables.
+  return Object.entries(tema.colores)
+    .map(([nombre, { claro, oscuro }]) => `--${nombre}: light-dark(${claro}, ${oscuro});`)
+    .join('');
+}
+
 /**
  * La hoja de un tema personal: una sola regla `:root { --papel: light-dark(#claro, #oscuro); … }` con sus 25 colores (cada
  * `NombreDeColor` como `--<nombre>`), sin capa, así que gana a `@layer tokens` de `estilo.css`. Un tema de fábrica no necesita
@@ -25,9 +33,14 @@ export function hojaDelTema(tema: TemaVisible): string {
   if (!tema.personal) {
     return '';
   }
-  // `Object.entries` pierde el tipo de las claves, pero `ColoresDelTema` solo tiene `NombreDeColor`: son las 25 variables.
-  const variables = Object.entries(tema.colores).map(
-    ([nombre, { claro, oscuro }]) => `--${nombre}: light-dark(${claro}, ${oscuro});`,
-  );
-  return `:root{${variables.join('')}}`;
+  return `:root{${variablesDelTema(tema)}}`;
+}
+
+/**
+ * La hoja de la vista previa del editor: una sola regla `.vista-previa{--papel: light-dark(#claro, #oscuro);…}` con los 25 colores
+ * del tema (como `hojaDelTema`, pero acotada a `.vista-previa`, así que no cambia el resto de la página) y siempre, también
+ * si el tema no es personal. El modo lo fija el CSS común con `color-scheme` de `.vista-previa`.
+ */
+export function hojaDeLaVistaPrevia(tema: TemaVisible): string {
+  return `.vista-previa{${variablesDelTema(tema)}}`;
 }

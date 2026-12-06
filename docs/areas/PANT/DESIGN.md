@@ -254,3 +254,4 @@ Todos los móviles, sin diseño de escritorio (decisión 13 del ticket y §17.1 
 | `componentes/aviso.css` | `componentes` | El aviso de «Deshacer». |
 | `componentes/hoja.css` | `componentes` | El velo y la hoja. |
 | `componentes/qr.css` | `componentes` | El QR y el enlace para escribir a mano. |
+| `componentes/temas.css` | `componentes` | El editor de un tema personal: la columna de bloques, los campos de color y la vista previa, que cambia de modo con el interruptor sin JavaScript. |

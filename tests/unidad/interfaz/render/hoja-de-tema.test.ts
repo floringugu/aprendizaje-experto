@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { NOMBRES_DE_COLOR } from '../../../../src/dominio/pant/temas-de-fabrica.ts';
-import { hojaDelTema, paletaDelTema, RUTA_DE_LA_HOJA_DEL_TEMA } from '../../../../src/interfaz/render/hoja-de-tema.ts';
+import {
+  hojaDeLaVistaPrevia,
+  hojaDelTema,
+  paletaDelTema,
+  RUTA_DE_LA_HOJA_DEL_TEMA,
+} from '../../../../src/interfaz/render/hoja-de-tema.ts';
 import { temaDeFabrica, temaPersonal } from './tema-de-prueba.ts';
 
 // El tema elegido en la página (@PANT-4.3, @PANT-4.5): el atributo `data-paleta` y la hoja de un tema personal.
@@ -74,5 +79,43 @@ describe('hojaDelTema', () => {
     const colores = temaPersonal('Bosque', 'Mar').colores;
     const hoja = hojaDelTema({ nombre: 'Bosque', base: 'Prado', personal: true, colores });
     expect(hoja).toBe(hojaDelTema(temaPersonal('Bosque', 'Mar')));
+  });
+});
+
+describe('hojaDeLaVistaPrevia', () => {
+  /** Las 25 variables de un tema, tal como las declara la hoja. */
+  function variablesDe(tema: ReturnType<typeof temaPersonal>): string {
+    return NOMBRES_DE_COLOR.map((nombre) => {
+      const { claro, oscuro } = tema.colores[nombre];
+      return `--${nombre}: light-dark(${claro}, ${oscuro});`;
+    }).join('');
+  }
+
+  it('es una sola regla .vista-previa con los 25 colores del tema en light-dark (@PANT-5.3)', () => {
+    const tema = temaPersonal('Vista', 'Mar');
+    expect(hojaDeLaVistaPrevia(tema)).toBe(`.vista-previa{${variablesDe(tema)}}`);
+  });
+
+  it('lleva las mismas variables que la hoja del tema, pero acotadas a la vista previa y no a :root', () => {
+    const tema = temaPersonal('Vista', 'Prado');
+    const hoja = hojaDeLaVistaPrevia(tema);
+    expect(hoja).not.toContain(':root');
+    expect(hojaDelTema(tema).replace(':root{', '.vista-previa{')).toBe(hoja);
+  });
+
+  it.each(['Base', 'Mar', 'Arcilla', 'Prado'] as const)(
+    'un tema que no es personal (%s) también da hoja, con sus colores (@PANT-5.3)',
+    (nombre) => {
+      const hoja = hojaDeLaVistaPrevia(temaDeFabrica(nombre));
+      expect(hoja.startsWith('.vista-previa{--papel: light-dark(')).toBe(true);
+      expect(hoja.match(/light-dark\(/g)).toHaveLength(NOMBRES_DE_COLOR.length);
+      expect(hoja.endsWith(';}')).toBe(true);
+    },
+  );
+
+  it('el nombre del tema, que es de la persona, no aparece en la hoja', () => {
+    const hoja = hojaDeLaVistaPrevia(temaPersonal('Mi <tema> "raro"', 'Mar'));
+    expect(hoja).not.toContain('raro');
+    expect(hoja).not.toContain('<');
   });
 });
