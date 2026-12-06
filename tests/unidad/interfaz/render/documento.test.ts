@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { barraDePestanas, documento, escapar } from '../../../../src/interfaz/render/documento.ts';
 import type { Pestana } from '../../../../src/interfaz/render/documento.ts';
+import { temaDeFabrica, temaPersonal } from './tema-de-prueba.ts';
 
 // Las piezas comunes de las páginas (PANT, «Una pantalla por fichero»): el documento y la barra de pestañas.
 
@@ -73,6 +74,51 @@ describe('documento', () => {
   it('sin pestaña no lleva barra', () => {
     expect(documento(BASE)).not.toContain('<nav');
     expect(documento({ ...BASE, pestana: undefined })).not.toContain('<nav');
+  });
+});
+
+describe('documento con el tema elegido (@PANT-4)', () => {
+  const BASE = { tema: 'claro', vibracion: true, titulo: 't', cuerpo: '' } as const;
+  const ESTILO = '<link rel="stylesheet" href="/estilo/estilo.css">';
+  const HOJA_DEL_TEMA = '<link rel="stylesheet" href="/tema.css">';
+
+  it.each([
+    ['Mar', 'mar'],
+    ['Arcilla', 'arcilla'],
+    ['Prado', 'prado'],
+  ] as const)('con %s pone data-paleta="%s" justo detrás de data-tema (@PANT-4.3)', (nombre, paleta) => {
+    const html = documento({ ...BASE, temaElegido: temaDeFabrica(nombre) });
+    expect(html).toContain(`<html lang="es" data-tema="claro" data-paleta="${paleta}" data-vibracion="si">`);
+    expect(html.match(/data-paleta/g)).toHaveLength(1);
+  });
+
+  it('con Base no pone data-paleta (@PANT-4.2)', () => {
+    const html = documento({ ...BASE, temaElegido: temaDeFabrica('Base') });
+    expect(html).not.toContain('data-paleta');
+    expect(html).toContain('<html lang="es" data-tema="claro" data-vibracion="si">');
+  });
+
+  it('sin temaElegido no pone data-paleta ni enlaza la hoja del tema', () => {
+    const html = documento(BASE);
+    expect(html).not.toContain('data-paleta');
+    expect(html).not.toContain('/tema.css');
+  });
+
+  it('un tema de fábrica no enlaza /tema.css: sale del CSS común (@PANT-4.3)', () => {
+    expect(documento({ ...BASE, temaElegido: temaDeFabrica('Mar') })).not.toContain('/tema.css');
+  });
+
+  it('un tema personal pone la paleta de su base y enlaza /tema.css detrás de estilo.css y antes de hoja-dialogo.css (@PANT-4.5)', () => {
+    const html = documento({ ...BASE, temaElegido: temaPersonal('Bosque', 'Prado') });
+    expect(html).toContain('data-tema="claro" data-paleta="prado" data-vibracion="si"');
+    expect(html).toContain(`${ESTILO}${HOJA_DEL_TEMA}<link rel="stylesheet" href="/hoja-dialogo.css">`);
+    expect(html.match(/\/tema\.css/g)).toHaveLength(1);
+  });
+
+  it('un tema personal que parte de Base enlaza la hoja, pero no lleva data-paleta', () => {
+    const html = documento({ ...BASE, temaElegido: temaPersonal('Bosque', 'Base') });
+    expect(html).not.toContain('data-paleta');
+    expect(html).toContain(`${ESTILO}${HOJA_DEL_TEMA}`);
   });
 });
 

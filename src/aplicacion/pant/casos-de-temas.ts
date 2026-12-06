@@ -9,7 +9,7 @@ import { aceptar, rechazarElCampo, rechazarPorCausa, type Resultado } from '../c
 import { leerBorrador } from './borrador-de-tema.ts';
 import { codificarFicheroDeTema, decodificarFicheroDeTema } from './fichero-de-tema.ts';
 import { nombreDeFicheroSeguro, rechazoDeNombre } from './nombre-de-tema.ts';
-import { selectorDeTema, temaPersonalVisible, temaVisibleDe } from './selector-de-tema.ts';
+import { leerTemaElegido, selectorDeTema, temaPersonalVisible, temaVisibleDe } from './selector-de-tema.ts';
 import {
   guardarTemasGuardados,
   leerTemasGuardados,
@@ -266,6 +266,7 @@ export const crearCasosDeTemas: (entorno: Entorno) => CasosDeTemas = (entorno) =
   const acceso = entorno.dependencias;
 
   return {
+    consultarTemaElegido: () => leerTemaElegido(acceso.ficheros),
     elegirTema: ({ nombre }) => elegir(acceso, nombre),
     empezarTemaPersonal: ({ base }) =>
       esTemaBase(base)

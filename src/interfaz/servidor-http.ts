@@ -43,7 +43,7 @@ export interface OpcionesServidor {
   readonly dibujarQr: (texto: string) => string;
   /**
    * Las pantallas, de `cargarPantallas`. Un `GET` a la ruta de una pide su página y la envuelve con `documento`, con
-   * el tema de `consultarPreferencias` (`<html data-tema="…">`); si la página rechaza, 404 sin datos. Un `POST` a la
+   * el modo de `consultarPreferencias` (`<html data-tema="…">`) y el tema de `consultarTemaElegido` (`data-paleta`, `/tema.css`); si la página rechaza, 404 sin datos. Un `POST` a la
    * ruta de una de sus acciones la llama con el formulario y redirige (303) a lo que devuelva. Las dos cosas, solo
    * con un dispositivo emparejado (`dispositivoEmparejado`): sin él, el 403 de siempre. Un `POST` a otra ruta, 404.
    */
@@ -136,7 +136,7 @@ function dispositivoDeConfianza(opciones: OpcionesServidor, peticion: IncomingMe
 
 /**
  * Un `GET` a la ruta de una pantalla: la puerta del dispositivo es la misma para todas y va antes de pedir su página.
- * Si la página rechaza, 404 sin datos; si no, va envuelta en el documento con el tema de las preferencias.
+ * Si la página rechaza, 404 sin datos; si no, va envuelta en el documento con el modo de las preferencias y el tema elegido.
  */
 async function mostrarPantalla(
   contexto: Contexto,
@@ -161,7 +161,8 @@ async function mostrarPantalla(
     respuesta.setHeader(CABECERA_DE_PRECARGA, REGLAS_DE_PRECARGA);
   }
   const { tema, vibracion } = aplicacion.consultarPreferencias();
-  enviarHtml(respuesta, documento({ tema, vibracion, titulo, cuerpo, pestana }));
+  const temaElegido = aplicacion.consultarTemaElegido();
+  enviarHtml(respuesta, documento({ tema, temaElegido, vibracion, titulo, cuerpo, pestana }));
 }
 
 /** Un `GET` a un recurso de una pantalla (el diagrama): la misma puerta del dispositivo y, si rechaza, 404 sin datos. */

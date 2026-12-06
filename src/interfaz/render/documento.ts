@@ -1,4 +1,6 @@
 import type { Tema } from '../../aplicacion/pant/preferencias.ts';
+import type { TemaVisible } from '../../aplicacion/pant/temas.ts';
+import { paletaDelTema, RUTA_DE_LA_HOJA_DEL_TEMA } from './hoja-de-tema.ts';
 
 // Las piezas comunes de las páginas (PANT, «Una pantalla por fichero»): el documento y la barra de pestañas,
 // con las clases del CSS de `src/interfaz/publico/estilo/`, copiado de las maquetas.
@@ -38,7 +40,10 @@ const PESTANAS: readonly { readonly pestana: Pestana; readonly ruta: string; rea
 ];
 
 interface PartesDelDocumento {
+  /** El modo: automático, claro u oscuro (`data-tema`). */
   readonly tema: Tema;
+  /** El tema de colores elegido en Ajustes: da `data-paleta` y, si es personal, la hoja `/tema.css` (PANT-4). Sin él, Base: la página del PC no lo usa. */
+  readonly temaElegido?: TemaVisible | undefined;
   /** Sin escapar: lo escapa `documento`. */
   readonly titulo: string;
   /** HTML ya armado; no se escapa. */
@@ -48,19 +53,34 @@ interface PartesDelDocumento {
   readonly vibracion: boolean;
 }
 
+/** ` data-paleta="…"` (con el espacio delante) si el tema elegido no es Base; si no, nada. */
+function atributoDeLaPaleta(tema: TemaVisible | undefined): string {
+  const paleta = tema === undefined ? undefined : paletaDelTema(tema);
+  return paleta === undefined ? '' : ` data-paleta="${escapar(paleta)}"`;
+}
+
+/** El enlace a la hoja de colores, solo con un tema personal: uno de fábrica sale del CSS común. */
+function enlaceDeLaHojaDelTema(tema: TemaVisible | undefined): string {
+  return tema?.personal === true ? `<link rel="stylesheet" href="${RUTA_DE_LA_HOJA_DEL_TEMA}">` : '';
+}
+
 /**
  * La página completa, en español: `<html lang="es" data-tema="…" data-vibracion="si|no">` (PANT-3.2, §17.4),
  * `viewport` con `viewport-fit=cover`, `<title>`, la hoja `/estilo/estilo.css`, `/hoja-dialogo.css`, el módulo del cliente
  * (`<script type="module" src="/cliente/principal.ts">`) y el cuerpo. Con `pestana`, detrás del cuerpo va la barra
  * de pestañas (`barraDePestanas`).
+ *
+ * El tema elegido (`temaElegido`): con `paletaDelTema` distinto de `undefined`, `<html … data-paleta="…">` (después de
+ * `data-tema`; Base no lleva atributo). Si el tema es personal, `<link rel="stylesheet" href="/tema.css">`
+ * (`RUTA_DE_LA_HOJA_DEL_TEMA`) justo detrás de `/estilo/estilo.css`, antes de `/hoja-dialogo.css`.
  */
 export function documento(partes: PartesDelDocumento): string {
   const barra = partes.pestana === undefined ? '' : barraDePestanas(partes.pestana);
   return (
     '<!doctype html>' +
-    `<html lang="es" data-tema="${escapar(partes.tema)}" data-vibracion="${partes.vibracion ? 'si' : 'no'}"><head><meta charset="utf-8">` +
+    `<html lang="es" data-tema="${escapar(partes.tema)}"${atributoDeLaPaleta(partes.temaElegido)} data-vibracion="${partes.vibracion ? 'si' : 'no'}"><head><meta charset="utf-8">` +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    `<title>${escapar(partes.titulo)}</title><link rel="stylesheet" href="/estilo/estilo.css">` +
+    `<title>${escapar(partes.titulo)}</title><link rel="stylesheet" href="/estilo/estilo.css">${enlaceDeLaHojaDelTema(partes.temaElegido)}` +
     // La hoja de la fuente como `<dialog>` y el diagrama como `<img>`: lo que la hoja de las maquetas no tiene.
     '<link rel="stylesheet" href="/hoja-dialogo.css">' +
     // Un módulo se carga diferido: no bloquea el pintado, y el cliente (§17.4) lee `data-vibracion` ya con el DOM listo.
