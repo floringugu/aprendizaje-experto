@@ -19,7 +19,7 @@ export const NOMBRE_DEL_TIPO = {
 } as const;
 
 /** Con artículo, para los botones y el aviso: «el ítem», «la categoría» (las dos femeninas: categoría y tarea). */
-const CON_ARTICULO = {
+export const CON_ARTICULO = {
   objetivo: 'el objetivo',
   ejemplo: 'el ejemplo',
   item: 'el ítem',

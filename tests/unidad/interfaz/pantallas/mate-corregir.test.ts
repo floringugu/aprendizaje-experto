@@ -75,7 +75,7 @@ describe('GET /material/corregir', () => {
   it('es la página «Corregir una pieza» con la pestaña Material y los campos de la pieza', () => {
     const peticion = peticionConBorrador('cor-get-a', BORRADOR);
     const cuerpo = paginaDeCorregir(peticion, 'dominio=cor-get-a&pieza=I7');
-    expect(cuerpo).toContain('<h1>Corregir Ítem I7</h1>');
+    expect(cuerpo).toContain('<h1>Corregir el ítem I7</h1>');
     expect(cuerpo).toContain('>Enunciado de I7</textarea>');
     expect(cuerpo).toContain('>Feedback</textarea>');
     expect(cuerpo).toContain('<input type="hidden" name="pieza" value="I7">');
@@ -153,13 +153,15 @@ describe('POST /material/corregir: la corrección aceptada', () => {
     expect(piezaDelBorrador(peticion, dominio, 'I8')['enunciado']).toBe('Enunciado de I8');
   });
 
-  it('la Revisión enseña «Ítem I7 corregido.» con «Deshacer», y deshacer devuelve el original', async () => {
+  it('la Revisión enseña «Ítem I7 corregido; sigue pendiente de aprobar.» con «Deshacer», y deshacer devuelve el original', async () => {
     const dominio = 'cor-ok-c';
     const peticion = peticionConBorrador(dominio, BORRADOR);
     await enviar(peticion, camposDeItem(dominio, 'I7', { texto: 'Enunciado nuevo' }));
 
     const tras = cuerpoDeLaRevision(peticion, dominio);
-    expect(tras).toContain('<span>Ítem I7 corregido.</span><form method="post" action="/material/revision/deshacer">');
+    expect(tras).toContain(
+      '<span>Ítem I7 corregido; sigue pendiente de aprobar.</span><form method="post" action="/material/revision/deshacer">',
+    );
     expect(tras).toContain('<button class="boton" type="submit">Deshacer</button>');
     expect(tras).toContain('Enunciado nuevo');
 
@@ -183,11 +185,11 @@ describe('POST /material/corregir: la corrección aceptada', () => {
     expect(piezaDelBorrador(peticion, dominio, 'I3')['respuesta']).toStrictEqual({ valor: 3.75, unidades: ['m'] });
   });
 
-  it('una tarea corregida dice «Tarea T1 corregida.», en femenino', async () => {
+  it('una tarea corregida dice «Tarea T1 corregida; sigue pendiente de aprobar.», en femenino', async () => {
     const dominio = 'cor-ok-e';
     const peticion = peticionConBorrador(dominio, { tareas: [tarea('T1')] });
     await enviar(peticion, { dominio, pieza: 'T1', texto: 'Otro enunciado', antes_de: '' });
-    expect(cuerpoDeLaRevision(peticion, dominio)).toContain('Tarea T1 corregida.');
+    expect(cuerpoDeLaRevision(peticion, dominio)).toContain('Tarea T1 corregida; sigue pendiente de aprobar.');
   });
 });
 
@@ -240,6 +242,15 @@ describe('POST /material/corregir: la corrección rechazada', () => {
     const peticion = peticionConBorrador(dominio, { tareas: [tarea('T1')] });
     const destino = await enviar(peticion, { dominio, pieza: 'T1', texto: 'Enunciado de T1', antes_de: 'T99' });
     expect(destino).toBe('/material/corregir?dominio=cor-no-d&pieza=T1#error-antes_de');
+  });
+
+  it('el motivo del rechazo sale con la etiqueta del campo, no con la propiedad del formato', async () => {
+    const dominio = 'cor-no-h';
+    const peticion = peticionConBorrador(dominio, BORRADOR);
+    await enviar(peticion, camposDeItem(dominio, 'I7', { feedback: '' }));
+    const cuerpo = cuerpoDe(peticion, `dominio=${dominio}&pieza=I7`);
+    expect(cuerpo).toContain('falta o no es válido «Explicación (feedback)» en el ítem I7.');
+    expect(cuerpo).not.toContain('«feedback»');
   });
 
   it('un rechazo sin campo vuelve con #error-general y el motivo sale arriba, escapado', async () => {

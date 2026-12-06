@@ -27,13 +27,17 @@ export function quitarAviso(dominio: string): void {
 
 const PARTICIPIOS = { aprobar: 'aprobad', descartar: 'descartad', corregir: 'corregid' } as const;
 
+/** Lo que sigue al participio: corregir no saca la pieza del borrador (MATE-4.6), y el aviso lo dice. */
+const COLA_DEL_AVISO = { aprobar: '.', descartar: '.', corregir: '; sigue pendiente de aprobar.' } as const;
+
 /**
- * Lo que dice el aviso tras una acción: «<Tipo> <id> aprobado.», «… descartado.» o «… corregido.» (con el participio en
- * femenino para una categoría o una tarea): «Ítem I7 aprobado.», «Tarea T3 descartada.», «Categoría C1 corregida.».
+ * Lo que dice el aviso tras una acción: «<Tipo> <id> aprobado.», «… descartado.» o «… corregido; sigue pendiente de aprobar.» (con el
+ * participio en femenino para una categoría o una tarea): «Ítem I7 aprobado.», «Tarea T3 descartada.», «Categoría C1
+ * corregida; sigue pendiente de aprobar.».
  */
 export function textoDeLaAccion(tipo: keyof typeof PARTICIPIOS, ficha: FichaDePieza): string {
   const femenino = ficha.tipo === 'categoria' || ficha.tipo === 'tarea';
-  return `${NOMBRE_DEL_TIPO[ficha.tipo]} ${ficha.id} ${PARTICIPIOS[tipo]}${femenino ? 'a' : 'o'}.`;
+  return `${NOMBRE_DEL_TIPO[ficha.tipo]} ${ficha.id} ${PARTICIPIOS[tipo]}${femenino ? 'a' : 'o'}${COLA_DEL_AVISO[tipo]}`;
 }
 
 /** Los filtros que acepta la consulta; cualquier otro valor (o ninguno) es `pendientes`. */
