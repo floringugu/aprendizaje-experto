@@ -138,7 +138,11 @@ function dispositivoDeConfianza(opciones: OpcionesServidor, peticion: IncomingMe
  * Un `GET` a la ruta de una pantalla: la puerta del dispositivo es la misma para todas y va antes de pedir su página.
  * Si la página rechaza, 404 sin datos; si no, va envuelta en el documento con el tema de las preferencias.
  */
-function mostrarPantalla(contexto: Contexto, pantalla: PantallaWeb, { peticion, respuesta, url }: Intercambio): void {
+async function mostrarPantalla(
+  contexto: Contexto,
+  pantalla: PantallaWeb,
+  { peticion, respuesta, url }: Intercambio,
+): Promise<void> {
   const { opciones } = contexto;
   const dispositivo = dispositivoDeConfianza(opciones, peticion);
   if (dispositivo === undefined) {
@@ -146,7 +150,7 @@ function mostrarPantalla(contexto: Contexto, pantalla: PantallaWeb, { peticion, 
     return;
   }
   const { aplicacion } = opciones;
-  const pagina = pantalla.pagina({ aplicacion, dispositivo, parametros: url.searchParams });
+  const pagina = await pantalla.pagina({ aplicacion, dispositivo, parametros: url.searchParams });
   if (!pagina.ok) {
     enviarNoEncontrado(respuesta);
     return;
@@ -197,7 +201,7 @@ async function atenderGet(contexto: Contexto, intercambio: Intercambio): Promise
     .map((candidata) => candidata.recursos?.[url.pathname])
     .find((buscado) => buscado !== undefined);
   if (pantalla !== undefined) {
-    mostrarPantalla(contexto, pantalla, intercambio);
+    await mostrarPantalla(contexto, pantalla, intercambio);
   } else if (recurso !== undefined) {
     mostrarRecurso(contexto, recurso, intercambio);
   } else if (url.pathname === '/emparejar') {

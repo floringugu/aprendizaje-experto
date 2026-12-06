@@ -10,6 +10,7 @@ import {
   conCasos,
   DOMINIO_DE_PRUEBA,
   escribirDominioDePrueba,
+  paginaSincrona,
   peticionConFicheros,
   peticionSinEmparejar,
 } from './peticion-de-prueba.ts';
@@ -34,7 +35,7 @@ function peticionReal(dominios: readonly string[] = [DOMINIO_DE_PRUEBA], conBorr
 }
 
 function pedir(peticion: PeticionDePantalla, consulta: string) {
-  return pantalla.pagina({ ...peticion, parametros: new URLSearchParams(consulta) });
+  return paginaSincrona(pantalla, { ...peticion, parametros: new URLSearchParams(consulta) });
 }
 
 /** La página de `GET /material` sin dominio que valga, tal como la sirve la pantalla: `cuerpoDeMaterial` de su vista. */
