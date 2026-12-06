@@ -2,8 +2,8 @@
 fase: impl
 area: BUCL
 depende: [bucl, ayud-pantallas]
-toca: [src/interfaz/pantallas/bucl-*.ts, src/interfaz/pantallas/bucl/, src/aplicacion/pant/pantalla-bucle.ts, src/interfaz/cliente/principal.ts, src/interfaz/publico/estilo/componentes/bucle*.css, tests/unidad/interfaz/pantallas/bucl-*, tests/unidad/interfaz/pantallas/bucl/, tests/unidad/aplicacion/pant/pantalla-bucle*.test.ts, src/interfaz/pantallas/pant-practica.ts, tests/unidad/interfaz/pantallas/pant-practica*.test.ts, src/interfaz/cliente/bucle.ts, src/interfaz/cliente/intencion.ts, stryker.config.json, tests/unidad/interfaz/cliente/bucle.test.ts, src/interfaz/publico/estilo/estilo.css, docs/areas/PANT/maquetas/componentes/bucle*.css, docs/areas/PANT/maquetas/estilo.css, docs/areas/BUCL/capturas/, docs/tickets/bucl-pantallas.md, docs/deuda-diseno.md]
-estado: abierto
+toca: [src/interfaz/pantallas/bucl-*.ts, src/interfaz/pantallas/bucl/, src/aplicacion/pant/pantalla-bucle.ts, src/interfaz/cliente/principal.ts, src/interfaz/publico/estilo/componentes/bucle*.css, tests/unidad/interfaz/pantallas/bucl-*, tests/unidad/interfaz/pantallas/bucl/, tests/unidad/aplicacion/pant/pantalla-bucle*.test.ts, src/interfaz/pantallas/pant-practica.ts, tests/unidad/interfaz/pantallas/pant-practica*.test.ts, tests/unidad/interfaz/pantallas/peticion-de-prueba.ts, src/interfaz/cliente/bucle.ts, src/interfaz/cliente/intencion.ts, stryker.config.json, tests/unidad/interfaz/cliente/bucle.test.ts, src/interfaz/publico/estilo/estilo.css, docs/areas/PANT/maquetas/componentes/bucle*.css, docs/areas/PANT/maquetas/estilo.css, docs/areas/BUCL/capturas/, docs/tickets/bucl-pantallas.md, docs/deuda-diseno.md]
+estado: hecho
 ---
 # BUCL: las pantallas del bucle semanal, un paso por ficha
 
@@ -21,6 +21,7 @@ estado: abierto
 
 1. **Maqueta antes.** Este ticket no se lanza hasta que el dueño aprueba la maqueta del bucle que hace el orquestador.
 2. **Un paso por ficha**, con las mismas fichas que AYUD, para que la aplicación se vea igual en todas partes.
+3. El bucle sigue saliendo antes de practicar cuando toca (dueño, 06-12-2026: «Como hoy»). `POST /practica/empezar` llama a `abrirSesion` y, con `bucleEnCurso`, redirige a `/bucle?dominio=<d>&entrada=1` sin iniciar la sesión.
 
 ## Maqueta aprobada
 
