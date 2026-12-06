@@ -330,8 +330,16 @@ function accionDelDominio(hacer: (peticion: PeticionDePantalla, dominio: string)
   };
 }
 
-/** `/practica/empezar`: una sesión de práctica del objetivo actual. Si no hay objetivo o algo rechaza, no hace nada más. */
+/**
+ * `/practica/empezar`: una sesión de práctica del objetivo actual. Antes, `abrirSesion` (BUCL-1): si toca el bucle semanal
+ * o queda uno a medias, no empieza la sesión y redirige a la entrada del bucle (`/bucle?dominio=<d>&entrada=1`), que sale
+ * antes de practicar. Si no hay objetivo o algo rechaza, no hace nada más.
+ */
 function empezarLaPractica({ aplicacion }: PeticionDePantalla, dominio: string): string {
+  const apertura = aplicacion.abrirSesion({ dominio });
+  if (apertura.ok && apertura.valor.bucleEnCurso) {
+    return `/bucle?dominio=${encodeURIComponent(dominio)}&entrada=1`;
+  }
   const progreso = aplicacion.consultarProgreso({ dominio });
   const objetivo = progreso.ok ? progreso.valor.objetivoActual : undefined;
   if (objetivo !== undefined) {
