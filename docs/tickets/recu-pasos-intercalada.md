@@ -1,6 +1,6 @@
 ---
 fase: aceptacion
-area: RECU
+area: INTE
 depende: []
 toca: [tests/aceptacion/pasos/reintentos.ts, tests/aceptacion/pasos/intercalado.ts, tests/aceptacion/soporte/, docs/tickets/recu-pasos-intercalada.md]
 estado: abierto
@@ -16,6 +16,8 @@ estado: abierto
 ## Por qué
 
 El carril `inte` lo encontró al conectar la regla del intercalado a la sesión: la regla no da mezcla fuera de la fase intermedia (INTE-1.1) ni con objetivos sin dominar (INTE-4.1), y el paso de RECU-6.8 pide justo eso. Hoy pasa porque `sesionIntercalada` (`src/aplicacion/recu/practica.ts:70-95`) mezcla cualquier grupo.
+
+Va en el área INTE, no en RECU: RECU está cerrada y sin pendientes, y `make abrir` solo deja entrar en un área cerrada a aceptacion si tiene pendientes (plan §6, «Pendientes de un área cerrada»). RECU-6.8 no cambia y sigue en verde durante todo el arreglo; cambia la preparación que pide la regla de INTE (INTE-1.1, INTE-4.1). Es lo que hizo `plan-pasos-repasos`, que arregló un paso de RECU-6.7 desde PLAN.
 
 ## Decisiones del dueño (06-12-2026)
 
