@@ -20,7 +20,7 @@ function personaConBucleEnCurso(): EstadoPersona {
   const persona = new EstadoPersona();
   const { bucle } = persona.estadoDe('ficticio');
   bucle.restaurar(
-    { inicio: LUNES, desde: 2, hasta: 7, paso: 'ajuste_ayuda', ajustes: AJUSTES },
+    { inicio: LUNES, desde: 2, hasta: 7, paso: 'ajuste_ayuda', ajustes: AJUSTES, tarjetasEnsenadas: [] },
     'si me atasco, entonces pido ayuda',
   );
   return persona;
@@ -39,6 +39,7 @@ const ultimo = (cambios: object = {}) => ({
   hasta: 7,
   paso: 'ajuste_ayuda',
   ajustes: AJUSTES,
+  tarjetasEnsenadas: [],
   ...cambios,
 });
 
@@ -88,7 +89,14 @@ describe('guardarProgreso: escribe el bucle de cada dominio', () => {
         ficticio: {
           ...DOMINIO_VACIO,
           bucle: {
-            ultimo: { inicio: '2026-03-02T09:00:00.000Z', desde: 0, hasta: 3, paso: 'resultados', ajustes: [] },
+            ultimo: {
+              inicio: '2026-03-02T09:00:00.000Z',
+              desde: 0,
+              hasta: 3,
+              paso: 'resultados',
+              ajustes: [],
+              tarjetasEnsenadas: [],
+            },
           },
         },
       },
@@ -134,7 +142,14 @@ describe('guardarProgreso: escribe el bucle de cada dominio', () => {
 describe('cargarProgreso: recarga el bucle', () => {
   it('ida y vuelta de un bucle en curso con ajustes y con intención', () => {
     const { ultimo: cargado, intencion } = recargada(personaConBucleEnCurso()).estadoDe('ficticio').bucle;
-    expect(cargado).toStrictEqual({ inicio: LUNES, desde: 2, hasta: 7, paso: 'ajuste_ayuda', ajustes: AJUSTES });
+    expect(cargado).toStrictEqual({
+      inicio: LUNES,
+      desde: 2,
+      hasta: 7,
+      paso: 'ajuste_ayuda',
+      ajustes: AJUSTES,
+      tarjetasEnsenadas: [],
+    });
     expect(cargado?.inicio).toBeInstanceOf(Date);
     expect(intencion).toBe('si me atasco, entonces pido ayuda');
   });
@@ -143,7 +158,14 @@ describe('cargarProgreso: recarga el bucle', () => {
     const persona = personaConBucleEnCurso();
     persona.estadoDe('ficticio').bucle.terminar('si X, entonces Y');
     const bucle = recargada(persona).estadoDe('ficticio').bucle;
-    expect(bucle.ultimo).toStrictEqual({ inicio: LUNES, desde: 2, hasta: 7, paso: undefined, ajustes: AJUSTES });
+    expect(bucle.ultimo).toStrictEqual({
+      inicio: LUNES,
+      desde: 2,
+      hasta: 7,
+      paso: undefined,
+      ajustes: AJUSTES,
+      tarjetasEnsenadas: [],
+    });
     expect(bucle.enCurso).toBeUndefined();
     expect(bucle.intencion).toBe('si X, entonces Y');
   });
@@ -152,7 +174,14 @@ describe('cargarProgreso: recarga el bucle', () => {
     const persona = new EstadoPersona();
     persona.estadoDe('ficticio').bucle.empezar({ inicio: LUNES, desde: 0, hasta: 3, ajustes: [] });
     const bucle = recargada(persona).estadoDe('ficticio').bucle;
-    expect(bucle.ultimo).toStrictEqual({ inicio: LUNES, desde: 0, hasta: 3, paso: 'resultados', ajustes: [] });
+    expect(bucle.ultimo).toStrictEqual({
+      inicio: LUNES,
+      desde: 0,
+      hasta: 3,
+      paso: 'resultados',
+      ajustes: [],
+      tarjetasEnsenadas: [],
+    });
     expect(bucle.intencion).toBeUndefined();
   });
 

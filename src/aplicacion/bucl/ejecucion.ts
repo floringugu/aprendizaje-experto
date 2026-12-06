@@ -14,7 +14,8 @@ import type { ContextoRespuesta } from '../comun/sesiones.ts';
 import { QUE_HACE_CADA_CONTEXTO } from '../comun/sesiones.ts';
 import type { Intento } from '../diag/estado-respuestas.ts';
 import { consultarRepasos } from '../plan/repasos.ts';
-import type { AjusteAyuda, Calibracion, ResultadoBucle } from './bucle.ts';
+import type { AjusteAyuda, ResultadoBucle } from './bucle.ts';
+import { calibracionDelBucle, objetivoDeLasTarjetas } from './calibracion.ts';
 import type { BucleEnCurso } from './estado-bucle.ts';
 
 // Lo que hace un bucle semanal al empezar y lo que presenta (BUCL-2, BUCL-3). Decisiones en «## Diseño» de
@@ -86,6 +87,8 @@ function guardarAjustes(situacion: Situacion, ajustes: readonly AjusteAyuda[]): 
  *   `prepregunta` según el contexto; `problema` si el contexto es un intento del ítem y el ítem es un problema;
  *   las demás (hechos, reintentos) no entran. Los objetivos cuyos pasos cambian se guardan con una sola llamada a
  *   `estado.ayuda.fijar` (ninguna llamada si no cambia ninguno) y salen en `ajustes` con el antes y el después.
+ * - Paso 2: `tarjetas` es `objetivoDeLasTarjetas` (el objetivo cuyas tarjetas enseñará el paso 2, si lo hay); el bucle
+ *   lo guarda y lo suma a `tarjetasEnsenadas`.
  * - `inicio` es la hora del reloj.
  */
 export function empezarBucle(entorno: Entorno, situacion: Situacion): BucleEnCurso {
@@ -94,7 +97,14 @@ export function empezarBucle(entorno: Entorno, situacion: Situacion): BucleEnCur
   const hasta = respuestas.intentos.length;
   const ajustes = ajustesDeLaSemana(entorno, situacion, respuestas.intentos.slice(desde, hasta));
   guardarAjustes(situacion, ajustes);
-  return bucle.empezar({ inicio: entorno.dependencias.reloj.ahora(), desde, hasta, ajustes });
+  const tarjetas = objetivoDeLasTarjetas(entorno, situacion);
+  return bucle.empezar({
+    inicio: entorno.dependencias.reloj.ahora(),
+    desde,
+    hasta,
+    ajustes,
+    ...sinIndefinidos({ tarjetas }),
+  });
 }
 
 /** Paso 4: con FSRS, cada tarjeta se recalcula con la retención de ahora; SM-2 no depende de la configuración. */
@@ -122,12 +132,6 @@ function repasosDeLaVentana(entorno: Entorno, peticion: PeticionDominio): Result
   return aceptar({ ventanaDias, cantidad });
 }
 
-/** Paso 2: solo si hay respuestas con confianza; sus cálculos los conecta `bucl-cierre`. */
-function calibracionVacia(semana: readonly Intento[]): Calibracion {
-  const hayRespuestas = semana.some((intento) => intento.confianza !== undefined);
-  return { hayRespuestas, siluetas: [], tarjetas: [], textos: [] };
-}
-
 /** Paso 5: pide la intención y recuerda el sueño; ofrece confirmar la anterior si la hay. */
 function revisionDelPlan(intencionAnterior: string | undefined): ResultadoBucle['revisionPlan'] {
   return {
@@ -140,7 +144,12 @@ function revisionDelPlan(intencionAnterior: string | undefined): ResultadoBucle[
 }
 
 /** Los cinco pasos del bucle, a partir de su semana fijada al empezar. */
-function presentar({ estado }: Situacion, bucle: BucleEnCurso, repasos: ResultadoBucle['repasos']): ResultadoBucle {
+function presentar(
+  situacion: Situacion,
+  bucle: BucleEnCurso,
+  paso2Y4: Pick<ResultadoBucle, 'calibracion' | 'repasos'>,
+): ResultadoBucle {
+  const { estado } = situacion;
   const semana = estado.respuestas.intentos.slice(bucle.desde, bucle.hasta);
   // El acierto del paso 1 solo cuenta intentos del ítem: ni exploración, ni prepreguntas, ni reintentos (BUCL-2.4, 2.7).
   const delItem = semana.filter((intento) => QUE_HACE_CADA_CONTEXTO[intento.contexto].intentoDelItem);
@@ -148,9 +157,9 @@ function presentar({ estado }: Situacion, bucle: BucleEnCurso, repasos: Resultad
     pasos: PASOS_DEL_BUCLE,
     pasoActual: bucle.paso,
     resultados: { aciertoSinAyudaPorObjetivo: aciertoPorObjetivo(delItem), pideAutoevaluacion: false },
-    calibracion: calibracionVacia(semana),
+    calibracion: paso2Y4.calibracion,
     ajustes: bucle.ajustes,
-    repasos,
+    repasos: paso2Y4.repasos,
     revisionPlan: revisionDelPlan(estado.bucle.intencion),
   };
 }
@@ -163,8 +172,8 @@ function presentar({ estado }: Situacion, bucle: BucleEnCurso, repasos: Resultad
  * - `pasos` en orden y `pasoActual` el del bucle en curso;
  * - paso 1: `aciertoSinAyudaPorObjetivo` de los intentos de la semana cuyo contexto es un intento del ítem
  *   (`QUE_HACE_CADA_CONTEXTO[...].intentoDelItem`), y `pideAutoevaluacion: false`;
- * - paso 2: `hayRespuestas` si algún intento de la semana tiene confianza, y `siluetas`, `tarjetas` y `textos`
- *   vacíos, sin `confianzaMedia`, `acierto`, `diferencia` ni `recuento` (los conecta `bucl-cierre`);
+ * - paso 2: `calibracionDelBucle` (`calibracion.ts`): confianza media, acierto y diferencia de la semana, y las
+ *   tarjetas del objetivo que fijó el bucle o, si no, las siluetas;
  * - paso 3: los `ajustes` guardados con el bucle, sin repetirlos;
  * - paso 4: `ventanaDias` es `periodicidad_bucle_dias` y `cantidad` los repasos de `consultarRepasos` con fecha
  *   hasta `ahora + ventanaDias`, esta incluida;
@@ -178,6 +187,8 @@ export function ejecutarBucle(entorno: Entorno, peticion: PeticionDominio): Resu
     // Los repasos se recalculan siempre, antes de contarlos: la configuración puede haber cambiado (BUCL-2.3).
     recalcularRepasos(entorno, situacion);
     const repasos = repasosDeLaVentana(entorno, peticion);
-    return repasos.ok ? aceptar(presentar(situacion, bucle, repasos.valor)) : repasos;
+    if (!repasos.ok) return repasos;
+    const calibracion = calibracionDelBucle(entorno, situacion, bucle);
+    return aceptar(presentar(situacion, bucle, { calibracion, repasos: repasos.valor }));
   });
 }

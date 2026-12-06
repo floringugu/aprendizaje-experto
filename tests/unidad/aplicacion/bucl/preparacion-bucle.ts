@@ -24,14 +24,17 @@ export function despues(desde: Date, dias: number, milisegundos = 0): Date {
 
 /**
  * Los parámetros del bucle, todos distintos de los de `config/parametros/` para ver que se leen: una periodicidad
- * de 7 días, el umbral de retirada en 0,75, dos pasos por ajuste y la retención de FSRS en 0,85.
+ * de 7 días, el umbral de retirada en 0,75, dos pasos por ajuste, la retención de FSRS en 0,85, pruebas de retención a las 2 y 5
+ * semanas, confianza alta desde 70 y tres ítems como mínimo para una silueta o unas tarjetas.
  */
 export const PARAMETROS_DEL_BUCLE: ParametrosJson = {
   periodicidad_bucle_dias: { valor: 7 },
   umbral_retirada_ayuda: { valor: 0.75 },
   pasos_retirados_por_ajuste: { valor: 2 },
   retencion_objetivo_fsrs: { valor: 0.85 },
-  retencion_diferida_semanas: { valor: [] },
+  retencion_diferida_semanas: { valor: [2, 5] },
+  confianza_alta_minima: { valor: 70 },
+  minimo_items_calibracion_visual: { valor: 3 },
   planificador_algoritmo: { valor: { principal: 'sm2', alternativa: 'fsrs' } },
 };
 
