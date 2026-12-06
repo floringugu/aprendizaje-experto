@@ -1,8 +1,8 @@
 {
-  "descripcion": "Número de veces que la IA corrige, cada vez por separado, una pregunta abierta de un examen final. En cada criterio cuenta la mediana de las correcciones.",
+  "descripcion": "Número de veces que la IA corrige, cada vez por separado, una pregunta abierta de un examen final o de la práctica, y el trabajo de una tarea. En cada criterio cuenta la mediana de las correcciones.",
   "valor": 3,
   "seccion": ["6"],
   "nivel_evidencia": "extrapolación del autor",
   "extrapolacion": true,
-  "nota": "La sección 6 (lagunas) dice que no se revisó la IA generativa como tutor, y la corrección con IA tampoco se trata. docs/investigacion-ia-generativa.md (resumen, puntos 1 y 5) dice que la consistencia entre réplicas en tareas abiertas universitarias fue mala (W < 0,30) y que varias muestras ayudan, pero no da cuántas. Tres, para que haya mediana, fue decisión del dueño (06-12-2026); que basten no está probado."
+  "nota": "La sección 6 (lagunas) dice que no se revisó la IA generativa como tutor, y la corrección con IA tampoco se trata. docs/investigacion-ia-generativa.md (resumen, puntos 1 y 5) dice que la consistencia entre réplicas en tareas abiertas universitarias fue mala (W < 0,30) y que varias muestras ayudan, pero no da cuántas. Tres, para que haya mediana, fue decisión del dueño (06-12-2026), y la misma cifra vale para la práctica y las tareas (docs/tickets/specs-preguntas-abiertas.md); que basten no está probado."
 }
