@@ -1,24 +1,23 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { DataTable } from '@cucumber/cucumber';
-import type { CodigoAviso, MotivoDescarte, NivelExperto } from '../../../src/aplicacion/tare/tareas.ts';
+import type { CodigoAviso, NivelExperto } from '../../../src/aplicacion/tare/tareas.ts';
 import { responder } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
-import { evaluacionValida, practicarTarea, registrarEvaluacion } from '../soporte/evaluaciones.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import { MS_POR_DIA, instanteUtc } from '../soporte/reloj.ts';
-import type { EvaluadaExterna } from '../soporte/tipos-de-parametro.ts';
+import { MS_POR_DIA } from '../soporte/reloj.ts';
 
-// Pasos del nivel experto (TARE-3): lo deciden las evaluaciones externas válidas, nunca el tiempo
-// practicando en la aplicación ni dominar los objetivos.
+// Pasos del nivel experto (TARE-3): lo dan los exámenes finales aprobados, nunca el tiempo practicando
+// en la aplicación ni dominar los objetivos.
 
-const HORA_DE_PRACTICA = '09:00:00';
 const ITEM_INICIAL = 'I1';
 const DIAS_POR_ANIO = 365;
 const ITEMS_DE_USO = Array.from({ length: 50 }, (_, posicion) => `I${String(posicion + 1)}`);
+const TEXTO_NIVEL_EXPERTO = 'Nivel experto según los exámenes finales de la app';
+const TEXTO_NO_DA_TITULOS =
+  'Esta aplicación te ayuda a estudiar con técnicas que respalda la investigación. No da títulos ni acredita ' +
+  'conocimientos reglados: para eso tienes que examinarte en tu universidad o ante quien corresponda.';
 const AVISO_CONVENCION: CodigoAviso = 'definicion_es_convencion_no_estandar';
-const AVISO_DECIDEN_EVALUACIONES: CodigoAviso = 'nivel_experto_lo_deciden_evaluaciones_externas';
-const MOTIVO_TAREA_PRACTICADA: MotivoDescarte = 'tarea_practicada';
+const AVISO_NO_DA_TITULOS: CodigoAviso = 'no_da_titulos';
 
 function nivelActual(): NivelExperto {
   return presente(mundo().tareas.nivel, 'el nivel de la persona');
@@ -27,14 +26,6 @@ function nivelActual(): NivelExperto {
 function evaluarNivel(): void {
   const actual = mundo();
   actual.tareas.nivel = aceptado(actual.listo().evaluarNivelExperto({ dominio: actual.dominio }));
-}
-
-/** Deja en cola el registro de una evaluación válida de la tarea con la fecha y el percentil dados. */
-function registrarValida(peticion: { tarea: string; fecha: string; percentil: number }): void {
-  const actual = mundo();
-  actual.preparar(() => {
-    aceptado(registrarEvaluacion(actual, { ...evaluacionValida(actual, peticion.tarea), ...peticion }));
-  });
 }
 
 // --- Estado de partida -------------------------------------------------------------------------------
@@ -59,60 +50,23 @@ Given('que la persona ha respondido {int} ítems durante {int} años', (items: n
   });
 });
 
-Given('que la persona practicó {tarea} en la aplicación el {fecha}', (tarea: string, fecha: string) => {
-  const actual = mundo();
-  actual.preparar(() => {
-    actual.reloj.fijar(instanteUtc(fecha, HORA_DE_PRACTICA));
-    practicarTarea(actual, tarea);
-  });
-});
-
-Given('estas evaluaciones externas, a ciegas y de tareas no practicadas:', (tabla: DataTable) => {
-  tabla.hashes().forEach((fila) => {
-    registrarValida({ tarea: fila['tarea'] ?? '', fecha: fila['fecha'] ?? '', percentil: Number(fila['percentil']) });
-  });
-});
-
-Given(
-  'una evaluación externa válida de {tarea} del {fecha} con el percentil {int}',
-  (tarea: string, fecha: string, percentil: number) => {
-    registrarValida({ tarea, fecha, percentil });
-  },
-);
-
-Given('otra evaluación externa de {evaluada}, {ocultacion}', (evaluada: EvaluadaExterna, aCiegas: boolean) => {
-  const actual = mundo();
-  actual.preparar(() => {
-    aceptado(registrarEvaluacion(actual, { ...evaluacionValida(actual, evaluada.tarea), ...evaluada, aCiegas }));
-  });
-});
-
-Given(
-  'que {tarea} se evalúa a ciegas el {fecha} con el percentil {int}',
-  (tarea: string, fecha: string, percentil: number) => {
-    registrarValida({ tarea, fecha, percentil });
-  },
-);
-
-Given('que no tiene ninguna evaluación externa', () => {
-  // Es el estado de partida: todavía no se ha registrado ninguna.
-});
-
 // --- Consultar el nivel ------------------------------------------------------------------------------
 
 When('la aplicación evalúa el nivel experto', evaluarNivel);
 
 When('consulta su nivel', evaluarNivel);
 
-Then(
-  'la aplicación indica que el rendimiento en el dominio {texto} cumple la definición operativa de nivel experto',
-  (dominio: string) => {
-    assert.equal(mundo().dominio, dominio);
-    assert.equal(nivelActual().cumpleDefinicionOperativa, true);
-  },
-);
+Then('la aplicación dice {texto}', (texto: string) => {
+  assert.equal(texto, TEXTO_NIVEL_EXPERTO);
+  assert.equal(nivelActual().cumpleDefinicionOperativa, true);
+});
 
-Then('aclara que esa definición es una convención propuesta, no un estándar validado', () => {
+Then('al lado enseña el aviso {texto}', (texto: string) => {
+  assert.equal(texto, TEXTO_NO_DA_TITULOS);
+  assert.ok(nivelActual().avisos.includes(AVISO_NO_DA_TITULOS));
+});
+
+Then('aclara que esa definición de nivel experto es una convención propuesta, no un estándar validado', () => {
   assert.ok(nivelActual().avisos.includes(AVISO_CONVENCION));
 });
 
@@ -120,20 +74,11 @@ Then('la persona no alcanza el nivel experto', () => {
   assert.equal(nivelActual().cumpleDefinicionOperativa, false);
 });
 
-Then('esa evaluación no cuenta para el nivel experto, porque {tarea} no es un caso nuevo', (tarea: string) => {
-  const nivel = nivelActual();
-  assert.equal(nivel.cumpleDefinicionOperativa, false);
-  assert.deepEqual(
-    nivel.descartadas.filter((descartada) => descartada.tarea === tarea),
-    [{ tarea, motivo: MOTIVO_TAREA_PRACTICADA }],
-  );
-});
-
 // DOMI: dominar todos los objetivos no da el nivel experto.
 Then('no figura como experta', () => {
   assert.equal(nivelActual().cumpleDefinicionOperativa, false);
 });
 
-Then('la aplicación indica que el nivel experto lo deciden las evaluaciones externas', () => {
-  assert.ok(nivelActual().avisos.includes(AVISO_DECIDEN_EVALUACIONES));
+Then('la aplicación indica que un examen final aprobado a partir del {fecha} da el nivel experto', (fecha: string) => {
+  assert.equal(nivelActual().otroAprobadoDesde, fecha);
 });
