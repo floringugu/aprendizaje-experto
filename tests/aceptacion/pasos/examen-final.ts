@@ -1,15 +1,9 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When, defineParameterType } from '@cucumber/cucumber';
-import type {
-  CodigoDeFalta,
-  ExamenDeLaIa,
-  ExamenPresentado,
-  PreguntaAbiertaDeLaIa,
-  ResultadoDeEmpezar,
-} from '../../../src/aplicacion/tare/examen-final.ts';
+import type { CodigoDeFalta, ExamenDeLaIa, PreguntaAbiertaDeLaIa } from '../../../src/aplicacion/tare/examen-final.ts';
 import { dominarObjetivo } from '../soporte/acciones.ts';
 import { aprobadoEnDisco, borradorEnDisco } from '../soporte/escenario-material.ts';
-import { empezarSiPendiente, examenValido } from '../soporte/examen-final.ts';
+import { empezarSiPendiente, examenPresentado, examenValido, faltasDelExamen } from '../soporte/examen-final.ts';
 import { pdfDePrueba } from '../soporte/pdf.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
@@ -124,32 +118,7 @@ defineParameterType({
   transformer: (frase: string): Problema => presente(PROBLEMAS[frase], frase),
 });
 
-const ENUNCIADO_DEL_ITEM = 'con el mismo enunciado que el ítem I1 de O1 del contenido';
-const ENUNCIADO_DE_EXAMEN = 'con el mismo enunciado que una pregunta del examen del 2026-01-15';
-
-defineParameterType({
-  name: 'pregunta_vista',
-  regexp: alternativas([ENUNCIADO_DEL_ITEM, ENUNCIADO_DE_EXAMEN]),
-  transformer: (frase: string): string => frase,
-});
-
 // --- Cómo se mira lo que respondió la aplicación -----------------------------------------------------------
-
-function respuestaAlEmpezar(): ResultadoDeEmpezar {
-  return presente(mundo().tareas.resultadoEmpezar, 'lo que respondió la aplicación al empezar el examen');
-}
-
-function examenPresentado(): ExamenPresentado {
-  const respuesta = respuestaAlEmpezar();
-  assert.equal(respuesta.presentado, true, 'La aplicación no presentó el examen');
-  return respuesta.examen;
-}
-
-function faltasDelExamen(): { codigos: readonly CodigoDeFalta[]; ofrece: string } {
-  const respuesta = respuestaAlEmpezar();
-  assert.equal(respuesta.presentado, false, 'La aplicación presentó un examen que no debía');
-  return { codigos: respuesta.faltas.map((falta) => falta.codigo), ofrece: respuesta.ofrece };
-}
 
 function peticionALaIa() {
   const peticiones = mundo().externos.iaDeExamenes.peticionesDeExamen;
@@ -270,7 +239,7 @@ Then('la petición a la IA lleva {texto} como modelo y no le permite buscar en i
 
 Then('el examen cita {texto} como su modelo', async (documento: string) => {
   await empezarSiPendiente(mundo());
-  assert.ok(examenPresentado().modelos.some((modelo) => modelo.documento === documento));
+  assert.ok(examenPresentado(mundo()).modelos.some((modelo) => modelo.documento === documento));
 });
 
 Then('la petición a la IA le permite buscar en internet exámenes oficiales de grandes universidades', async () => {
@@ -281,7 +250,7 @@ Then('la petición a la IA le permite buscar en internet exámenes oficiales de 
 
 Then('el examen cita cada modelo con su universidad y su dirección web', async () => {
   await empezarSiPendiente(mundo());
-  const { modelos } = examenPresentado();
+  const { modelos } = examenPresentado(mundo());
   assert.ok(modelos.length > 0, 'El examen no cita ningún modelo');
   modelos.forEach((modelo) => {
     assert.ok(
@@ -293,42 +262,42 @@ Then('el examen cita cada modelo con su universidad y su dirección web', async 
 
 Then('la aplicación no presenta ningún examen', async () => {
   await empezarSiPendiente(mundo());
-  assert.ok(faltasDelExamen().codigos.includes('sin_modelos'));
+  assert.ok(faltasDelExamen(mundo()).codigos.includes('sin_modelos'));
 });
 
 Then('le indica que no ha encontrado exámenes de modelo y que puede subir uno al material', async () => {
   await empezarSiPendiente(mundo());
-  assert.equal(faltasDelExamen().ofrece, 'subir_examen_al_material');
+  assert.equal(faltasDelExamen(mundo()).ofrece, 'subir_examen_al_material');
 });
 
 Then('la aplicación no presenta el examen', async () => {
   await empezarSiPendiente(mundo());
-  faltasDelExamen();
+  faltasDelExamen(mundo());
 });
 
 Then('le indica qué le falta y le ofrece pedirlo otra vez', async () => {
   await empezarSiPendiente(mundo());
   const falta = presente(mundo().tareas.faltaEsperada, 'lo que le falta al examen');
-  assert.ok(faltasDelExamen().codigos.includes(falta), `La aplicación no dijo que faltaba «${falta}»`);
-  assert.equal(faltasDelExamen().ofrece, 'pedirlo_otra_vez');
+  assert.ok(faltasDelExamen(mundo()).codigos.includes(falta), `La aplicación no dijo que faltaba «${falta}»`);
+  assert.equal(faltasDelExamen(mundo()).ofrece, 'pedirlo_otra_vez');
 });
 
 Then('el examen dura {int} minutos', async (minutos: number) => {
   await empezarSiPendiente(mundo());
-  assert.equal(examenPresentado().duracion.minutos, minutos);
+  assert.equal(examenPresentado(mundo()).duracion.minutos, minutos);
 });
 
 Then('la aplicación indica que es lo que dura {texto}', async (documento: string) => {
   await empezarSiPendiente(mundo());
   assert.deepEqual(
-    { origen: examenPresentado().duracion.origen, documento: examenPresentado().duracion.documento },
+    { origen: examenPresentado(mundo()).duracion.origen, documento: examenPresentado(mundo()).duracion.documento },
     { origen: 'modelo', documento },
   );
 });
 
 Then('la aplicación indica que es la duración que propone la IA para {int} preguntas', async (preguntas: number) => {
   await empezarSiPendiente(mundo());
-  const { origen, preguntas: paraCuantas } = examenPresentado().duracion;
+  const { origen, preguntas: paraCuantas } = examenPresentado(mundo()).duracion;
   assert.deepEqual({ origen, preguntas: paraCuantas }, { origen: 'ia', preguntas });
 });
 
@@ -336,7 +305,7 @@ Then('la aplicación indica que es la duración que propone la IA para {int} pre
 
 Then('se le presenta el examen sin que nadie haya aprobado sus preguntas', async () => {
   await empezarSiPendiente(mundo());
-  assert.ok(examenPresentado().preguntas.length > 0);
+  assert.ok(examenPresentado(mundo()).preguntas.length > 0);
 });
 
 Then(
@@ -346,7 +315,7 @@ Then(
     assert.deepEqual([aprobado, borrador], [actual.dominio, actual.dominio]);
     await empezarSiPendiente(actual);
     const guardado = JSON.stringify([aprobadoEnDisco(actual), borradorEnDisco(actual)]);
-    examenPresentado().preguntas.forEach((pregunta) => {
+    examenPresentado(mundo()).preguntas.forEach((pregunta) => {
       assert.ok(!guardado.includes(pregunta.enunciado), `«${pregunta.enunciado}» está en el contenido`);
     });
   },
@@ -356,7 +325,7 @@ Then('la revisión del material de {texto} no enseña ninguna de sus preguntas',
   const actual = mundo();
   await empezarSiPendiente(actual);
   const revision = JSON.stringify(aceptado(actual.aplicacion().abrirRevision({ dominio })));
-  examenPresentado().preguntas.forEach((pregunta) => {
+  examenPresentado(mundo()).preguntas.forEach((pregunta) => {
     assert.ok(!revision.includes(pregunta.enunciado), `La revisión enseña «${pregunta.enunciado}»`);
   });
 });
