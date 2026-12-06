@@ -5,7 +5,7 @@ Característica: Diagnóstico inicial
   recuperación del núcleo conceptual y tareas representativas simples (sección 4, Fase 0). El
   conocimiento previo predice el nivel final y decide qué instrucción conviene (secciones 1 y 2.3).
   Las «tareas simples» del diagnóstico son ítems de tipo «problema» que se corrigen solos; las tareas
-  con rúbrica se evalúan fuera, en TARE.
+  con rúbrica son de TARE.
 
   Antecedentes:
     Dado el dominio de prueba «ficticio» con los objetivos O1, O2 y O3, en ese orden

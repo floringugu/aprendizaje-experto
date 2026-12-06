@@ -2,9 +2,10 @@
 @INST @evidencia-4 @extrapolacion
 Característica: Instrumentación y exportación CSV
   El informe propone como instrumentos bancos de preguntas con registro de acierto y latencia,
-  escalas de confianza por ítem y rúbricas con jueces ciegos (sección 4). También propone registros
-  de horas focalizadas, pero quedan fuera por decisión del dueño (06-12-2026): ninguna regla de la
-  aplicación los usa. La aplicación registra cada evento y lo exporta en un CSV por tipo de evento,
+  escalas de confianza por ítem y rúbricas con jueces ciegos (sección 4). En la aplicación no hay
+  jueces: la IA aplica la rúbrica de cada pregunta abierta del examen final (TARE-4). También
+  propone registros de horas focalizadas, pero quedan fuera por decisión del dueño (06-12-2026):
+  ninguna regla de la aplicación los usa. La aplicación registra cada evento y lo exporta en un CSV por tipo de evento,
   con columnas fijas. La forma de los ficheros es decisión del autor.
 
   Los CSV usan coma como separador, una fila de cabecera, UTF-8, fechas ISO 8601 y punto decimal.
@@ -30,16 +31,16 @@ Característica: Instrumentación y exportación CSV
       Entonces su cabecera es «<columnas>»
 
       Ejemplos:
-        | fichero                   | columnas                                                                                         |
-        | respuestas.csv            | fecha,dominio,contexto,item,objetivo,correcta,latencia_ms,tras_ejemplo,pasos_retirados,confianza |
-        | cambios_ayuda.csv         | fecha,dominio,objetivo,pasos_retirados_antes,pasos_retirados_despues,acierto_semana              |
-        | objetivos_dominados.csv   | fecha,dominio,objetivo,dominado,acierto                                                          |
-        | cambios_fase.csv          | fecha,dominio,fase_anterior,fase_nueva                                                           |
-        | evaluaciones_externas.csv | fecha,dominio,tarea,percentil,a_ciegas,practicada,criterio,nivel                                 |
-        | autoexplicaciones.csv     | fecha,dominio,objetivo,texto                                                                     |
-        | experimentos.csv          | fecha,dominio,objetivo,item,mitad,estudio_ms                                                     |
-        | pantallas_calibracion.csv | fecha,dominio,objetivo,pantalla,grupo,items,aciertos                                             |
-        | tarjetas_abiertas.csv     | fecha,dominio,objetivo,item,estado                                                               |
+        | fichero                   | columnas                                                                                                                                      |
+        | respuestas.csv            | fecha,dominio,contexto,item,objetivo,correcta,latencia_ms,tras_ejemplo,pasos_retirados,confianza                                              |
+        | cambios_ayuda.csv         | fecha,dominio,objetivo,pasos_retirados_antes,pasos_retirados_despues,acierto_semana                                                           |
+        | objetivos_dominados.csv   | fecha,dominio,objetivo,dominado,acierto                                                                                                       |
+        | cambios_fase.csv          | fecha,dominio,fase_anterior,fase_nueva                                                                                                        |
+        | examenes_finales.csv      | fecha,dominio,examen,pregunta,objetivo,tipo,enunciado,respuesta,criterio,nota_1,nota_2,nota_3,mediana,dudosa,acertada,acierto_examen,aprobado |
+        | autoexplicaciones.csv     | fecha,dominio,objetivo,texto                                                                                                                  |
+        | experimentos.csv          | fecha,dominio,objetivo,item,mitad,estudio_ms                                                                                                  |
+        | pantallas_calibracion.csv | fecha,dominio,objetivo,pantalla,grupo,items,aciertos                                                                                          |
+        | tarjetas_abiertas.csv     | fecha,dominio,objetivo,item,estado                                                                                                            |
 
     @INST-1.2 @evidencia-4
     Escenario: Cada respuesta registra acierto, latencia y confianza
@@ -69,13 +70,16 @@ Característica: Instrumentación y exportación CSV
         | en la prueba de un experimento                         | experimento_prueba  |
 
     @INST-1.4 @evidencia-4 @extrapolacion
-    Escenario: Una evaluación externa ocupa una fila por criterio de la rúbrica
-      Dado que la rúbrica de T2 tiene los criterios «Planteamiento» y «Resultado»
-      Cuando la persona registra una evaluación externa de T2 del 2026-01-15, a ciegas, con el percentil 85, un «2» en «Planteamiento» y un «1» en «Resultado»
-      Entonces evaluaciones_externas.csv tiene estas filas:
-        | fecha      | dominio  | tarea | percentil | a_ciegas | practicada | criterio      | nivel |
-        | 2026-01-15 | ficticio | T2    | 85        | true     | false      | Planteamiento | 2     |
-        | 2026-01-15 | ficticio | T2    | 85        | true     | false      | Resultado     | 1     |
+    Escenario: Un examen final ocupa una fila por pregunta cerrada y otra por criterio de cada pregunta abierta
+      Dado que el primer examen final de «ficticio» tiene la pregunta cerrada P1, de O1, «¿Qué es A?», cuya correcta es «b»
+      Y la pregunta abierta P2, de O2, «Argumenta B.», cuya rúbrica tiene los criterios «Argumento», en el que basta el nivel 2, y «Ejemplo», en el que basta el nivel 1
+      Cuando el 2026-05-04 a las 11:30:00 la persona entrega el examen con «b» en P1 y «Porque C.» en P2
+      Y la IA corrige P2 tres veces y da en «Argumento» los niveles 1, 1 y 2, y en «Ejemplo» los niveles 1, 1 y 0
+      Entonces examenes_finales.csv tiene estas filas:
+        | fecha               | dominio  | examen | pregunta | objetivo | tipo    | enunciado    | respuesta | criterio  | nota_1 | nota_2 | nota_3 | mediana | dudosa | acertada | acierto_examen | aprobado |
+        | 2026-05-04T11:30:00 | ficticio | 1      | P1       | O1       | cerrada | ¿Qué es A?   | b         |           |        |        |        |         | false  | true     | 0.5            | false    |
+        | 2026-05-04T11:30:00 | ficticio | 1      | P2       | O2       | abierta | Argumenta B. | Porque C. | Argumento | 1      | 1      | 2      | 1       | false  | false    | 0.5            | false    |
+        | 2026-05-04T11:30:00 | ficticio | 1      | P2       | O2       | abierta | Argumenta B. | Porque C. | Ejemplo   | 1      | 1      | 0      | 1       | false  | false    | 0.5            | false    |
 
     @INST-1.5 @extrapolacion
     Escenario: Cada autoexplicación ocupa una fila
@@ -185,8 +189,8 @@ Característica: Instrumentación y exportación CSV
 
     @INST-2.1 @extrapolacion
     Escenario: Un CSV sin eventos se exporta solo con la cabecera
-      Dado que la persona no tiene ninguna evaluación externa
-      Cuando exporta evaluaciones_externas.csv
+      Dado que la persona no ha hecho ningún examen final
+      Cuando exporta examenes_finales.csv
       Entonces el fichero tiene solo la fila de cabecera
 
     @INST-2.2 @extrapolacion

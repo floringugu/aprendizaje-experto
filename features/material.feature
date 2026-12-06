@@ -7,6 +7,9 @@ Característica: Material del dominio y borradores
   sin que la persona lo apruebe. El informe tampoco revisó la IA generativa como tutor: «los datos de
   tutoría inteligente clásica no se pueden extrapolar automáticamente» (sección 6). Decisión del
   autor: la IA solo redacta borradores que la persona revisa, y nunca interviene en las sesiones.
+  Hay una excepción, decisión del dueño (06-12-2026): el examen final, que la IA escribe sin que
+  nadie lo revise antes (TARE-2.6) y corrige (TARE-4). Aprobar sus preguntas obligaría a la persona
+  a verlas antes del examen.
 
   Los borradores van en contenido/borradores/<dominio>.json, con el formato del contenido. Cada pieza
   (objetivo, categoría, ejemplo resuelto, ítem o tarea) trae su fuente: el documento, el lugar (la
@@ -551,6 +554,8 @@ Característica: Material del dominio y borradores
     Que una pieza no tenga marca solo dice que trae fuente y que su cita está en el documento, no
     que la pieza sea buena: si el feedback informa sobre la tarea, si un problema da pista del tipo
     o si una tarea es representativa lo juzga la persona al leerla. Por eso no se aprueba en bloque.
+    El examen final es la excepción: sus preguntas no son piezas del borrador ni se aprueban
+    (TARE-2.6).
 
     Antecedentes:
       Dado que contenido/borradores/ficticio.json tiene estos ítems pendientes de O1:
@@ -579,7 +584,7 @@ Característica: Material del dominio y borradores
   @MATE-6 @extrapolacion
   Regla: Un borrador nunca aparece en una sesión
     Las sesiones solo leen contenido/<dominio>.json. Lo que redacta la IA no llega a la persona sin
-    pasar por su aprobación. Es decisión del autor: el informe no revisó la IA generativa como tutor
+    pasar por su aprobación, salvo el examen final, que no es una sesión (TARE-2.6). Es decisión del autor: el informe no revisó la IA generativa como tutor
     (sección 6) y no trata de dónde sale el contenido. Que una tarea del borrador no se presente se
     comprueba en TARE-1.6, que comparte el primer paso de los Antecedentes. Los repasos del día, las
     pruebas de retención y las sesiones intercaladas son de PLAN-4.1, MAST-7.4 e INTE-6.1, que
