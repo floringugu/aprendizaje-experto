@@ -35,12 +35,12 @@ describe('alcance', () => {
   });
 
   it('solo las áreas en alcance se ejecutan en Cucumber, por etiqueta', () => {
-    expect(expresionEtiquetasCucumber({ areas: ['CALI', 'HORA'], excluidos: [] })).toBe('@CALI or @HORA');
+    expect(expresionEtiquetasCucumber({ areas: ['CALI', 'BUCL'], excluidos: [] })).toBe('@CALI or @BUCL');
   });
 
   it('los escenarios excluidos se quitan por su etiqueta de ID', () => {
-    expect(expresionEtiquetasCucumber({ areas: ['CALI', 'HORA'], excluidos: ['CALI-1.1', 'CALI-2.3'] })).toBe(
-      '(@CALI or @HORA) and not (@CALI-1.1 or @CALI-2.3)',
+    expect(expresionEtiquetasCucumber({ areas: ['CALI', 'BUCL'], excluidos: ['CALI-1.1', 'CALI-2.3'] })).toBe(
+      '(@CALI or @BUCL) and not (@CALI-1.1 or @CALI-2.3)',
     );
   });
 

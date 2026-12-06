@@ -29,7 +29,6 @@ const FICHEROS_EXPORTABLES = [
   'objetivos_dominados.csv',
   'cambios_fase.csv',
   'evaluaciones_externas.csv',
-  'horas.csv',
 ];
 
 // --- Cabeceras (INST-1.1) --------------------------------------------------------------------------
@@ -162,8 +161,8 @@ Then('evaluaciones_externas.csv tiene estas filas:', (tabla: DataTable) => {
 
 // --- La exportación es completa y ordenada (INST-2) ------------------------------------------------
 
-Given('que la persona no ha registrado ninguna hora', () => {
-  // Es el estado de partida: todavía no ha registrado ninguna.
+Given('que la persona no tiene ninguna evaluación externa', () => {
+  // Es el estado de partida: todavía no se ha registrado ninguna.
 });
 
 Then('el fichero tiene solo la fila de cabecera', () => {
