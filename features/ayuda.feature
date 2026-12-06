@@ -231,6 +231,14 @@ Característica: Ayuda adaptativa con retirada progresiva
     hechos con opciones se preguntan antes de la instrucción como prepreguntas, no como exploración
     (AYUD-8); si el objetivo no tiene ninguno, empieza por la instrucción.
 
+    Un objetivo con un solo problema tampoco tiene intento de exploración (AYUD-5.9): como un ítem no
+    sale dos veces en la misma sesión, si la exploración se llevara ese único problema, después de la
+    instrucción no quedaría ni ejemplo ni práctica. Ese problema hace falta para el ejemplo y la
+    práctica (AYUD-1), así que la primera sesión se ordena como la de un objetivo sin problemas: empieza
+    por la instrucción, y lo que viene después sigue las reglas de siempre. Que con un problema no se
+    explore es extrapolación: el informe no dice cuántos problemas hacen falta. Es decisión del dueño
+    (06-12-2026).
+
     Los escenarios de AYUD-5 y AYUD-6 hablan de un objetivo O4 sin ítems de tipo «hecho» con
     opciones; las prepreguntas se tratan en AYUD-8.
 
@@ -313,6 +321,15 @@ Característica: Ayuda adaptativa con retirada progresiva
       Cuando la persona practica O4 y responde el problema de exploración
       Entonces no ve si ha acertado ni el feedback del problema hasta declarar su confianza
       Y después de declararla ve si su respuesta es correcta, la respuesta correcta y el feedback del problema
+
+    @AYUD-5.9 @extrapolacion
+    Escenario: Un objetivo con un solo problema no tiene intento de exploración
+      Dado que la persona está en la fase «intermedio» con O1, O2 y O3 dominados
+      Y que O4 solo tiene un ítem de tipo «problema»
+      Cuando la persona practica O4
+      Entonces la sesión no presenta ningún problema de exploración
+      Y lo primero que ve es la instrucción de O4
+      Y después alterna el ejemplo resuelto E4 con problemas de O4
 
   @AYUD-6 @evidencia-3 @evidencia-4 @evidencia-2.2 @extrapolacion
   Regla: En las fases intermedia y avanzada, tras la instrucción se pide una autoexplicación
