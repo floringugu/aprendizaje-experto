@@ -20,7 +20,11 @@ function pantallaConRecurso(recibidas: PeticionDePantalla[] = []): PantallaWeb {
       '/figura': (peticion) => {
         recibidas.push(peticion);
         return peticion.parametros.has('ok')
-          ? aceptar({ tipo: 'image/svg+xml', cuerpo: SVG })
+          ? aceptar({
+              tipo: 'image/svg+xml',
+              cuerpo: SVG,
+              ...(peticion.parametros.has('adjunto') && { adjunto: 'dibujo.svg' }),
+            })
           : rechazar('No hay figura.');
       },
     },
@@ -43,6 +47,18 @@ describe('recursos de pantalla', () => {
     );
     expect(respuesta.headers.get('x-content-type-options')).toBe('nosniff');
     expect(await respuesta.text()).toBe(SVG);
+  });
+
+  it('sin adjunto no dice nada del nombre de fichero, y con él el navegador lo guarda en vez de abrirlo', async () => {
+    const movil = await arrancar({ pantallas: [pantallaConRecurso()] });
+    const abierto = await pedir(movil, '?ok');
+    expect(abierto.headers.get('content-disposition')).toBeNull();
+    const guardado = await pedir(movil, '?ok&adjunto');
+    expect(guardado.headers.get('content-disposition')).toBe('attachment; filename="dibujo.svg"');
+    expect(guardado.headers.get('content-security-policy')).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    );
+    expect(await guardado.text()).toBe(SVG);
   });
 
   it('pasa a la pantalla el dispositivo y la consulta', async () => {

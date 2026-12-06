@@ -50,14 +50,19 @@ export interface Pagina {
 export type AccionDePantalla = (peticion: PeticionDePantalla) => string | Promise<string>;
 
 /**
- * Un recurso que la página pide aparte y que no es HTML: hoy, el SVG de un diagrama (decisión 8 de
- * `pant-pantallas-material`). `tipo` es el `Content-Type` y `cuerpo` lo que se envía tal cual. El servidor lo sirve con
- * `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` y `nosniff`: pintado como `<img>` el
- * navegador no ejecuta nada de él y, abierto directamente, tampoco.
+ * Un recurso que la página pide aparte y que no es HTML: el SVG de un diagrama (decisión 8 de
+ * `pant-pantallas-material`) y el fichero de Anki de la descarga (MATE-9). `tipo` es el `Content-Type` y `cuerpo` lo que
+ * se envía tal cual. El servidor lo sirve con `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline';
+ * sandbox` y `nosniff`: pintado como `<img>` el navegador no ejecuta nada de él y, abierto directamente, tampoco.
  */
-interface Recurso {
+export interface Recurso {
   readonly tipo: string;
   readonly cuerpo: string;
+  /**
+   * El nombre con el que el navegador guarda el recurso en lugar de abrirlo (`Content-Disposition: attachment`). Sin
+   * comillas, barras ni saltos de línea: va tal cual en la cabecera.
+   */
+  readonly adjunto?: string;
 }
 
 /** Cómo se saca un recurso de la petición; si la aplicación rechaza, el servidor contesta 404 sin datos. */
