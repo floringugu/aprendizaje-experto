@@ -2,6 +2,7 @@ import type { Aplicacion } from '../../../aplicacion/comun/aplicacion.ts';
 import { aceptar } from '../../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../../aplicacion/comun/resultado.ts';
 import type { AvisoDeTema } from '../../../aplicacion/pant/temas.ts';
+import { AVISOS_DE_IMPORTACION_QUE_SE_ENSENAN } from '../../../dominio/comun/unidades.ts';
 import type { PeticionDePantalla, RecursoDePantalla } from '../../render/pantalla-web.ts';
 import { parametrosDelEditor } from '../temas/borrador-del-editor.ts';
 import { apuntarElRechazoDeTemas } from '../temas/rechazo-de-temas.ts';
@@ -18,9 +19,6 @@ const RUTA_DE_AJUSTES = '/ajustes';
 const RUTA_DEL_EDITOR = '/temas/editar';
 const TIPO_DEL_FICHERO_DE_TEMA = 'application/json; charset=utf-8';
 
-/** Cuántos avisos de un fichero que no se lee se cuentan con su frase: con más, un párrafo se haría ilegible (17 avisos medían 1.400 px). */
-// Es 3: se escribe como suma porque el lint prohíbe un 3 suelto en `src/` y una constante de interfaz no es de `unidades.ts`.
-const AVISOS_QUE_SE_ENSENAN = 1 + 1 + 1;
 const CIERRE_DEL_FICHERO_QUE_NO_SE_LEE =
   'No se ha importado nada. Cambia esos colores en el fichero e inténtalo de nuevo.';
 
@@ -62,8 +60,8 @@ export function borrarElTema(peticion: PeticionDePantalla): string {
  * el cierre que dice que no se ha importado nada y qué hacer.
  */
 function motivoDeLosAvisos(motivo: string, avisos: readonly AvisoDeTema[]): string {
-  const primeros = avisos.slice(0, AVISOS_QUE_SE_ENSENAN).map(textoDelAviso);
-  const restantes = avisos.length - AVISOS_QUE_SE_ENSENAN;
+  const primeros = avisos.slice(0, AVISOS_DE_IMPORTACION_QUE_SE_ENSENAN).map(textoDelAviso);
+  const restantes = avisos.length - AVISOS_DE_IMPORTACION_QUE_SE_ENSENAN;
   const resto = restantes > 0 ? [`Y ${String(restantes)} más.`] : [];
   return [motivo, ...primeros, ...resto, CIERRE_DEL_FICHERO_QUE_NO_SE_LEE].join(' ');
 }
@@ -73,7 +71,7 @@ function motivoDeLosAvisos(motivo: string, avisos: readonly AvisoDeTema[]): stri
  * aplicación lo rechaza). Si lo lee, no guarda nada: redirige al editor (`/temas/editar?…` con `parametrosDelEditor(borrador,
  * nombre, undefined)`, de `temas/borrador-del-editor.ts`) para que la persona lo repase, cambie el nombre y lo guarde. Si lo
  * rechaza, apunta el motivo y redirige a `RUTA_DEL_RECHAZO_DE_TEMAS`. Con `no_se_lee`, el motivo es el general, la frase (`textoDelAviso`)
- * de cada uno de los primeros `AVISOS_QUE_SE_ENSENAN` avisos, «Y N más.» si hay más y «No se ha importado nada. Cambia esos
+ * de cada uno de los primeros `AVISOS_DE_IMPORTACION_QUE_SE_ENSENAN` avisos, «Y N más.» si hay más y «No se ha importado nada. Cambia esos
  * colores en el fichero e inténtalo de nuevo.»; con `fichero_demasiado_grande` y `fichero_no_valido`, el motivo de la aplicación.
  */
 export function importarElTema(peticion: PeticionDePantalla): string {
