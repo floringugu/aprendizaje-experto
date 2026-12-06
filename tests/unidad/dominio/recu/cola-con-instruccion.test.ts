@@ -2,26 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   colaInicial,
   colaTrasResponder,
-  esEjemploPendiente,
-  esInstruccionPendiente,
   type ClaseDeRespuesta,
   type ColaDeSesion,
   type ReglasDeReintento,
 } from '../../../../src/dominio/recu/reintentos.ts';
+import { enTexto } from './cola-en-texto.ts';
 
 const REGLAS: ReglasDeReintento = { separacion: 3, aciertosParaCerrar: 1 };
-
-/** La cola como texto: el ítem que vuelve lleva ↺, el ejemplo va entre corchetes y la instrucción entre ángulos. */
-const enTexto = (cola: ColaDeSesion): string[] =>
-  cola.pendientes.map((pendiente) => {
-    if (esEjemploPendiente(pendiente)) {
-      return `[${pendiente.ejemplo}]`;
-    }
-    if (esInstruccionPendiente(pendiente)) {
-      return `<${pendiente.instruccion}>`;
-    }
-    return pendiente.reintento ? `${pendiente.item}↺` : pendiente.item;
-  });
 
 function responder(
   cola: ColaDeSesion,
