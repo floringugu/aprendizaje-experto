@@ -10,7 +10,6 @@ import { BorradorContenido } from './contenido.ts';
 import { EscenarioAyuda } from './escenario-ayuda.ts';
 import { EscenarioBucle } from './escenario-bucle.ts';
 import { EscenarioDiagnostico } from './escenario-diagnostico.ts';
-import { EscenarioHoras } from './escenario-horas.ts';
 import { EscenarioInstrumentacion } from './escenario-instrumentacion.ts';
 import { EscenarioIntercalado } from './escenario-intercalado.ts';
 import { EscenarioMaestria } from './escenario-maestria.ts';
@@ -87,7 +86,6 @@ export class Mundo {
   readonly ayuda = new EscenarioAyuda();
   readonly bucle = new EscenarioBucle();
   readonly diagnostico = new EscenarioDiagnostico();
-  readonly horas = new EscenarioHoras();
   readonly instrumentacion = new EscenarioInstrumentacion();
   readonly intercalado = new EscenarioIntercalado();
   readonly maestria = new EscenarioMaestria();

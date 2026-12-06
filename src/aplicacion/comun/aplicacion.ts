@@ -7,7 +7,6 @@ import { crearCasosDeDominio } from '../mast/casos-de-dominio.ts';
 import { crearCasosDeEmparejamiento } from '../pant/casos-de-emparejamiento.ts';
 import { crearCasosDeExperimento } from '../cali/casos-de-experimento.ts';
 import { crearCasosDeExportacion } from '../inst/casos-de-exportacion.ts';
-import { crearCasosDeHoras } from '../hora/casos-de-horas.ts';
 import { crearCasosDeMaterial } from '../mate/casos-de-material.ts';
 import { crearCasosDePantallas } from '../pant/casos-de-pantallas.ts';
 import { crearCasosDePreferencias } from '../pant/casos-de-preferencias.ts';
@@ -23,7 +22,6 @@ import type { Entorno } from './estado.ts';
 import { EstadoPersona } from './estado.ts';
 import type { CasosDeExperimento } from '../cali/experimento.ts';
 import type { CasosDeExportacion } from '../inst/exportacion.ts';
-import type { CasosDeHoras } from '../hora/horas.ts';
 import { crearInicioSesion } from '../mate/inicio-sesion.ts';
 import type { CasosDeMaterial } from '../mate/material.ts';
 import type { CasosDePantallas } from '../pant/pantallas.ts';
@@ -54,7 +52,6 @@ type GruposDeCasos = [
   CasosDeEmparejamiento,
   CasosDeExperimento,
   CasosDeExportacion,
-  CasosDeHoras,
   CasosDeMaterial,
   CasosDePantallas,
   CasosDePreferencias,
@@ -110,7 +107,6 @@ function reunirCasos(entorno: Entorno): Aplicacion {
     ...crearCasosDeEmparejamiento(entorno),
     ...crearCasosDeExperimento(entorno),
     ...crearCasosDeExportacion(entorno),
-    ...crearCasosDeHoras(entorno),
     ...crearCasosDeMaterial(entorno),
     ...crearCasosDePantallas(entorno),
     ...crearCasosDePreferencias(entorno),
