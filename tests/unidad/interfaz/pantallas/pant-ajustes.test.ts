@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Preferencias, Tema } from '../../../../src/aplicacion/pant/preferencias.ts';
 import { cuerpoDeAjustes, pantalla } from '../../../../src/interfaz/pantallas/pant-ajustes.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
-import { conModelo, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
+import { conModelo, paginaSincrona, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
 
 // Ajustes (PANT-3): el tema y la vibración, y la acción que los guarda. Los escenarios (PANT-3.1, PANT-3.2) cubren
 // lo que hace la aplicación con las preferencias; aquí, cómo se muestran y cómo llega el formulario.
@@ -128,7 +128,7 @@ describe('la pantalla Ajustes', () => {
   it('da la página con las preferencias de la aplicación y la pestaña Ajustes marcada (@PANT-3.1)', () => {
     const peticion = peticionEmparejada();
     peticion.aplicacion.cambiarPreferencias({ tema: 'oscuro', vibracion: false });
-    const resultado = pantalla.pagina(peticion);
+    const resultado = paginaSincrona(pantalla, peticion);
     expect(resultado).toStrictEqual({
       ok: true,
       valor: {
@@ -140,17 +140,17 @@ describe('la pantalla Ajustes', () => {
   });
 
   it('sin preferencias guardadas muestra las de por defecto: tema automático y vibración encendida', () => {
-    const resultado = pantalla.pagina(peticionEmparejada());
+    const resultado = paginaSincrona(pantalla, peticionEmparejada());
     expect(resultado.ok ? resultado.valor.cuerpo : '').toBe(cuerpoDeAjustes({ tema: 'automatico', vibracion: true }));
   });
 
   it('si la aplicación rechaza (dispositivo sin emparejar), devuelve el rechazo tal cual', () => {
-    expect(pantalla.pagina(peticionSinEmparejar())).toMatchObject({ ok: false, causa: 'sin_emparejar' });
+    expect(paginaSincrona(pantalla, peticionSinEmparejar())).toMatchObject({ ok: false, causa: 'sin_emparejar' });
   });
 
   it('si la aplicación devuelve el modelo de otra pantalla, rechaza en vez de pintar Ajustes con él', () => {
     const practica = { pantalla: 'practica', dominio: 'e', sesion: 'repaso', paso: { paso: 'sin_items' } } as const;
-    expect(pantalla.pagina(conModelo(peticionEmparejada(), practica))).toStrictEqual({
+    expect(paginaSincrona(pantalla, conModelo(peticionEmparejada(), practica))).toStrictEqual({
       ok: false,
       motivo: 'La aplicación no devolvió el modelo de Ajustes.',
     });

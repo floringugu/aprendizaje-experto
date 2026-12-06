@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DominioDeHoy } from '../../../../src/aplicacion/pant/pantallas.ts';
 import { cuerpoDeHoy, pantalla } from '../../../../src/interfaz/pantallas/pant-hoy.ts';
-import { conModelo, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
+import { conModelo, paginaSincrona, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
 
 // Hoy (PANT, `pant-pantallas`): los dominios del modelo de `abrirPantalla` como HTML. Ningún escenario de la
 // feature cubre el contenido de Hoy, así que los tests citan la regla en la que se apoyan (DIAG-1.1: con el
@@ -175,7 +175,7 @@ describe('la pantalla Hoy', () => {
   });
 
   it('da la página de Hoy, con la pestaña Hoy marcada', () => {
-    const resultado = pantalla.pagina(peticionEmparejada());
+    const resultado = paginaSincrona(pantalla, peticionEmparejada());
     expect(resultado.ok).toBe(true);
     expect(resultado.ok ? resultado.valor.titulo : '').toBe('Hoy');
     expect(resultado.ok ? resultado.valor.pestana : '').toBe('hoy');
@@ -184,16 +184,16 @@ describe('la pantalla Hoy', () => {
 
   it('pone en el cuerpo los dominios del modelo de abrirPantalla', () => {
     const modelo = { pantalla: 'hoy', dominios: [{ dominio: 'ficticio', estado: 'diagnostico_pendiente' }] } as const;
-    const resultado = pantalla.pagina(conModelo(peticionEmparejada(), modelo));
+    const resultado = paginaSincrona(pantalla, conModelo(peticionEmparejada(), modelo));
     expect(resultado.ok ? resultado.valor.cuerpo : '').toContain('Diagnóstico pendiente');
   });
 
   it('si la aplicación rechaza (dispositivo sin emparejar), devuelve el rechazo tal cual', () => {
-    expect(pantalla.pagina(peticionSinEmparejar())).toMatchObject({ ok: false, causa: 'sin_emparejar' });
+    expect(paginaSincrona(pantalla, peticionSinEmparejar())).toMatchObject({ ok: false, causa: 'sin_emparejar' });
   });
 
   it('si la aplicación devuelve el modelo de otra pantalla, rechaza en vez de pintar Hoy con él', () => {
     const practica = { pantalla: 'practica', dominio: 'd', sesion: 'practica', paso: { paso: 'sin_items' } } as const;
-    expect(pantalla.pagina(conModelo(peticionEmparejada(), practica)).ok).toBe(false);
+    expect(paginaSincrona(pantalla, conModelo(peticionEmparejada(), practica)).ok).toBe(false);
   });
 });

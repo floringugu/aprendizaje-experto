@@ -3,11 +3,17 @@
 import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
 import type { Aplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
 import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
+import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { ItemContenido } from '../../../../src/aplicacion/comun/contenido.ts';
 import type { Ficheros, ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
 import type { BorradorDominio } from '../../../../src/aplicacion/mate/mesa.ts';
 import type { ModeloDePantalla } from '../../../../src/aplicacion/pant/pantallas.ts';
-import type { ArchivoSubido, PantallaWeb, PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
+import type {
+  ArchivoSubido,
+  Pagina,
+  PantallaWeb,
+  PeticionDePantalla,
+} from '../../../../src/interfaz/render/pantalla-web.ts';
 import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
 import { escribirMesa, item, mesaDe, objetivo } from '../../aplicacion/comun/revision-fabricas.ts';
@@ -106,9 +112,21 @@ export async function enviarAccion(pantalla: PantallaWeb, ruta: string, peticion
   return await accion(peticion);
 }
 
+/**
+ * La página de una pantalla que no espera a la aplicación (todas menos Ajustes): falla si devuelve una promesa, para que
+ * un test síncrono no dé por buena una página sin mirarla.
+ */
+export function paginaSincrona(pantalla: PantallaWeb, peticion: PeticionDePantalla): Resultado<Pagina> {
+  const pagina = pantalla.pagina(peticion);
+  if (pagina instanceof Promise) {
+    throw new Error(`La pantalla ${pantalla.ruta} espera a la aplicación: usa paginaEsperada`);
+  }
+  return pagina;
+}
+
 /** El cuerpo de la página de la pantalla para `GET <ruta>?dominio=<dominio>`; falla si la pantalla la rechaza. */
 export function cuerpoDelDominio(pantalla: PantallaWeb, peticion: PeticionDePantalla, dominio: string): string {
-  const pagina = pantalla.pagina({ ...peticion, parametros: new URLSearchParams({ dominio }) });
+  const pagina = paginaSincrona(pantalla, { ...peticion, parametros: new URLSearchParams({ dominio }) });
   if (!pagina.ok) {
     throw new Error(pagina.motivo);
   }
@@ -131,11 +149,11 @@ export function peticionConBorrador(dominio: string, borrador: Partial<BorradorD
 
 /** Cómo se pide la página de una pantalla en los tests: `pedir` da el resultado entero y `cuerpoDe`, el cuerpo (falla si rechaza). */
 export function paginasDe(pantalla: PantallaWeb): {
-  readonly pedir: (peticion: PeticionDePantalla, consulta: string) => ReturnType<PantallaWeb['pagina']>;
+  readonly pedir: (peticion: PeticionDePantalla, consulta: string) => Resultado<Pagina>;
   readonly cuerpoDe: (peticion: PeticionDePantalla, consulta: string) => string;
 } {
-  const pedir = (peticion: PeticionDePantalla, consulta: string): ReturnType<PantallaWeb['pagina']> =>
-    pantalla.pagina({ ...peticion, parametros: new URLSearchParams(consulta) });
+  const pedir = (peticion: PeticionDePantalla, consulta: string): Resultado<Pagina> =>
+    paginaSincrona(pantalla, { ...peticion, parametros: new URLSearchParams(consulta) });
   return {
     pedir,
     cuerpoDe: (peticion, consulta) => {

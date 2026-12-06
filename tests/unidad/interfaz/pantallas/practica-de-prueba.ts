@@ -6,7 +6,7 @@ import { pantalla } from '../../../../src/interfaz/pantallas/pant-practica.ts';
 import type { FeedbackGuardado } from '../../../../src/interfaz/pantallas/pant-practica.ts';
 import type { Pagina, PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
-import { DOMINIO_DE_PRUEBA } from './peticion-de-prueba.ts';
+import { DOMINIO_DE_PRUEBA, paginaSincrona } from './peticion-de-prueba.ts';
 
 /** Un texto con los cinco caracteres que el HTML escapa, y cómo queda ya escapado. */
 export const RARO = `a<"&'>b`;
@@ -70,7 +70,7 @@ export function cabecera(sesion: Sesion['tipo']): string {
 
 /** Lo que la pantalla da en un `GET`: `consulta` es la parte de la URL tras `?`, como `dominio=ficticio`. */
 export function pedir(base: PeticionDePantalla, consulta: string): Resultado<Pagina> {
-  return pantalla.pagina({ ...base, parametros: new URLSearchParams(consulta) });
+  return paginaSincrona(pantalla, { ...base, parametros: new URLSearchParams(consulta) });
 }
 
 /** Envía el formulario `campos` a la acción `ruta` y devuelve la ruta a la que redirige. */

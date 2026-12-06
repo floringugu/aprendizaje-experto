@@ -66,8 +66,12 @@ export type RecursoDePantalla = (peticion: PeticionDePantalla) => Resultado<Recu
 export interface PantallaWeb {
   /** La ruta `GET`, como `/` o `/ajustes`; no la comparte con ninguna otra pantalla ni acción. */
   readonly ruta: string;
-  /** La página; si la aplicación rechaza, el servidor contesta 404 sin datos. */
-  pagina(peticion: PeticionDePantalla): Resultado<Pagina>;
+  /**
+   * La página; si la aplicación rechaza, el servidor contesta 404 sin datos. Puede esperar a la aplicación (Ajustes
+   * sondea el inicio de sesión de Claude Code): el servidor la espera con `await`, y una pantalla que no espera
+   * devuelve el resultado sin más.
+   */
+  pagina(peticion: PeticionDePantalla): Resultado<Pagina> | Promise<Resultado<Pagina>>;
   /** Las acciones `POST`, por ruta. */
   readonly acciones?: Readonly<Record<string, AccionDePantalla>>;
   /**
