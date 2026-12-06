@@ -79,8 +79,62 @@ describe('modeloDePractica con instrucción', () => {
     expect(modelo.paso).toStrictEqual({ paso: 'ejemplo', ejemplo });
   });
 
-  it('salta la autoexplicación, que es de otro ticket, y presenta el ítem', () => {
+  it('@AYUD-6.2 una autoexplicación sin la instrucción de su objetivo en la sesión se salta y presenta el ítem', () => {
     const modelo = modeloCon([{ tipo: 'autoexplicacion', objetivo: 'O1' }, ELEMENTO_ITEM]);
     expect(modelo.paso).toMatchObject({ paso: 'pregunta', item: { id: 'I3' } });
+  });
+
+  it('@AYUD-6.2 una autoexplicación sin instrucción y sin nada más detrás no deja paso', () => {
+    expect(modeloCon([{ tipo: 'autoexplicacion', objetivo: 'O1' }]).paso).toStrictEqual({ paso: 'sin_items' });
+  });
+});
+
+describe('modeloDePractica con autoexplicación', () => {
+  const AUTOEXPLICACION: ElementoSesion = { tipo: 'autoexplicacion', objetivo: 'O1' };
+
+  it('@AYUD-6.2 con la instrucción por vista, la autoexplicación es el paso, con la instrucción de su objetivo', () => {
+    const modelo = modeloCon([ELEMENTO_INSTRUCCION, AUTOEXPLICACION, ELEMENTO_ITEM], true);
+    expect(modelo.paso).toStrictEqual({ paso: 'autoexplicacion', instruccion: INSTRUCCION });
+  });
+
+  it('@AYUD-6.2 sin la instrucción por vista, la instrucción va primero y la autoexplicación espera', () => {
+    const modelo = modeloCon([ELEMENTO_INSTRUCCION, AUTOEXPLICACION, ELEMENTO_ITEM]);
+    expect(modelo.paso).toStrictEqual({ paso: 'instruccion', instruccion: INSTRUCCION });
+  });
+
+  it('@AYUD-6.2 la instrucción con diagrama y fuente llega entera al paso de la autoexplicación', () => {
+    const instruccion = {
+      ...INSTRUCCION,
+      diagrama: '<svg/>',
+      fuente: { documento: 'Apuntes', lugar: 'página 1', fragmento: 'Cita' },
+    };
+    const elementos: readonly ElementoSesion[] = [{ tipo: 'instruccion', instruccion }, AUTOEXPLICACION, ELEMENTO_ITEM];
+    expect(modeloCon(elementos, true).paso).toStrictEqual({ paso: 'autoexplicacion', instruccion });
+  });
+
+  it('@AYUD-6.2 la instrucción de otro objetivo no vale: la autoexplicación se salta', () => {
+    const otra: InstruccionPresentada = { objetivo: 'O2', texto: 'Otra idea.' };
+    const elementos: readonly ElementoSesion[] = [
+      { tipo: 'instruccion', instruccion: otra },
+      AUTOEXPLICACION,
+      ELEMENTO_ITEM,
+    ];
+    expect(modeloCon(elementos, true).paso).toMatchObject({ paso: 'pregunta', item: { id: 'I3' } });
+  });
+
+  it('@AYUD-6.2 entre dos instrucciones, la autoexplicación coge la de su objetivo', () => {
+    const otra: InstruccionPresentada = { objetivo: 'O2', texto: 'Otra idea.' };
+    const elementos: readonly ElementoSesion[] = [
+      { tipo: 'instruccion', instruccion: otra },
+      ELEMENTO_INSTRUCCION,
+      AUTOEXPLICACION,
+    ];
+    expect(modeloCon(elementos, true).paso).toStrictEqual({ paso: 'autoexplicacion', instruccion: INSTRUCCION });
+  });
+
+  it('@AYUD-6.2 un ejemplo que va antes que la autoexplicación sigue siendo el primer paso', () => {
+    const ejemplo = { id: 'E1', objetivo: 'O1', pasos: ['P1'], instruccionesAutoexplicacion: [] };
+    const elementos: readonly ElementoSesion[] = [ELEMENTO_INSTRUCCION, { tipo: 'ejemplo', ejemplo }, AUTOEXPLICACION];
+    expect(modeloCon(elementos, true).paso).toStrictEqual({ paso: 'ejemplo', ejemplo });
   });
 });

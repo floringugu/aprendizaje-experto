@@ -3,7 +3,13 @@ import { enDominio } from '../comun/estado.ts';
 import type { RespuestaPendiente } from '../diag/estado-respuestas.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import { aceptar } from '../comun/resultado.ts';
-import type { CasosDeSesiones, ContextoRespuesta, ElementoSesion, Sesion } from '../comun/sesiones.ts';
+import type {
+  CasosDeSesiones,
+  ContextoRespuesta,
+  ElementoSesion,
+  InstruccionPresentada,
+  Sesion,
+} from '../comun/sesiones.ts';
 import { presentarItem } from '../recu/respuestas.ts';
 import { consultarSesion } from '../recu/sesion-en-curso.ts';
 import type { ModeloDePractica, PasoDePractica } from './pantallas.ts';
@@ -12,11 +18,33 @@ import { leerTemaElegido } from './selector-de-tema.ts';
 // La petición de `presentarItem`, sacada de su firma como hace `respuestas.ts`.
 type PeticionItem = Parameters<CasosDeSesiones['presentarItem']>[0];
 type ElementoItem = Extract<ElementoSesion, { readonly tipo: 'item' }>;
-type ElementoPresentable = Exclude<ElementoSesion, { readonly tipo: 'autoexplicacion' }>;
+type ElementoSinItem = Exclude<ElementoSesion, ElementoItem>;
 
-/** Lo que la Sesión de práctica presenta: todo menos la autoexplicación, que es de `ayud-autoexplicacion`. */
-function sePresenta(elemento: ElementoSesion): elemento is ElementoPresentable {
-  return elemento.tipo !== 'autoexplicacion';
+/**
+ * El paso que da un elemento que no es un ítem, o `undefined` si la pantalla lo salta: la instrucción con
+ * `instruccionVista`, y la autoexplicación cuando la sesión no trae la instrucción de su objetivo, que no tendría
+ * nada que explicar. La autoexplicación enseña esa instrucción aunque se haya saltado: sigue en la lista.
+ */
+function pasoSinItem(sesion: Sesion, elemento: ElementoSinItem, instruccionVista: boolean): PasoDePractica | undefined {
+  switch (elemento.tipo) {
+    case 'ejemplo':
+      return { paso: 'ejemplo', ejemplo: elemento.ejemplo };
+    case 'instruccion':
+      return instruccionVista ? undefined : { paso: 'instruccion', instruccion: elemento.instruccion };
+    case 'autoexplicacion': {
+      const instruccion = instruccionDe(sesion, elemento.objetivo);
+      return instruccion && { paso: 'autoexplicacion', instruccion };
+    }
+  }
+}
+
+function instruccionDe(sesion: Sesion, objetivo: string): InstruccionPresentada | undefined {
+  for (const elemento of sesion.elementos) {
+    if (elemento.tipo === 'instruccion' && elemento.instruccion.objetivo === objetivo) {
+      return elemento.instruccion;
+    }
+  }
+  return undefined;
 }
 
 const SIN_ITEMS: PasoDePractica = { paso: 'sin_items' };
@@ -27,9 +55,10 @@ const SIN_ITEMS: PasoDePractica = { paso: 'sin_items' };
  *   (DIAG-1.1), también en un dominio que aún no se ha abierto. Si rechaza porque no hay ninguna sesión en
  *   curso, el paso es `sin_items` con `sesion: 'practica'`; si rechaza por otra cosa (el dominio no se puede
  *   abrir), rechaza con su motivo.
- * - El paso sale del primer elemento de la sesión que no sea una autoexplicación (esa es de `ayud-autoexplicacion`, y de
- *   momento se salta): un `ejemplo` da el paso `ejemplo`, con el `EjemploPresentado` tal como está en la sesión; una
- *   `instruccion` da el paso `instruccion`, salvo con `instruccionVista`, que se salta las instrucciones; un `item`
+ * - El paso sale del primer elemento de la sesión que la pantalla no salta: un `ejemplo` da el paso `ejemplo`, con el
+ *   `EjemploPresentado` tal como está en la sesión; una `instruccion` da el paso `instruccion`, salvo con
+ *   `instruccionVista`, que se salta las instrucciones; una `autoexplicacion` da el paso `autoexplicacion`, con la
+ *   instrucción de su objetivo (la misma que está antes en la sesión, vista o no), y se salta si no la hay; un `item`
  *   da `pregunta` o `confianza`, abajo. Sin ninguno, `sin_items`.
  * - Si el ítem ya tiene una respuesta que espera la confianza (`respuestaPendiente` del estado del dominio),
  *   el paso es `confianza`, con esa respuesta y el ítem presentado; si no, `pregunta`. En los dos, el ítem
@@ -51,17 +80,13 @@ export function modeloDePractica(
   }
   const sesion = consulta.valor;
   const elemento = sesion.elementos
-    .filter(sePresenta)
-    .find((candidato) => !(instruccionVista && candidato.tipo === 'instruccion'));
+    .map((candidato) => (candidato.tipo === 'item' ? candidato : pasoSinItem(sesion, candidato, instruccionVista)))
+    .find((candidato) => candidato !== undefined);
   if (elemento === undefined) {
     return aceptar(modelo(entorno, { dominio, sesion: sesion.tipo, paso: SIN_ITEMS }));
   }
-  if (elemento.tipo !== 'item') {
-    const paso: PasoDePractica =
-      elemento.tipo === 'ejemplo'
-        ? { paso: 'ejemplo', ejemplo: elemento.ejemplo }
-        : { paso: 'instruccion', instruccion: elemento.instruccion };
-    return aceptar(modelo(entorno, { dominio, sesion: sesion.tipo, paso }));
+  if ('paso' in elemento) {
+    return aceptar(modelo(entorno, { dominio, sesion: sesion.tipo, paso: elemento }));
   }
   // `consultarSesion` ya comprobó que el dominio se abre, así que se puede leer su estado sin `enDominio`.
   const pendiente = entorno.persona.estadoDe(dominio).respuestas.respuestaPendiente(elemento.item.id);

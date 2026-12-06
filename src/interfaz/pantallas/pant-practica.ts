@@ -1,12 +1,15 @@
 import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import type { Feedback, ItemPresentado, Sesion } from '../../aplicacion/comun/sesiones.ts';
-import type { ModeloDePractica, PasoDePractica } from '../../aplicacion/pant/pantallas.ts';
+import type { ModeloDePractica } from '../../aplicacion/pant/pantallas.ts';
 import { escapar } from '../render/documento.ts';
 import { RUTA_DEL_DIAGRAMA } from '../render/fichas.ts';
 import type { AccionDePantalla, Pagina, PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
+export { frasesDelFalloNumerico } from './practica/fallo-numerico.ts';
+import { frasesDelFalloNumerico } from './practica/fallo-numerico.ts';
+import { cuerpoDeLaAutoexplicacion } from './practica/autoexplicacion.ts';
 import { cuerpoDelEjemplo } from './practica/ejemplo.ts';
-import { abrirLaPractica, diagramaDelPaso, estudiarElEjemplo } from './practica/estudio.ts';
+import { abrirLaPractica, diagramaDelPaso, escribirLaAutoexplicacion, estudiarElEjemplo } from './practica/estudio.ts';
 import { cuerpoDeLaInstruccion } from './practica/instruccion.ts';
 
 // La Sesión de práctica (§17.6), en `/practica?dominio=<dominio>`: presentar, responder, la confianza antes del
@@ -30,6 +33,9 @@ const TITULO_DE_LA_SESION: Readonly<Record<Sesion['tipo'], string>> = {
 /** La ruta de Hoy, adonde se vuelve al terminar o cuando una acción no sabe de qué dominio habla. */
 const RUTA_DE_HOY = '/';
 
+/** El valor de `aviso` en la consulta cuando la autoexplicación se envió en blanco: la página pone su aviso. */
+const AVISO_EN_BLANCO = 'en-blanco';
+
 /** La escala de la confianza va de 0 a 100 (CALI-1.1); también es el 100 del tanto por ciento. ESLint no admite números sueltos. */
 const CIEN = Number('100');
 
@@ -37,21 +43,6 @@ const CIEN = Number('100');
 const AYUDA_DE_LA_ENTRADA: Readonly<Record<NonNullable<ItemPresentado['entrada']>, string>> = {
   numero_con_unidad: 'Escribe el número y la unidad.',
   numero: 'Escribe el número.',
-};
-
-type UnidadQueFalla = NonNullable<NonNullable<Feedback['numerico']>['unidad']>;
-
-/** Cuando el valor está dentro del margen o no se lee, la unidad se explica sola; si no, junto al valor. */
-const FRASE_DE_LA_UNIDAD: Readonly<Record<UnidadQueFalla, string>> = {
-  distinta: 'La unidad no es la esperada.',
-  falta: 'Falta la unidad.',
-  sobra: 'Sobra la unidad.',
-};
-
-const FRASE_DEL_VALOR_Y_LA_UNIDAD: Readonly<Record<UnidadQueFalla, string>> = {
-  distinta: 'El valor y la unidad no son los esperados.',
-  falta: 'El valor no es el esperado y falta la unidad.',
-  sobra: 'El valor no es el esperado y sobra la unidad.',
 };
 
 /** El signo de la banda: la marca de «bien» o la equis, decorativos (`aria-hidden`), como en las maquetas. */
@@ -69,54 +60,6 @@ export interface FeedbackGuardado {
   readonly feedback: Feedback;
   /** Para la cabecera: el feedback del diagnóstico sigue siendo del diagnóstico. */
   readonly sesion: Sesion['tipo'];
-}
-
-/** La frase de lo que falla, o `undefined` si ni el valor ni la unidad fallan. Un valor ilegible no mira la unidad. */
-function fraseDeLoQueFalla(fallo: NonNullable<Feedback['numerico']>): string | undefined {
-  const { valor, unidad } = fallo;
-  if (valor === 'ilegible') {
-    return 'No se entiende como un número.';
-  }
-  if (valor === 'distinto') {
-    return unidad === undefined ? 'El valor no es el esperado.' : FRASE_DEL_VALOR_Y_LA_UNIDAD[unidad];
-  }
-  return unidad === undefined ? undefined : FRASE_DE_LA_UNIDAD[unidad];
-}
-
-/**
- * «Se acepta un margen del 1 % sobre «9,81 m/s²».», o `undefined` con margen 0 o negativo. El margen va en tanto por
- * ciento con dos decimales: se multiplica por cien dos veces y se divide una, y `Math.round` quita el error de
- * coma flotante de 0,07 × 100 = 7,000000000000001.
- */
-function fraseDelMargen(margen: number, respuestaCorrecta: string): string | undefined {
-  if (margen <= 0) {
-    return undefined;
-  }
-  const porCiento = String(Math.round(margen * CIEN * CIEN) / CIEN).replace('.', ',');
-  return `Se acepta un margen del ${porCiento} % sobre «${respuestaCorrecta}».`;
-}
-
-/**
- * Las frases que explican el fallo de un ítem numérico (RECU-5.9 a RECU-5.13), en este orden:
- * - lo que falla, en una frase: «El valor no es el esperado.», «La unidad no es la esperada.», «El valor y la
- *   unidad no son los esperados.», «Falta la unidad.», «Sobra la unidad.», «El valor no es el esperado y falta
- *   la unidad.», «El valor no es el esperado y sobra la unidad.»; con el valor `ilegible`, «No se entiende como
- *   un número.»;
- * - con `margen` mayor que 0: «Se acepta un margen del <margen> % sobre «<respuestaCorrecta>».», con el margen en
- *   tanto por ciento redondeado a dos decimales, coma decimal y sin ceros de sobra (0,01 → «1 %», 0,005 → «0,5 %»,
- *   0,07 → «7 %», aunque 0,07 × 100 no dé 7 exacto); con margen 0 no sale;
- * - con `formato`: el texto de `formato` tal cual.
- * Sin escapar: lo escapa quien las pone en el HTML.
- */
-export function frasesDelFalloNumerico(
-  fallo: NonNullable<Feedback['numerico']>,
-  respuestaCorrecta: string,
-): readonly string[] {
-  return [
-    fraseDeLoQueFalla(fallo),
-    fallo.margen === undefined ? undefined : fraseDelMargen(fallo.margen, respuestaCorrecta),
-    fallo.formato,
-  ].filter((frase): frase is string => frase !== undefined);
 }
 
 /** La cabecera de las maquetas: «Terminar la sesión», un enlace a Hoy con el icono de la equis, y el nombre de la sesión. */
@@ -238,7 +181,7 @@ function pasoSinItems(dominio: string, sesion: Sesion['tipo']): string {
   return `${aviso}<a class="boton boton--ancho" href="${RUTA_DE_HOY}">Volver a Hoy</a>`;
 }
 
-function pasoDeLaPractica(dominio: string, sesion: Sesion['tipo'], paso: PasoDePractica): string {
+function pasoDeLaPractica({ dominio, sesion, paso }: ModeloDePractica, enBlanco: boolean): string {
   switch (paso.paso) {
     case 'pregunta':
       return formularioDeLaPregunta(dominio, paso.item);
@@ -246,6 +189,8 @@ function pasoDeLaPractica(dominio: string, sesion: Sesion['tipo'], paso: PasoDeP
       return preguntaRespondida(paso.item, paso.respuesta) + formularioDeLaConfianza(dominio, paso.item);
     case 'instruccion':
       return cuerpoDeLaInstruccion(dominio, paso.instruccion);
+    case 'autoexplicacion':
+      return cuerpoDeLaAutoexplicacion(dominio, paso.instruccion, enBlanco);
     case 'ejemplo':
       return cuerpoDelEjemplo(dominio, paso.ejemplo);
     case 'sin_items':
@@ -276,7 +221,8 @@ function pasoDeLaPractica(dominio: string, sesion: Sesion['tipo'], paso: PasoDeP
  *   en la escala, «0&nbsp;%» y «100&nbsp;%», que no se parten) y el botón «Comprobar la respuesta», con
  *   `aria-describedby="pista-confianza"`, para que el lector de pantalla diga cómo se declara. El `aria-disabled` del
  *   botón lo pone el cliente, no el HTML.
- * - `instruccion` y `ejemplo`: las fichas de `practica/instruccion.ts` y `practica/ejemplo.ts` (AYUD), bajo la misma
+ * - `instruccion`, `autoexplicacion` y `ejemplo`: las fichas de `practica/instruccion.ts`, `practica/autoexplicacion.ts`
+ *   (con `enBlanco`, que sale del aviso `aviso=en-blanco` de la consulta) y `practica/ejemplo.ts` (AYUD), bajo la misma
  *   cabecera.
  * - `sin_items`: «No hay preguntas pendientes ahora.» (vale sin sesión en curso y con la sesión acabada) y, en el
  *   diagnóstico, un `<form method="post"
@@ -284,9 +230,8 @@ function pasoDeLaPractica(dominio: string, sesion: Sesion['tipo'], paso: PasoDeP
  *   demás, el enlace `boton boton--ancho` a `/` «Volver a Hoy».
  * Todo texto que viene del contenido o de la persona va escapado. Sin elogios, plazos ni fechas de fin (§17.7).
  */
-export function cuerpoDePractica(modelo: ModeloDePractica): string {
-  const { dominio, sesion, paso } = modelo;
-  return `<main class="pantalla pantalla--sin-pestanas">${cabecera(sesion)}${pasoDeLaPractica(dominio, sesion, paso)}</main>`;
+export function cuerpoDePractica(modelo: ModeloDePractica, enBlanco = false): string {
+  return `<main class="pantalla pantalla--sin-pestanas">${cabecera(modelo.sesion)}${pasoDeLaPractica(modelo, enBlanco)}</main>`;
 }
 
 /** La práctica desde el principio: `/practica?dominio=<dominio>`, con el dominio codificado. Se detiene en la instrucción, si la hay. */
@@ -370,7 +315,11 @@ function paginaDeLaPractica({ aplicacion, dispositivo, parametros }: PeticionDeP
       precarga: true,
     });
   }
-  return aceptar({ titulo: TITULO_DE_LA_SESION[modelo.valor.sesion], cuerpo: cuerpoDePractica(modelo.valor) });
+  const enBlanco = parametros.get('aviso') === AVISO_EN_BLANCO;
+  return aceptar({
+    titulo: TITULO_DE_LA_SESION[modelo.valor.sesion],
+    cuerpo: cuerpoDePractica(modelo.valor, enBlanco),
+  });
 }
 
 /** Una acción que lee el `dominio` del formulario; sin él, redirige a Hoy. */
@@ -478,6 +427,9 @@ function terminarElDiagnostico({ aplicacion }: PeticionDePantalla, dominio: stri
  * - `/practica/confianza`: vuelve a abrir el modelo; si su paso es `confianza`, el ítem es el del formulario y
  *   `confianza` es un entero de 0 a 100, `declararConfianza` y guarda el feedback con el ítem y la respuesta del
  *   modelo; redirige con `paso=feedback`. Si falta la confianza o no vale, vuelve al paso de la confianza (decisión 9).
+ * - `/practica/autoexplicacion`: vuelve a abrir el modelo; si su paso es `autoexplicacion` y el `objetivo` del formulario es el
+ *   suyo, `escribirAutoexplicacion` con `dominio`, `objetivo` y el `texto` tal cual. Si lo rechaza (en blanco), redirige a
+ *   la práctica con `&aviso=en-blanco`, y la página pone el aviso; si lo acepta, a la práctica, que ya da el ejemplo.
  * - `/practica/ejemplo-estudiado`: vuelve a abrir el modelo; si su paso es `ejemplo` y el `ejemplo` del formulario es el
  *   suyo, `estudiarEjemplo` con su objetivo; redirige a la práctica, haya aceptado o no.
  * - `/practica/terminar-diagnostico`: `terminarDiagnostico` y redirige a `/`.
@@ -495,6 +447,11 @@ export const pantalla: PantallaWeb = {
     '/practica/empezar': accionDelDominio(empezarLaPractica),
     '/practica/responder': accionDelDominio(responderLaPregunta),
     '/practica/confianza': accionDelDominio(declararLaConfianza),
+    '/practica/autoexplicacion': accionDelDominio((peticion, dominio) =>
+      escribirLaAutoexplicacion(peticion, dominio)
+        ? `${enlaceDeLaPractica(dominio)}&aviso=${AVISO_EN_BLANCO}`
+        : enlaceDeLaPractica(dominio),
+    ),
     '/practica/ejemplo-estudiado': accionDelDominio((peticion, dominio) => {
       estudiarElEjemplo(peticion, dominio);
       return enlaceDeLaPractica(dominio);
