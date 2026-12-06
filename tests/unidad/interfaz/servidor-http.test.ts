@@ -148,7 +148,10 @@ describe('las páginas exigen dispositivo emparejado (PANT-1.2)', () => {
     const { url } = await arrancar();
     const respuesta = await fetch(`${url}${ruta}`);
     expect(respuesta.status).toBe(403);
-    expect(await respuesta.text()).toBe('Este móvil no está emparejado: abre /emparejar en el PC y lee el QR.');
+    expect(respuesta.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    const html = await respuesta.text();
+    expect(html).toContain('<h1>Este dispositivo no está emparejado</h1>');
+    expect(html).toContain('Pasos para emparejar');
   });
 
   it('da el mismo 403 con una cookie que no es de un dispositivo emparejado', async () => {

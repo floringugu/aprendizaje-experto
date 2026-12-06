@@ -18,3 +18,21 @@ export function paginaDeEmparejamiento(svg: string, enlace: string): string {
       `<p>Lee este código con la cámara del móvil.</p>${svg}<p>${escapar(enlace)}</p></main>`,
   });
 }
+
+/**
+ * La página del 403 de una pantalla pedida desde un móvil sin emparejar (maqueta `403.html`): los pasos para emparejar,
+ * sin ningún dato del progreso, igual para toda pantalla. Sin barra de pestañas, y el tema es el del sistema.
+ */
+export function paginaSinEmparejar(): string {
+  return documento({
+    tema: 'automatico',
+    vibracion: false,
+    titulo: 'Este dispositivo no está emparejado',
+    cuerpo:
+      '<main class="pantalla pantalla--sin-pestanas"><h1>Este dispositivo no está emparejado</h1>' +
+      '<p>Sin emparejar no se ve ninguna pantalla.</p>' +
+      '<section class="bloque bloque--melocoton" aria-labelledby="titulo-pasos"><h2 id="titulo-pasos">Pasos para emparejar</h2>' +
+      '<ol class="pasos"><li>En el PC, abre el enlace que el servidor escribe en la terminal al arrancar.</li>' +
+      '<li>Lee el QR de esa página con la cámara del móvil.</li></ol></section></main>',
+  });
+}

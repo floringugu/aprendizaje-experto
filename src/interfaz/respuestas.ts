@@ -82,6 +82,11 @@ export function enviarProhibido(respuesta: ServerResponse, frase: string): void 
   enviar(respuesta, { estado: HTTP_STATUS_FORBIDDEN, tipo: TEXTO, cuerpo: frase });
 }
 
+/** 403 con la página de los pasos para emparejar: la que ve el móvil sin emparejar al abrir una pantalla. Sin datos. */
+export function enviarProhibidoConPagina(respuesta: ServerResponse, html: string): void {
+  enviar(respuesta, { estado: HTTP_STATUS_FORBIDDEN, tipo: HTML, cuerpo: html });
+}
+
 /** 421: el `Host` no es de este servidor (*DNS rebinding*). */
 export function enviarHostNoPermitido(respuesta: ServerResponse): void {
   enviar(respuesta, { estado: HTTP_STATUS_MISDIRECTED_REQUEST, tipo: TEXTO, cuerpo: 'Host no permitido.' });
