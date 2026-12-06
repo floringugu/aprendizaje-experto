@@ -79,8 +79,9 @@ Característica: Tareas representativas y exámenes de nivel
     proporción de esos modelos. Los modelos son los exámenes que la persona subió como material, y
     la IA reconoce cuáles de sus documentos son exámenes. Si no hay ninguno, la IA busca en internet
     exámenes oficiales de grandes universidades. Coincidir en formato con el examen final mejora el
-    efecto de la práctica (g = 0,531 frente a 0,399, sección 2.2): por eso el examen imita a sus
-    modelos.
+    efecto de la práctica (g = 0,531 frente a 0,399, sección 2.2). El informe respalda que la
+    práctica coincida con el examen, no que el examen imite a otros: que imite a sus modelos es
+    decisión del dueño.
 
     Nadie revisa las preguntas antes del examen: es una excepción a MATE-5 que eligió el dueño, porque
     aprobarlas una a una obligaría a la persona a verlas antes. A cambio, la aplicación comprueba lo
@@ -194,7 +195,9 @@ Característica: Tareas representativas y exámenes de nivel
     separación. Un caso no visto es una pregunta que no repite el enunciado de un ítem del contenido
     ni el de una pregunta de un examen anterior: la petición a la IA lleva esos enunciados, y la
     aplicación no presenta un examen que repita alguno. Las cifras son extrapolación del autor, y
-    usar un examen de la aplicación en lugar de jueces, decisión del dueño (06-12-2026).
+    usar un examen de la aplicación en lugar de jueces, decisión del dueño (06-12-2026). La sección 4
+    marca entera la definición como extrapolación del autor, y la corrección de la IA no equivale a
+    sus jueces ciegos ni a sus criterios objetivos.
 
     Antecedentes:
       Dado que el acierto mínimo configurado para aprobar un examen final es del 85 %
@@ -285,12 +288,16 @@ Característica: Tareas representativas y exámenes de nivel
     acierto del examen es la fracción de las preguntas acertadas entre las que cuentan; sin ninguna
     que cuente, el examen no se aprueba.
 
-    Con la respuesta de referencia, los criterios y ejemplos por nivel, el acuerdo de la IA con
-    correctores humanos llega a QWK 0,81, y sin ese contexto baja a 0,22-0,28. En tareas abiertas
-    universitarias la consistencia entre réplicas fue mala, W < 0,30, y el sesgo hacia la indulgencia
-    aparece en casi todos los estudios (`docs/investigacion-ia-generativa.md`, resumen, puntos 1 y 5).
-    De ahí las tres correcciones y la nota dudosa, que son decisión del dueño (06-12-2026), y el aviso
-    de que la nota de la IA puede tener errores. Que las cifras de 3 y de 1 nivel basten es
+    La evidencia sobre el corrector con rúbrica es bajo-moderada y muy dependiente del dominio. Con
+    la respuesta de referencia, los criterios y ejemplos por nivel, el acuerdo de la IA con
+    correctores humanos llega a QWK 0,81 (escritura en segunda lengua), y sin ese contexto baja a QWK
+    0,22-0,26 o a una correlación de 0,28. En tareas abiertas universitarias el acuerdo con humanos
+    fue bajo y no significativo, la consistencia entre réplicas fue mala, W < 0,30, y el sesgo hacia
+    la indulgencia aparece en casi todos los estudios (`docs/investigacion-ia-generativa.md`,
+    resumen, puntos 1 y 5). De ahí las tres correcciones y la nota dudosa, que son decisión del dueño
+    (06-12-2026), y el aviso de que la nota de la IA puede tener errores. La mediana no corrige la
+    indulgencia, y no hay una persona en el circuito, que el informe recomienda: también es decisión
+    del dueño, y puede inflar los aprobados. Que las cifras de 3 y de 1 nivel basten es
     extrapolación del autor: el informe de la IA generativa no da ninguna.
 
     Antecedentes:
@@ -302,7 +309,7 @@ Característica: Tareas representativas y exámenes de nivel
         | 2     | da un argumento apoyado en la teoría           |
       Y que en «Argumento» basta el nivel 2 para acertar P4
 
-    @TARE-4.1 @evidencia-2.5 @extrapolacion
+    @TARE-4.1 @extrapolacion
     Escenario: Una pregunta cerrada se corrige sola, como en la práctica
       Dado que el examen tiene la pregunta cerrada P1, de O1, con las opciones «a», «b» y «c», y la correcta es «b»
       Cuando la persona responde «b» a P1 y entrega el examen

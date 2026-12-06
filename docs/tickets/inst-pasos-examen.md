@@ -5,11 +5,11 @@ depende: [tare-pasos-examen]
 toca: [tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/pasos/instrumentacion-examenes.ts, docs/tickets/inst-pasos-examen.md]
 estado: abierto
 ---
-# Pasos de examenes_finales.csv en INST (INST-1.1, 1.4 y 2.1)
+# Pasos de examenes_finales.csv en INST (INST-1.1, 1.4, 2.1 y 2.3)
 
-**Qué:** los pasos de los escenarios de INST que cambió `specs-examen-final`. En INST-1.1 y en INST-2.1, `evaluaciones_externas.csv` pasa a `examenes_finales.csv`: cambia la lista de ficheros de `tests/aceptacion/pasos/instrumentacion.ts:31` y escribe el paso «que la persona no ha hecho ningún examen final». INST-1.4 es nuevo: un examen final ocupa una fila por pregunta cerrada y otra por criterio de cada pregunta abierta. Sus pasos van en un fichero propio, `pasos/instrumentacion-examenes.ts`, y usan el soporte del examen que deja `tare-pasos-examen` (`tests/aceptacion/soporte/examen-final.ts`) sin cambiarlo; si le hace falta algo más, lo pone en su propio fichero. Quita los pasos que se quedan sin escenario: los de la evaluación externa de INST-1.4 (`pasos/instrumentacion.ts:151-160`).
+**Qué:** los pasos de los escenarios de INST que cambió `specs-examen-final`. En INST-1.1, INST-2.1 e INST-2.3, `evaluaciones_externas.csv` pasa a `examenes_finales.csv`: cambia la lista de ficheros de `tests/aceptacion/pasos/instrumentacion.ts:31` y escribe el paso «que la persona no ha hecho ningún examen final». INST-1.4 es nuevo: un examen final ocupa una fila por pregunta cerrada y otra por criterio de cada pregunta abierta. Sus pasos van en un fichero propio, `pasos/instrumentacion-examenes.ts`, y usan el soporte del examen que deja `tare-pasos-examen` (`tests/aceptacion/soporte/examen-final.ts`) sin cambiarlo; si le hace falta algo más, lo pone en su propio fichero. Quita los pasos que se quedan sin escenario: los de la evaluación externa de INST-1.4 (`pasos/instrumentacion.ts:151-160`).
 
-**Hecho cuando:** INST-1.1, 1.4 y 2.1 tienen todos sus pasos y fallan por el código, no por pasos sin definir; `git grep -n "evaluaciones_externas" -- tests/aceptacion` no da nada; `make check` da verde; y el PR está fusionado.
+**Hecho cuando:** INST-1.1, 1.4, 2.1 y 2.3 tienen todos sus pasos y fallan por el código, no por pasos sin definir; `git grep -n "evaluaciones_externas" -- tests/aceptacion` no da nada; `make check` da verde; y el PR está fusionado.
 
 **Leer primero:** `features/instrumentacion.feature:28-45`, `:72-84` y `:188-195`; `tests/aceptacion/pasos/instrumentacion.ts`; `tests/aceptacion/soporte/examen-final.ts` y `pasos/examen-final.ts`, de `tare-pasos-examen`.
 

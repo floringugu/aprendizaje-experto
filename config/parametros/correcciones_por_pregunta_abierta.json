@@ -4,5 +4,5 @@
   "seccion": ["6"],
   "nivel_evidencia": "extrapolación del autor",
   "extrapolacion": true,
-  "nota": "El informe base no estudia la corrección con IA (sección 6, lagunas). docs/investigacion-ia-generativa.md (resumen, puntos 1 y 5) dice que la consistencia entre réplicas en tareas abiertas universitarias fue mala (W < 0,30) y que varias muestras ayudan, pero no da cuántas. Tres, para que haya mediana, fue decisión del dueño (06-12-2026); que basten no está probado."
+  "nota": "La sección 6 (lagunas) dice que no se revisó la IA generativa como tutor, y la corrección con IA tampoco se trata. docs/investigacion-ia-generativa.md (resumen, puntos 1 y 5) dice que la consistencia entre réplicas en tareas abiertas universitarias fue mala (W < 0,30) y que varias muestras ayudan, pero no da cuántas. Tres, para que haya mediana, fue decisión del dueño (06-12-2026); que basten no está probado."
 }
