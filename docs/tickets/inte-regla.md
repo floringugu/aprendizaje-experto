@@ -20,3 +20,16 @@ estado: abierto
 ## Decisiones del dueño (06-12-2026)
 
 1. **La regla ya, el montaje luego.** Este ticket escribe la regla pura. `inte` la conecta a la sesión cuando termine `ayud-autoexplicacion`.
+
+## Diseño
+
+**Interfaz elegida: una función que decide la mezcla entera.** `problemasDeLaMezcla(entrada): readonly string[]` devuelve los ids de los problemas que entran en una sesión intercalada del grupo `entrada.grupo`, ya en el orden en que se presentan. Una lista vacía quiere decir «esta sesión no se intercala»: o la fase no es la configurada (INTE-1), o no hay nada que mezclar; el que llama la monta por bloques. La entrada trae los datos ya leídos y ningún acceso al estado:
+
+- `fase` (la de la persona), `faseIntercalado` (`fase_intercalado`, ya leído) y `grupo`.
+- `categorias`: `{ id, grupo? }`. Una categoría sin grupo, o de otro grupo, no entra (INTE-2.1, 2.2).
+- `objetivos`: `{ id, dominado }`. Un problema de un objetivo no dominado no entra (INTE-4.1); el ticket decía «objetivos con su grupo», pero el grupo es de la categoría, no del objetivo.
+- `problemas`: `{ id, categoria, objetivo, reservado, borrador, intentoIntercalado, respondido }`, en el orden del contenido. Los del borrador no entran (INTE-6.1). Solo se reciben problemas: los hechos los filtra quien llama (INTE-2.3 ya pasa y no cambia).
+
+El orden: los problemas no reservados se mezclan por turnos entre las categorías del grupo (`intercalarPorTurnos`, una lista por categoría), para que dos seguidos casi nunca sean de la misma categoría. Los reservados van al final, y solo si todos los no reservados que entran en la mezcla ya tienen un intento intercalado; los ya respondidos no vuelven (INTE-5.1, 5.3). El tope «todos los del grupo» cuenta solo los problemas que entran: uno de un objetivo sin dominar nunca tendrá intento intercalado y bloquearía los reservados sin remedio. El contexto del intento (`intercalado` o `transferencia`) lo sigue poniendo `respuestas.ts`.
+
+**Interfaz descartada: un predicado por problema.** `entraEnLaMezcla(problema, contexto): boolean`, y el orden en otra función aparte. Es lo más parecido a cómo se pregunta («¿entra este?») y deja cada regla en una línea. Se descarta porque la regla de los reservados depende de todo el grupo (INTE-5.1: «mientras queden problemas sin intento intercalado»), así que el contexto de cada llamada llevaría igualmente la lista entera, y el orden (reservados al final, por turnos) tendría que repetirlo cada que llama: dos funciones con la misma entrada y un orden de llamada que se puede equivocar. Con una función que devuelve la lista, la sesión no sabe qué reglas hay.
