@@ -26,6 +26,17 @@ export const OBJETIVO_POR_FASE: Readonly<Record<Fase, string>> = {
 };
 
 /**
+ * Objetivo de make que la CI ejecuta tras make check, que ya ha pasado, para completar el de la fase: solo lo
+ * que make check no incluye (scripts/arnes/ci.ts, «resto»). undefined si make check ya cubre el de la fase:
+ * check-specs es un subconjunto de make check. tests/arnes/fases.test.ts lo contrasta con el Makefile.
+ */
+export const OBJETIVO_TRAS_CHECK_EN_LA_CI: Readonly<Record<Fase, string | undefined>> = {
+  specs: undefined,
+  aceptacion: 'check-aceptacion-resto',
+  impl: undefined,
+};
+
+/**
  * Objetivo de make que el hook SubagentStop exige al subagente implementador antes de devolver su
  * encargo (docs/plan.md §7). Solo trabaja en la fase impl.
  */
