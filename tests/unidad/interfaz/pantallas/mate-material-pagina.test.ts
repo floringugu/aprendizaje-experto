@@ -40,7 +40,9 @@ function pedir(peticion: PeticionDePantalla, consulta: string) {
 
 /** La página de `GET /material` sin dominio que valga, tal como la sirve la pantalla: `cuerpoDeMaterial` de su vista. */
 function paginaDeElegir(vista: Partial<VistaDeMaterial>) {
-  const completa: VistaDeMaterial = { dominios: [], documentos: [], borrador: SIN_BORRADOR, ...vista };
+  // Los dominios de prueba no han terminado el diagnóstico: de cada uno, la página dice cuándo se podrá descargar.
+  const descargas = new Map((vista.dominios ?? []).map((dominio) => [dominio, 'tras_el_diagnostico' as const]));
+  const completa: VistaDeMaterial = { dominios: [], documentos: [], borrador: SIN_BORRADOR, descargas, ...vista };
   return aceptar({ titulo: 'Material', cuerpo: cuerpoDeMaterial(completa), pestana: 'material' });
 }
 
@@ -119,8 +121,12 @@ describe('GET /material sin un dominio que valga', () => {
   it('sin dominio es la página de elegir, con los dominios del índice de Hoy', () => {
     const pagina = pedir(peticionReal(['ficticio', 'otro']), '');
     expect(pagina).toEqual(paginaDeElegir({ dominios: ['ficticio', 'otro'] }));
-    expect(pagina.ok && pagina.valor.cuerpo).toContain('<li><a href="/material?dominio=ficticio">ficticio</a></li>');
-    expect(pagina.ok && pagina.valor.cuerpo).toContain('<li><a href="/material?dominio=otro">otro</a></li>');
+    expect(pagina.ok && pagina.valor.cuerpo).toContain(
+      '<li><a href="/material?dominio=ficticio">ficticio</a><p class="descargas">',
+    );
+    expect(pagina.ok && pagina.valor.cuerpo).toContain(
+      '<li><a href="/material?dominio=otro">otro</a><p class="descargas">',
+    );
   });
 
   it('con un dominio que no vale, la misma página con el motivo en el campo, no un 404', () => {

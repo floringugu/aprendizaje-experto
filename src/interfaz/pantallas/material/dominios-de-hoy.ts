@@ -3,7 +3,9 @@ import type { DescargaDeUnDominio } from './vista-descarga.ts';
 import type { VistaDeMaterial } from './vista.ts';
 
 /** De un dominio de Hoy, si se puede descargar lo aprobado (MATE-9): no si su contenido no se pudo leer. */
-function descargaDe(estado: 'diagnostico_pendiente' | 'en_curso' | 'no_se_puede_abrir'): DescargaDeUnDominio | undefined {
+function descargaDe(
+  estado: 'diagnostico_pendiente' | 'en_curso' | 'no_se_puede_abrir',
+): DescargaDeUnDominio | undefined {
   if (estado === 'no_se_puede_abrir') {
     return undefined;
   }

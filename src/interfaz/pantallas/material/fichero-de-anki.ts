@@ -13,13 +13,16 @@ const CABECERAS = ['#separator:tab', '#html:true', '#tags column:3'];
  * cabeceras y Anki descartaría la línea.
  */
 function campo(texto: string): string {
-  const html = escapar(texto).replaceAll(/\r\n|\r|\n/g, '<br>').replaceAll('\t', '&#9;');
+  const html = escapar(texto)
+    .replaceAll(/\r\n|\r|\n/g, '<br>')
+    .replaceAll('\t', '&#9;');
   return html.startsWith('#') ? `&#35;${html.slice(1)}` : html;
 }
 
 function delante(tarjeta: TarjetaDeAnki): string {
   const { enunciado, opciones } = tarjeta.delante;
-  const lista = opciones === undefined ? '' : `<ul>${opciones.map((opcion) => `<li>${campo(opcion)}</li>`).join('')}</ul>`;
+  const lista =
+    opciones === undefined ? '' : `<ul>${opciones.map((opcion) => `<li>${campo(opcion)}</li>`).join('')}</ul>`;
   return `${campo(enunciado)}${lista}`;
 }
 

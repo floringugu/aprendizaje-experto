@@ -24,6 +24,8 @@
 //   por su `id`. Si su HTML es distinto, se sustituye su contenido y su `data-sondear` (el elemento sigue siendo el
 //   mismo, para que una región viva `role="status"` anuncie el cambio); si ya no existe, o el nuevo no lleva `data-sondear`, el sondeo
 //   para; también para tras `FALLOS_SEGUIDOS_QUE_PARAN_EL_SONDEO` fallos seguidos (decide `pasoDelSondeo`).
+// - Imprimir (`[data-imprimir]`, el botón «Guardar como PDF» del documento de descarga): al pulsarlo, `window.print()`;
+//   el diálogo del navegador ofrece guardar como PDF.
 import { SIN_DECLARAR, textoDeLaConfianza } from './confianza.ts';
 import { INTERVALO_DE_SONDEO_MS } from './constantes.ts';
 import { pasoDelSondeo, type RespuestaDelSondeo } from './sondeo.ts';
@@ -261,6 +263,15 @@ function prepararElSondeo(): void {
   });
 }
 
+/** Conecta cada botón `[data-imprimir]` con el diálogo de impresión del navegador. */
+function prepararLaImpresion(): void {
+  document.querySelectorAll<HTMLElement>('[data-imprimir]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+      window.print();
+    });
+  });
+}
+
 const deslizador = buscarElDeslizador();
 if (deslizador) prepararElDeslizador(deslizador);
 document.addEventListener(
@@ -274,3 +285,4 @@ enfocarLaBanda();
 prepararAjustes();
 prepararLosFiltros();
 prepararElSondeo();
+prepararLaImpresion();
