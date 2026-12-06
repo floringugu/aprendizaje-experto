@@ -195,11 +195,12 @@ function avisosDelMinimo(): readonly AvisoDeReservados[] {
   return revisionAbierta().avisos.filter((aviso) => aviso.tipo === 'pocos_reservados');
 }
 
-Then('ve el aviso {texto}', (texto: string) => {
-  const dicho = /^Hay (\d+) problemas reservados en categorías con grupo; hacen falta (\d+)$/.exec(texto);
-  const [, hay, haceFalta] = presente(dicho ?? undefined, `«Hay N problemas reservados…» en «${texto}»`);
-  assert.deepEqual(avisosDelMinimo(), [{ tipo: 'pocos_reservados', hay: Number(hay), hacen_falta: Number(haceFalta) }]);
-});
+Then(
+  've el aviso «Hay {int} problemas reservados en categorías con grupo; hacen falta {int}»',
+  (hay: number, haceFalta: number) => {
+    assert.deepEqual(avisosDelMinimo(), [{ tipo: 'pocos_reservados', hay, hacen_falta: haceFalta }]);
+  },
+);
 
 Then('no ve ningún aviso de mínimo de problemas reservados', () => {
   assert.deepEqual(avisosDelMinimo(), []);
