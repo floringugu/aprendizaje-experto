@@ -3,7 +3,7 @@ fase: impl
 area: AYUD
 depende: [PANT, mast-pasos-fase-avanzada, ayud-pasos]
 toca: [src/aplicacion/comun/sesiones.ts, src/aplicacion/recu/, src/dominio/recu/, tests/unidad/aplicacion/recu/, tests/unidad/dominio/recu/, tests/unidad/aplicacion/pant/pantallas-practica.test.ts, config/en-rojo/AYUD-1.1, config/en-rojo/AYUD-3.1, config/en-rojo/AYUD-7.2, docs/tickets/ayud.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # AYUD: los ejemplos resueltos se alternan con los problemas y se estudian
 
@@ -66,7 +66,7 @@ Por qué: la interfaz es pequeña (una función que alterna y una que estudia), 
 
 ## Dudas
 
-**¿Cómo se arregla la contradicción entre los dos pasos finales de AYUD-3.1?** Respuesta: pendiente.
+**¿Cómo se arregla la contradicción entre los dos pasos finales de AYUD-3.1?** Respuesta (dueño, 06-12-2026): se arregla la prueba, no el código. El escenario pide que la persona no vea ninguna instrucción de autoexplicación, y eso se comprueba en los textos que ve, no en los nombres internos de los campos. Lo hace `ayud-pasos-ayud31`.
 - **Hallazgo.** `tests/aceptacion/pasos/ayuda.ts:208-210` exige que `instruccionesAutoexplicacion` del ejemplo estudiado sea `[]` (con `deepEqual`, así que no vale que falte el campo), y `:212-214` exige que el JSON del mismo ejemplo no case con `/explic/i`, y el nombre del campo, `instruccionesAutoexplicacion`, lo casa. Con un campo normal es imposible cumplir los dos; solo se cumpliría con una propiedad no enumerable o con un `toJSON`, que sería un truco en el código de producción para contentar a un test. Los otros pasos de AYUD-3.1 pasan, y AYUD-1.1 y 7.2 también.
 - **Propuesta (recomendada).** Un ticket `aceptacion` que cambie el segundo paso para mirar solo los textos que ve la persona (los pasos, y las instrucciones si las hubiera), no los nombres de los campos: `assert.doesNotMatch(JSON.stringify(ejemplo.pasos), /explic/i)`. Después, un PR de `ayud` que borre `config/en-rojo/AYUD-3.1` y ponga `estado: hecho`; no hay que cambiar `src/`.
 - **Alternativa.** Hacer opcional `instruccionesAutoexplicacion` (y omitirlo mientras `combinar_ejemplos_resueltos_y_autoexplicacion` esté desactivada), con el primer paso cambiado a `undefined` o `[]`. Cambia la interfaz que `ayud-autoexplicacion` ya espera y tampoco evita tocar `tests/aceptacion/`.

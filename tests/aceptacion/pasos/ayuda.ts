@@ -210,5 +210,9 @@ Then('la aplicación no le pide que explique ningún paso', () => {
 });
 
 Then('no le muestra ninguna instrucción de autoexplicación', () => {
-  assert.doesNotMatch(JSON.stringify(presente(mundo().ayuda.ejemplo, 'el ejemplo estudiado')), /explic/i);
+  // Solo los textos que ve la persona: los nombres internos de los campos no cuentan.
+  const ejemplo = presente(mundo().ayuda.ejemplo, 'el ejemplo estudiado');
+  for (const texto of [...ejemplo.pasos, ...ejemplo.instruccionesAutoexplicacion]) {
+    assert.doesNotMatch(texto, /explic/i);
+  }
 });
