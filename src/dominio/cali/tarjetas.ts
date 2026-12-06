@@ -9,7 +9,7 @@ export const ETIQUETAS_DE_TARJETA: Readonly<Record<EstadoDeLaTarjeta, string>> =
 };
 
 /** Un ítem dado por seguro antes de la prueba de retención. */
-export interface TarjetaDeRetencion {
+interface TarjetaDeRetencion {
   readonly item: string;
   readonly estado: EstadoDeLaTarjeta;
   /** La que declaró en su último intento antes de la prueba: es lo que enseña la tarjeta abierta (CALI-5.6). */
