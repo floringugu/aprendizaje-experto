@@ -2,7 +2,6 @@ import { PASOS_DEL_BUCLE } from '../../dominio/bucl/pasos.ts';
 import type { ClavePaso } from '../../dominio/bucl/pasos.ts';
 import type { Fase } from '../../dominio/mast/fases.ts';
 import type { MemoriaSm2 } from '../../dominio/plan/planificador.ts';
-import type { AutoexplicacionesDelDominio } from '../ayud/estado-autoexplicaciones.ts';
 import type { PasosRetirados } from '../ayud/estado-ayuda.ts';
 import type { AjusteAyuda } from '../bucl/bucle.ts';
 import type { BucleDelDominio, BucleGuardado } from '../bucl/estado-bucle.ts';
@@ -12,6 +11,24 @@ import { codificarJson } from '../mate/mesa-guardada.ts';
 import type { RepasoDeItem, RepasosDelDominio } from '../plan/estado-repasos.ts';
 import { EstadoPersona } from './estado.ts';
 import type { EstadoDominio } from './estado.ts';
+import {
+  FormatoRoto,
+  RUTA,
+  ausente,
+  booleano,
+  cifra,
+  conFechaEnTexto,
+  dentroDe,
+  elementos,
+  esRegistro,
+  falla,
+  fecha,
+  subregistro,
+  texto,
+  unoDe,
+} from './persistencia-lectura.ts';
+import type { Registro } from './persistencia-lectura.ts';
+import { autoexplicacionesAJson, cargarAutoexplicaciones } from './persistencia-autoexplicaciones.ts';
 import type { Ficheros } from './puertos.ts';
 import { aceptar, rechazar } from './resultado.ts';
 import type { Resultado } from './resultado.ts';
@@ -40,7 +57,6 @@ import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 // terminado, y un fichero anterior sin `bucle` carga con el bucle vacío. La tarjeta `fsrs` se guarda tal cual la dio el
 // puerto, sin mirarla: solo el adaptador de `ts-fsrs` conoce su forma, y la valida al usarla.
 
-const RUTA = 'progreso.json';
 const VERSION = 1;
 
 /** Las fases que puede haber en el fichero. Un `Record` para que una fase nueva no compile hasta que se añada aquí. */
@@ -51,90 +67,11 @@ const FASES: Readonly<Record<Fase, true>> = {
   avanzado_experto: true,
 };
 
-/** Un objeto del JSON, ya sabido que es un objeto y no una lista, un texto o `null`. */
-type Registro = Readonly<Record<string, unknown>>;
-
-/** Un registro de una lista, con el prefijo de su lugar en el fichero. */
-interface Elemento {
-  readonly campos: Registro;
-  readonly prefijo: string;
-}
-
-/**
- * El fichero no se puede leer. Se lanza dentro de este módulo y `cargarProgreso` lo convierte en un rechazo:
- * así los lectores de abajo no pasan un `Resultado` por cada propiedad. Cualquier otro error (el del disco)
- * no es de esto y sube tal cual.
- */
-class FormatoRoto extends Error {}
-
-/** `prefijo` + `propiedad` es el lugar del fallo (`dominios.O1.intentos[0].fecha`): lo que la persona debe revisar. */
-function falla(prefijo: string, propiedad: string): never {
-  throw new FormatoRoto(`${RUTA} no cumple el formato: revisa ${prefijo}${propiedad}.`);
-}
-
-/** El prefijo de lo que hay dentro de `propiedad`: el lugar de sus propiedades empieza por él. */
-const dentroDe = (prefijo: string, propiedad: string): string => `${prefijo}${propiedad}.`;
-
-const esRegistro = (valor: unknown): valor is Registro =>
-  typeof valor === 'object' && valor !== null && !Array.isArray(valor);
-
-// Los lectores de una propiedad: `registro[propiedad]`, que `prefijo` sitúa en el fichero. Si falta o es de
-// otro tipo, el fichero está mal.
-
-function texto(registro: Registro, propiedad: string, prefijo: string): string {
-  const valor = registro[propiedad];
-  return typeof valor === 'string' ? valor : falla(prefijo, propiedad);
-}
-
-/** Un número finito: ni `NaN` ni infinito, que `JSON.stringify` escribe como `null`. */
-function cifra(registro: Registro, propiedad: string, prefijo: string): number {
-  const valor = registro[propiedad];
-  return typeof valor === 'number' && Number.isFinite(valor) ? valor : falla(prefijo, propiedad);
-}
-
-function booleano(registro: Registro, propiedad: string, prefijo: string): boolean {
-  const valor = registro[propiedad];
-  return typeof valor === 'boolean' ? valor : falla(prefijo, propiedad);
-}
-
-/** Un texto que `Date` lee: el ISO que escribe `toISOString`. */
-function fecha(registro: Registro, propiedad: string, prefijo: string): Date {
-  const instante = new Date(texto(registro, propiedad, prefijo));
-  return Number.isNaN(instante.getTime()) ? falla(prefijo, propiedad) : instante;
-}
-
-function subregistro(registro: Registro, propiedad: string, prefijo: string): Registro {
-  const valor = registro[propiedad];
-  return esRegistro(valor) ? valor : falla(prefijo, propiedad);
-}
-
-/** Un texto que es una de las claves de `opciones`: un contexto o una fase que existe. */
-function unoDe<Opcion extends string>(opciones: Readonly<Record<Opcion, unknown>>) {
-  return (registro: Registro, propiedad: string, prefijo: string): Opcion => {
-    const valor = texto(registro, propiedad, prefijo);
-    return Object.hasOwn(opciones, valor) ? (valor as Opcion) : falla(prefijo, propiedad);
-  };
-}
-
 const contexto = unoDe(QUE_HACE_CADA_CONTEXTO);
 const fase = unoDe(FASES);
 const clavePaso = unoDe<ClavePaso>(
   Object.fromEntries(PASOS_DEL_BUCLE.map((paso) => [paso, true])) as Record<ClavePaso, true>,
 );
-
-/** Los registros de la lista `registro[propiedad]`, en su orden, cada uno con el lugar que ocupa. */
-function elementos(registro: Registro, propiedad: string, prefijo: string): Elemento[] {
-  const lista = registro[propiedad];
-  if (!Array.isArray(lista)) {
-    return falla(prefijo, propiedad);
-  }
-  return lista.map((campos: unknown, posicion) => {
-    const lugar = `${propiedad}[${String(posicion)}]`;
-    return esRegistro(campos) ? { campos, prefijo: dentroDe(prefijo, lugar) } : falla(prefijo, lugar);
-  });
-}
-
-const ausente = (registro: Registro, propiedad: string): boolean => registro[propiedad] === undefined;
 
 /**
  * La persona guardada en `progreso.json`, o una persona nueva si el fichero no existe. Recarga cada dominio
@@ -241,24 +178,6 @@ function cargarAyuda(ayuda: PasosRetirados, dominio: Registro, prefijo: string):
   );
 }
 
-function cargarAutoexplicaciones(
-  autoexplicaciones: AutoexplicacionesDelDominio,
-  dominio: Registro,
-  prefijo: string,
-): void {
-  // Un fichero guardado antes de las autoexplicaciones no las tiene: carga sin ninguna.
-  if (ausente(dominio, 'autoexplicaciones')) {
-    return;
-  }
-  for (const { campos, prefijo: lugar } of elementos(dominio, 'autoexplicaciones', prefijo)) {
-    autoexplicaciones.registrar({
-      fecha: fecha(campos, 'fecha', lugar),
-      objetivo: texto(campos, 'objetivo', lugar),
-      texto: texto(campos, 'texto', lugar),
-    });
-  }
-}
-
 function cargarRepasos(repasos: RepasosDelDominio, dominio: Registro, prefijo: string): void {
   const campos = subregistro(dominio, 'repasos', prefijo);
   const lugar = dentroDe(prefijo, 'repasos');
@@ -360,18 +279,6 @@ function dominioAJson(estado: EstadoDominio): unknown {
 }
 
 /**
- * Las autoexplicaciones como van en el fichero, con la fecha en texto. Sin ninguna no se escribe `autoexplicaciones`: el
- * fichero de quien nunca ha escrito una es el mismo que antes de ellas.
- */
-function autoexplicacionesAJson(autoexplicaciones: AutoexplicacionesDelDominio): {
-  readonly autoexplicaciones?: unknown;
-} {
-  return autoexplicaciones.todas.length === 0
-    ? {}
-    : { autoexplicaciones: autoexplicaciones.todas.map(conFechaEnTexto) };
-}
-
-/**
  * El bucle como va en el fichero: `ultimo` con `inicio` en texto, y sin `paso` si ya se terminó. Un bucle vacío
  * no escribe `bucle`: así el fichero de quien nunca ha hecho un bucle es el mismo que antes del bucle.
  */
@@ -382,12 +289,6 @@ function bucleAJson(bucle: BucleDelDominio): { readonly bucle?: unknown } {
   }
   return { bucle: { ultimo: ultimo && { ...ultimo, inicio: ultimo.inicio.toISOString() }, intencion } };
 }
-
-/** La misma entrada con su `fecha` en texto ISO, que es como va en el fichero. */
-const conFechaEnTexto = <Entrada extends { readonly fecha: Date }>(entrada: Entrada) => ({
-  ...entrada,
-  fecha: entrada.fecha.toISOString(),
-});
 
 /**
  * Los mismos casos de uso, cada uno envuelto para guardar el progreso cuando termina: si `persona.cambios` es
