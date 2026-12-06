@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Preferencias, Tema } from '../../../../src/aplicacion/pant/preferencias.ts';
+import { cuerpoDelBloqueClaudeCode } from '../../../../src/interfaz/pantallas/ajustes/bloque-claude-code.ts';
+import type { VistaDeClaudeCode } from '../../../../src/interfaz/pantallas/ajustes/bloque-claude-code.ts';
 import { cuerpoDeAjustes, pantalla } from '../../../../src/interfaz/pantallas/pant-ajustes.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
-import { conModelo, paginaSincrona, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
+import { conModelo, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
 
 // Ajustes (PANT-3): el tema y la vibración, y la acción que los guarda. Los escenarios (PANT-3.1, PANT-3.2) cubren
-// lo que hace la aplicación con las preferencias; aquí, cómo se muestran y cómo llega el formulario.
+// lo que hace la aplicación con las preferencias; aquí, cómo se muestran y cómo llega el formulario. El bloque de Claude
+// Code y sus acciones se prueban en `ajustes/`.
+
+/** Lo que pinta el bloque de Claude Code con una aplicación sin sesión ni inicio en marcha: lo que lee la página de Ajustes. */
+const SIN_SESION: VistaDeClaudeCode = { sesionIniciada: false, inicio: { enMarcha: false, pideCodigo: false } };
 
 const TEMAS: readonly Tema[] = ['automatico', 'claro', 'oscuro'];
 
@@ -47,16 +53,17 @@ function formularioDeLaVibracion(encendida: boolean): string {
 }
 
 describe('cuerpoDeAjustes (@PANT-3.1)', () => {
-  const html = cuerpoDeAjustes({ tema: 'automatico', vibracion: true });
+  const html = cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SIN_SESION);
 
-  it('es el <main class="pantalla"> con el <h1>Ajustes</h1> y los dos formularios, el del tema y el de la vibración', () => {
+  it('es el <main class="pantalla"> con el <h1>Ajustes</h1>, los formularios del tema y de la vibración y el bloque de Claude Code', () => {
     expect(html).toBe(
-      `<main class="pantalla"><h1>Ajustes</h1>${formularioDelTema('automatico')}${formularioDeLaVibracion(true)}</main>`,
+      '<main class="pantalla"><h1>Ajustes</h1>' +
+        `${formularioDelTema('automatico')}${formularioDeLaVibracion(true)}${cuerpoDelBloqueClaudeCode(SIN_SESION)}</main>`,
     );
   });
 
   it('lleva un formulario POST a /ajustes por bloque, cada uno con su aria-labelledby al <h2>', () => {
-    expect(html.match(/<form /g)).toHaveLength(2);
+    expect(html.match(/<form class="bloque" method="post" action="\/ajustes"/g)).toHaveLength(2);
     expect(html).toContain(
       '<form class="bloque" method="post" action="/ajustes" aria-labelledby="titulo-tema"><fieldset',
     );
@@ -95,24 +102,36 @@ describe('cuerpoDeAjustes (@PANT-3.1)', () => {
       '<noscript><button class="boton boton--ancho" type="submit">Guardar el tema</button></noscript></form>',
     );
     expect(html).toContain(
-      '<noscript><button class="boton boton--ancho" type="submit">Guardar la vibración</button></noscript></form></main>',
+      '<noscript><button class="boton boton--ancho" type="submit">Guardar la vibración</button></noscript></form><section',
     );
     expect(html.match(/<noscript>/g)).toHaveLength(2);
     expect(html).not.toContain('Guardar los ajustes');
   });
 
-  it('no lleva el bloque de Claude Code: lo añade pant-pantallas-material', () => {
-    expect(html).not.toContain('Claude Code');
+  it('el bloque de Claude Code va detrás de los dos formularios, el último hijo del <main>', () => {
+    expect(html.indexOf('<section class="bloque" aria-labelledby="titulo-claude">')).toBeGreaterThan(
+      html.indexOf('id="titulo-vibracion"'),
+    );
+    expect(html).toContain(`${cuerpoDelBloqueClaudeCode(SIN_SESION)}</main>`);
+  });
+
+  it('pasa al bloque la vista que recibe: con sesión iniciada y un inicio en marcha, es el bloque de esa vista', () => {
+    const vista: VistaDeClaudeCode = {
+      sesionIniciada: true,
+      inicio: { enMarcha: true, enlace: 'https://claude.ai/x', pideCodigo: true },
+      rechazoDelCodigo: 'motivo',
+    };
+    expect(cuerpoDeAjustes({ tema: 'claro', vibracion: false }, vista)).toContain(cuerpoDelBloqueClaudeCode(vista));
   });
 
   it.each(TEMAS)('con el tema %s marca solo ese', (tema) => {
-    const delTema = cuerpoDeAjustes({ tema, vibracion: true });
+    const delTema = cuerpoDeAjustes({ tema, vibracion: true }, SIN_SESION);
     expect(temasMarcados(delTema)).toEqual([tema]);
     expect(delTema).toContain(formularioDelTema(tema));
   });
 
   it('con la vibración apagada el interruptor no lleva checked, pero el campo oculto sigue', () => {
-    const apagada = cuerpoDeAjustes({ tema: 'claro', vibracion: false });
+    const apagada = cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SIN_SESION);
     expect(apagada).toContain(formularioDeLaVibracion(false));
     expect(apagada).toContain('role="switch" value="si" aria-describedby="ayuda-vibracion"></div>');
     expect(apagada).not.toContain('checked></div>');
@@ -125,32 +144,34 @@ describe('la pantalla Ajustes', () => {
     expect(pantalla.ruta).toBe('/ajustes');
   });
 
-  it('da la página con las preferencias de la aplicación y la pestaña Ajustes marcada (@PANT-3.1)', () => {
+  it('da la página con las preferencias de la aplicación y la pestaña Ajustes marcada (@PANT-3.1)', async () => {
     const peticion = peticionEmparejada();
     peticion.aplicacion.cambiarPreferencias({ tema: 'oscuro', vibracion: false });
-    const resultado = paginaSincrona(pantalla, peticion);
+    const resultado = await pantalla.pagina(peticion);
     expect(resultado).toStrictEqual({
       ok: true,
       valor: {
         titulo: 'Ajustes',
-        cuerpo: cuerpoDeAjustes({ tema: 'oscuro', vibracion: false }),
+        cuerpo: cuerpoDeAjustes({ tema: 'oscuro', vibracion: false }, SIN_SESION),
         pestana: 'ajustes',
       },
     });
   });
 
-  it('sin preferencias guardadas muestra las de por defecto: tema automático y vibración encendida', () => {
-    const resultado = paginaSincrona(pantalla, peticionEmparejada());
-    expect(resultado.ok ? resultado.valor.cuerpo : '').toBe(cuerpoDeAjustes({ tema: 'automatico', vibracion: true }));
+  it('sin preferencias guardadas muestra las de por defecto: tema automático y vibración encendida', async () => {
+    const resultado = await pantalla.pagina(peticionEmparejada());
+    expect(resultado.ok ? resultado.valor.cuerpo : '').toBe(
+      cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SIN_SESION),
+    );
   });
 
-  it('si la aplicación rechaza (dispositivo sin emparejar), devuelve el rechazo tal cual', () => {
-    expect(paginaSincrona(pantalla, peticionSinEmparejar())).toMatchObject({ ok: false, causa: 'sin_emparejar' });
+  it('si la aplicación rechaza (dispositivo sin emparejar), devuelve el rechazo tal cual', async () => {
+    expect(await pantalla.pagina(peticionSinEmparejar())).toMatchObject({ ok: false, causa: 'sin_emparejar' });
   });
 
-  it('si la aplicación devuelve el modelo de otra pantalla, rechaza en vez de pintar Ajustes con él', () => {
+  it('si la aplicación devuelve el modelo de otra pantalla, rechaza en vez de pintar Ajustes con él', async () => {
     const practica = { pantalla: 'practica', dominio: 'e', sesion: 'repaso', paso: { paso: 'sin_items' } } as const;
-    expect(paginaSincrona(pantalla, conModelo(peticionEmparejada(), practica))).toStrictEqual({
+    expect(await pantalla.pagina(conModelo(peticionEmparejada(), practica))).toStrictEqual({
       ok: false,
       motivo: 'La aplicación no devolvió el modelo de Ajustes.',
     });
@@ -179,8 +200,13 @@ describe('la acción POST /ajustes (@PANT-3.2)', () => {
     return peticion.aplicacion.consultarPreferencias();
   }
 
-  it('es la única acción de la pantalla', () => {
-    expect(Object.keys(pantalla.acciones ?? {})).toEqual(['/ajustes']);
+  it('esta es la acción de las preferencias; las otras tres son las del inicio de sesión de Claude Code', () => {
+    expect(Object.keys(pantalla.acciones ?? {})).toEqual([
+      '/ajustes',
+      '/ajustes/iniciar-sesion',
+      '/ajustes/enviar-codigo',
+      '/ajustes/cancelar-sesion',
+    ]);
   });
 
   describe('el formulario del tema: solo trae tema', () => {
