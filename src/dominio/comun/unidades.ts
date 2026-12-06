@@ -155,3 +155,6 @@ export const CUARTO = 0.25;
 
 /** El matiz de un color de un tema personal pesa menos en el modo oscuro: lo que elige la persona es el del claro. */
 export const ATENUACION_DEL_MATIZ_OSCURO = 0.8;
+
+/** Cuántos avisos de un fichero de tema que no se lee se cuentan con su frase al importarlo: con más, un párrafo se haría ilegible (17 avisos medían 1.400 px). */
+export const AVISOS_DE_IMPORTACION_QUE_SE_ENSENAN = 3;
