@@ -155,7 +155,7 @@ export interface FicheroDeTema {
 }
 
 /** Lo que lleva un fichero de tema que se ha podido leer: el nombre que propone y el borrador, sin guardar nada. */
-export interface TemaLeido {
+interface TemaLeido {
   readonly nombre: string;
   readonly borrador: BorradorDeTema;
 }
@@ -171,7 +171,7 @@ export interface TemaLeido {
  * - `fichero_no_valido`: el fichero no es solo un tema de colores (PANT-7.4).
  * - `fichero_demasiado_grande`: pasa de `tamano_maximo_fichero_tema_bytes` (PANT-7.9).
  */
-export type CausaDeTemas =
+type CausaDeTemas =
   | 'sin_nombre'
   | 'nombre_repetido'
   | 'maximo_de_temas'

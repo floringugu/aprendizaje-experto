@@ -58,3 +58,21 @@ export function esperarAvisoDeConfusion({ avisos, colores }: AvisosDeUnTema): vo
     `El aviso dice que se confunden, pero la distancia medida es ${String(medido)}`,
   );
 }
+
+const AVISO_DEL_TEXTO = /^que el texto sobre el bloque «([^»]*)» no llega al contraste mínimo$/u;
+const AVISO_DE_LA_PISTA = 'que el borde de la pista del deslizador no llega al mínimo del foco y de los bordes';
+const AVISO_DE_LA_CONFUSION = 'que la opción elegida y una opción sin elegir se confunden';
+
+/** Mira el aviso que dice una frase del feature («que el texto sobre el bloque «cielo» no llega…»); si no la conoce, falla. */
+export function esperarAvisoDe(revisado: AvisosDeUnTema, frase: string): void {
+  const bloque = AVISO_DEL_TEXTO.exec(frase)?.[1];
+  if (bloque !== undefined) {
+    esperarAvisoDeTexto(revisado, bloque);
+  } else if (frase === AVISO_DE_LA_PISTA) {
+    esperarAvisoDeLaPista(revisado);
+  } else if (frase === AVISO_DE_LA_CONFUSION) {
+    esperarAvisoDeConfusion(revisado);
+  } else {
+    throw new Error(`Ningún paso sabe comprobar el aviso «${frase}»`);
+  }
+}
