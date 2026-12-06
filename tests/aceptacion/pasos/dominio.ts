@@ -368,3 +368,8 @@ Then('otra para el {fecha}', (fecha: string) => {
   assert.ok(fechas.includes(fecha), `No hay otra prueba de retención el ${fecha}`);
   assert.equal(fechas.length, 2, 'Se esperaban exactamente dos pruebas de retención');
 });
+
+// MAST-6.5: dominar los objetivos no da el nivel experto; la consulta remite a los exámenes finales.
+Then('la aplicación indica que el nivel experto lo dan los exámenes finales', () => {
+  assert.equal(mundo().tareas.nivel?.avisos.includes('nivel_experto_lo_dan_examenes_finales'), true);
+});

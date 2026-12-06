@@ -3,7 +3,7 @@ fase: aceptacion
 area: MAST
 depende: [tare-pasos-examen]
 toca: [tests/aceptacion/pasos/dominio.ts, config/en-rojo/MAST-6.5, docs/tickets/mast-pasos-examen.md]
-estado: abierto
+estado: hecho
 ---
 # Paso de MAST-6.5: el nivel experto lo dan los exámenes finales
 
