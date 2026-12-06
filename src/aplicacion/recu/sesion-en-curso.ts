@@ -5,7 +5,8 @@
 // El reintento no se comprueba contra la sesión: un ítem se puede responder como `reintento` aunque no
 // le toque volver, y entonces se registra sin cambiar la sesión. Lo hacen así los escenarios de otras
 // áreas que solo necesitan un intento con ese contexto (MAST-1.8, PLAN-1.5).
-import { colaInicial, colaTrasResponder } from '../../dominio/recu/reintentos.ts';
+import type { EntradaInicial } from '../../dominio/recu/reintentos.ts';
+import { colaInicial, colaTrasResponder, esEjemploPendiente } from '../../dominio/recu/reintentos.ts';
 import { loQueQuedaDelDiagnostico } from '../diag/diagnostico.ts';
 import type { Entorno } from '../comun/estado.ts';
 import { enDominio } from '../comun/estado.ts';
@@ -16,45 +17,60 @@ import type { PeticionDominio } from '../comun/peticiones.ts';
 import { diagnosticoPendiente, enDominioSegunLaRegla } from '../diag/regla-del-diagnostico.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import { aceptar, rechazar } from '../comun/resultado.ts';
-import type { ElementoSesion, ItemPresentado, Sesion } from '../comun/sesiones.ts';
+import type { EjemploPresentado, ElementoSesion, ItemPresentado, Sesion } from '../comun/sesiones.ts';
 import { QUE_HACE_CADA_CONTEXTO } from '../comun/sesiones.ts';
 
 const SIN_SESION = 'No hay ninguna sesión en curso.';
 
-/** La sesión recién iniciada, con todos sus ítems por presentar y ninguno que vuelva todavía. */
+/** La sesión recién iniciada, con todo por presentar en su orden y ningún ítem que vuelva todavía. */
 export function sesionEnCursoDe(sesion: Sesion): SesionEnCurso {
-  const items = sesion.elementos.flatMap((elemento) => (elemento.tipo === 'item' ? [elemento.item.id] : []));
-  return { sesion, cola: colaInicial(items) };
+  const entradas = sesion.elementos.flatMap((elemento): EntradaInicial[] => {
+    switch (elemento.tipo) {
+      case 'item':
+        return [elemento.item.id];
+      case 'ejemplo':
+        return [{ ejemplo: elemento.ejemplo.id }];
+      default:
+        return [];
+    }
+  });
+  return { sesion, cola: colaInicial(entradas) };
 }
 
 /**
- * Los elementos que quedan por presentar: los ejemplos de la sesión guardada, tal cual, y detrás los
- * ítems que quedan en la cola, cada uno tal como se presentó al iniciar la sesión.
+ * Lo que queda en la cola, cada cosa tal como se presentó al iniciar la sesión: los ítems, con
+ * `reintento` los que vuelven, y los ejemplos que aún no se han estudiado. Un ítem y un ejemplo pueden
+ * llevar el mismo id, y por eso se buscan aparte.
  */
 function elementosPorPresentar({ sesion, cola }: SesionEnCurso): readonly ElementoSesion[] {
-  const presentados = new Map<string, ItemPresentado>();
+  const items = new Map<string, ItemPresentado>();
+  const ejemplos = new Map<string, EjemploPresentado>();
   sesion.elementos.forEach((elemento) => {
     if (elemento.tipo === 'item') {
-      presentados.set(elemento.item.id, elemento.item);
+      items.set(elemento.item.id, elemento.item);
+    } else if (elemento.tipo === 'ejemplo') {
+      ejemplos.set(elemento.ejemplo.id, elemento.ejemplo);
     }
   });
-  const ejemplos = sesion.elementos.filter((elemento) => elemento.tipo === 'ejemplo');
-  const items = cola.pendientes.flatMap(({ item, reintento }): ElementoSesion[] => {
-    const presentado = presentados.get(item);
-    if (presentado === undefined) {
+  return cola.pendientes.flatMap((pendiente): ElementoSesion[] => {
+    if (esEjemploPendiente(pendiente)) {
+      const ejemplo = ejemplos.get(pendiente.ejemplo);
+      return ejemplo === undefined ? [] : [{ tipo: 'ejemplo', ejemplo }];
+    }
+    const item = items.get(pendiente.item);
+    if (item === undefined) {
       return [];
     }
     // `reintento: undefined` no vale con `exactOptionalPropertyTypes`: la propiedad solo está si vuelve.
-    return [reintento ? { tipo: 'item', item: presentado, reintento: true } : { tipo: 'item', item: presentado }];
+    return [pendiente.reintento ? { tipo: 'item', item, reintento: true } : { tipo: 'item', item }];
   });
-  return [...ejemplos, ...items];
 }
 
 /**
  * Mientras el diagnóstico está pendiente, la sesión en curso es él: sus ítems sin responder, y ninguno
- * vuelve (@RECU-6.8). Después, la última sesión iniciada: primero sus ejemplos resueltos, que siguen ahí
- * hasta que la persona los estudie (`estudiarEjemplo`, AYUD), y luego sus ítems por presentar, con los
- * que vuelven marcados con `reintento` (@RECU-6.1). Sin ninguna sesión en curso, rechaza.
+ * vuelve (@RECU-6.8). Después, la última sesión iniciada: lo que queda en su cola, en orden, que son sus
+ * ítems por presentar, con los que vuelven marcados con `reintento` (@RECU-6.1), y sus ejemplos resueltos,
+ * que siguen ahí hasta que la persona los estudie (`estudiarEjemplo`, AYUD). Sin ninguna sesión en curso, rechaza.
  */
 export function consultarSesion(entorno: Entorno, peticion: PeticionDominio): Resultado<Sesion> {
   return enDominio(entorno, peticion.dominio, (situacion) => {

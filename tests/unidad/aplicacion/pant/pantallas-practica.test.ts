@@ -9,6 +9,7 @@ import { crearCasosDePantallas } from '../../../../src/aplicacion/pant/casos-de-
 import type { ModeloDePractica } from '../../../../src/aplicacion/pant/pantallas.ts';
 import { crearCasosDeSesiones } from '../../../../src/aplicacion/recu/casos-de-sesiones.ts';
 import { presentar } from '../../../../src/aplicacion/recu/presentacion.ts';
+import { esEjemploPendiente } from '../../../../src/dominio/recu/reintentos.ts';
 import { consultarSesion, sesionEnCursoDe } from '../../../../src/aplicacion/recu/sesion-en-curso.ts';
 import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
@@ -112,10 +113,9 @@ const practicar = (escena: Escena) =>
  */
 function ponerSesion(escena: Escena, sesion: Sesion, vuelven: readonly string[] = []): void {
   const { cola } = sesionEnCursoDe(sesion);
-  const pendientes = cola.pendientes.map((pendiente) => ({
-    ...pendiente,
-    reintento: vuelven.includes(pendiente.item),
-  }));
+  const pendientes = cola.pendientes.map((pendiente) =>
+    esEjemploPendiente(pendiente) ? pendiente : { ...pendiente, reintento: vuelven.includes(pendiente.item) },
+  );
   escena.entorno.persona.estadoDe(DOMINIO).sesion.cambiar({ sesion, cola: { ...cola, pendientes } });
 }
 

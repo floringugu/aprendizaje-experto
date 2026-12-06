@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   colaInicial,
+  colaTrasEstudiar,
   colaTrasResponder,
+  esEjemploPendiente,
   type ClaseDeRespuesta,
   type ColaDeSesion,
   type ReglasDeReintento,
@@ -12,9 +14,14 @@ const REGLAS: ReglasDeReintento = { separacion: 3, aciertosParaCerrar: 1 };
 
 const ITEMS_I1_A_I7 = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7'];
 
-/** La cola como texto, en el orden en que se presenta: el ítem que vuelve lleva ↺ detrás. */
+/** La cola como texto, en el orden en que se presenta: el ítem que vuelve lleva ↺ detrás y el ejemplo va entre corchetes. */
 const enTexto = (cola: ColaDeSesion): string[] =>
-  cola.pendientes.map((pendiente) => (pendiente.reintento ? `${pendiente.item}↺` : pendiente.item));
+  cola.pendientes.map((pendiente) => {
+    if (esEjemploPendiente(pendiente)) {
+      return `[${pendiente.ejemplo}]`;
+    }
+    return pendiente.reintento ? `${pendiente.item}↺` : pendiente.item;
+  });
 
 const aciertosDe = (cola: ColaDeSesion, item: string): number => cola.aciertos.get(item) ?? 0;
 
@@ -266,5 +273,63 @@ describe('colaTrasResponder: no cambia la cola de entrada', () => {
     responder(entrada, ['I1', 'ensena', false]);
     expect(enTexto(entrada)).toStrictEqual(ITEMS_I1_A_I7);
     expect(entrada.aciertos).toStrictEqual(new Map());
+  });
+});
+
+describe('la cola con ejemplos resueltos', () => {
+  const alternada = () => colaInicial([{ ejemplo: 'E1' }, 'I1', { ejemplo: 'E1' }, 'I2', 'I3', 'I4']);
+
+  it('@AYUD-1.1 deja ítems y ejemplos en el orden en que se presentan', () => {
+    expect(enTexto(alternada())).toStrictEqual(['[E1]', 'I1', '[E1]', 'I2', 'I3', 'I4']);
+  });
+
+  it('@RECU-6.1 los ejemplos no cuentan como ítems entre el intento y su reintento', () => {
+    const cola = responder(alternada(), ['I1', 'ensena', false], { separacion: 2, aciertosParaCerrar: 1 });
+    expect(enTexto(cola)).toStrictEqual(['[E1]', '[E1]', 'I2', 'I3', 'I1↺', 'I4']);
+  });
+
+  it('@RECU-6.6 si no quedan tantos ítems, el reintento va al final aunque queden ejemplos', () => {
+    const cola = responder(colaInicial(['I1', { ejemplo: 'E1' }, 'I2']), ['I1', 'ensena', false]);
+    expect(enTexto(cola)).toStrictEqual(['[E1]', 'I2', 'I1↺']);
+  });
+
+  it('@RECU-6.1 con separación 0 el reintento va el primero, delante de los ejemplos', () => {
+    const cola = responder(alternada(), ['I1', 'ensena', false], { separacion: 0, aciertosParaCerrar: 1 });
+    expect(enTexto(cola)).toStrictEqual(['I1↺', '[E1]', '[E1]', 'I2', 'I3', 'I4']);
+  });
+
+  it('@RECU-6.2 responder un ítem no toca los ejemplos que quedan', () => {
+    const cola = responder(alternada(), ['I1', 'ensena', true]);
+    expect(enTexto(cola)).toStrictEqual(['[E1]', '[E1]', 'I2', 'I3', 'I4']);
+  });
+
+  it('@AYUD-1.1 un ítem con el id de un ejemplo no se confunde con él', () => {
+    const cola = responder(colaInicial([{ ejemplo: 'X' }, 'X']), ['X', 'ensena', true]);
+    expect(enTexto(cola)).toStrictEqual(['[X]']);
+  });
+});
+
+describe('colaTrasEstudiar', () => {
+  it('@AYUD-1.1 saca el primer ejemplo que queda y deja el resto en su sitio', () => {
+    const cola = colaTrasEstudiar(colaInicial([{ ejemplo: 'E1' }, 'I1', { ejemplo: 'E1' }, 'I2']), 'E1');
+    expect(enTexto(cola)).toStrictEqual(['I1', '[E1]', 'I2']);
+  });
+
+  it('@AYUD-1.1 un ejemplo que no está en la cola no la cambia', () => {
+    const entrada = colaInicial([{ ejemplo: 'E1' }, 'I1']);
+    expect(colaTrasEstudiar(entrada, 'E2')).toBe(entrada);
+  });
+
+  it('@AYUD-1.1 no confunde un ítem con el id del ejemplo', () => {
+    const entrada = colaInicial(['E1', 'I1']);
+    expect(colaTrasEstudiar(entrada, 'E1')).toBe(entrada);
+  });
+
+  it('@AYUD-1.1 no cambia la cola de entrada y conserva los aciertos', () => {
+    const entrada = colaConAciertos(['I1↺'], { I1: 1 });
+    const con = { ...entrada, pendientes: [{ ejemplo: 'E1' }, ...entrada.pendientes] };
+    const salida = colaTrasEstudiar(con, 'E1');
+    expect(enTexto(con)).toStrictEqual(['[E1]', 'I1↺']);
+    expect(salida.aciertos).toBe(entrada.aciertos);
   });
 });
