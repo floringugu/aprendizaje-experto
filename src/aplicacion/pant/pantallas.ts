@@ -35,12 +35,9 @@ export type DominioDeHoy =
     }
   | { readonly dominio: string; readonly estado: 'no_se_puede_abrir'; readonly motivo: string };
 
-/**
- * El tema con el que se pinta una pantalla (PANT-4.1): sus colores resueltos, en claro y en oscuro, como datos. Opcional hasta
- * que `pant-temas` lo arme en cada pantalla; entonces será obligatorio.
- */
+/** El tema con el que se pinta una pantalla (PANT-4.1): el elegido, con sus colores resueltos, en claro y en oscuro, como datos. */
 interface ConTema {
-  readonly tema?: TemaVisible;
+  readonly tema: TemaVisible;
 }
 
 /** Hoy: los dominios del índice (`dominios.json`), en su orden. Sin plazos ni fechas de fin (§17.7). */
@@ -78,8 +75,8 @@ export interface ModeloDePractica extends ConTema {
 export interface ModeloDeAjustes extends ConTema {
   readonly pantalla: 'ajustes';
   readonly preferencias: Preferencias;
-  /** Los temas que se pueden elegir y el elegido. Opcional como `tema`. */
-  readonly selectorDeTema?: SelectorDeTema;
+  /** Los temas que se pueden elegir y el elegido. */
+  readonly selectorDeTema: SelectorDeTema;
 }
 
 /** Lo que la pantalla muestra, como datos y no como HTML (el HTML lo arma `src/interfaz/pantallas/`). */

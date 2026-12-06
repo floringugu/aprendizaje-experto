@@ -20,6 +20,7 @@ import {
   RUTA_DE_LA_PRACTICA,
   RUTA_DEL_FEEDBACK,
 } from './practica-de-prueba.ts';
+import { TEMA_BASE } from '../../aplicacion/pant/tema-de-prueba.ts';
 
 // La pantalla Sesión de práctica (PANT, `pant-pantallas`): su página con la aplicación de verdad, la puerta del
 // dispositivo (PANT-1.2) y dónde vive el feedback entre el POST y el GET que lo enseña. Los cuerpos están en
@@ -88,7 +89,7 @@ describe('la página', () => {
   });
 
   it('si la aplicación no devuelve el modelo de la práctica, rechaza', () => {
-    const base = conModelo(peticionEmparejada(), { pantalla: 'hoy', dominios: [] });
+    const base = conModelo(peticionEmparejada(), { pantalla: 'hoy', tema: TEMA_BASE, dominios: [] });
     expect(pedir(base, CONSULTA)).toStrictEqual({
       ok: false,
       motivo: 'La aplicación no devolvió el modelo de la práctica.',
@@ -97,7 +98,7 @@ describe('la página', () => {
 
   it('si la aplicación no devuelve el modelo de la práctica, las acciones no hacen nada más que redirigir', () => {
     const responderItem = vi.fn();
-    const sinModelo = conModelo(peticionEmparejada(), { pantalla: 'hoy', dominios: [] });
+    const sinModelo = conModelo(peticionEmparejada(), { pantalla: 'hoy', tema: TEMA_BASE, dominios: [] });
     const base = { ...sinModelo, aplicacion: { ...sinModelo.aplicacion, responderItem } };
     const campos = { dominio: DOMINIO_DE_PRUEBA, item: 'I1', respuesta: 'a' };
     expect(enviar(base, '/practica/responder', campos)).toBe(RUTA_DE_LA_PRACTICA);

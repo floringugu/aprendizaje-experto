@@ -5,6 +5,7 @@ import type { VistaDeClaudeCode } from '../../../../src/interfaz/pantallas/ajust
 import { cuerpoDeAjustes, pantalla } from '../../../../src/interfaz/pantallas/pant-ajustes.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { conModelo, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
+import { TEMA_BASE } from '../../aplicacion/pant/tema-de-prueba.ts';
 
 // Ajustes (PANT-3): el tema y la vibración, y la acción que los guarda. Los escenarios (PANT-3.1, PANT-3.2) cubren
 // lo que hace la aplicación con las preferencias; aquí, cómo se muestran y cómo llega el formulario. El bloque de Claude
@@ -170,7 +171,13 @@ describe('la pantalla Ajustes', () => {
   });
 
   it('si la aplicación devuelve el modelo de otra pantalla, rechaza en vez de pintar Ajustes con él', async () => {
-    const practica = { pantalla: 'practica', dominio: 'e', sesion: 'repaso', paso: { paso: 'sin_items' } } as const;
+    const practica = {
+      pantalla: 'practica',
+      tema: TEMA_BASE,
+      dominio: 'e',
+      sesion: 'repaso',
+      paso: { paso: 'sin_items' },
+    } as const;
     expect(await pantalla.pagina(conModelo(peticionEmparejada(), practica))).toStrictEqual({
       ok: false,
       motivo: 'La aplicación no devolvió el modelo de Ajustes.',

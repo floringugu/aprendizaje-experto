@@ -4,6 +4,7 @@ import { leerDominios } from '../mate/indice-de-dominios.ts';
 import { consultarProgreso } from '../mast/progreso.ts';
 import { consultarRepasos } from '../plan/repasos.ts';
 import type { DominioDeHoy, ModeloDeHoy } from './pantallas.ts';
+import { leerTemaElegido } from './selector-de-tema.ts';
 
 /**
  * El modelo de Hoy: cada dominio de `leerDominios`, en su orden. Para cada uno, con los casos de uso que ya
@@ -17,7 +18,11 @@ import type { DominioDeHoy, ModeloDeHoy } from './pantallas.ts';
  */
 export function modeloDeHoy(entorno: Entorno): ModeloDeHoy {
   const dominios = leerDominios(entorno.dependencias.ficheros);
-  return { pantalla: 'hoy', dominios: dominios.map((dominio) => dominioDeHoy(entorno, dominio)) };
+  return {
+    pantalla: 'hoy',
+    tema: leerTemaElegido(entorno.dependencias.ficheros),
+    dominios: dominios.map((dominio) => dominioDeHoy(entorno, dominio)),
+  };
 }
 
 function dominioDeHoy(entorno: Entorno, dominio: string): DominioDeHoy {

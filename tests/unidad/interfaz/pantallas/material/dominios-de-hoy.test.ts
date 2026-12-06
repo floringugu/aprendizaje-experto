@@ -12,6 +12,7 @@ import {
   peticionEmparejada,
   peticionSinEmparejar,
 } from '../peticion-de-prueba.ts';
+import { SELECTOR_NUEVO, TEMA_BASE } from '../../../aplicacion/pant/tema-de-prueba.ts';
 
 // Los dominios de Material con lo que se puede descargar de cada uno (MATE-9, @MATE-9.13): salen del modelo de Hoy.
 
@@ -31,7 +32,7 @@ const ROTO: DominioDeHoy = {
 
 /** La misma petición con una aplicación cuyo Hoy tiene exactamente estos dominios. */
 function peticionConHoy(...dominios: readonly DominioDeHoy[]): PeticionDePantalla {
-  return conModelo(peticionEmparejada(), { pantalla: 'hoy', dominios });
+  return conModelo(peticionEmparejada(), { pantalla: 'hoy', tema: TEMA_BASE, dominios });
 }
 
 const vistaDe = ({ aplicacion, dispositivo }: PeticionDePantalla) => dominiosDeHoy(aplicacion, dispositivo);
@@ -73,6 +74,8 @@ describe('dominiosDeHoy', () => {
   it('si la aplicación devuelve el modelo de otra pantalla, tampoco hay dominios', () => {
     const otraPantalla = conModelo(peticionEmparejada(), {
       pantalla: 'ajustes',
+      tema: TEMA_BASE,
+      selectorDeTema: SELECTOR_NUEVO,
       preferencias: { tema: 'claro', vibracion: true },
     });
     expect(vistaDe(otraPantalla).dominios).toStrictEqual([]);

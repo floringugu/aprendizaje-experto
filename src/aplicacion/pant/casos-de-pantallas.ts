@@ -10,6 +10,8 @@ import { modeloDeHoy } from './pantalla-hoy.ts';
 import { modeloDePractica } from './pantalla-practica.ts';
 import type { CasosDePantallas } from './pantallas.ts';
 import { leerPreferencias } from './preferencias.ts';
+import { selectorDeTema, temaElegido } from './selector-de-tema.ts';
+import { leerTemasGuardados } from './temas-guardados.ts';
 
 /**
  * Las fichas del borrador de un dominio. Primero se valida el dominio, que va dentro de una ruta, y después se lee la
@@ -80,7 +82,13 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
         return aceptar(modeloDeHoy(entorno));
       }
       if (pantalla === 'ajustes') {
-        return aceptar({ pantalla, preferencias: leerPreferencias(ficheros) });
+        const temas = leerTemasGuardados(ficheros);
+        return aceptar({
+          pantalla,
+          preferencias: leerPreferencias(ficheros),
+          tema: temaElegido(temas),
+          selectorDeTema: selectorDeTema(temas),
+        });
       }
       // `practica` es de un dominio: sin él no hay nada que presentar.
       return dominio === undefined

@@ -7,6 +7,7 @@ import type { FeedbackGuardado } from '../../../../src/interfaz/pantallas/pant-p
 import type { Pagina, PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import { DOMINIO_DE_PRUEBA, paginaSincrona } from './peticion-de-prueba.ts';
+import { TEMA_BASE } from '../../aplicacion/pant/tema-de-prueba.ts';
 
 /** Un texto con los cinco caracteres que el HTML escapa, y cómo queda ya escapado. */
 export const RARO = `a<"&'>b`;
@@ -42,7 +43,7 @@ export const TITULO_DE_LA_SESION: Readonly<Record<Sesion['tipo'], string>> = {
 
 /** El modelo de la práctica de `DOMINIO_DE_PRUEBA`, en ese paso, de una sesión de práctica salvo que se diga otra. */
 export function modeloDePractica(paso: PasoDePractica, sesion: Sesion['tipo'] = 'practica'): ModeloDePractica {
-  return { pantalla: 'practica', dominio: DOMINIO_DE_PRUEBA, sesion, paso };
+  return { pantalla: 'practica', tema: TEMA_BASE, dominio: DOMINIO_DE_PRUEBA, sesion, paso };
 }
 
 /** El feedback de la aplicación para un ítem de opciones: `correcta` es «a». */
