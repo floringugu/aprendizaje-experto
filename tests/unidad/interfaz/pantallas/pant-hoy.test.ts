@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { DominioDeHoy } from '../../../../src/aplicacion/pant/pantallas.ts';
 import { cuerpoDeHoy, pantalla } from '../../../../src/interfaz/pantallas/pant-hoy.ts';
 import { conModelo, paginaSincrona, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
+import { TEMA_BASE } from '../../aplicacion/pant/tema-de-prueba.ts';
 
 // Hoy (PANT, `pant-pantallas`): los dominios del modelo de `abrirPantalla` como HTML. Ningún escenario de la
 // feature cubre el contenido de Hoy, así que los tests citan la regla en la que se apoyan (DIAG-1.1: con el
 // diagnóstico pendiente no se enseña nada más del dominio; §17.7: sin elogios, plazos ni fechas de fin).
 
 function hoyCon(...dominios: readonly DominioDeHoy[]): string {
-  return cuerpoDeHoy({ pantalla: 'hoy', dominios });
+  return cuerpoDeHoy({ pantalla: 'hoy', tema: TEMA_BASE, dominios });
 }
 
 const EN_CURSO: DominioDeHoy = {
@@ -179,11 +180,17 @@ describe('la pantalla Hoy', () => {
     expect(resultado.ok).toBe(true);
     expect(resultado.ok ? resultado.valor.titulo : '').toBe('Hoy');
     expect(resultado.ok ? resultado.valor.pestana : '').toBe('hoy');
-    expect(resultado.ok ? resultado.valor.cuerpo : '').toBe(cuerpoDeHoy({ pantalla: 'hoy', dominios: [] }));
+    expect(resultado.ok ? resultado.valor.cuerpo : '').toBe(
+      cuerpoDeHoy({ pantalla: 'hoy', tema: TEMA_BASE, dominios: [] }),
+    );
   });
 
   it('pone en el cuerpo los dominios del modelo de abrirPantalla', () => {
-    const modelo = { pantalla: 'hoy', dominios: [{ dominio: 'ficticio', estado: 'diagnostico_pendiente' }] } as const;
+    const modelo = {
+      pantalla: 'hoy',
+      tema: TEMA_BASE,
+      dominios: [{ dominio: 'ficticio', estado: 'diagnostico_pendiente' }],
+    } as const;
     const resultado = paginaSincrona(pantalla, conModelo(peticionEmparejada(), modelo));
     expect(resultado.ok ? resultado.valor.cuerpo : '').toContain('Diagnóstico pendiente');
   });
@@ -193,7 +200,13 @@ describe('la pantalla Hoy', () => {
   });
 
   it('si la aplicación devuelve el modelo de otra pantalla, rechaza en vez de pintar Hoy con él', () => {
-    const practica = { pantalla: 'practica', dominio: 'd', sesion: 'practica', paso: { paso: 'sin_items' } } as const;
+    const practica = {
+      pantalla: 'practica',
+      tema: TEMA_BASE,
+      dominio: 'd',
+      sesion: 'practica',
+      paso: { paso: 'sin_items' },
+    } as const;
     expect(paginaSincrona(pantalla, conModelo(peticionEmparejada(), practica)).ok).toBe(false);
   });
 });

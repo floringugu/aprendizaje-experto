@@ -13,6 +13,7 @@ import { consultarSesion, sesionEnCursoDe } from '../../../../src/aplicacion/rec
 import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
 import { ejemplo, escribirMesa, item, mesaDe, objetivo } from '../comun/revision-fabricas.ts';
+import { TEMA_BASE } from './tema-de-prueba.ts';
 
 // `consultarSesion` sigue siendo el de verdad. Solo se sustituye, en los tests que lo dicen, por una sesión hecha a
 // mano: hoy no puede devolver el papel `previo` de un elemento (ver «el papel previo» más abajo).
@@ -96,6 +97,7 @@ function contestar(escena: Escena, respuesta: Respuesta): void {
 /** El modelo de una sesión que no tiene nada por presentar. */
 const sinItems = (sesion: Sesion['tipo']): ModeloDePractica => ({
   pantalla: 'practica',
+  tema: TEMA_BASE,
   dominio: DOMINIO,
   sesion,
   paso: { paso: 'sin_items' },
@@ -142,6 +144,7 @@ describe('abrirPantalla de la práctica: el diagnóstico pendiente (@DIAG-1.1)',
     const modelo = modeloAbierto(preparar());
     expect(modelo).toStrictEqual({
       pantalla: 'practica',
+      tema: TEMA_BASE,
       dominio: DOMINIO,
       sesion: 'diagnostico',
       paso: {

@@ -7,6 +7,7 @@ import type { CasosDeSesiones, ContextoRespuesta, ElementoSesion, Sesion } from 
 import { presentarItem } from '../recu/respuestas.ts';
 import { consultarSesion } from '../recu/sesion-en-curso.ts';
 import type { ModeloDePractica, PasoDePractica } from './pantallas.ts';
+import { leerTemaElegido } from './selector-de-tema.ts';
 
 // La petición de `presentarItem`, sacada de su firma como hace `respuestas.ts`.
 type PeticionItem = Parameters<CasosDeSesiones['presentarItem']>[0];
@@ -40,7 +41,7 @@ export function modeloDePractica(entorno: Entorno, dominio: string): Resultado<M
   // Solo los elementos `item`: los ejemplos, las instrucciones y las autoexplicaciones son de AYUD.
   const elemento = sesion.elementos.find((candidato) => candidato.tipo === 'item');
   if (elemento === undefined) {
-    return aceptar(modelo(dominio, sesion.tipo, SIN_ITEMS));
+    return aceptar(modelo(entorno, { dominio, sesion: sesion.tipo, paso: SIN_ITEMS }));
   }
   // `consultarSesion` ya comprobó que el dominio se abre, así que se puede leer su estado sin `enDominio`.
   const pendiente = entorno.persona.estadoDe(dominio).respuestas.respuestaPendiente(elemento.item.id);
@@ -48,11 +49,18 @@ export function modeloDePractica(entorno: Entorno, dominio: string): Resultado<M
   // con el que `presentarItem` acepta el ítem (`motivoParaNoResponder`).
   const contexto = pendiente?.contexto ?? contextoDeLaPregunta(sesion, elemento);
   const paso = pasoDelItem(entorno, { dominio, item: elemento.item.id, contexto }, pendiente);
-  return paso.ok ? aceptar(modelo(dominio, sesion.tipo, paso.valor)) : paso;
+  return paso.ok ? aceptar(modelo(entorno, { dominio, sesion: sesion.tipo, paso: paso.valor })) : paso;
 }
 
-function modelo(dominio: string, sesion: Sesion['tipo'], paso: PasoDePractica): ModeloDePractica {
-  return { pantalla: 'practica', dominio, sesion, paso };
+/** Lo que cambia de un modelo de práctica a otro; el tema elegido lo pone `modelo`. */
+interface PartesDelModelo {
+  readonly dominio: string;
+  readonly sesion: Sesion['tipo'];
+  readonly paso: PasoDePractica;
+}
+
+function modelo(entorno: Entorno, partes: PartesDelModelo): ModeloDePractica {
+  return { pantalla: 'practica', tema: leerTemaElegido(entorno.dependencias.ficheros), ...partes };
 }
 
 /**
@@ -63,7 +71,9 @@ function modelo(dominio: string, sesion: Sesion['tipo'], paso: PasoDePractica): 
  */
 function sinSesionOMotivo(entorno: Entorno, dominio: string, rechazo: Resultado<never>): Resultado<ModeloDePractica> {
   const sinSesion = enDominio(entorno, dominio, ({ estado }) => aceptar(estado.sesion.enCurso === undefined));
-  return sinSesion.ok && sinSesion.valor ? aceptar(modelo(dominio, 'practica', SIN_ITEMS)) : rechazo;
+  return sinSesion.ok && sinSesion.valor
+    ? aceptar(modelo(entorno, { dominio, sesion: 'practica', paso: SIN_ITEMS }))
+    : rechazo;
 }
 
 /**
