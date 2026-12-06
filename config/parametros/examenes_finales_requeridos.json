@@ -1,0 +1,8 @@
+{
+  "descripcion": "Número de exámenes finales aprobados que hacen falta para el nivel experto.",
+  "valor": 2,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Criterio (ii) de la definición operativa de nivel experto (sección 4): mantener el rendimiento en dos evaluaciones, convención propuesta. Que esas evaluaciones sean exámenes de la propia aplicación, y no de evaluadores externos, fue decisión del dueño (06-12-2026)."
+}
