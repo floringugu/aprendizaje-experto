@@ -32,6 +32,12 @@
 //   para; también para tras `FALLOS_SEGUIDOS_QUE_PARAN_EL_SONDEO` fallos seguidos (decide `pasoDelSondeo`).
 // - Imprimir (`[data-imprimir]`, el botón «Guardar como PDF» del documento de descarga): al pulsarlo, `window.print()`;
 //   el diálogo del navegador ofrece guardar como PDF.
+// - Fichas de estudio (`[data-fichas]`, la instrucción y el ejemplo resuelto de la Sesión de práctica): sin esto se ven
+//   todas seguidas. Con esto, `vistaDeLasFichas` dice qué se ve: `hidden` en las fichas que no son la actual y en lo que
+//   no toca (`data-fichas-anterior`, `data-fichas-siguiente`, `data-fichas-final`), y `fichas__segmento--lleno` en los
+//   segmentos del progreso hasta la actual. «Anterior» y «Siguiente» mueven la ficha con `fichaTrasElBoton`; un
+//   deslizamiento sobre `.fichas__pila` (`touchstart` y `touchend`), con `fichaTrasElDeslizamiento`. Si el botón con el
+//   foco se oculta, el foco pasa al primer enlace o botón de `data-fichas-final`.
 import { SIN_DECLARAR, textoDeLaConfianza } from './confianza.ts';
 import { INTERVALO_DE_SONDEO_MS, PAUSA_DEL_EDITOR_MS } from './constantes.ts';
 import {
@@ -41,6 +47,7 @@ import {
   direccionDeLaRevision,
   direccionDeLaVistaPrevia,
 } from './editor-de-tema.ts';
+import { fichaTrasElBoton, fichaTrasElDeslizamiento, vistaDeLasFichas } from './fichas.ts';
 import { pasoDelSondeo, type RespuestaDelSondeo } from './sondeo.ts';
 import { toqueDeVibracion } from './vibracion.ts';
 
@@ -325,6 +332,75 @@ function prepararLaImpresion(): void {
   });
 }
 
+/** Las piezas de un conjunto de fichas; si le falta alguna, no hay nada que preparar. */
+function piezasDeLasFichas(conjunto: HTMLElement) {
+  const botones = {
+    anterior: conjunto.querySelector<HTMLElement>('[data-fichas-anterior]'),
+    siguiente: conjunto.querySelector<HTMLElement>('[data-fichas-siguiente]'),
+    final: conjunto.querySelector<HTMLElement>('[data-fichas-final]'),
+    pila: conjunto.querySelector<HTMLElement>('.fichas__pila'),
+  };
+  const { anterior, siguiente, final, pila } = botones;
+  if (!anterior || !siguiente || !final || !pila) return undefined;
+  const fichas = [...pila.querySelectorAll<HTMLElement>('.ficha')];
+  const segmentos = [...conjunto.querySelectorAll<HTMLElement>('.fichas__segmento')];
+  return { anterior, siguiente, final, pila, fichas, segmentos };
+}
+
+/** Llama a `alSoltar` con lo que se ha desplazado el dedo en horizontal (`clientX` final menos inicial) al soltar sobre `elemento`. */
+function alDeslizar(elemento: HTMLElement, alSoltar: (desplazamientoX: number) => void): void {
+  let inicioX = 0;
+  elemento.addEventListener(
+    'touchstart',
+    (evento) => {
+      inicioX = evento.touches[0]?.clientX ?? 0;
+    },
+    { passive: true },
+  );
+  elemento.addEventListener('touchend', (evento) => {
+    alSoltar((evento.changedTouches[0]?.clientX ?? inicioX) - inicioX);
+  });
+}
+
+function prepararLasFichas(): void {
+  document.querySelectorAll<HTMLElement>('[data-fichas]').forEach((conjunto) => {
+    const piezas = piezasDeLasFichas(conjunto);
+    if (!piezas) return;
+    const { anterior, siguiente, final, pila, fichas, segmentos } = piezas;
+    let actual = 0;
+    const pintar = (): void => {
+      const vista = vistaDeLasFichas(actual, fichas.length);
+      const enfocado = document.activeElement;
+      fichas.forEach((ficha, indice) => {
+        ficha.hidden = vista.visibles[indice] !== true;
+      });
+      segmentos.forEach((segmento, indice) => {
+        segmento.classList.toggle('fichas__segmento--lleno', indice < vista.segmentosLlenos);
+      });
+      anterior.hidden = !vista.anterior;
+      siguiente.hidden = !vista.siguiente;
+      final.hidden = !vista.final;
+      if (enfocado instanceof HTMLElement && enfocado.hidden) {
+        final.querySelector<HTMLElement>('a, button')?.focus();
+      }
+    };
+    const ir = (nueva: number): void => {
+      actual = nueva;
+      pintar();
+    };
+    anterior.addEventListener('click', () => {
+      ir(fichaTrasElBoton(actual, fichas.length, 'anterior'));
+    });
+    siguiente.addEventListener('click', () => {
+      ir(fichaTrasElBoton(actual, fichas.length, 'siguiente'));
+    });
+    alDeslizar(pila, (desplazamientoX) => {
+      ir(fichaTrasElDeslizamiento(actual, fichas.length, desplazamientoX));
+    });
+    pintar();
+  });
+}
+
 const deslizador = buscarElDeslizador();
 if (deslizador) prepararElDeslizador(deslizador);
 document.addEventListener(
@@ -340,3 +416,4 @@ prepararLosFiltros();
 prepararElEditorDeTema();
 prepararElSondeo();
 prepararLaImpresion();
+prepararLasFichas();
