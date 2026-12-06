@@ -3,7 +3,7 @@ fase: impl
 area: TARE
 depende: [tare-practica, tare-evaluaciones, tare-pantallas, arnes-quitar-hora]
 toca: [src/, tests/unidad/, config/cerradas/TARE, config/en-rojo/TARE-*, docs/areas/TARE.md, docs/areas/TARE/, docs/tickets/tare-cierre.md, docs/deuda-diseno.md]
-estado: abierto
+estado: descartado
 ---
 # TARE: cerrar el área
 
@@ -21,3 +21,7 @@ estado: abierto
 
 1. **TARE-3.4 se comprueba aquí**, cuando `arnes-quitar-hora` haya puesto sus pasos. Así el PR #185 no frena a TARE.
 2. **El último PR de este ticket cierra TARE**, y lo fusiona el dueño.
+
+## Descartado (06-12-2026)
+
+Este ticket esperaba a `tare-evaluaciones` y `tare-pantallas`, que se descartan, y cerraba un área con evaluaciones externas que el dueño quitó el 06-12-2026. Lo sustituyen los tickets que escribe `specs-examen-final` (`tare-examen*`, `tare-pasos-examen*`, `mast-pasos-examen*`), con el «Examen final» de la propia aplicación. Lo descarta `arnes-examen-final`.

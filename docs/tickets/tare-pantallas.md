@@ -3,7 +3,7 @@ fase: impl
 area: TARE
 depende: [tare-evaluaciones]
 toca: [src/interfaz/pantallas/tare-*.ts, src/interfaz/pantallas/tare/, src/aplicacion/pant/pantalla-tareas*.ts, src/interfaz/cliente/principal.ts, src/interfaz/publico/estilo/componentes/tareas.css, tests/unidad/interfaz/pantallas/tare-*.test.ts, tests/unidad/interfaz/pantallas/tare/, tests/unidad/aplicacion/pant/pantalla-tareas*.test.ts, docs/tickets/tare-pantallas.md, docs/deuda-diseno.md]
-estado: abierto
+estado: descartado
 ---
 # TARE: las pantallas de las tareas y de las evaluaciones
 
@@ -25,3 +25,7 @@ estado: abierto
 ## Maqueta aprobada
 
 Pendiente: el orquestador la añade aquí, con su enlace, cuando el dueño la apruebe.
+
+## Descartado (06-12-2026)
+
+Este ticket hacía las pantallas de las evaluaciones externas, que el dueño quitó el 06-12-2026 al decidir que la aplicación es autónoma. Lo sustituyen los tickets que escribe `specs-examen-final` (`tare-examen*`, `tare-pasos-examen*`, `mast-pasos-examen*`), con el «Examen final» de la propia aplicación. Lo descarta `arnes-examen-final`.
