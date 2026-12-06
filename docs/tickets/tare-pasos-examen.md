@@ -2,7 +2,7 @@
 fase: aceptacion
 area: TARE
 depende: [specs-examen-final, arnes-quitar-hora]
-toca: [tests/aceptacion/pasos/nivel-experto.ts, tests/aceptacion/pasos/tareas.ts, tests/aceptacion/pasos/examen-final.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/soporte/evaluaciones.ts, tests/aceptacion/soporte/examen-final.ts, tests/aceptacion/soporte/escenario-tareas.ts, tests/aceptacion/soporte/tipos-de-parametro.ts, tests/aceptacion/soporte/externos.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/nivel-experto.ts, src/aplicacion/tare/examen-final.ts, src/aplicacion/comun/puertos.ts, config/alcance.json, docs/tickets/tare-pasos-examen.md]
+toca: [tests/aceptacion/pasos/nivel-experto.ts, tests/aceptacion/pasos/tareas.ts, tests/aceptacion/pasos/examen-final.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/soporte/evaluaciones.ts, tests/aceptacion/soporte/examen-final.ts, tests/aceptacion/soporte/escenario-tareas.ts, tests/aceptacion/soporte/tipos-de-parametro.ts, tests/aceptacion/soporte/externos.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/nivel-experto.ts, src/aplicacion/tare/examen-final.ts, src/aplicacion/comun/puertos.ts, src/aplicacion/comun/dependencias.ts, tests/aceptacion/soporte/mundo.ts, tests/aceptacion/soporte/tareas.ts, docs/tickets/tare-pasos-examen.md]
 estado: abierto
 ---
 # Pasos del examen final y del nivel experto en TARE (TARE-2 a TARE-5)

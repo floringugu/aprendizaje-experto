@@ -1,6 +1,7 @@
 import type { CriterioRubrica } from '../comun/contenido.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Resultado } from '../comun/resultado.ts';
+import type { CasosDeExamenFinal } from './examen-final.ts';
 
 export interface TareaPresentada {
   readonly tarea: string;
@@ -15,48 +16,23 @@ export interface TareaListada {
   readonly practicada: boolean;
 }
 
-export interface CriterioEvaluado {
-  readonly criterio: string;
-  readonly nivel: number;
-  readonly descriptorNivel: string;
-  readonly descriptorNivelMaximo: string;
-}
-
-export interface EvaluacionTarea {
-  readonly tarea: string;
-  readonly criterios: readonly CriterioEvaluado[];
-}
-
-/** Lo que da el evaluador externo; la aplicación no puntúa ni calcula percentiles. */
-export interface PeticionEvaluacionExterna {
-  readonly dominio: string;
-  readonly tarea: string;
-  /** AAAA-MM-DD; vacía si no se indica. */
-  readonly fecha: string;
-  readonly percentil: number;
-  /** `undefined` cuando no se indica si la evaluación fue a ciegas (TARE-2.2). */
-  readonly aCiegas: boolean | undefined;
-  /** Nivel dado por el evaluador en cada criterio de la rúbrica. */
-  readonly niveles: Readonly<Record<string, number>>;
-}
-
 /** Avisos que acompañan al nivel; son códigos, el texto sale del catálogo de textos. */
-export type CodigoAviso = 'nivel_experto_lo_deciden_evaluaciones_externas' | 'definicion_es_convencion_no_estandar';
-
-export type MotivoDescarte = 'percentil_bajo' | 'no_a_ciegas' | 'tarea_practicada' | 'separacion_insuficiente';
+export type CodigoAviso =
+  | 'nivel_experto_lo_dan_examenes_finales'
+  | 'definicion_es_convencion_no_estandar'
+  | 'no_da_titulos';
 
 export interface NivelExperto {
   readonly cumpleDefinicionOperativa: boolean;
   readonly avisos: readonly CodigoAviso[];
-  readonly descartadas: readonly { readonly tarea: string; readonly motivo: MotivoDescarte }[];
+  /** AAAA-MM-DD: desde cuándo un examen final aprobado da el nivel; `undefined` si no hay un aprobado que lo fije (TARE-3.7). */
+  readonly otroAprobadoDesde: string | undefined;
 }
 
-export interface CasosDeTareas {
+export interface CasosDeTareas extends CasosDeExamenFinal {
   /** Presenta la siguiente tarea no practicada y la marca como practicada (TARE-1.1). */
   pedirTarea(peticion: PeticionDominio): Resultado<TareaPresentada>;
   consultarTareas(peticion: PeticionDominio): Resultado<readonly TareaListada[]>;
-  registrarEvaluacionExterna(peticion: PeticionEvaluacionExterna): Resultado<null>;
-  consultarEvaluacionTarea(peticion: { readonly dominio: string; readonly tarea: string }): Resultado<EvaluacionTarea>;
-  /** También responde a «consultar su nivel»: el nivel lo deciden las evaluaciones externas. */
+  /** También responde a «consultar su nivel»: el nivel lo dan los exámenes finales aprobados (TARE-3). */
   evaluarNivelExperto(peticion: PeticionDominio): Resultado<NivelExperto>;
 }
