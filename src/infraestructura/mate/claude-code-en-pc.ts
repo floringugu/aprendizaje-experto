@@ -51,8 +51,8 @@ export interface ClaudeCodeEnPc extends ClaudeCode {
  * - **`iniciarSesion(alRecibir)`** lanza `<ejecutable> auth login --claudeai` con las tres tuberías abiertas.
  *   Cada trozo de la salida estándar y de la de error llega como `{ tipo: 'salida', texto }`, en orden. La
  *   primera vez que lo que ha salido hasta entonces casa con `/(paste|enter)[^\n]*code|code[^\n]*(paste|here)/i`
- *   da `{ tipo: 'pide_codigo' }` (la CLI espera el código en su entrada; la expresión se contrasta a mano con la
- *   CLI real al cerrar el área). Al cerrarse el proceso da una sola vez `{ tipo: 'terminado', exito }`, con
+ *   da `{ tipo: 'pide_codigo' }` (la CLI espera el código en su entrada; la expresión se contrastó a mano con la
+ *   CLI real el 06-12-2026). Al cerrarse el proceso da una sola vez `{ tipo: 'terminado', exito }`, con
  *   `exito` si salió con código 0; si no se puede lanzar, da `terminado` con `exito: false`. Si termina con
  *   éxito, `haySesion()` pasa a `true` antes de avisar. `enviar(codigo)` escribe `codigo` y un salto de línea
  *   en su entrada; `cortar()` lo termina con SIGTERM. Ninguno de los dos hace nada si el proceso ya terminó.
@@ -117,8 +117,8 @@ const ARGUMENTOS_ESTADO = ['auth', 'status', '--json'];
 const ARGUMENTOS_INICIO_SESION = ['auth', 'login', '--claudeai'];
 const NOMBRE_DEL_DOCUMENTO = 'documento';
 
-// Lo que la salida del inicio de sesión dice cuando espera el código (contrastado a mano con la CLI real al
-// cerrar el área).
+// Lo que la salida del inicio de sesión dice cuando espera el código (contrastado a mano con la CLI real el
+// 06-12-2026).
 const PIDE_CODIGO = /(paste|enter)[^\n]*code|code[^\n]*(paste|here)/i;
 
 // Lo que la salida de `claude -p` dice, en su campo `result` y con `is_error` a `true`, cuando la cuenta ha llegado a

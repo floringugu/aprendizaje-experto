@@ -1,4 +1,5 @@
-import type { BorradorDeTema, CampoEditable, NombreDeBloque } from '../../../aplicacion/pant/temas.ts';
+import type { BorradorDeTema, CampoEditable, ModoDeColor, NombreDeBloque } from '../../../aplicacion/pant/temas.ts';
+import { CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA } from '../../cliente/editor-de-tema.ts';
 
 // El editor no tiene estado en el servidor: el borrador viaja en la URL de un `GET` (`/temas/editar?fondo=#…`) y en el cuerpo
 // de un `POST`, con estos campos. Un campo que falta o no es un color `#rrggbb` se queda como el de la partida.
@@ -69,8 +70,9 @@ export function borradorDeLosParametros(parametros: URLSearchParams, partida: Bo
 
 /**
  * Los parámetros que describen el editor: la `base` del borrador, `nombre` (si no está vacío), `reemplaza` (si lo hay) y los
- * seis colores del borrador, en ese orden. Con ellos se pide la vista previa y la revisión (`/temas/vista-previa.css?…`, `/temas/editar?…`) y
- * se vuelve al editor tras rechazar un guardado.
+ * seis colores del borrador, en ese orden. Con ellos se pide la vista previa y la revisión (`/temas/vista-previa.css?…`,
+ * `/temas/editar?…`) y se vuelve al editor tras rechazar un guardado. No llevan el modo de la vista previa (`conElModo`) y el
+ * editor empieza en claro.
  */
 export function parametrosDelEditor(
   borrador: BorradorDeTema,
@@ -88,4 +90,23 @@ export function parametrosDelEditor(
     parametros.append(campo, colorDelCampo(borrador, campo));
   }
   return parametros;
+}
+
+/**
+ * Los mismos parámetros con `modo-de-la-vista-previa` al final, para que recargar el editor sin JavaScript (o volver a él tras
+ * un rechazo) no lo devuelva a claro. No cambia los que recibe.
+ */
+export function conElModo(parametros: URLSearchParams, modo: ModoDeColor): URLSearchParams {
+  const conModo = new URLSearchParams(parametros);
+  conModo.set(CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA, modo);
+  return conModo;
+}
+
+/**
+ * El modo de la vista previa que dicen los parámetros (`modo-de-la-vista-previa`): `oscuro` solo si vale exactamente
+ * `oscuro`; ausente, vacío o con cualquier otro valor, `claro`. Sin JavaScript el modo viaja en el formulario y en las URL
+ * del editor, y esta lectura lo recupera al recargar.
+ */
+export function modoDeLosParametros(parametros: URLSearchParams): ModoDeColor {
+  return parametros.get(CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA) === 'oscuro' ? 'oscuro' : 'claro';
 }

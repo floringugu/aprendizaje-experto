@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   aplazar,
   CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA,
+  consultaDeLaRevision,
   consultaDelEditor,
   direccionDeLaRevision,
   direccionDeLaVistaPrevia,
@@ -12,6 +13,37 @@ import {
 describe('CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA', () => {
   it('es el campo del interruptor claro/oscuro del editor', () => {
     expect(CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA).toBe('modo-de-la-vista-previa');
+  });
+});
+
+describe('consultaDeLaRevision', () => {
+  it('lleva todos los campos en su orden, también el modo de la vista previa', () => {
+    expect(
+      consultaDeLaRevision([
+        ['base', 'Mar'],
+        [CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA, 'oscuro'],
+        ['acento', '#04596b'],
+      ]),
+    ).toBe('base=Mar&modo-de-la-vista-previa=oscuro&acento=%2304596b');
+  });
+
+  it('si el modo viene repetido, vale el último', () => {
+    expect(
+      consultaDeLaRevision([
+        [CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA, 'claro'],
+        [CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA, 'oscuro'],
+      ]),
+    ).toBe('modo-de-la-vista-previa=oscuro');
+  });
+
+  it('no junta otros campos repetidos y sin campos es la cadena vacía', () => {
+    expect(
+      consultaDeLaRevision([
+        ['nombre', 'a'],
+        ['nombre', 'b'],
+      ]),
+    ).toBe('nombre=a&nombre=b');
+    expect(consultaDeLaRevision([])).toBe('');
   });
 });
 

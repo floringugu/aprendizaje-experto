@@ -161,7 +161,10 @@ function guardar(acceso: Acceso, peticion: PeticionDeGuardado): Resultado<TemaVi
   }
   const { avisos } = revisionDe(acceso, leido.valor);
   if (avisos.length > 0) {
-    return rechazarPorCausa('no_se_lee', `El tema no se lee bien: ${String(avisos.length)} avisos de la comprobación.`);
+    return rechazarPorCausa(
+      'no_se_lee',
+      `Todavía no se puede guardar: la comprobación de los colores tiene ${String(avisos.length)} avisos por corregir.`,
+    );
   }
   const nuevo = { nombre: pedido.nombre, borrador: leido.valor };
   guardarTemasGuardados(

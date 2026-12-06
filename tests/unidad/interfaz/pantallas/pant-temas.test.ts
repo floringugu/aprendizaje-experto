@@ -77,6 +77,22 @@ describe('GET /temas/editar con una base (@PANT-5.1, @PANT-5.2)', () => {
     expect(html).toContain('href="/temas/vista-previa.css?base=Mar&amp;fondo=%23123456&amp;acento=');
   });
 
+  it('sin JavaScript, el modo de la consulta sigue marcado al recargar, y por defecto es el claro (@PANT-5.3)', () => {
+    const oscuro = cuerpoDe(peticionEmparejada(), 'base=Mar&modo-de-la-vista-previa=oscuro');
+    expect(oscuro).toContain('value="oscuro" autocomplete="off" checked>');
+    expect(oscuro).not.toContain('value="claro" autocomplete="off" checked>');
+    expect(cuerpoDe(peticionEmparejada(), 'base=Mar')).toContain('value="claro" autocomplete="off" checked>');
+    expect(cuerpoDe(peticionEmparejada(), 'base=Mar&modo-de-la-vista-previa=morado')).toContain(
+      'value="claro" autocomplete="off" checked>',
+    );
+  });
+
+  it('los enlaces «Usar #rrggbb» llevan el modo de la consulta (@PANT-6.3)', () => {
+    const html = cuerpoDe(peticionEmparejada(), 'base=Base&bloque-cielo=%231f3a5f&modo-de-la-vista-previa=oscuro');
+    const enlace = /<a class="enlace-de-propuesta" href="([^"]*)"/.exec(html)?.[1];
+    expect(enlace).toContain('&amp;modo-de-la-vista-previa=oscuro');
+  });
+
   it('con un bloque que no se lee, avisa y propone un color (@PANT-6.1, @PANT-6.3, @PANT-6.4)', () => {
     const html = cuerpoDe(peticionEmparejada(), 'base=Base&bloque-cielo=%231f3a5f');
     expect(html).toContain('<ul class="lista">');
@@ -195,6 +211,19 @@ describe('POST /temas/guardar (@PANT-5.4, @PANT-5.5, @PANT-5.8, @PANT-5.9)', () 
     expect(destino).not.toContain('nombre=');
     expect(destino.endsWith('#error-nombre')).toBe(true);
     expect(peticion.aplicacion.elegirTema({ nombre: 'Bosque' }).ok).toBe(false);
+  });
+
+  it('con el modo oscuro, el rechazo vuelve al editor con él y el radio oscuro marcado (@PANT-5.3, @PANT-5.8)', async () => {
+    const peticion = peticionEmparejada();
+    const destino = await guardar(peticion, 'base=Mar&nombre=&modo-de-la-vista-previa=oscuro');
+    expect(consultaDe(destino).endsWith('&modo-de-la-vista-previa=oscuro')).toBe(true);
+    expect(destino.endsWith('&modo-de-la-vista-previa=oscuro#error-nombre')).toBe(true);
+    expect(cuerpoDe(peticion, consultaDe(destino))).toContain('value="oscuro" autocomplete="off" checked>');
+  });
+
+  it('sin modo en el cuerpo, el rechazo vuelve al editor con el claro', async () => {
+    const destino = await guardar(peticionEmparejada(), 'base=Mar&nombre=');
+    expect(destino.endsWith('&modo-de-la-vista-previa=claro#error-nombre')).toBe(true);
   });
 
   it('el editor al que vuelve lleva el motivo una sola vez, junto al campo del nombre', async () => {

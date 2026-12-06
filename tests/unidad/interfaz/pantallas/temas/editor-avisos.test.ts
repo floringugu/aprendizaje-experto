@@ -17,7 +17,7 @@ describe('cuerpoDeLosAvisos', () => {
   const FRASE_DE_CIELO =
     'El texto sobre el bloque cielo se lee mal en el modo claro: el contraste es 3,20 y el mínimo, 4,50.';
   const ENLACE_A_CIELO =
-    '<a class="enlace-de-propuesta" href="/temas/editar?base=Mar&amp;fondo=%23111111&amp;acento=%23222222&amp;bloque-melocoton=%23333333&amp;bloque-menta=%23444444&amp;bloque-cielo=%23a1b2c3&amp;bloque-limon=%23666666" aria-label="Usar #a1b2c3 en el bloque cielo">Usar&nbsp;#a1b2c3</a>';
+    '<a class="enlace-de-propuesta" href="/temas/editar?base=Mar&amp;fondo=%23111111&amp;acento=%23222222&amp;bloque-melocoton=%23333333&amp;bloque-menta=%23444444&amp;bloque-cielo=%23a1b2c3&amp;bloque-limon=%23666666&amp;modo-de-la-vista-previa=claro" aria-label="Usar #a1b2c3 en el bloque cielo">Usar&nbsp;#a1b2c3</a>';
 
   it('sin avisos dice que el tema pasa la comprobación, con qué se comprueba, y nada más (@PANT-6.4)', () => {
     expect(cuerpoDeLosAvisos(vista())).toBe(AVISOS_SIN_NADA);
@@ -71,7 +71,7 @@ describe('cuerpoDeLosAvisos', () => {
       '<a class="enlace-de-propuesta" href="/temas/editar?base=Mar&amp;nombre=Noche&amp;reemplaza=Antiguo&amp;fondo=%23111111&amp;',
     );
     expect(html).toContain(
-      'bloque-cielo=%23a1b2c3&amp;bloque-limon=%23666666" aria-label="Usar #a1b2c3 en el bloque cielo">Usar&nbsp;#a1b2c3</a>',
+      'bloque-cielo=%23a1b2c3&amp;bloque-limon=%23666666&amp;modo-de-la-vista-previa=claro" aria-label="Usar #a1b2c3 en el bloque cielo">Usar&nbsp;#a1b2c3</a>',
     );
   });
 
@@ -88,8 +88,17 @@ describe('cuerpoDeLosAvisos', () => {
     expect(html).toContain(`${FRASE_DE_CIELO}${ENLACE_A_CIELO}</li>`);
     expect(html).toContain('El texto suave sobre el bloque menta se lee mal');
     expect(html).toContain(
-      'bloque-menta=%230a0b0c&amp;bloque-cielo=%23555555&amp;bloque-limon=%23666666" aria-label="Usar #0a0b0c en el bloque menta">Usar&nbsp;#0a0b0c</a></li>',
+      'bloque-menta=%230a0b0c&amp;bloque-cielo=%23555555&amp;bloque-limon=%23666666&amp;modo-de-la-vista-previa=claro" aria-label="Usar #0a0b0c en el bloque menta">Usar&nbsp;#0a0b0c</a></li>',
     );
+  });
+
+  it('el enlace conserva el modo oscuro de la vista previa, para que recargar el editor no vuelva a claro (@PANT-6.3)', () => {
+    const html = cuerpoDeLosAvisos({
+      ...conAvisos([TEXTO_DE_CIELO], [{ campo: 'bloque-cielo', color: '#a1b2c3' }]),
+      modo: 'oscuro',
+    });
+    expect(html).toContain('bloque-limon=%23666666&amp;modo-de-la-vista-previa=oscuro" aria-label="Usar #a1b2c3');
+    expect(html).not.toContain('modo-de-la-vista-previa=claro');
   });
 
   it('un texto sin propuesta para su bloque no lleva enlace (@PANT-7.5)', () => {

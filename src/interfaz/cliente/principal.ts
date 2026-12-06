@@ -21,7 +21,8 @@
 //   (`requestSubmit`).
 // - Editor de un tema (`form[data-editor-de-tema]`, solo en `/temas/editar`): al cambiar un campo (`input`), tras una
 //   pausa de `PAUSA_DEL_EDITOR_MS`, pone en el `href` de `#hoja-de-la-vista-previa` la consulta del formulario
-//   (`consultaDelEditor`) sobre `/temas/vista-previa.css`, y pide con `fetch` `/temas/editar?` con esa consulta: del HTML
+//   (`consultaDelEditor`, sin el modo) sobre `/temas/vista-previa.css`, y pide con `fetch` `/temas/editar?` con esa consulta y el
+//   modo de la vista previa (`consultaDeLaRevision`, para que los enlaces «Usar» del aviso conserven el modo): del HTML
 //   que llega (`DOMParser`) sustituye el contenido de `#avisos`, que dice si el tema se lee bien. Si `fetch` falla no hace
 //   nada: «Revisar los colores» sigue enviando el formulario.
 // - Sondeo: cada elemento con `data-sondear` y `id` (un aviso que cambia solo, como «Redactando el borrador…»)
@@ -33,7 +34,13 @@
 //   el diálogo del navegador ofrece guardar como PDF.
 import { SIN_DECLARAR, textoDeLaConfianza } from './confianza.ts';
 import { INTERVALO_DE_SONDEO_MS, PAUSA_DEL_EDITOR_MS } from './constantes.ts';
-import { aplazar, consultaDelEditor, direccionDeLaRevision, direccionDeLaVistaPrevia } from './editor-de-tema.ts';
+import {
+  aplazar,
+  consultaDeLaRevision,
+  consultaDelEditor,
+  direccionDeLaRevision,
+  direccionDeLaVistaPrevia,
+} from './editor-de-tema.ts';
 import { pasoDelSondeo, type RespuestaDelSondeo } from './sondeo.ts';
 import { toqueDeVibracion } from './vibracion.ts';
 
@@ -266,9 +273,11 @@ async function actualizarLosAvisos(consulta: string): Promise<void> {
 
 /** Con un cambio del editor: la hoja de la vista previa lee el borrador nuevo y la comprobación se vuelve a pedir. */
 async function revisarElEditor(formulario: HTMLFormElement): Promise<void> {
-  const consulta = consultaDelEditor(camposDelFormulario(formulario));
-  document.getElementById('hoja-de-la-vista-previa')?.setAttribute('href', direccionDeLaVistaPrevia(consulta));
-  await actualizarLosAvisos(consulta);
+  const campos = camposDelFormulario(formulario);
+  document
+    .getElementById('hoja-de-la-vista-previa')
+    ?.setAttribute('href', direccionDeLaVistaPrevia(consultaDelEditor(campos)));
+  await actualizarLosAvisos(consultaDeLaRevision(campos));
 }
 
 /** El editor de un tema revisa el borrador tras una pausa desde el último cambio de cualquiera de sus campos. */

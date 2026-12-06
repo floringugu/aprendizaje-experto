@@ -80,7 +80,10 @@ describe('guardarTemaPersonal', () => {
     const { app, contenidos } = escenaDeTemas();
     const resultado = app.guardarTemaPersonal({ nombre: 'Oscuro', borrador: borradorQueNoSeLee() });
     expect(resultado).toMatchObject({ ok: false, causa: 'no_se_lee' });
-    expect(resultado).toHaveProperty('motivo', expect.stringContaining('avisos') as unknown);
+    expect(resultado).toHaveProperty(
+      'motivo',
+      expect.stringMatching(/^Todavía no se puede guardar: .* \d+ avisos por corregir\.$/) as unknown,
+    );
     expect(contenidos.size).toBe(0);
   });
 

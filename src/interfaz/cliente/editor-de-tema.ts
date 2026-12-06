@@ -21,6 +21,22 @@ export function consultaDelEditor(campos: Iterable<readonly [string, string]>): 
   return consulta.toString();
 }
 
+/**
+ * La consulta de la revisión: la del editor más el campo del modo de la vista previa, que el servidor lee para que los enlaces
+ * «Usar #rrggbb» del aviso que devuelve no vuelvan a claro. Si el formulario trae el campo más de una vez, vale el último.
+ */
+export function consultaDeLaRevision(campos: Iterable<readonly [string, string]>): string {
+  const consulta = new URLSearchParams();
+  for (const [nombre, valor] of campos) {
+    if (nombre === CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA) {
+      consulta.set(nombre, valor);
+    } else {
+      consulta.append(nombre, valor);
+    }
+  }
+  return consulta.toString();
+}
+
 /** La dirección de la hoja de la vista previa para esa consulta. */
 export function direccionDeLaVistaPrevia(consulta: string): string {
   return `${RUTA_DE_LA_VISTA_PREVIA}?${consulta}`;

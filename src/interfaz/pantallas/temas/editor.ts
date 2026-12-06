@@ -1,11 +1,13 @@
 import type {
   AvisoDeTema,
+  BorradorDeTema,
   CampoEditable,
   EditorDeTema,
   ModoDeColor,
   NombreDeTemaBase,
   RevisionDeTema,
 } from '../../../aplicacion/pant/temas.ts';
+import { CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA } from '../../cliente/editor-de-tema.ts';
 import { escapar } from '../../render/documento.ts';
 import {
   CAMPO_DE_LA_BASE,
@@ -13,6 +15,7 @@ import {
   CAMPO_DEL_REEMPLAZO,
   colorDelCampo,
   conElColor,
+  conElModo,
   parametrosDelEditor,
 } from './borrador-del-editor.ts';
 import { etiquetaDelColor, textoDelAviso } from './textos-de-temas.ts';
@@ -25,6 +28,8 @@ export interface VistaDelEditor {
   /** La revisión del borrador que se pinta: la vista previa y los avisos de la comprobación. */
   readonly revision: RevisionDeTema;
   readonly base: NombreDeTemaBase;
+  /** El modo de la vista previa que viene marcado: sin JavaScript, el que había al recargar el editor. */
+  readonly modo: ModoDeColor;
   /** Lo que lleva el campo del nombre. */
   readonly nombre: string;
   /** El nombre del tema guardado que se edita; sin él, es un tema nuevo. */
@@ -42,9 +47,6 @@ const RUTA_DEL_EDITOR = '/temas/editar';
 const RUTA_DE_LA_VISTA_PREVIA = '/temas/vista-previa.css';
 const RUTA_DE_GUARDAR = '/temas/guardar';
 const RUTA_DE_AJUSTES = '/ajustes';
-
-/** El campo del interruptor claro/oscuro de la vista previa: lo lee el CSS (`:has`), no el servidor. */
-const CAMPO_DEL_MODO = 'modo-de-la-vista-previa';
 
 /** Cómo se llama cada campo de color en su etiqueta. */
 const ETIQUETAS_DE_CAMPO: Readonly<Record<CampoEditable, string>> = {
@@ -75,9 +77,14 @@ const TEXTO_CON_AVISOS = 'Mientras haya avisos, el tema no se guarda.';
 
 const ETIQUETAS_DE_MODO: Readonly<Record<ModoDeColor, string>> = { claro: 'Claro', oscuro: 'Oscuro' };
 
-/** Los parámetros del editor tal como van en una URL dentro de un atributo HTML: `&` escapado. */
-function consultaEscapada(vista: VistaDelEditor, borrador = vista.editor.borrador): string {
-  return escapar(parametrosDelEditor({ ...borrador, base: vista.base }, vista.nombre, vista.reemplaza).toString());
+/**
+ * Los parámetros del editor tal como van en una URL dentro de un atributo HTML: `&` escapado. Con `conModo` llevan el modo de
+ * la vista: los enlaces que recargan el editor lo necesitan para no volver a claro; la hoja de la vista previa no, porque no
+ * depende de él (y el cliente tampoco lo manda al pedirla).
+ */
+function consultaEscapada(vista: VistaDelEditor, borrador: BorradorDeTema, conModo: boolean): string {
+  const parametros = parametrosDelEditor({ ...borrador, base: vista.base }, vista.nombre, vista.reemplaza);
+  return escapar((conModo ? conElModo(parametros, vista.modo) : parametros).toString());
 }
 
 /**
@@ -94,7 +101,8 @@ function enlaceDeLaPropuesta(vista: VistaDelEditor, aviso: AvisoDeTema): string 
   if (propuesta === undefined) {
     return '';
   }
-  const consulta = consultaEscapada(vista, conElColor(vista.editor.borrador, propuesta.campo, propuesta.color));
+  const borrador = conElColor(vista.editor.borrador, propuesta.campo, propuesta.color);
+  const consulta = consultaEscapada(vista, borrador, true);
   const etiqueta = `Usar ${propuesta.color} en ${etiquetaDelColor(aviso.fondo)}`;
   return `<a class="enlace-de-propuesta" href="${RUTA_DEL_EDITOR}?${consulta}" aria-label="${escapar(etiqueta)}">Usar&nbsp;${propuesta.color}</a>`;
 }
@@ -155,10 +163,10 @@ function bloqueDeLosColores(vista: VistaDelEditor): string {
   );
 }
 
-/** Una opción del interruptor claro/oscuro: el claro viene marcado. */
-function segmentoDelModo(modo: ModoDeColor): string {
-  const marcado = modo === 'claro' ? ' checked' : '';
-  return `<label class="segmento"><input type="radio" name="${CAMPO_DEL_MODO}" value="${modo}" autocomplete="off"${marcado}>${ETIQUETAS_DE_MODO[modo]}</label>`;
+/** Una opción del interruptor claro/oscuro, marcada si es la `elegida`. El CSS (`:has`) lo lee, no el servidor. */
+function segmentoDelModo(modo: ModoDeColor, elegido: ModoDeColor): string {
+  const marcado = modo === elegido ? ' checked' : '';
+  return `<label class="segmento"><input type="radio" name="${CAMPO_DEL_MODO_DE_LA_VISTA_PREVIA}" value="${modo}" autocomplete="off"${marcado}>${ETIQUETAS_DE_MODO[modo]}</label>`;
 }
 
 /** Una opción de la maqueta de la vista previa, con las clases de las opciones de una pregunta. */
@@ -194,12 +202,12 @@ function maquetaDeLaVistaPrevia(): string {
  * El interruptor lo lee el CSS (`:has`), así que funciona sin JavaScript.
  */
 function bloqueDeLaVistaPrevia(vista: VistaDelEditor): string {
-  const segmentos = vista.editor.modosDeLaVistaPrevia.map(segmentoDelModo).join('');
+  const segmentos = vista.editor.modosDeLaVistaPrevia.map((modo) => segmentoDelModo(modo, vista.modo)).join('');
   return (
     '<section class="bloque"><h2>Vista previa</h2>' +
     `<fieldset><legend>Modo de la vista previa</legend><div class="segmentos">${segmentos}</div></fieldset>` +
     `<div class="vista-previa" role="group" aria-label="Vista previa del tema" aria-hidden="true">${maquetaDeLaVistaPrevia()}</div>` +
-    `<link rel="stylesheet" id="${ID_DE_LA_HOJA_DE_LA_VISTA_PREVIA}" href="${RUTA_DE_LA_VISTA_PREVIA}?${consultaEscapada(vista)}">` +
+    `<link rel="stylesheet" id="${ID_DE_LA_HOJA_DE_LA_VISTA_PREVIA}" href="${RUTA_DE_LA_VISTA_PREVIA}?${consultaEscapada(vista, vista.editor.borrador, false)}">` +
     '</section>'
   );
 }
@@ -223,7 +231,7 @@ function botonesDelEditor(): string {
  *   `textoDelAviso` escapado, y detrás de cada texto que falla por contraste, si hay una propuesta de su campo
  *   (`revision.propuestas`), `<a class="enlace-de-propuesta" href="/temas/editar?…" aria-label="Usar #rrggbb en <etiquetaDelColor
  *   del bloque>">Usar&nbsp;#rrggbb</a>` donde el enlace lleva los parámetros del editor con ese campo cambiado al color
- *   propuesto (`parametrosDelEditor`).
+ *   propuesto y el modo de la vista (`parametrosDelEditor`), para que recargar el editor sin JavaScript no lo vuelva a claro.
  * El cliente sustituye su contenido al cambiar un color, así que no depende de nada fuera de él.
  */
 export function cuerpoDeLosAvisos(vista: VistaDelEditor): string {
@@ -251,11 +259,11 @@ export function cuerpoDeLosAvisos(vista: VistaDelEditor): string {
  *    el fallo son los de «<base>»; el modo oscuro lo calcula la aplicación a partir de estos colores.»;
  * 4. `<section class="bloque">` con `<h2>Vista previa</h2>`, un `<fieldset>` con `<legend>` «Modo de la vista previa» y un
  *    `div.segmentos` con un `label.segmento` por cada `editor.modosDeLaVistaPrevia` («Claro», «Oscuro») con
- *    `input type="radio" name="modo-de-la-vista-previa" value="claro|oscuro" autocomplete="off"` (el claro con `checked`), el
+ *    `input type="radio" name="modo-de-la-vista-previa" value="claro|oscuro" autocomplete="off"` (con `checked` el que es `vista.modo`), el
  *    `div.vista-previa` (`aria-label="Vista previa del tema"` y `aria-hidden="true"`, porque es una maqueta; dentro, solo con las clases del CSS común: un título, un texto y uno suave, los
  *    cuatro bloques, un botón principal «Botón principal» (`span`, no se pulsa), una opción elegida y otra sin elegir, un
  *    acierto y un fallo) y, detrás, `<link rel="stylesheet" id="ID_DE_LA_HOJA_DE_LA_VISTA_PREVIA"
- *    href="/temas/vista-previa.css?<parametrosDelEditor>">`;
+ *    href="/temas/vista-previa.css?<parametrosDelEditor>">` (sin el modo, que la hoja no usa);
  * 5. `cuerpoDeLosAvisos(vista)`;
  * 6. `div.botones` con `<button class="boton boton--secundario" type="submit">Revisar los colores</button>` (sin JavaScript es
  *    la manera de ver la vista previa y los avisos nuevos), `<button class="boton" type="submit" formaction="/temas/guardar"

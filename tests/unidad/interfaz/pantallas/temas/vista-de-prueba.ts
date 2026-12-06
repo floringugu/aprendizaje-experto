@@ -41,6 +41,7 @@ export function vista(cambios: Partial<VistaDelEditor> = {}): VistaDelEditor {
     },
     revision: REVISION_SIN_AVISOS,
     base: 'Mar',
+    modo: 'claro',
     nombre: '',
     ...cambios,
   };

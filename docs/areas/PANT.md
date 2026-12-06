@@ -57,7 +57,8 @@ El relevo de una conversación del área no va en este fichero: va en `reports/r
 - **Material** va en `/material?dominio=<dominio>` (`src/interfaz/pantallas/mate-material.ts`). Se arma con los casos de MATE (`listarMaterial`, `anadirMaterial`, `redactarBorrador`, `abrirRevision`) y no con `abrirPantalla`: es una pantalla de otra área, y la puerta del dispositivo es la del servidor. Sin `dominio` enseña los del índice de Hoy y un campo para abrir uno nuevo.
 - **La subida de un fichero.** Un formulario `multipart/form-data` a `POST /material/subir`. El servidor lo lee con `Request.formData()` de Node (sin dependencia nueva), cuenta los bytes y corta al pasar de `BYTES_MAXIMOS_DESCARGA_WEB` (50 MiB, el mismo tope que una URL). La acción recibe el fichero en `PeticionDePantalla.archivos`. Las acciones pasan a poder ser asíncronas (`Promise<string>`), porque `anadirMaterial` lo es.
 - **Redactar va en segundo plano.** `POST /material/redactar` lanza `redactarBorrador` sin esperarlo, lo apunta en la memoria del módulo (por dominio: `redactando`, o `fallo` con su texto) y redirige enseguida. Si termina bien, se borra el apunte y el borrador guardado es lo que cuenta; si falla, el apunte queda hasta el siguiente intento. Un reinicio del servidor lo pierde, y con él el proceso. Ya redactando un dominio, otro `POST` no lanza una segunda redacción. Un rechazo de la aplicación (`sin_ia`, `documento_no_encontrado`) se muestra con su motivo; si la promesa de la IA rechaza, el texto general de la decisión 7, y si es `LimiteDeUsoDeLaIa` (`src/aplicacion/mate/limite-de-uso.ts`), el del límite. Nunca se enseña ni se registra lo que escribe `claude`.
-- **El límite de uso** lo reconoce el adaptador, en `claude-code-en-pc.ts`, junto a `PIDE_CODIGO`: si `claude -p` devuelve `is_error` con un texto de límite, lanza `LimiteDeUsoDeLaIa`. La clase está en `src/aplicacion/mate/` y no en el adaptador porque `src/interfaz/` no puede importar `src/infraestructura/`. La expresión sale de lo que se sabe de la CLI y **no está contrastada con la real**: se prueba a mano al cerrar el área (`pant-cierre`).
+- **El límite de uso** lo reconoce el adaptador, en `claude-code-en-pc.ts`, junto a `PIDE_CODIGO`: si `claude -p` devuelve `is_error` con un texto de límite, lanza `LimiteDeUsoDeLaIa`. La clase está en `src/aplicacion/mate/` y no en el adaptador porque `src/interfaz/` no puede importar `src/infraestructura/`. La expresión está contrastada con la CLI real el 06-12-2026 (`pant-cierre`): con el límite alcanzado, `claude -p` dice «You've hit your 5-hour limit · resets 10pm».
+- **El formato del contenido y las opciones de `claude -p`** (`pant-cierre`, 06-12-2026). `src/infraestructura/mate/esquema-del-contenido.ts` tiene `ESQUEMA_DEL_CONTENIDO`, la forma exacta del contenido que debe devolver `claude -p` (`--json-schema`); no pide `diagnostico` en los ítems a propósito: lo pone la aplicación (`sinDiagnostico`). `OpcionesClaudeCode` acepta `modelo` y `esfuerzo` (`--model`, `--effort`); por defecto no cambian nada (modelo de la cuenta y plazo de 600 000 ms). Las cinco configuraciones medidas y la propuesta están en el ticket `docs/tickets/pant-cierre.md` («Medidas de la redacción real»).
 - **Cómo se actualiza el aviso: la página se vuelve a pedir cada pocos segundos y se cambia solo el aviso.** El elemento que cambia lleva `data-sondear`. Mientras lo lleve, el cliente (`src/interfaz/cliente/sondeo.ts`) pide la misma URL con `fetch`, lee el HTML con `DOMParser`, busca el elemento con el mismo `id` y lo sustituye. Cuando el nuevo ya no lleva `data-sondear`, deja de pedir. El resto de la página, con lo que haya en los campos, no se toca, y sin JavaScript queda la página tal cual: se actualiza al recargar. No hay ruta nueva: la página es el único modelo del aviso. El intervalo y el límite de fallos seguidos están en `constantes.ts`. El inicio de sesión de Ajustes usa lo mismo.
   - *Descartado, eventos del servidor (`EventSource`):* una conexión abierta por pantalla, que el móvil bloqueado corta y que hay que reabrir, y un canal de eventos con sus propias cabeceras y pruebas, para un aviso que cambia pocas veces. Con el sondeo, cada petición se vale sola y un móvil que vuelve del bloqueo ve el estado actual en la siguiente.
   - *Descartado, que el servidor espere (sondeo largo):* es la espera que el dueño descartó, con la conexión colgada.
@@ -168,12 +169,34 @@ No propongo D5, D15 ni D4: cambian la firma de algo que usa `mundo.ts` o los pas
 
 ## Deuda pagada
 
-Se completa al cerrar el área.
+- **Pagadas:** D21 y D9 (ticket `pant`, antes del área) y D-PANT-1 (`pant-servidor`). Con `pant-cierre`, D-PANT-5 (el modo claro/oscuro de la vista previa sobrevive a recargar el editor sin JavaScript y con él: `conElModo`, `modoDeLosParametros`, `consultaDeLaRevision`) y el texto de D-PANT-6 (a).
+- **Se dejan, con su porqué, en `docs/deuda-diseno.md`:** D-PANT-2, D-PANT-3 y D-PANT-4 (anotadas al implementar y sin ticket que las toque), el resto de D-PANT-6 (cliente sin tests de DOM y una causa que cruza varios ficheros) y D-PANT-7 (tokens, `documento.ts`, la aplicación o la spec).
+- **Anotadas al cerrar** (`revisor-codigo` y `revisor-evidencia`): D-PANT-8 a D-PANT-14.
 
 ## Mutación
 
-Se completa al cerrar el área.
+Puntuación de `make mutacion` al cerrar el área (`npx stryker run --force`, 24 min 45 s, 06-12-2026), y los mutantes supervivientes.
+
+- **Puntuación:** 96,78 % en total (97,08 % de lo cubierto) sobre 8189 mutantes: 7865 eliminados, 60 por tiempo, 238 supervivientes y 26 sin cobertura. El umbral que rompe es 95 %. Antes de cerrar solo se había corrido en la CI (`make check` no la pasa).
+- **Los de PANT: 205** (37 en `src/aplicacion/pant/`, 5 en `src/dominio/pant/`, 163 en `src/interfaz/`; los 59 restantes son de otras áreas y ya están aceptados en las suyas). Los de `src/interfaz/` son más de la mitad: `servidor-http.ts` 18, `motivo-de-correccion.ts` 20, `cuerpo-de-corregir.ts` 15, `documento-para-leer.ts` 14, `cuerpo-de-revision.ts` 12, `mate-material.ts` 12 y `mate-corregir.ts` 10. Por clase:
+  - **Cadenas (94):** `?? ''` y `?? []` que solo existen para TypeScript (`parametros.get(…) ?? ''`: la ruta ya devolvió 404 sin el parámetro), clases CSS y texto de ayuda que ningún test fija, y `return ''` de una parte del HTML que falta. No cambian lo que la persona ve; fijar cada clase CSS en un test sería comprobar el HTML con su propio texto.
+  - **Condicionales y bloques (74):** guardas de TypeScript que nunca se cumplen (`x === undefined` tras un `find` que la ruta ya validó, `!revision.ok` tras comprobar el editor) y los `catch` que relanzan lo que no es un `SyntaxError`/`TypeError`/`URIError` (hay que forzar un error de otra clase en `JSON.parse` o `new URL`, que no pasa).
+  - **Resto (37):** `Regex` de recorte (`/^_+|_+$/`), `toLowerCase` de una dirección IPv6 donde el filtro ya compara en minúsculas, y las igualdades de frontera de `color.ts` y `comprobacion-de-tema.ts` (`>=` frente a `>` en un contraste exacto que ningún color real alcanza).
+  - Se miraron una a una las 111 que no son cadenas; las de cadenas, por fichero y por patrón. **No se ha demostrado la equivalencia de cada una**: lo que sigue sin probar queda en D-PANT-12 y D-PANT-13, que piden quitar las ramas inalcanzables y así dejan de salir.
+- **Con `--force`:** el incremental deja vivos mutantes estáticos aunque haya tests que los matan; con `--force` se vuelven a ejecutar todos.
+- **Lo nuevo de `pant-cierre`:** `conElModo`, `modoDeLosParametros` y `consultaDeLaRevision` (en `borrador-del-editor.ts` y `cliente/editor-de-tema.ts`, ambos dentro de Stryker) no dejan supervivientes; el único de esos ficheros es la guarda de `borrador-del-editor.ts:65` (`color !== null &&`), de antes y equivalente (`COLOR_HEXADECIMAL.test(null)` es falso). `src/infraestructura/` no entra en Stryker, así que `esquema-del-contenido.ts`, `claude-code-en-pc.ts` y las opciones `modelo` y `esfuerzo` solo los cubren sus tests de unidad.
 
 ## Bloqueos de los hooks
 
-Se completa al cerrar el área.
+Salida de `make bloqueos A=PANT` al cerrar el área (06-12-2026):
+
+```
+PANT: 170 anotaciones en 41 conversaciones, desde 2026-10-22T23:07:13.581Z.
+  - Carriles: pant, pant-adaptadores, pant-cierre, pant-cliente, pant-emparejamiento, pant-maquetas, pant-mecanismo, pant-origen-formularios, pant-pantallas, pant-pantallas-material, pant-persistencia, pant-servidor, pant-temas, principal.
+  - Push: 65 en verde y 6 bloqueos (unidad 3, codigo-muerto 1, tipos 1, tickets 1); la comprobación tarda 33 s de mediana.
+  - Implementador: 15 bloqueos (tipos 4, formato 3, lint 3, unidad 3, duplicacion 2).
+  - Paradas del hook Stop: 15 con [DECISIÓN PENDIENTE], 15 con [RELEVO], 24 esperando a subagentes, 23 sin cambios y 5 con cambios sin commitear.
+  - Comprobación en el Stop, ya retirada: 1 en verde y 1 bloqueos (cobertura-ids 1).
+```
+
+Lo que dicen: el push pasó a la primera 65 veces de 71, y los seis bloqueos fueron de lo que el hook debe parar (unidad, código muerto, tipos y un ticket); el `implementador` tuvo 15 bloqueos de `make check-implementador` antes de entregar (tipos, formato, lint, unidad y duplicación). Ningún dato pide añadir o quitar un mecanismo del arnés por esta área.
