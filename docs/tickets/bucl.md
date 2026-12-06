@@ -34,3 +34,30 @@ estado: abierto
 2. **El bucle va antes de la práctica, y sigue donde iba.** Si la persona lo deja a medias, la sesión siguiente vuelve al paso en que lo dejó, no al primero.
 3. **Las pantallas salen de una maqueta.** El orquestador hace la maqueta del bucle (cinco pasos, una ficha por paso, al estilo de la de AYUD), y `bucl-pantallas` no empieza hasta que el dueño la aprueba.
 4. **Cuatro tickets**, como dice la tabla.
+
+## Diseño
+
+**Interfaz elegida: un solo bucle con estado propio, y la pantalla lo recorre con cuatro casos.** El bucle es una parte del estado (`estado.bucle`, `src/aplicacion/bucl/estado-bucle.ts`) que sabe cuándo empezó el último, hasta qué intento llegaba su semana, en qué paso va y qué intención dejó. La lógica pura (cuándo toca, el acierto de la semana, el orden de los pasos) está en `src/dominio/bucl/`, sin estado ni parámetros; el orden de las operaciones lo lleva `casos-de-bucle.ts`.
+
+```ts
+interface CasosDeBucle {
+  abrirSesion(p): Resultado<AperturaSesion>;  // { bucles, proximoBucle, bucleEnCurso }: si toca, empieza el bucle
+  ejecutarBucle(p): Resultado<ResultadoBucle>; // empieza uno si no hay ninguno en curso; si lo hay, lo vuelve a presentar. Trae pasoActual
+  avanzarPaso(p): Resultado<ClavePaso>;        // NUEVO: la persona acaba el paso en curso; el siguiente queda guardado
+  terminarBucle(p): Resultado<null>;           // exige una intención (nueva o confirmar la anterior)
+  abrirTarjeta(p): …;                          // de bucl-cierre
+}
+```
+
+- **Cuándo toca.** La cuenta parte del inicio del último bucle o, si no hay ninguno, del fin del diagnóstico (el primer cambio de fase que sale de `diagnostico`); sin ninguno de los dos, nunca toca. Toca con `ahora ≥ base + periodicidad_bucle_dias`. Al empezar, la base pasa a ser `ahora`: así no se acumulan atrasos (BUCL-1.2) y `proximoBucle = ahora + periodicidad`. Un bucle sin terminar que ya toca de nuevo se sustituye por uno nuevo, desde el paso 1: el atraso no se acumula tampoco.
+- **«La semana» son los intentos desde el bucle anterior**, no los últimos 7 días: se guarda el número de intentos registrados al empezar cada bucle (`respuestas.intentos` solo crece, así que ese número es un corte exacto y no depende del reloj). En el primero cuenta desde el último intento del diagnóstico. Los intentos de la semana de un bucle en curso quedan fijados al empezar: si lo retoma otro día, el paso 1 enseña lo mismo.
+- **Qué cuenta el paso 1.** Los intentos de contexto `intentoDelItem` (`QUE_HACE_CADA_CONTEXTO`): no la exploración, las prepreguntas ni los reintentos (BUCL-2.4, 2.7). Es la fracción de intentos acertados por objetivo (18 de 20 = 0,9). No pregunta nada a la persona.
+- **Paso 3.** Al empezar, una vez por objetivo con ejemplos, `ajustarPasosRetirados` con todas las respuestas de la semana a sus ítems (origen `exploracion` o `prepregunta` por el contexto, `problema` si el ítem es un problema; las de un hecho no entran) y `estado.ayuda.fijar` con los que cambian. Los `ajustes` (antes y después) se guardan con el bucle: retomarlo no los repite.
+- **Paso 4.** Cada vez que se presenta el bucle, las tarjetas de FSRS de los repasos programados se recalculan con `retencion_objetivo_fsrs` (solo si `planificador_algoritmo.principal` es `fsrs`: SM-2 no depende de la configuración). `cantidad` es lo que devuelve `consultarRepasos` con fecha antes de `ahora + periodicidad_bucle_dias`.
+- **Paso 2** deja `hayRespuestas` (hay algún intento de la semana con confianza) y las listas vacías hasta `bucl-cierre`.
+- **Seguir donde iba.** `estado.bucle` guarda el paso en curso en `progreso.json`. `abrirSesion` dice con `bucleEnCurso` si hay un bucle sin terminar (nuevo o de una sesión anterior); `bucles` cuenta solo los que empieza esa llamada, y nunca más de uno. Que la pantalla muestre el bucle antes de la práctica es cosa de `bucl-pantallas`: este ticket no cambia las sesiones.
+- **Terminar.** Rechaza sin bucle en curso, sin intención, con un texto en blanco y con `confirmar_anterior` sin intención anterior. La forma «si X, entonces Y» se pide en pantalla pero no se comprueba en el texto (los ejemplos de la spec no llevan «entonces»). La intención no toca otra parte del estado (BUCL-3.4).
+
+**Alternativa descartada: un caso de uso por paso.** `verResultados`, `verCalibracion`, `ajustarAyuda`, `verRepasos` y `revisarPlan`, cada uno sin estado compartido y la pantalla llamándolos en orden. Cada paso sería más simple de probar, pero (1) el orden de los pasos, que es la regla BUCL-2.1, pasaría a la pantalla, que puede saltarse uno; (2) «seguir donde iba» no tendría dueño: habría que saber qué pasos se han llamado y los pasos 3 y 4 cambian el estado, así que repetirlos al retomar duplicaría el ajuste; (3) `ResultadoBucle` y los escenarios de BUCL ya piden los cinco pasos de una vez (`pasos` en orden). Con la interfaz elegida, la pantalla solo pregunta «¿hay bucle?», lo presenta y avanza, y todo lo que pasa a la vez (empezar, ajustar, guardar el corte) está en un sitio.
+
+**Alternativa menor descartada: «la semana» como los últimos N días.** Perdería los intentos de una persona que falta tres semanas, y dependería de que el reloj de cada intento y el del bucle coincidan; el corte por número de intentos no.
