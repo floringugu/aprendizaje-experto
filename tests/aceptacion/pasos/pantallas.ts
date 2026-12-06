@@ -9,6 +9,7 @@ import { filasDelDominio } from '../soporte/csv.ts';
 import type { FilaCsv } from '../soporte/csv.ts';
 import { DIRECCION_DE_PRUEBA } from '../soporte/escenario-pantallas.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
+import { claveDelQr, movilEmparejado } from '../soporte/pantalla-abierta.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { MS_POR_DIA, instanteUtc, soloFecha } from '../soporte/reloj.ts';
 
@@ -44,23 +45,8 @@ function aTema(nombre: string): Tema {
   return presente(TEMAS[nombre], `ningún tema llamado «${nombre}»`);
 }
 
-/** La clave de un solo uso que lleva el texto del QR (`<dirección>/entrar?clave=<clave>`). */
-function claveDelQr(texto: string): string {
-  return presente(new URL(texto).searchParams.get('clave') ?? undefined, 'la clave en el QR');
-}
-
 function qrMostrado(actual: Mundo): string {
   return presente(actual.pantallas.qr, 'ningún QR en el PC');
-}
-
-/** El móvil emparejado: si todavía no lo estaba, entra con la clave de un QR nuevo. */
-function movilEmparejado(actual: Mundo): string {
-  if (actual.pantallas.movil === undefined) {
-    const app = actual.listo();
-    const qr = app.abrirEmparejamiento().texto;
-    actual.pantallas.movil = aceptado(app.emparejar({ clave: claveDelQr(qr) })).dispositivo;
-  }
-  return actual.pantallas.movil;
 }
 
 function abrirLaPantalla(nombre: string): void {

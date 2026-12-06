@@ -13,6 +13,7 @@ import { crearCasosDePantallas } from '../pant/casos-de-pantallas.ts';
 import { crearCasosDePreferencias } from '../pant/casos-de-preferencias.ts';
 import { crearCasosDeSesiones } from '../recu/casos-de-sesiones.ts';
 import { crearCasosDeTareas } from '../tare/casos-de-tareas.ts';
+import { crearCasosDeTemas } from '../pant/casos-de-temas.ts';
 import type { CasosDeClaudeCode } from '../mate/claude-code.ts';
 import type { Dependencias } from './dependencias.ts';
 import type { CasosDeDescarga } from '../mate/descarga.ts';
@@ -32,6 +33,7 @@ import { aceptar } from './resultado.ts';
 import type { Resultado } from './resultado.ts';
 import type { CasosDeSesiones } from './sesiones.ts';
 import type { CasosDeTareas } from '../tare/tareas.ts';
+import type { CasosDeTemas } from '../pant/temas.ts';
 
 /**
  * Todos los casos de uso de una persona, que reúnen `crearAplicacion` y `abrirAplicacion`. Cada llamada es
@@ -58,6 +60,7 @@ type GruposDeCasos = [
   CasosDePreferencias,
   CasosDeSesiones,
   CasosDeTareas,
+  CasosDeTemas,
 ];
 
 /** `[A, B, C]` da `A & B & C`. */
@@ -113,5 +116,6 @@ function reunirCasos(entorno: Entorno): Aplicacion {
     ...crearCasosDePreferencias(entorno),
     ...crearCasosDeSesiones(entorno),
     ...crearCasosDeTareas(entorno),
+    ...crearCasosDeTemas(entorno),
   };
 }
