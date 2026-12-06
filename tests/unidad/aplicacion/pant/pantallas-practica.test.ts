@@ -74,7 +74,7 @@ function abrir(escena: Escena, dominio = DOMINIO, instruccionVista = true) {
     dispositivo: escena.dispositivo,
     pantalla: 'practica',
     dominio,
-    instruccionVista,
+    instruccionVista: instruccionVista ? true : undefined,
   });
 }
 
