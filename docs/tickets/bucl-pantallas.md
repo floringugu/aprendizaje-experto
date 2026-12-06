@@ -57,5 +57,12 @@ POST /bucle/terminar   { dominio, intencion=mantener|otra, si, entonces }   term
 
 ## Dudas
 
-1. **El recuento del paso 1.** La maqueta enseña «18 de 20 problemas sin ayuda» bajo cada porcentaje, pero `ResultadoBucle.resultados` solo trae la fracción por objetivo (`aciertoSinAyudaPorObjetivo`), y `src/aplicacion/bucl/` no está en el `toca` de este ticket (lo toca `bucl-cierre`). **Propuesta:** la ficha enseña el porcentaje y la barra sin el recuento, y un ticket nuevo (`bucl-recuento-resultados`) añade `intentosPorObjetivo` a `ResultadoBucle` y la línea «N de M problemas sin ayuda». Alternativa: añadirlo aquí y ampliar el `toca` a `src/aplicacion/bucl/`. Respuesta: pendiente.
-2. **Abrir una tarjeta.** La maqueta deja tocar una tarjeta de la prueba de retención para ver su ítem, pero `abrirTarjeta` no está conectado hasta `bucl-cierre`. **Propuesta:** la ficha enseña la lista de tarjetas con su etiqueta, sin abrirlas, y `bucl-cierre` añade la apertura al conectar `abrirTarjeta`. Respuesta: pendiente.
+**¿Se enseña el recuento «18 de 20» del paso 1?** Respuesta: pendiente.
+- **Hallazgo.** La maqueta lo enseña bajo cada porcentaje, pero `ResultadoBucle.resultados` solo trae la fracción por objetivo (`src/aplicacion/bucl/bucle.ts`, `aciertoSinAyudaPorObjetivo`), y `src/aplicacion/bucl/` no está en el `toca` de este ticket (lo toca `bucl-cierre`).
+- **Propuesta (recomendada).** La ficha enseña el porcentaje y la barra sin el recuento, y un ticket nuevo añade `intentosPorObjetivo` a `ResultadoBucle` y la línea «N de M problemas sin ayuda».
+- **Alternativa.** Añadirlo aquí y ampliar el `toca` a `src/aplicacion/bucl/`: cambia la forma de `ResultadoBucle` en un ticket de pantallas.
+
+**¿Se abre una tarjeta de la prueba de retención desde la ficha de calibración?** Respuesta: pendiente.
+- **Hallazgo.** La maqueta deja tocar una tarjeta para ver su ítem, pero `abrirTarjeta` no está conectado hasta `bucl-cierre` (`sinImplementar`).
+- **Propuesta (recomendada).** La ficha enseña la lista de tarjetas con su etiqueta, sin abrirlas, y `bucl-cierre` añade la apertura al conectar `abrirTarjeta`.
+- **Alternativa.** Una ficha aparte `/bucle/tarjeta` ya, con el caso de uso sustituido por un doble: se probaría sin poder verla en la aplicación.
