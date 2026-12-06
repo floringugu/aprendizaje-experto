@@ -178,7 +178,7 @@ function mostrarRecurso(
   }
   const contenido = recurso({ aplicacion: opciones.aplicacion, dispositivo, parametros: url.searchParams });
   if (contenido.ok) {
-    enviarRecurso(respuesta, contenido.valor.tipo, contenido.valor.cuerpo);
+    enviarRecurso(respuesta, contenido.valor);
   } else {
     enviarNoEncontrado(respuesta);
   }

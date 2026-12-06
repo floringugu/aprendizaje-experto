@@ -1,5 +1,6 @@
 import { constants } from 'node:http2';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Recurso } from './render/pantalla-web.ts';
 
 // Cómo contesta el servidor (PANT, «El servidor»): las cabeceras de toda respuesta y las respuestas fijas, que no
 // llevan nada del progreso.
@@ -64,12 +65,16 @@ export function enviarEstatico(respuesta: ServerResponse, tipo: string, cuerpo: 
 }
 
 /**
- * Un recurso de pantalla que no es nuestro HTML (el SVG de un diagrama, escrito por la IA a partir de material de fuera):
- * la política de contenido lo deja sin nada (ni scripts, ni cargas de fuera, ni formularios) y en una caja aparte.
+ * Un recurso de pantalla que no es nuestro HTML (el SVG de un diagrama, escrito por la IA a partir de material de fuera,
+ * o el fichero de Anki, que lleva texto de esa misma IA): la política de contenido lo deja sin nada (ni scripts, ni cargas
+ * de fuera, ni formularios) y en una caja aparte. Con `adjunto`, el navegador lo guarda con ese nombre en vez de abrirlo.
  */
-export function enviarRecurso(respuesta: ServerResponse, tipo: string, cuerpo: string): void {
+export function enviarRecurso(respuesta: ServerResponse, recurso: Recurso): void {
   respuesta.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
-  enviar(respuesta, { estado: HTTP_STATUS_OK, tipo, cuerpo });
+  if (recurso.adjunto !== undefined) {
+    respuesta.setHeader('Content-Disposition', `attachment; filename="${recurso.adjunto}"`);
+  }
+  enviar(respuesta, { estado: HTTP_STATUS_OK, tipo: recurso.tipo, cuerpo: recurso.cuerpo });
 }
 
 /** 403 con una frase que no dice nada del progreso. */
