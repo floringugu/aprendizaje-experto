@@ -1,6 +1,7 @@
 import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Fase } from '../../aplicacion/mast/dominio.ts';
 import type { DominioDeHoy, ModeloDeHoy, ObjetivoDeHoy } from '../../aplicacion/pant/pantallas.ts';
+import { cuerpoDelBloqueDelAviso } from '../render/bloque-del-aviso.ts';
 import { escapar } from '../render/documento.ts';
 import type { PantallaWeb } from '../render/pantalla-web.ts';
 
@@ -109,10 +110,14 @@ function seccionDelDominio(dominio: DominioDeHoy, posicion: number): string {
  * «Empezar el diagnóstico» es un enlace `boton boton--ancho` a `/practica?dominio=<dominio>`; «Empezar la práctica»,
  * un formulario `POST /practica/empezar` con `dominio` oculto, porque empieza una sesión. Sin dominios, «Aún no hay
  * ningún dominio: añade tu material en la pestaña Material.».
+ * Con `modelo.aviso` (la primera vez en una instalación nueva, PANT-9.1), `cuerpoDelBloqueDelAviso(modelo.aviso)` va justo
+ * detrás del `<h1>` y antes de los dominios, o de «Aún no hay ningún dominio…». Sin `aviso`, el cuerpo es el de siempre.
  */
 export function cuerpoDeHoy(modelo: ModeloDeHoy): string {
   const secciones = modelo.dominios.length === 0 ? SIN_DOMINIOS : modelo.dominios.map(seccionDelDominio).join('');
-  return `<main class="pantalla"><h1>Hoy</h1>${secciones}</main>`;
+  // El aviso va delante de los dominios: es lo primero que se lee la primera vez, y sin él el HTML no cambia.
+  const aviso = modelo.aviso === undefined ? '' : cuerpoDelBloqueDelAviso(modelo.aviso);
+  return `<main class="pantalla"><h1>Hoy</h1>${aviso}${secciones}</main>`;
 }
 
 /** La pantalla Hoy: el modelo de `abrirPantalla`, con la pestaña Hoy marcada. */

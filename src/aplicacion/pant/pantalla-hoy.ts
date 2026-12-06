@@ -3,6 +3,7 @@ import { abrirDominio } from '../diag/diagnostico.ts';
 import { leerDominios } from '../mate/indice-de-dominios.ts';
 import { consultarProgreso } from '../mast/progreso.ts';
 import { consultarRepasos } from '../plan/repasos.ts';
+import { tomarElAviso } from './aviso.ts';
 import type { DominioDeHoy, ModeloDeHoy } from './pantallas.ts';
 import { leerTemaElegido } from './selector-de-tema.ts';
 
@@ -15,13 +16,19 @@ import { leerTemaElegido } from './selector-de-tema.ts';
  *   `consultarRepasos` dice si hay algún repaso con fecha de ahora (`reloj.ahora()`) o anterior;
  * - si alguno de ellos rechaza (el contenido falta o no cumple el formato), sale como `no_se_puede_abrir` con
  *   su motivo.
+ * Los dominios no cambian el estado, pero la primera vez en una instalación nueva el modelo lleva `aviso` y se da por
+ * visto (`tomarElAviso`, PANT-9.1): ahí Hoy escribe `avisoVisto` en `preferencias.json`. Después no lleva la clave.
  */
 export function modeloDeHoy(entorno: Entorno): ModeloDeHoy {
-  const dominios = leerDominios(entorno.dependencias.ficheros);
+  const { ficheros } = entorno.dependencias;
+  const dominios = leerDominios(ficheros);
+  const aviso = tomarElAviso(ficheros);
   return {
     pantalla: 'hoy',
-    tema: leerTemaElegido(entorno.dependencias.ficheros),
+    tema: leerTemaElegido(ficheros),
     dominios: dominios.map((dominio) => dominioDeHoy(entorno, dominio)),
+    // Con `exactOptionalPropertyTypes` el modelo sin aviso no lleva la clave, en vez de `aviso: undefined`.
+    ...(aviso === undefined ? {} : { aviso }),
   };
 }
 

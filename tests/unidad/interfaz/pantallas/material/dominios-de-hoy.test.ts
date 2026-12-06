@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apuntarDominio } from '../../../../../src/aplicacion/mate/indice-de-dominios.ts';
 import type { DominioDeHoy } from '../../../../../src/aplicacion/pant/pantallas.ts';
+import { TEXTO_DEL_AVISO } from '../../../../../src/aplicacion/pant/aviso.ts';
 import { dominiosDeHoy } from '../../../../../src/interfaz/pantallas/material/dominios-de-hoy.ts';
 import type { PeticionDePantalla } from '../../../../../src/interfaz/render/pantalla-web.ts';
 import { ficherosEnMemoria } from '../../../aplicacion/comun/ficheros-en-memoria.ts';
@@ -77,6 +78,7 @@ describe('dominiosDeHoy', () => {
       tema: TEMA_BASE,
       selectorDeTema: SELECTOR_NUEVO,
       preferencias: { tema: 'claro', vibracion: true },
+      queEsEstaAplicacion: TEXTO_DEL_AVISO,
     });
     expect(vistaDe(otraPantalla).dominios).toStrictEqual([]);
   });

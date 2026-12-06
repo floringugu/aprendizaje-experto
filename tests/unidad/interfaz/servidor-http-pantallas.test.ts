@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TEXTO_DEL_AVISO } from '../../../src/aplicacion/pant/aviso.ts';
 import { aceptar, rechazar } from '../../../src/aplicacion/comun/resultado.ts';
 import type { Pagina, PantallaWeb } from '../../../src/interfaz/render/pantalla-web.ts';
 import { borradorDeFabrica } from '../../../src/dominio/pant/temas-de-fabrica.ts';
@@ -137,5 +138,17 @@ describe('el tema elegido en las páginas y en /tema.css (@PANT-4.3, @PANT-4.5)'
     const hoja = await fetch(`${movil.url}/tema.css`);
     expect(hoja.status).toBe(403);
     expect(await hoja.text()).not.toContain('light-dark');
+  });
+});
+
+describe('el aviso de que la aplicación no da títulos, por HTTP (@PANT-9.1, @PANT-9.3, @PANT-9.5)', () => {
+  it('la primera petición a / lleva el texto, la segunda no, y /ajustes lo lleva siempre', async () => {
+    const movil = await arrancar();
+    const cabeceras = { headers: { Cookie: `dispositivo=${movil.emparejarMovil()}` } };
+    const pedir = async (ruta: string): Promise<string> => await (await fetch(`${movil.url}${ruta}`, cabeceras)).text();
+    expect(await pedir('/')).toContain(TEXTO_DEL_AVISO);
+    expect(await pedir('/')).not.toContain(TEXTO_DEL_AVISO);
+    expect(await pedir('/ajustes')).toContain(TEXTO_DEL_AVISO);
+    expect(await pedir('/ajustes')).toContain(TEXTO_DEL_AVISO);
   });
 });

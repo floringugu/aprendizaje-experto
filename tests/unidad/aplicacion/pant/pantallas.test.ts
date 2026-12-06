@@ -4,6 +4,7 @@ import { EstadoPersona, type Entorno } from '../../../../src/aplicacion/comun/es
 import type { Ficheros } from '../../../../src/aplicacion/comun/puertos.ts';
 import { apuntarDominio } from '../../../../src/aplicacion/mate/indice-de-dominios.ts';
 import { bytesDeLaMesa, escribirPar } from '../../../../src/aplicacion/mate/mesa-guardada.ts';
+import { TEXTO_DEL_AVISO } from '../../../../src/aplicacion/pant/aviso.ts';
 import { modeloDeHoy } from '../../../../src/aplicacion/pant/pantalla-hoy.ts';
 import { MS_POR_SEMANA } from '../../../../src/dominio/comun/unidades.ts';
 import { AHORA, dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
@@ -45,7 +46,7 @@ describe('abrirPantalla (@PANT-1.2)', () => {
     const { app, dispositivo } = appEmparejada();
     expect(app.abrirPantalla({ dispositivo, pantalla: 'hoy' })).toStrictEqual({
       ok: true,
-      valor: { pantalla: 'hoy', tema: TEMA_BASE, dominios: [] },
+      valor: { pantalla: 'hoy', tema: TEMA_BASE, dominios: [], aviso: TEXTO_DEL_AVISO },
     });
     expect(app.abrirPantalla({ dispositivo, pantalla: 'practica' })).toStrictEqual({
       ok: false,
@@ -64,6 +65,7 @@ describe('Ajustes (@PANT-3.1, @PANT-3.2)', () => {
         tema: TEMA_BASE,
         selectorDeTema: SELECTOR_NUEVO,
         preferencias: { tema: 'automatico', vibracion: true },
+        queEsEstaAplicacion: TEXTO_DEL_AVISO,
       },
     });
   });
@@ -78,6 +80,7 @@ describe('Ajustes (@PANT-3.1, @PANT-3.2)', () => {
         tema: TEMA_BASE,
         selectorDeTema: SELECTOR_NUEVO,
         preferencias: { tema: 'oscuro', vibracion: false },
+        queEsEstaAplicacion: TEXTO_DEL_AVISO,
       },
     });
   });
@@ -138,7 +141,13 @@ function ficherosContandoLecturas(ficheros: Ficheros, lecturasQueVen = Number.PO
 describe('modeloDeHoy: los dominios del índice (decisión 7 de pant-pantallas)', () => {
   it('sin dominios en el índice no hay ninguno, aunque haya contenido guardado sin apuntar', () => {
     const { ficheros } = ficherosEnMemoria();
-    expect(modeloDeHoy(entornoSobre(ficheros))).toStrictEqual({ pantalla: 'hoy', tema: TEMA_BASE, dominios: [] });
+    // El aviso sale solo la primera vez (@PANT-9.1): la segunda llamada sobre los mismos ficheros ya no lo lleva.
+    expect(modeloDeHoy(entornoSobre(ficheros))).toStrictEqual({
+      pantalla: 'hoy',
+      tema: TEMA_BASE,
+      dominios: [],
+      aviso: TEXTO_DEL_AVISO,
+    });
     escribirMesa(ficheros, MESA, DOMINIO);
     expect(modeloDeHoy(entornoSobre(ficheros))).toStrictEqual({ pantalla: 'hoy', tema: TEMA_BASE, dominios: [] });
   });
@@ -324,7 +333,12 @@ describe('abrirPantalla de Hoy con los dominios que guarda la revisión (@PANT-1
     escribirPar(ficheros, DOMINIO, bytesDeLaMesa(MESA));
     expect(app.abrirPantalla({ dispositivo, pantalla: 'hoy' })).toStrictEqual({
       ok: true,
-      valor: { pantalla: 'hoy', tema: TEMA_BASE, dominios: [{ dominio: DOMINIO, estado: 'diagnostico_pendiente' }] },
+      valor: {
+        pantalla: 'hoy',
+        tema: TEMA_BASE,
+        dominios: [{ dominio: DOMINIO, estado: 'diagnostico_pendiente' }],
+        aviso: TEXTO_DEL_AVISO,
+      },
     });
   });
 });

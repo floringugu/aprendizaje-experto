@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { TEXTO_DEL_AVISO } from '../../../../src/aplicacion/pant/aviso.ts';
 import type { DominioDeHoy } from '../../../../src/aplicacion/pant/pantallas.ts';
+import { cuerpoDelBloqueDelAviso } from '../../../../src/interfaz/render/bloque-del-aviso.ts';
 import { cuerpoDeHoy, pantalla } from '../../../../src/interfaz/pantallas/pant-hoy.ts';
 import { conModelo, paginaSincrona, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
 import { TEMA_BASE } from '../../aplicacion/pant/tema-de-prueba.ts';
@@ -169,19 +171,56 @@ describe('cuerpoDeHoy', () => {
   });
 });
 
+describe('el aviso en Hoy (@PANT-9.1)', () => {
+  const AVISO = cuerpoDelBloqueDelAviso(TEXTO_DEL_AVISO);
+
+  it('sin `aviso` en el modelo no hay bloque del aviso ni su texto (@PANT-9.3)', () => {
+    expect(hoyCon(EN_CURSO)).not.toContain(TEXTO_DEL_AVISO);
+    expect(hoyCon(EN_CURSO)).not.toContain('titulo-aviso');
+  });
+
+  it('con `aviso` va justo detrás del <h1>, antes de los dominios', () => {
+    const html = cuerpoDeHoy({ pantalla: 'hoy', tema: TEMA_BASE, dominios: [EN_CURSO], aviso: TEXTO_DEL_AVISO });
+    expect(html.startsWith(`<main class="pantalla"><h1>Hoy</h1>${AVISO}<section`)).toBe(true);
+    expect(html.indexOf('titulo-aviso')).toBeLessThan(html.indexOf('dominio-0'));
+  });
+
+  it('sin dominios, va antes de «Aún no hay ningún dominio…»', () => {
+    const html = cuerpoDeHoy({ pantalla: 'hoy', tema: TEMA_BASE, dominios: [], aviso: TEXTO_DEL_AVISO });
+    expect(html).toBe(
+      `<main class="pantalla"><h1>Hoy</h1>${AVISO}<p>Aún no hay ningún dominio: añade tu material en la pestaña Material.</p></main>`,
+    );
+  });
+
+  it('el texto va escapado', () => {
+    const html = cuerpoDeHoy({ pantalla: 'hoy', tema: TEMA_BASE, dominios: [], aviso: '<u>x</u>' });
+    expect(html).toContain('<p>&lt;u&gt;x&lt;/u&gt;</p>');
+  });
+
+  it('la página de la primera petición lleva el aviso y la siguiente no (@PANT-9.1, @PANT-9.3)', () => {
+    const peticion = peticionEmparejada();
+    const cuerpos = [1, 2].map(() => {
+      const resultado = paginaSincrona(pantalla, peticion);
+      return resultado.ok ? resultado.valor.cuerpo : '';
+    });
+    expect(cuerpos[0]).toContain(AVISO);
+    expect(cuerpos[1]).not.toContain(TEXTO_DEL_AVISO);
+  });
+});
+
 describe('la pantalla Hoy', () => {
   it('va en la ruta / y no tiene acciones', () => {
     expect(pantalla.ruta).toBe('/');
     expect(pantalla.acciones).toBeUndefined();
   });
 
-  it('da la página de Hoy, con la pestaña Hoy marcada', () => {
+  it('da la página de Hoy, con la pestaña Hoy marcada; la primera vez, con el aviso (@PANT-9.1)', () => {
     const resultado = paginaSincrona(pantalla, peticionEmparejada());
     expect(resultado.ok).toBe(true);
     expect(resultado.ok ? resultado.valor.titulo : '').toBe('Hoy');
     expect(resultado.ok ? resultado.valor.pestana : '').toBe('hoy');
     expect(resultado.ok ? resultado.valor.cuerpo : '').toBe(
-      cuerpoDeHoy({ pantalla: 'hoy', tema: TEMA_BASE, dominios: [] }),
+      cuerpoDeHoy({ pantalla: 'hoy', tema: TEMA_BASE, dominios: [], aviso: TEXTO_DEL_AVISO }),
     );
   });
 

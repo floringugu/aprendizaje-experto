@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
+import { TEXTO_DEL_AVISO } from '../../../../src/aplicacion/pant/aviso.ts';
 import { dispositivoEmparejado } from '../../../../src/aplicacion/pant/emparejamiento.ts';
 import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
@@ -43,7 +44,7 @@ describe('emparejar (@PANT-1.3, @PANT-1.4, @PANT-1.5)', () => {
     expect(dispositivo).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(app.abrirPantalla({ dispositivo, pantalla: 'hoy' })).toStrictEqual({
       ok: true,
-      valor: { pantalla: 'hoy', tema: TEMA_BASE, dominios: [] },
+      valor: { pantalla: 'hoy', tema: TEMA_BASE, dominios: [], aviso: TEXTO_DEL_AVISO },
     });
   });
 
