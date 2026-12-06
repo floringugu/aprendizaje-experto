@@ -108,12 +108,14 @@ const NOMBRE_DEL_DOCUMENTO = 'documento';
 // cerrar el área).
 const PIDE_CODIGO = /(paste|enter)[^\n]*code|code[^\n]*(paste|here)/i;
 
-// Lo que la salida de `claude -p --output-format json` dice, en su campo `result` y con `is_error` a `true`, cuando la
-// cuenta ha llegado a su límite de uso («Claude usage limit reached», «5-hour limit reached», «You've hit your limit»).
-// Sale de lo que se sabe de la CLI y NO está contrastado con la real: se prueba a mano al cerrar el área
-// (`pant-cierre`, ticket `pant-pantallas-material`, decisión 7). Si la CLI cambia el texto, un límite de uso se
-// confundirá con un fallo cualquiera y la persona verá el aviso general, sin dato nuevo en ningún registro.
-const LIMITE_DE_USO = /usage limit|limit reached|hit your limit|rate limit/i;
+// Lo que la salida de `claude -p` dice, en su campo `result` y con `is_error` a `true`, cuando la cuenta ha llegado a
+// su límite de uso. Contrastado el 06-12-2026 con la CLI 2.1.337 de esta máquina: el límite real acaba en
+// `{"type":"result","subtype":"success","is_error":true,"result":"You've hit your 5-hour limit · resets 10pm (Europe/Madrid)"}`
+// (antes llega un mensaje `assistant` con `"error":"rate_limit"`); la CLI compone «You've hit your » con el nombre del
+// límite («5-hour», «weekly», «monthly spend»…), así que se busca «hit your … limit» y no una frase fija. «limit
+// reached» y «rate limit» siguen por las versiones anteriores. No vale «usage limit» a secas: la CLI tiene un aviso de
+// 429 pasajero, «Server is temporarily limiting requests (not your usage limit)», que no es un límite de la cuenta.
+const LIMITE_DE_USO = /hit your [^\n]*limit|limit reached|rate limit/i;
 
 /** Una lista de objetos: así se entrega cada tipo de pieza. Las listas pueden faltar (la aplicación lo tolera). */
 const LISTA_DE_OBJETOS = { type: 'array', items: { type: 'object' } };
