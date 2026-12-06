@@ -43,7 +43,8 @@ Característica: Tareas representativas y exámenes de nivel
     el 06-12-2026, TARE-1.3 enseñaba por criterio la nota que daba un evaluador externo; se quitó con
     la evaluación externa. Que la IA corrija las tareas, igual que las preguntas abiertas, es decisión
     del dueño (06-12-2026, `docs/tickets/specs-preguntas-abiertas.md`, decisión 2); que no cuenten
-    para el dominio es decisión del autor, porque las tareas no son ítems. La evidencia del corrector
+    para el dominio, porque las tareas no son ítems, lo aprobó el dueño (06-12-2026, decisión 5 del
+    mismo ticket), sin evidencia propia. La evidencia del corrector
     es bajo-moderada y muy dependiente del dominio (`docs/investigacion-ia-generativa.md`, resumen,
     puntos 1 y 5; TARE-4), y las tareas representativas son el caso en que el informe da menos
     fiabilidad al corrector (sección 3). La IA sustituye aquí al feedback de expertos de la sección 4,
