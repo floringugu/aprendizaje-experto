@@ -133,8 +133,8 @@ Característica: Tareas representativas y evaluación externa
       Entonces esa evaluación no cuenta para el nivel experto, porque T1 no es un caso nuevo
 
     @TARE-3.4 @evidencia-4 @evidencia-2.6
-    Escenario: El nivel experto no depende de las horas ni del tiempo de uso
-      Dado que la persona ha registrado 20000 horas de práctica focalizada
+    Escenario: El nivel experto no depende del tiempo practicando en la aplicación
+      Dado que la persona ha respondido 20000 ítems durante 2 años
       Y que no tiene ninguna evaluación externa
       Cuando la aplicación evalúa el nivel experto
       Entonces la persona no alcanza el nivel experto
