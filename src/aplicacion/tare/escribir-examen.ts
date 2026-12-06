@@ -1,7 +1,16 @@
-import type { Entorno } from '../comun/estado.ts';
+import { comprobarExamen, type ContextoDelExamen } from '../../dominio/tare/examen-final.ts';
+import { enDominio, type Entorno, type Situacion } from '../comun/estado.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
-import type { Resultado } from '../comun/resultado.ts';
-import type { ResultadoDeEmpezar } from './examen-final.ts';
+import type {
+  Ficheros,
+  IaDeExamenes,
+  LecturaDelDocumento,
+  ModeloReconocido,
+  PeticionDeExamen,
+} from '../comun/puertos.ts';
+import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
+import { documentosDelMaterial, lecturaDelDocumento } from '../mate/material-guardado.ts';
+import { entregarSiSeAcabo, presentar, todosDominados, type ResultadoDeEmpezar } from './examen-final.ts';
 
 // Empezar el «Examen final»: la IA reconoce los exámenes del material, escribe el examen con ellos de modelo (o
 // con los que busque en internet, si no hay ninguno), y la aplicación lo comprueba antes de presentarlo (TARE-2.3
@@ -30,5 +39,125 @@ export function empezarExamenFinal(
   entorno: Entorno,
   peticion: PeticionDominio,
 ): Promise<Resultado<ResultadoDeEmpezar>> {
-  throw new Error('sin cuerpo');
+  const preparado = prepararElExamen(entorno, peticion.dominio);
+  return preparado.ok ? pedirYPresentar(entorno, preparado.valor) : Promise.resolve(preparado);
+}
+
+const MOTIVO_SIN_IA = 'Para escribir el examen final hay que configurar una IA en Ajustes.';
+const MOTIVO_SIN_TODOS_DOMINADOS = 'El examen final aparece al dominar todos los objetivos del dominio.';
+const MOTIVO_YA_EN_CURSO = 'Ya hay un examen final en curso: termínalo antes de empezar otro.';
+
+/** Sin exámenes de modelo ni en el material ni en internet no hay con qué imitar: se ofrece subir uno (TARE-2.5). */
+const SIN_MODELOS: ResultadoDeEmpezar = {
+  presentado: false,
+  faltas: [{ codigo: 'sin_modelos' }],
+  ofrece: 'subir_examen_al_material',
+};
+
+/** Un documento del material tal como lo lee la IA, con su nombre. */
+type DocumentoLeido = LecturaDelDocumento & { readonly documento: string };
+
+/** Lo que pasa de los pasos 1 a 3, que no esperan a la IA, a los que sí la esperan. */
+interface Preparado {
+  readonly dominio: string;
+  readonly situacion: Situacion;
+  readonly ia: IaDeExamenes;
+}
+
+/** Los pasos 1 a 3: el dominio, que se pueda empezar y que haya IA. */
+function prepararElExamen(entorno: Entorno, dominio: string): Resultado<Preparado> {
+  return enDominio(entorno, dominio, (situacion) => {
+    entregarSiSeAcabo(entorno, situacion);
+    if (!todosDominados(situacion)) {
+      return rechazar(MOTIVO_SIN_TODOS_DOMINADOS);
+    }
+    if (situacion.estado.examen.enCurso !== undefined) {
+      return rechazar(MOTIVO_YA_EN_CURSO);
+    }
+    const ia = entorno.dependencias.leerIaDeExamenes();
+    return ia === undefined ? rechazarPorCausa('sin_ia', MOTIVO_SIN_IA) : aceptar({ dominio, situacion, ia });
+  });
+}
+
+/**
+ * Los pasos 4 a 6: los modelos, el examen de la IA y, si no hay modelos en internet, el aviso. Si la IA rechaza una
+ * de sus promesas no se captura: este caso se rechaza igual y el estado queda como estaba.
+ */
+async function pedirYPresentar(
+  entorno: Entorno,
+  { dominio, situacion, ia }: Preparado,
+): Promise<Resultado<ResultadoDeEmpezar>> {
+  const documentos = documentosLegibles(entorno.dependencias.ficheros, dominio);
+  const modelos = await reconocerModelos(ia, documentos);
+  const examen = await ia.escribirExamen(peticionDeExamen(situacion, modelos));
+  // `null` solo lo da la IA que debía buscar modelos en internet y no halló ninguno (TARE-2.5).
+  return examen === null ? aceptar(SIN_MODELOS) : comprobarYEmpezar(entorno, situacion, examen);
+}
+
+/** Los documentos del material que se pueden leer; uno cuyo fichero ya no está se salta, como si no existiera. */
+function documentosLegibles(ficheros: Ficheros, dominio: string): readonly DocumentoLeido[] {
+  return documentosDelMaterial(ficheros, dominio).flatMap((documento) => {
+    const lectura = lecturaDelDocumento(ficheros, dominio, documento);
+    return lectura.ok ? [{ documento, ...lectura.valor }] : [];
+  });
+}
+
+/** Un modelo que reconoció la IA, con lo que leyó de su documento. */
+interface ModeloConLectura {
+  readonly modelo: ModeloReconocido;
+  readonly lectura: DocumentoLeido;
+}
+
+/**
+ * Los exámenes del material, según la IA. Sin documentos no se le pregunta. Un modelo que no es de ninguno de los
+ * documentos que se le dieron no se puede leer ni citar, así que no cuenta.
+ */
+async function reconocerModelos(
+  ia: IaDeExamenes,
+  documentos: readonly DocumentoLeido[],
+): Promise<readonly ModeloConLectura[]> {
+  if (documentos.length === 0) {
+    return [];
+  }
+  const reconocidos = await ia.reconocerExamenes(documentos);
+  return reconocidos.flatMap((modelo) => {
+    const lectura = documentos.find(({ documento }) => documento === modelo.documento);
+    return lectura === undefined ? [] : [{ modelo, lectura }];
+  });
+}
+
+/** Lo que ya ha visto la persona (los ítems del contenido y los exámenes entregados) y lo que el examen tiene que cubrir. */
+function contextoDelExamen({ contenido, estado }: Situacion): ContextoDelExamen {
+  return {
+    objetivos: contenido.objetivos.map(({ id }) => id),
+    enunciadosDelContenido: contenido.items.map(({ enunciado }) => enunciado),
+    enunciadosDeExamenes: estado.examen.entregados.flatMap(({ preguntas }) =>
+      preguntas.map(({ enunciado }) => enunciado),
+    ),
+  };
+}
+
+/** El paso 5: lo que se le pide a la IA. */
+function peticionDeExamen(situacion: Situacion, modelos: readonly ModeloConLectura[]): PeticionDeExamen {
+  const { enunciadosDelContenido, enunciadosDeExamenes } = contextoDelExamen(situacion);
+  return {
+    objetivos: situacion.contenido.objetivos.map(({ id, instruccion }) => ({ id, instruccion })),
+    modelos: modelos.map(({ modelo }) => modelo),
+    documentosDeLosModelos: modelos.map(({ lectura }) => lectura),
+    // Con algún modelo en el material, la IA no busca otros fuera (TARE-2.3, TARE-2.4).
+    puedeBuscarEnInternet: modelos.length === 0,
+    enunciadosVistos: [...enunciadosDelContenido, ...enunciadosDeExamenes],
+  };
+}
+
+/** Los pasos 7 y 8: lo comprueba y, si cumple, empieza a contar el tiempo desde ahora y lo presenta. */
+function comprobarYEmpezar(entorno: Entorno, situacion: Situacion, examen: unknown): Resultado<ResultadoDeEmpezar> {
+  const lectura = comprobarExamen(examen, contextoDelExamen(situacion));
+  if (!lectura.ok) {
+    return aceptar({ presentado: false, faltas: lectura.faltas, ofrece: 'pedirlo_otra_vez' });
+  }
+  // La hora se lee ahora y no al empezar: lo que tarda la IA en escribir el examen no cuenta como tiempo de la persona.
+  const empezadoEn = entorno.dependencias.reloj.ahora();
+  situacion.estado.examen.empezar(lectura.examen, empezadoEn);
+  return aceptar({ presentado: true, examen: presentar(lectura.examen, empezadoEn) });
 }

@@ -1,8 +1,21 @@
-import type { CodigoDeFalta, ExamenComprobado } from '../../dominio/tare/examen-final.ts';
+import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
+import { objetivosPendientes } from '../../dominio/mast/ruta.ts';
+import {
+  aciertoDelExamen,
+  corregirEntrega,
+  finDelExamen,
+  origenDeLaDuracion,
+  type CodigoDeFalta,
+  type ExamenComprobado,
+  type PreguntaCorregida,
+  type PreguntaDelExamen,
+} from '../../dominio/tare/examen-final.ts';
 import type { CriterioRubrica } from '../comun/contenido.ts';
-import type { Entorno, Situacion } from '../comun/estado.ts';
+import { enDominio, type Entorno, type Situacion } from '../comun/estado.ts';
+import { parametroNumerico } from '../comun/parametros.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
-import type { Resultado } from '../comun/resultado.ts';
+import { aceptar, rechazar, rechazarElCampo, type Resultado } from '../comun/resultado.ts';
+import type { ExamenDelDominio, ExamenEnCurso, ExamenEntregado } from './estado-examen.ts';
 
 // El «Examen final» (TARE-2 a TARE-5): lo escribe la IA al dominar todos los objetivos, la aplicación
 // comprueba lo que se puede comprobar sin leerlo, y lo corrige: las cerradas solas, las abiertas la IA.
@@ -175,8 +188,8 @@ export interface CasosDeExamenFinal {
     readonly pregunta: string;
   }): Resultado<CorreccionDePregunta>;
   /**
-   * Solo la llaman las pruebas: deja un examen ya corregido, sin pasar por la IA, entregado ahora. Aplica las
-   * mismas consecuencias que entregarlo (TARE-5: los objetivos fallados dejan de estar dominados).
+   * Solo la llaman las pruebas: deja un examen ya corregido, sin pasar por la IA, entregado ahora. Las
+   * consecuencias de TARE-5 (los objetivos fallados dejan de estar dominados) son de `tare-examen-correccion`.
    */
   registrarExamenEntregado(peticion: PeticionDeExamenEntregado): Resultado<ResultadoDelExamen>;
 }
@@ -200,22 +213,145 @@ export interface CasosDeExamenFinal {
 export function crearCasosDeExamenFinal(
   entorno: Entorno,
 ): Omit<CasosDeExamenFinal, 'empezarExamenFinal' | 'consultarCorreccionDePregunta'> {
-  throw new Error('sin cuerpo');
+  return {
+    consultarOfertaExamenFinal: (peticion) => consultarOferta(entorno, peticion),
+    consultarExamenFinal: (peticion) => consultarExamen(entorno, peticion),
+    responderPreguntaDelExamen: (peticion) => responderPregunta(entorno, peticion),
+    // Corregir las abiertas con la IA será asíncrono (`tare-examen-correccion`): la firma ya lo es.
+    entregarExamenFinal: (peticion) => Promise.resolve(entregarExamen(entorno, peticion)),
+    consultarResultadoExamenFinal: (peticion) => consultarResultado(entorno, peticion),
+    registrarExamenEntregado: (peticion) => sembrarExamen(entorno, peticion),
+  };
+}
+
+const MOTIVO_SIN_EXAMEN_EN_CURSO = 'No hay ningún examen final en curso: empieza uno desde el dominio.';
+const MOTIVO_SIN_EXAMEN = 'Aún no has empezado ningún examen final.';
+const MOTIVO_SIN_ENTREGADOS = 'Aún no has entregado ningún examen final.';
+// Lo que se guarda como respuesta de una pregunta sembrada: no tiene texto, pero cuenta como respondida.
+const RESPUESTA_SEMBRADA = '';
+
+/** Como `enDominio`, y antes de `caso` entrega el examen en curso si ya se acabó su tiempo (TARE-2.10). */
+function alDia<T>(entorno: Entorno, dominio: string, caso: (situacion: Situacion) => Resultado<T>): Resultado<T> {
+  return enDominio(entorno, dominio, (situacion) => {
+    entregarSiSeAcabo(entorno, situacion);
+    return caso(situacion);
+  });
 }
 
 /** Si la persona domina todos los objetivos del dominio: entonces se ofrece el examen (TARE-2.1, TARE-2.2). */
 export function todosDominados(situacion: Situacion): boolean {
-  throw new Error('sin cuerpo');
+  const ids = situacion.contenido.objetivos.map((objetivo) => objetivo.id);
+  // Es la misma cuenta con la que `criterio-dominio.ts` pasa a la fase avanzada.
+  return objetivosPendientes(ids, situacion.estado.avance.dominados).length === 0;
 }
 
 /** Si el examen en curso ya llegó a su fin (`finDelExamen`, incluido), lo entrega con lo respondido (`entregar`). */
 export function entregarSiSeAcabo(entorno: Entorno, situacion: Situacion): void {
-  throw new Error('sin cuerpo');
+  const { enCurso } = situacion.estado.examen;
+  if (enCurso === undefined) return;
+  const fin = finDelExamen(enCurso.examen, enCurso.empezadoEn);
+  // En el mismo instante del fin ya no hay tiempo: `>=`, no `>`.
+  if (entorno.dependencias.reloj.ahora().getTime() >= fin.getTime()) {
+    entregar(entorno, situacion.estado.examen, enCurso);
+  }
 }
 
 /** Corrige el examen en curso con `corregirEntrega` y lo pasa a los entregados con la fecha del reloj. */
-function entregar(entorno: Entorno, situacion: Situacion): void {
-  throw new Error('sin cuerpo');
+function entregar(entorno: Entorno, examen: ExamenDelDominio, enCurso: ExamenEnCurso): void {
+  const preguntas = corregirEntrega(enCurso.examen, enCurso.respuestas);
+  examen.entregar({ entregadoEn: entorno.dependencias.reloj.ahora(), preguntas });
+}
+
+function consultarOferta(entorno: Entorno, peticion: PeticionDominio): Resultado<OfertaDeExamenFinal> {
+  return alDia(entorno, peticion.dominio, (situacion) =>
+    aceptar<OfertaDeExamenFinal>(
+      todosDominados(situacion)
+        ? { ofrecido: true, avisos: [] }
+        : { ofrecido: false, avisos: ['el_examen_aparece_al_dominar_todos_los_objetivos'] },
+    ),
+  );
+}
+
+function consultarExamen(entorno: Entorno, peticion: PeticionDominio): Resultado<EstadoDelExamen> {
+  return alDia(entorno, peticion.dominio, ({ estado }) => {
+    const { enCurso, entregados } = estado.examen;
+    if (enCurso !== undefined) {
+      return aceptar<EstadoDelExamen>({ entregado: false, examen: presentar(enCurso.examen, enCurso.empezadoEn) });
+    }
+    const ultimo = entregados.at(-1);
+    if (ultimo === undefined) {
+      return rechazar(MOTIVO_SIN_EXAMEN);
+    }
+    const respuestas = ultimo.preguntas.filter((pregunta) => pregunta.respuesta !== undefined).length;
+    return aceptar<EstadoDelExamen>({
+      entregado: true,
+      respuestas,
+      sinResponder: ultimo.preguntas.length - respuestas,
+    });
+  });
+}
+
+function responderPregunta(
+  entorno: Entorno,
+  peticion: { readonly dominio: string; readonly pregunta: string; readonly respuesta: string },
+): Resultado<null> {
+  return alDia(entorno, peticion.dominio, ({ estado }) => {
+    const { enCurso } = estado.examen;
+    if (enCurso === undefined) {
+      return rechazar(MOTIVO_SIN_EXAMEN_EN_CURSO);
+    }
+    if (!enCurso.examen.preguntas.some((pregunta) => pregunta.id === peticion.pregunta)) {
+      return rechazarElCampo('pregunta', `La pregunta «${peticion.pregunta}» no es del examen en curso.`);
+    }
+    estado.examen.responder(peticion.pregunta, peticion.respuesta);
+    return aceptar(null);
+  });
+}
+
+function entregarExamen(entorno: Entorno, peticion: PeticionDominio): Resultado<ResultadoDelExamen> {
+  return alDia(entorno, peticion.dominio, (situacion) => {
+    const { examen } = situacion.estado;
+    if (examen.enCurso === undefined) {
+      return rechazar(MOTIVO_SIN_EXAMEN_EN_CURSO);
+    }
+    entregar(entorno, examen, examen.enCurso);
+    return resultadoDelUltimo(entorno, situacion);
+  });
+}
+
+function consultarResultado(entorno: Entorno, peticion: PeticionDominio): Resultado<ResultadoDelExamen> {
+  return alDia(entorno, peticion.dominio, (situacion) => resultadoDelUltimo(entorno, situacion));
+}
+
+/** TARE-5 no se aplica aquí: es de `tare-examen-correccion`. Las preguntas pasan a cerradas respondidas, entregadas ahora. */
+function sembrarExamen(entorno: Entorno, peticion: PeticionDeExamenEntregado): Resultado<ResultadoDelExamen> {
+  return alDia(entorno, peticion.dominio, (situacion) => {
+    const preguntas = peticion.preguntas.map(({ id, objetivo, enunciado, resultado }): PreguntaCorregida => ({
+      id,
+      objetivo,
+      tipo: 'cerrada',
+      enunciado,
+      respuesta: RESPUESTA_SEMBRADA,
+      resultado,
+    }));
+    situacion.estado.examen.registrar({ entregadoEn: entorno.dependencias.reloj.ahora(), preguntas });
+    return resultadoDelUltimo(entorno, situacion);
+  });
+}
+
+/** El resultado del último examen entregado, o el rechazo si la persona no ha entregado ninguno. */
+function resultadoDelUltimo(entorno: Entorno, situacion: Situacion): Resultado<ResultadoDelExamen> {
+  const ultimo = situacion.estado.examen.entregados.at(-1);
+  return ultimo === undefined ? rechazar(MOTIVO_SIN_ENTREGADOS) : aceptar(resultadoDe(entorno, ultimo));
+}
+
+/** El resultado de un examen: `aciertoDelExamen` con el acierto mínimo de `acierto_examen_final`, que se lee en cada uso. */
+function resultadoDe(entorno: Entorno, entregado: ExamenEntregado): ResultadoDelExamen {
+  const minimo = parametroNumerico(entorno.dependencias.leerParametros(), 'acierto_examen_final');
+  const { aprobado, acierto, objetivosFallados } = aciertoDelExamen(entregado.preguntas, minimo);
+  // Sin la respuesta ni el enunciado: el resultado dice qué salió de cada pregunta, no lo que se contestó.
+  const preguntas = entregado.preguntas.map(({ id, objetivo, tipo, resultado }) => ({ id, objetivo, tipo, resultado }));
+  return { aprobado, acierto, preguntas, objetivosFallados };
 }
 
 /**
@@ -224,5 +360,28 @@ function entregar(entorno: Entorno, situacion: Situacion): void {
  * (`origenDeLaDuracion`); y `empezadoEn` en ISO 8601.
  */
 export function presentar(examen: ExamenComprobado, empezadoEn: Date): ExamenPresentado {
-  throw new Error('sin cuerpo');
+  return {
+    preguntas: examen.preguntas.map(presentarPregunta),
+    modelos: examen.modelos.map(({ documento, universidad, direccion }) =>
+      sinIndefinidos({ documento, universidad, direccion }),
+    ),
+    duracion: presentarDuracion(examen),
+    empezadoEn: empezadoEn.toISOString(),
+  };
+}
+
+function presentarPregunta(pregunta: PreguntaDelExamen): PreguntaPresentada {
+  const { id, objetivo, tipo, enunciado } = pregunta;
+  return { id, objetivo, tipo, enunciado, opciones: pregunta.tipo === 'cerrada' ? pregunta.opciones : [] };
+}
+
+/** Los minutos del examen y de dónde salen: de un modelo (con su `documento`, si lo tiene) o propuestos por la IA. */
+function presentarDuracion(examen: ExamenComprobado): ExamenPresentado['duracion'] {
+  const { minutos } = examen.duracion;
+  const duracion = origenDeLaDuracion(examen);
+  if (duracion.origen === 'ia') {
+    return { minutos, origen: 'ia', preguntas: duracion.preguntas };
+  }
+  // La universidad de un modelo de internet va en `modelos`; aquí solo se dice qué documento marca la duración.
+  return { minutos, origen: 'modelo', ...sinIndefinidos({ documento: duracion.documento }) };
 }
