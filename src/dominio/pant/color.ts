@@ -1,6 +1,5 @@
 import {
   BASE_HEXADECIMAL,
-  BUSQUEDAS_GUARDADAS,
   CANAL_MAXIMO,
   CENTESIMAS_POR_UNIDAD,
   CIFRAS_POR_CANAL,
@@ -21,7 +20,6 @@ import {
   TOLERANCIA_DE_GAMA,
   UMBRAL_LINEAL,
   UMBRAL_SRGB,
-  VALORES_DE_CANAL,
 } from '../comun/unidades.ts';
 import type { Matriz, Terna } from '../comun/unidades.ts';
 import type { VisionDeColor } from './tipos-de-tema.ts';
@@ -37,7 +35,7 @@ export interface Oklab {
   readonly b: number;
 }
 
-const COLOR = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/u;
+const COLOR = /^#[\da-f]{6}$/u;
 
 /** Si es un color `#rrggbb` en minúsculas, que es como los guardan los temas. */
 export function esColor(texto: string): boolean {
@@ -53,12 +51,6 @@ function canalALineal(canal: number): number {
   const s = canal / CANAL_MAXIMO;
   return s <= UMBRAL_SRGB ? s / PENDIENTE_SRGB : ((s + DESPLAZAMIENTO_SRGB) / ESCALA_SRGB) ** EXPONENTE_SRGB;
 }
-
-/** Un valor de un canal de 8 bits y su luz lineal. */
-type Canal = readonly [valor: number, lineal: number];
-
-/** Los 256 valores de un canal con su luz lineal, calculada una vez: la búsqueda del color más cercano la usa millones de veces. */
-const CANALES: readonly Canal[] = Array.from({ length: VALORES_DE_CANAL }, (_, valor) => [valor, canalALineal(valor)]);
 
 /** Aplica la misma función a los tres números. */
 function enCadaUno([x, y, z]: Terna, funcion: (numero: number) => number): Terna {
@@ -76,13 +68,12 @@ function linealACanal(lineal: number): number {
 
 /** Los tres canales del color en luz lineal; un texto que no es `#rrggbb` es un fallo del programa, no una entrada de la persona. */
 function aLineal(color: string): Terna {
-  const encontrado = COLOR.exec(color);
-  if (encontrado === null) {
+  if (!COLOR.test(color)) {
     throw new Error(`«${color}» no es un color #rrggbb`);
   }
-  const [, rojo = '', verde = '', azul = ''] = encontrado;
-  const canal = (texto: string): number => canalALineal(Number.parseInt(texto, BASE_HEXADECIMAL));
-  return [canal(rojo), canal(verde), canal(azul)];
+  const canal = (desde: number): number =>
+    canalALineal(Number.parseInt(color.slice(desde, desde + CIFRAS_POR_CANAL), BASE_HEXADECIMAL));
+  return [canal(1), canal(1 + CIFRAS_POR_CANAL), canal(1 + CIFRAS_POR_CANAL + CIFRAS_POR_CANAL)];
 }
 
 function luminanciaLineal([rojo, verde, azul]: Terna): number {
@@ -189,10 +180,6 @@ function cuantoColorCabe(color: Oklab): number {
  */
 export function deOklab(color: Oklab): string {
   const acotado = { l: acotar(color.l, 0, 1), a: color.a, b: color.b };
-  const pleno = oklabALineal(acotado);
-  if (cabeEnSrgb(pleno)) {
-    return aHex(pleno);
-  }
   const resto = cuantoColorCabe(acotado);
   return aHex(oklabALineal({ l: acotado.l, a: acotado.a * resto, b: acotado.b * resto }));
 }
@@ -216,59 +203,131 @@ interface Candidato {
   readonly canales: Terna | undefined;
 }
 
-function llegaAlContraste({ textos, minimo }: Busqueda, luminanciaDelColor: number): boolean {
-  return textos.every((texto) => razonDeContraste(luminanciaDelColor, texto) >= minimo);
+/** Los valores de un canal que abarca una caja, de `desde` a `hasta`, ambos incluidos. */
+type Rango = readonly [desde: number, hasta: number];
+
+/** Un bloque del cubo de colores `#rrggbb`: un rango de rojo, de verde y de azul. */
+type Caja = readonly [rojo: Rango, verde: Rango, azul: Rango];
+
+const CUBO_ENTERO: Caja = [
+  [0, CANAL_MAXIMO],
+  [0, CANAL_MAXIMO],
+  [0, CANAL_MAXIMO],
+];
+
+/** El color de una esquina de la caja, en luz lineal: la más baja (`0`) o la más alta (`1`) de sus tres rangos. */
+function esquina([rojo, verde, azul]: Caja, extremo: 0 | 1): Terna {
+  return [canalALineal(rojo[extremo]), canalALineal(verde[extremo]), canalALineal(azul[extremo])];
 }
 
-/** Recorre los 256 azules de un rojo y un verde y se queda con el mejor entre `previo` y los que llegan al contraste. */
-function mejorDeLaFila(busqueda: Busqueda, [rojo, verde]: readonly [Canal, Canal], previo: Candidato): Candidato {
+/** Una caja de un solo color. Los tres rangos miden siempre lo mismo, así que basta mirar uno. */
+function esHoja([[desde, hasta]]: Caja): boolean {
+  return desde === hasta;
+}
+
+/**
+ * Si algún color de la caja puede llegar al contraste. La luminancia crece con cada canal, así que va de la de la esquina baja a la
+ * de la alta, y la razón con un texto solo baja y sube una vez: si en las dos esquinas se queda corta, se queda corta en toda la caja.
+ */
+function puedeLlegarAlContraste(busqueda: Busqueda, caja: Caja): boolean {
+  const bajo = luminanciaLineal(esquina(caja, 0));
+  const alto = luminanciaLineal(esquina(caja, 1));
+  return busqueda.textos.every(
+    (texto) => razonDeContraste(bajo, texto) >= busqueda.minimo || razonDeContraste(alto, texto) >= busqueda.minimo,
+  );
+}
+
+function raizDeLms(lineal: Terna): Terna {
+  return enCadaUno(aplicar(LINEAL_A_LMS, lineal), Math.cbrt);
+}
+
+function sumar([a, b, c]: Terna, [d, e, f]: Terna): Terna {
+  return [a + d, b + e, c + f];
+}
+
+/** La parte positiva (o negativa) de una matriz: la que suma (o resta) al crecer el número que multiplica. */
+function parteDeMatriz([primera, segunda, tercera]: Matriz, parte: (peso: number) => number): Matriz {
+  const fila = (pesos: Terna): Terna => enCadaUno(pesos, parte);
+  return [fila(primera), fila(segunda), fila(tercera)];
+}
+
+const SUMAN = parteDeMatriz(RAIZ_DE_LMS_A_OKLAB, (peso) => Math.max(peso, 0));
+const RESTAN = parteDeMatriz(RAIZ_DE_LMS_A_OKLAB, (peso) => Math.min(peso, 0));
+
+function distanciaAlIntervalo(minimo: number, maximo: number, punto: number): number {
+  return Math.max(minimo - punto, punto - maximo, 0);
+}
+
+/**
+ * Una cota inferior de la distancia al cuadrado entre el color elegido y cualquiera de la caja. Las raíces de LMS crecen con cada
+ * canal, así que en la caja quedan entre las de sus esquinas, y OKLab es lineal en ellas: cada componente cae en un intervalo.
+ */
+function cotaInferior({ l, a, b }: Oklab, caja: Caja): number {
+  const bajo = raizDeLms(esquina(caja, 0));
+  const alto = raizDeLms(esquina(caja, 1));
+  const [minimoL, minimoA, minimoB] = sumar(aplicar(SUMAN, bajo), aplicar(RESTAN, alto));
+  const [maximoL, maximoA, maximoB] = sumar(aplicar(SUMAN, alto), aplicar(RESTAN, bajo));
+  return (
+    cuadrado(distanciaAlIntervalo(minimoL, maximoL, l)) +
+    cuadrado(distanciaAlIntervalo(minimoA, maximoA, a)) +
+    cuadrado(distanciaAlIntervalo(minimoB, maximoB, b))
+  );
+}
+
+/** Las dos mitades de un rango de más de un valor. Los tres rangos de una caja miden siempre lo mismo (256, 128, 64… 1). */
+function mitades([desde, hasta]: Rango): readonly Rango[] {
+  const medio = Math.floor((desde + hasta) * MITAD);
+  return [
+    [desde, medio],
+    [medio + 1, hasta],
+  ];
+}
+
+/** Las ocho cajas que salen de partir cada rango por la mitad. */
+function hijas([rojo, verde, azul]: Caja): readonly Caja[] {
+  return mitades(rojo).flatMap((r) => mitades(verde).flatMap((v) => mitades(azul).map((a): Caja => [r, v, a])));
+}
+
+/** El candidato que sale de una caja de un solo color, que ya se sabe que llega al contraste y que está más cerca que el mejor visto. */
+function candidatoDeLaHoja(busqueda: Busqueda, caja: Caja): Candidato {
+  const { l, a, b } = linealAOklab(esquina(caja, 0));
+  const alCuadrado =
+    cuadrado(l - busqueda.objetivo.l) + cuadrado(a - busqueda.objetivo.a) + cuadrado(b - busqueda.objetivo.b);
+  const [[rojo], [verde], [azul]] = caja;
+  return { cuadrado: alCuadrado, canales: [rojo, verde, azul] };
+}
+
+/** Parte la caja y recorre sus mitades; descarta las que no pueden mejorar al mejor visto. */
+function explorar(busqueda: Busqueda, caja: Caja, previo: Candidato): Candidato {
+  if (!puedeLlegarAlContraste(busqueda, caja)) {
+    return previo;
+  }
+  if (esHoja(caja)) {
+    return candidatoDeLaHoja(busqueda, caja);
+  }
   let mejor = previo;
-  for (const azul of CANALES) {
-    const lineal: Terna = [rojo[1], verde[1], azul[1]];
-    if (llegaAlContraste(busqueda, luminanciaLineal(lineal))) {
-      const { l, a, b } = linealAOklab(lineal);
-      const alCuadrado =
-        cuadrado(l - busqueda.objetivo.l) + cuadrado(a - busqueda.objetivo.a) + cuadrado(b - busqueda.objetivo.b);
-      mejor = alCuadrado < mejor.cuadrado ? { cuadrado: alCuadrado, canales: [rojo[0], verde[0], azul[0]] } : mejor;
-    }
+  for (const hija of hijas(caja)) {
+    mejor = cotaInferior(busqueda.objetivo, hija) < mejor.cuadrado ? explorar(busqueda, hija, mejor) : mejor;
   }
   return mejor;
 }
 
-function recorrer(busqueda: Busqueda): MasCercano | undefined {
-  let mejor: Candidato = { cuadrado: Number.POSITIVE_INFINITY, canales: undefined };
-  for (const rojo of CANALES) {
-    for (const verde of CANALES) {
-      mejor = mejorDeLaFila(busqueda, [rojo, verde], mejor);
-    }
-  }
-  return mejor.canales === undefined
-    ? undefined
-    : { color: canalesAHex(mejor.canales), distancia: CENTESIMAS_POR_UNIDAD * Math.sqrt(mejor.cuadrado) };
-}
-
-const memoria = new Map<string, MasCercano | undefined>();
-
 /**
- * Busca por fuerza bruta, entre los 16 777 216 colores `#rrggbb`, el más cercano a `elegido` en OKLab de entre los que llegan a
- * `minimo` de contraste con todos los `textos` (PANT-6.3). Si ninguno llega, `undefined`. Recuerda las últimas búsquedas.
+ * Busca, entre los 16 777 216 colores `#rrggbb`, el más cercano a `elegido` en OKLab de entre los que llegan a `minimo` de contraste
+ * con todos los `textos` (PANT-6.3). Si ninguno llega, `undefined`. No los mira uno a uno: parte el cubo en cajas y descarta las que
+ * no llegan al contraste o que no pueden estar más cerca que el mejor visto, y da el mismo color que el recorrido completo.
  */
 export function masCercanoConContraste(
   elegido: string,
   textos: readonly string[],
   minimo: number,
 ): MasCercano | undefined {
-  const clave = [elegido, minimo, ...textos].join('|');
-  if (memoria.has(clave)) {
-    return memoria.get(clave);
-  }
-  const resultado =
-    minimo > razonDeContraste(1, 0)
-      ? undefined
-      : recorrer({ objetivo: aOklab(elegido), textos: textos.map(luminancia), minimo });
-  if (memoria.size >= BUSQUEDAS_GUARDADAS) {
-    memoria.clear();
-  }
-  memoria.set(clave, resultado);
-  return resultado;
+  const busqueda = { objetivo: aOklab(elegido), textos: textos.map(luminancia), minimo };
+  const { cuadrado: alCuadrado, canales } = explorar(busqueda, CUBO_ENTERO, {
+    cuadrado: Number.POSITIVE_INFINITY,
+    canales: undefined,
+  });
+  return canales === undefined
+    ? undefined
+    : { color: canalesAHex(canales), distancia: CENTESIMAS_POR_UNIDAD * Math.sqrt(alCuadrado) };
 }

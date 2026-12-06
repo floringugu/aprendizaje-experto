@@ -125,6 +125,12 @@ describe('masCercanoConContraste (PANT-6.3)', { timeout: 30_000 }, () => {
     expect(contraste('#76d4f0', '#1c1a17')).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('con un texto claro, el color más cercano es más oscuro', () => {
+    const encontrado = masCercanoConContraste('#808080', ['#ffffff'], 4.5);
+    expect(contraste(encontrado?.color ?? '', '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(encontrado?.color).toBe('#797676');
+  });
+
   it('si el color elegido ya llega, es él mismo y la distancia es 0', () => {
     expect(masCercanoConContraste('#76d4f0', TEXTOS, 4.5)).toEqual({ color: '#76d4f0', distancia: 0 });
   });
@@ -136,16 +142,5 @@ describe('masCercanoConContraste (PANT-6.3)', { timeout: 30_000 }, () => {
   it('con un mínimo que ni el blanco sobre el negro alcanza, no propone ninguno', () => {
     expect(masCercanoConContraste('#1f3a5f', ['#000000'], 21.5)).toBeUndefined();
     expect(masCercanoConContraste('#ffffff', ['#000000'], 21)).toEqual({ color: '#ffffff', distancia: 0 });
-  });
-
-  it('repite el resultado sin volver a buscar, y olvida las búsquedas más antiguas', () => {
-    const primero = masCercanoConContraste('#1f3a5f', TEXTOS, 4.5);
-    expect(masCercanoConContraste('#1f3a5f', TEXTOS, 4.5)).toBe(primero);
-    for (let minimo = 22; minimo < 31; minimo += 1) {
-      expect(masCercanoConContraste('#1f3a5f', TEXTOS, minimo)).toBeUndefined();
-    }
-    const otraVez = masCercanoConContraste('#1f3a5f', TEXTOS, 4.5);
-    expect(otraVez).toEqual(primero);
-    expect(otraVez).not.toBe(primero);
   });
 });
