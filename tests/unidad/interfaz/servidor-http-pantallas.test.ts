@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { aceptar, rechazar } from '../../../src/aplicacion/comun/resultado.ts';
 import type { Pagina, PantallaWeb } from '../../../src/interfaz/render/pantalla-web.ts';
+import { borradorDeFabrica } from '../../../src/dominio/pant/temas-de-fabrica.ts';
+import { hojaDelTema } from '../../../src/interfaz/render/hoja-de-tema.ts';
 import { servidorPorTest } from './servidor-de-prueba.ts';
 
 // Las pantallas del registro en el servidor real (PANT, «Cómo se prueban las pantallas», 2): la puerta del dispositivo
@@ -81,5 +83,59 @@ describe('las pantallas del registro', () => {
     const movil = await arrancar({ pantallas: [hola] });
     const token = movil.emparejarMovil();
     expect((await fetch(`${movil.url}/otra`, { headers: { Cookie: `dispositivo=${token}` } })).status).toBe(404);
+  });
+});
+
+describe('el tema elegido en las páginas y en /tema.css (@PANT-4.3, @PANT-4.5)', () => {
+  /** El borrador de un tema personal que se lee bien: Mar con otro acento. */
+  const BORRADOR = { ...borradorDeFabrica('Mar'), acento: '#1d6a4f' };
+
+  it('una página lleva data-paleta="mar" tras elegir Mar, y no enlaza /tema.css', async () => {
+    const movil = await arrancar();
+    const token = movil.emparejarMovil();
+    movil.aplicacion.elegirTema({ nombre: 'Mar' });
+    const html = await (await fetch(`${movil.url}/ajustes`, { headers: { Cookie: `dispositivo=${token}` } })).text();
+    expect(html).toContain('data-paleta="mar"');
+    expect(html).not.toContain('/tema.css');
+  });
+
+  it('con Base, que es el de una instalación nueva, la página no lleva data-paleta', async () => {
+    const movil = await arrancar();
+    const token = movil.emparejarMovil();
+    const html = await (await fetch(`${movil.url}/ajustes`, { headers: { Cookie: `dispositivo=${token}` } })).text();
+    expect(html).not.toContain('data-paleta');
+  });
+
+  it('con un tema personal, la página enlaza /tema.css y GET /tema.css da su hoja como text/css', async () => {
+    const movil = await arrancar();
+    const token = movil.emparejarMovil();
+    movil.aplicacion.guardarTemaPersonal({ nombre: 'Bosque', borrador: BORRADOR });
+    movil.aplicacion.elegirTema({ nombre: 'Bosque' });
+    const cabeceras = { headers: { Cookie: `dispositivo=${token}` } };
+    const html = await (await fetch(`${movil.url}/ajustes`, cabeceras)).text();
+    expect(html).toContain('data-paleta="mar"');
+    expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css"><link rel="stylesheet" href="/tema.css">');
+    const hoja = await fetch(`${movil.url}/tema.css`, cabeceras);
+    expect(hoja.status).toBe(200);
+    expect(hoja.headers.get('content-type')).toBe('text/css; charset=utf-8');
+    expect(await hoja.text()).toBe(hojaDelTema(movil.aplicacion.consultarTemaElegido()));
+  });
+
+  it('con un tema de fábrica, GET /tema.css da una hoja vacía', async () => {
+    const movil = await arrancar();
+    const token = movil.emparejarMovil();
+    movil.aplicacion.elegirTema({ nombre: 'Prado' });
+    const hoja = await fetch(`${movil.url}/tema.css`, { headers: { Cookie: `dispositivo=${token}` } });
+    expect(hoja.status).toBe(200);
+    expect(await hoja.text()).toBe('');
+  });
+
+  it('sin dispositivo emparejado, GET /tema.css da el 403 de siempre', async () => {
+    const movil = await arrancar();
+    movil.aplicacion.guardarTemaPersonal({ nombre: 'Bosque', borrador: BORRADOR });
+    movil.aplicacion.elegirTema({ nombre: 'Bosque' });
+    const hoja = await fetch(`${movil.url}/tema.css`);
+    expect(hoja.status).toBe(403);
+    expect(await hoja.text()).not.toContain('light-dark');
   });
 });

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Preferencias, Tema } from '../../../../src/aplicacion/pant/preferencias.ts';
+import { cuerpoDelBloqueDelTema } from '../../../../src/interfaz/pantallas/ajustes/bloque-del-tema.ts';
 import { cuerpoDelBloqueClaudeCode } from '../../../../src/interfaz/pantallas/ajustes/bloque-claude-code.ts';
 import type { VistaDeClaudeCode } from '../../../../src/interfaz/pantallas/ajustes/bloque-claude-code.ts';
 import { cuerpoDeAjustes, pantalla } from '../../../../src/interfaz/pantallas/pant-ajustes.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { conModelo, peticionEmparejada, peticionSinEmparejar } from './peticion-de-prueba.ts';
-import { TEMA_BASE } from '../../aplicacion/pant/tema-de-prueba.ts';
+import { SELECTOR_NUEVO, TEMA_BASE } from '../../aplicacion/pant/tema-de-prueba.ts';
 
-// Ajustes (PANT-3): el tema y la vibración, y la acción que los guarda. Los escenarios (PANT-3.1, PANT-3.2) cubren
+// Ajustes (PANT-3, PANT-4): el tema, el modo y la vibración, y la acción que los guarda. Los escenarios (PANT-3.1, PANT-3.2) cubren
 // lo que hace la aplicación con las preferencias; aquí, cómo se muestran y cómo llega el formulario. El bloque de Claude
 // Code y sus acciones se prueban en `ajustes/`.
 
@@ -28,14 +29,14 @@ function segmentos(elegido: Tema): string {
   return opcion('automatico', 'Automático') + opcion('claro', 'Claro') + opcion('oscuro', 'Oscuro');
 }
 
-/** El formulario del tema, entero: el bloque «Tema» de la maqueta con su `aria-labelledby`, su ayuda enlazada y su botón. */
-function formularioDelTema(elegido: Tema): string {
+/** El formulario del modo, entero: el antiguo bloque «Tema» de la maqueta, con su `aria-labelledby`, su ayuda enlazada y su botón. */
+function formularioDelModo(elegido: Tema): string {
   return (
-    '<form class="bloque" method="post" action="/ajustes" aria-labelledby="titulo-tema">' +
-    '<fieldset aria-describedby="ayuda-tema"><legend><h2 id="titulo-tema">Tema</h2></legend>' +
+    '<form class="bloque" method="post" action="/ajustes" aria-labelledby="titulo-modo">' +
+    '<fieldset aria-describedby="ayuda-modo"><legend><h2 id="titulo-modo">Modo</h2></legend>' +
     `<div class="segmentos">${segmentos(elegido)}</div></fieldset>` +
-    '<p class="texto-suave" id="ayuda-tema">Automático sigue el tema del sistema.</p>' +
-    '<noscript><button class="boton boton--ancho" type="submit">Guardar el tema</button></noscript></form>'
+    '<p class="texto-suave" id="ayuda-modo">Automático sigue el modo del sistema.</p>' +
+    '<noscript><button class="boton boton--ancho" type="submit">Guardar el modo</button></noscript></form>'
   );
 }
 
@@ -54,30 +55,47 @@ function formularioDeLaVibracion(encendida: boolean): string {
 }
 
 describe('cuerpoDeAjustes (@PANT-3.1)', () => {
-  const html = cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SIN_SESION);
+  const html = cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SELECTOR_NUEVO, SIN_SESION);
 
-  it('es el <main class="pantalla"> con el <h1>Ajustes</h1>, los formularios del tema y de la vibración y el bloque de Claude Code', () => {
+  it('es el <main class="pantalla"> con el <h1>Ajustes</h1>, los bloques del tema, del modo y de la vibración y el de Claude Code, en ese orden (@PANT-4.1)', () => {
     expect(html).toBe(
       '<main class="pantalla"><h1>Ajustes</h1>' +
-        `${formularioDelTema('automatico')}${formularioDeLaVibracion(true)}${cuerpoDelBloqueClaudeCode(SIN_SESION)}</main>`,
+        `${cuerpoDelBloqueDelTema(SELECTOR_NUEVO)}${formularioDelModo('automatico')}${formularioDeLaVibracion(true)}${cuerpoDelBloqueClaudeCode(SIN_SESION)}</main>`,
     );
   });
 
-  it('lleva un formulario POST a /ajustes por bloque, cada uno con su aria-labelledby al <h2>', () => {
+  it('lleva un formulario POST por bloque, cada uno con su aria-labelledby al <h2>; el del tema envía a /ajustes/elegir-tema', () => {
     expect(html.match(/<form class="bloque" method="post" action="\/ajustes"/g)).toHaveLength(2);
     expect(html).toContain(
-      '<form class="bloque" method="post" action="/ajustes" aria-labelledby="titulo-tema"><fieldset',
+      '<form class="bloque" method="post" action="/ajustes/elegir-tema" aria-labelledby="titulo-tema-elegido"><fieldset',
+    );
+    expect(html).toContain(
+      '<form class="bloque" method="post" action="/ajustes" aria-labelledby="titulo-modo"><fieldset',
     );
     expect(html).toContain(
       '<form class="bloque" method="post" action="/ajustes" aria-labelledby="titulo-vibracion"><h2 id="titulo-vibracion">',
     );
   });
 
-  it('en el formulario del tema, el fieldset «Tema» lleva los tres temas en orden y su ayuda enlazada', () => {
+  it('el bloque «Tema» va primero, detrás del título, y el «Modo» detrás de él', () => {
+    expect(html.startsWith(`<main class="pantalla"><h1>Ajustes</h1>${cuerpoDelBloqueDelTema(SELECTOR_NUEVO)}`)).toBe(
+      true,
+    );
+    expect(html.indexOf('id="titulo-tema-elegido"')).toBeLessThan(html.indexOf('id="titulo-modo"'));
+  });
+
+  it('pasa al bloque del tema el selector que recibe', () => {
+    const selector = { ...SELECTOR_NUEVO, elegido: 'Prado' };
+    expect(cuerpoDeAjustes({ tema: 'claro', vibracion: false }, selector, SIN_SESION)).toContain(
+      cuerpoDelBloqueDelTema(selector),
+    );
+  });
+
+  it('en el formulario del modo, el fieldset «Modo» lleva los tres modos en orden y su ayuda enlazada', () => {
     expect(html).toContain(
-      '<fieldset aria-describedby="ayuda-tema"><legend><h2 id="titulo-tema">Tema</h2></legend><div class="segmentos">' +
+      '<fieldset aria-describedby="ayuda-modo"><legend><h2 id="titulo-modo">Modo</h2></legend><div class="segmentos">' +
         segmentos('automatico') +
-        '</div></fieldset><p class="texto-suave" id="ayuda-tema">Automático sigue el tema del sistema.</p>',
+        '</div></fieldset><p class="texto-suave" id="ayuda-modo">Automático sigue el modo del sistema.</p>',
     );
   });
 
@@ -98,18 +116,19 @@ describe('cuerpoDeAjustes (@PANT-3.1)', () => {
     );
   });
 
-  it('cada formulario acaba con su botón dentro de <noscript>: con JavaScript, el cliente guarda al cambiar', () => {
+  it('el modo y la vibración acaban con su botón dentro de <noscript>: con JavaScript, el cliente guarda al cambiar; el del tema no', () => {
     expect(html).toContain(
-      '<noscript><button class="boton boton--ancho" type="submit">Guardar el tema</button></noscript></form>',
+      '<noscript><button class="boton boton--ancho" type="submit">Guardar el modo</button></noscript></form>',
     );
     expect(html).toContain(
       '<noscript><button class="boton boton--ancho" type="submit">Guardar la vibración</button></noscript></form><section',
     );
     expect(html.match(/<noscript>/g)).toHaveLength(2);
     expect(html).not.toContain('Guardar los ajustes');
+    expect(html).not.toContain('Guardar el tema');
   });
 
-  it('el bloque de Claude Code va detrás de los dos formularios, el último hijo del <main>', () => {
+  it('el bloque de Claude Code va detrás de los formularios del tema, el modo y la vibración, el último hijo del <main>', () => {
     expect(html.indexOf('<section class="bloque" id="claude-code"')).toBeGreaterThan(
       html.indexOf('id="titulo-vibracion"'),
     );
@@ -122,17 +141,19 @@ describe('cuerpoDeAjustes (@PANT-3.1)', () => {
       inicio: { enMarcha: true, enlace: 'https://claude.ai/x', pideCodigo: true },
       rechazoDelCodigo: 'motivo',
     };
-    expect(cuerpoDeAjustes({ tema: 'claro', vibracion: false }, vista)).toContain(cuerpoDelBloqueClaudeCode(vista));
+    expect(cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SELECTOR_NUEVO, vista)).toContain(
+      cuerpoDelBloqueClaudeCode(vista),
+    );
   });
 
-  it.each(TEMAS)('con el tema %s marca solo ese', (tema) => {
-    const delTema = cuerpoDeAjustes({ tema, vibracion: true }, SIN_SESION);
+  it.each(TEMAS)('con el modo %s marca solo ese', (tema) => {
+    const delTema = cuerpoDeAjustes({ tema, vibracion: true }, SELECTOR_NUEVO, SIN_SESION);
     expect(temasMarcados(delTema)).toEqual([tema]);
-    expect(delTema).toContain(formularioDelTema(tema));
+    expect(delTema).toContain(formularioDelModo(tema));
   });
 
   it('con la vibración apagada el interruptor no lleva checked, pero el campo oculto sigue', () => {
-    const apagada = cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SIN_SESION);
+    const apagada = cuerpoDeAjustes({ tema: 'claro', vibracion: false }, SELECTOR_NUEVO, SIN_SESION);
     expect(apagada).toContain(formularioDeLaVibracion(false));
     expect(apagada).toContain('role="switch" value="si" aria-describedby="ayuda-vibracion"></div>');
     expect(apagada).not.toContain('checked></div>');
@@ -153,7 +174,7 @@ describe('la pantalla Ajustes', () => {
       ok: true,
       valor: {
         titulo: 'Ajustes',
-        cuerpo: cuerpoDeAjustes({ tema: 'oscuro', vibracion: false }, SIN_SESION),
+        cuerpo: cuerpoDeAjustes({ tema: 'oscuro', vibracion: false }, SELECTOR_NUEVO, SIN_SESION),
         pestana: 'ajustes',
       },
     });
@@ -162,7 +183,7 @@ describe('la pantalla Ajustes', () => {
   it('sin preferencias guardadas muestra las de por defecto: tema automático y vibración encendida', async () => {
     const resultado = await pantalla.pagina(peticionEmparejada());
     expect(resultado.ok ? resultado.valor.cuerpo : '').toBe(
-      cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SIN_SESION),
+      cuerpoDeAjustes({ tema: 'automatico', vibracion: true }, SELECTOR_NUEVO, SIN_SESION),
     );
   });
 
@@ -207,9 +228,10 @@ describe('la acción POST /ajustes (@PANT-3.2)', () => {
     return peticion.aplicacion.consultarPreferencias();
   }
 
-  it('esta es la acción de las preferencias; las otras tres son las del inicio de sesión de Claude Code', () => {
+  it('esta es la acción de las preferencias; luego la del tema y las tres del inicio de sesión de Claude Code', () => {
     expect(Object.keys(pantalla.acciones ?? {})).toEqual([
       '/ajustes',
+      '/ajustes/elegir-tema',
       '/ajustes/iniciar-sesion',
       '/ajustes/enviar-codigo',
       '/ajustes/cancelar-sesion',

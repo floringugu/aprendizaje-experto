@@ -37,6 +37,12 @@ export const PARAMETROS_DE_PRUEBA: ParametrosJson = {
   items_entre_intento_y_reintento: { valor: 1 },
   aciertos_para_cerrar_item_en_sesion: { valor: 1 },
   tolerancia_numerica_relativa: { valor: 0.01 },
+  // Los de los temas, de `config/parametros/`: guardar un tema personal los lee.
+  contraste_minimo_texto: { valor: 4.5 },
+  contraste_minimo_foco_y_bordes: { valor: 3 },
+  distancia_minima_daltonismo: { valor: 8 },
+  tamano_maximo_fichero_tema_bytes: { valor: 4096 },
+  maximo_temas_personales: { valor: 12 },
 };
 
 /** Escribe en `ficheros` el dominio de las pruebas, con esos ítems; o el dominio `dominio`, con los mismos ítems. */

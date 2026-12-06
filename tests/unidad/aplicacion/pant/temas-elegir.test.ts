@@ -5,6 +5,33 @@ import { borradorQueNoSeLee, borradorValido, escenaDeTemas, preferenciasGuardada
 
 // Elegir un tema, empezar y editar uno personal, y revisarlo (@PANT-4.3 a @PANT-4.5, @PANT-5.1 a @PANT-5.6, @PANT-6).
 
+describe('consultarTemaElegido', () => {
+  it('sin nada guardado es Base, con sus colores de fábrica (@PANT-4.2)', () => {
+    const { app } = escenaDeTemas();
+    expect(app.consultarTemaElegido()).toStrictEqual({
+      nombre: 'Base',
+      base: 'Base',
+      personal: false,
+      colores: coloresDeFabrica('Base'),
+    });
+  });
+
+  it('da el tema que se eligió, y no guarda nada (@PANT-4.5)', () => {
+    const { app, contenidos } = escenaDeTemas();
+    const borrador = borradorValido();
+    app.guardarTemaPersonal({ nombre: 'Bosque', borrador });
+    app.elegirTema({ nombre: 'Bosque' });
+    const antes = preferenciasGuardadas(contenidos);
+    expect(app.consultarTemaElegido()).toStrictEqual({
+      nombre: 'Bosque',
+      base: 'Mar',
+      personal: true,
+      colores: calcularColores(borrador),
+    });
+    expect(preferenciasGuardadas(contenidos)).toStrictEqual(antes);
+  });
+});
+
 describe('elegirTema', () => {
   it('elige uno de fábrica con sus colores y lo guarda en preferencias.json (@PANT-4.3)', () => {
     const { app, contenidos } = escenaDeTemas();

@@ -3,6 +3,8 @@ import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { esTema } from '../../aplicacion/pant/preferencias.ts';
 import type { Preferencias, Tema } from '../../aplicacion/pant/preferencias.ts';
+import type { SelectorDeTema } from '../../aplicacion/pant/temas.ts';
+import { hojaDelTema, RUTA_DE_LA_HOJA_DEL_TEMA } from '../render/hoja-de-tema.ts';
 import type { PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
 import {
   RUTA_DE_CANCELAR_SESION,
@@ -11,16 +13,17 @@ import {
   cuerpoDelBloqueClaudeCode,
 } from './ajustes/bloque-claude-code.ts';
 import type { VistaDeClaudeCode } from './ajustes/bloque-claude-code.ts';
+import { CAMPO_DEL_TEMA_ELEGIDO, cuerpoDelBloqueDelTema, RUTA_DE_ELEGIR_TEMA } from './ajustes/bloque-del-tema.ts';
 import {
   apuntarElRechazoDelCodigo,
   quitarElRechazoDelCodigo,
   rechazoDelCodigoDe,
 } from './ajustes/rechazo-del-codigo.ts';
 
-// Ajustes (§17.6), en `/ajustes`: el tema y la vibración (PANT-3). Maqueta: `docs/areas/PANT/maquetas/ajustes.html`.
-// El bloque de Claude Code es de `pant-pantallas-material` (`ajustes/bloque-claude-code.ts`); el selector de tema base, `pant-temas`.
+// Ajustes (§17.6), en `/ajustes`: el tema (PANT-4), el modo y la vibración (PANT-3). Maqueta: `docs/areas/PANT/maquetas/ajustes.html`.
+// El bloque de Claude Code es de `pant-pantallas-material` (`ajustes/bloque-claude-code.ts`); el del tema, `ajustes/bloque-del-tema.ts`.
 
-/** Los tres temas, en el orden del control segmentado. */
+/** Los tres modos, en el orden del control segmentado. */
 const OPCIONES_DE_TEMA: readonly { readonly tema: Tema; readonly texto: string }[] = [
   { tema: 'automatico', texto: 'Automático' },
   { tema: 'claro', texto: 'Claro' },
@@ -51,14 +54,14 @@ function cerrarElFormulario(textoDelBoton: string): string {
   return `<noscript><button class="boton boton--ancho" type="submit">${textoDelBoton}</button></noscript></form>`;
 }
 
-function bloqueDelTema(elegido: Tema): string {
+function bloqueDelModo(elegido: Tema): string {
   const segmentos = OPCIONES_DE_TEMA.map((opcion) => segmentoDeTema(opcion, elegido)).join('');
   return (
-    abrirElFormulario('titulo-tema') +
-    '<fieldset aria-describedby="ayuda-tema"><legend><h2 id="titulo-tema">Tema</h2></legend>' +
+    abrirElFormulario('titulo-modo') +
+    '<fieldset aria-describedby="ayuda-modo"><legend><h2 id="titulo-modo">Modo</h2></legend>' +
     `<div class="segmentos">${segmentos}</div></fieldset>` +
-    '<p class="texto-suave" id="ayuda-tema">Automático sigue el tema del sistema.</p>' +
-    cerrarElFormulario('Guardar el tema')
+    '<p class="texto-suave" id="ayuda-modo">Automático sigue el modo del sistema.</p>' +
+    cerrarElFormulario('Guardar el modo')
   );
 }
 
@@ -83,22 +86,28 @@ function bloqueDeLaVibracion(encendida: boolean): string {
 /**
  * El `<main class="pantalla">` de Ajustes, con el `<h1>Ajustes</h1>` y, como la maqueta, un formulario `<form
  * class="bloque" method="post" action="/ajustes">` por bloque, cada uno con su `aria-labelledby` al `<h2>`:
- * - «Tema» (`titulo-tema`): el `fieldset` con el control segmentado (`segmentos`, `segmento`) de `tema`:
- *   Automático, Claro y Oscuro, con `checked` en el de las preferencias, y «Automático sigue el tema del sistema.»
- *   (`ayuda-tema`), enlazado al `fieldset` con `aria-describedby`;
+ * - «Tema»: `cuerpoDelBloqueDelTema(selector)`, el primero; su formulario envía a `RUTA_DE_ELEGIR_TEMA`;
+ * - «Modo» (`titulo-modo`, antes «Tema»): el `fieldset` con el control segmentado (`segmentos`, `segmento`) de `tema`:
+ *   Automático, Claro y Oscuro, con `checked` en el de las preferencias, y «Automático sigue el modo del sistema.»
+ *   (`ayuda-modo`), enlazado al `fieldset` con `aria-describedby`;
  * - «Vibración» (`titulo-vibracion`): un `<input type="hidden" name="vibracion" value="no">` y detrás el interruptor
  *   `vibracion` (`interruptor`, `role="switch"`, `value="si"`), con `checked` si está encendida, la etiqueta «Vibrar
  *   al comprobar una respuesta» y «Un toque corto, el mismo con una respuesta correcta que con una incorrecta.»
  *   (`ayuda-vibracion`), enlazado al interruptor con `aria-describedby`. El campo oculto hace que el formulario lleve
  *   siempre `vibracion`, también con el interruptor apagado, y la acción sepa que viene de este bloque.
- * Cada formulario acaba con su botón (`boton boton--ancho`) dentro de `<noscript>`, «Guardar el tema» y «Guardar la
+ * Los formularios del modo y de la vibración acaban con su botón (`boton boton--ancho`) dentro de `<noscript>`, «Guardar el modo» y «Guardar la
  * vibración»: con JavaScript, el cliente guarda al cambiar un control y el botón sobra.
  * Detrás de los dos va `cuerpoDelBloqueClaudeCode(claudeCode)`, su propio bloque.
  */
-export function cuerpoDeAjustes(preferencias: Preferencias, claudeCode: VistaDeClaudeCode): string {
+export function cuerpoDeAjustes(
+  preferencias: Preferencias,
+  selector: SelectorDeTema,
+  claudeCode: VistaDeClaudeCode,
+): string {
   return (
     '<main class="pantalla"><h1>Ajustes</h1>' +
-    bloqueDelTema(preferencias.tema) +
+    cuerpoDelBloqueDelTema(selector) +
+    bloqueDelModo(preferencias.tema) +
     bloqueDeLaVibracion(preferencias.vibracion) +
     cuerpoDelBloqueClaudeCode(claudeCode) +
     '</main>'
@@ -117,6 +126,12 @@ function cambiosDelFormulario(parametros: URLSearchParams): Partial<Preferencias
     ...(esTema(tema) ? { tema } : {}),
     ...(vibracion.length > 0 ? { vibracion: vibracion.includes(VIBRACION_ENCENDIDA) } : {}),
   };
+}
+
+/** Elige el tema del selector: `elegirTema` con el campo `CAMPO_DEL_TEMA_ELEGIDO` (vacío si falta) y vuelve a `/ajustes`; un tema que no existe no cambia nada. */
+function elegirElTema({ aplicacion, parametros }: PeticionDePantalla): string {
+  aplicacion.elegirTema({ nombre: parametros.get(CAMPO_DEL_TEMA_ELEGIDO) ?? '' });
+  return '/ajustes';
 }
 
 /** Lo que pide el bloque de Claude Code a la aplicación; si cualquiera de las dos consultas rechaza, ese rechazo. */
@@ -178,7 +193,11 @@ async function cancelarLaSesion({ aplicacion }: PeticionDePantalla): Promise<str
  * cualquiera de las dos rechaza, la página es un 404 como con el modelo. Con el inicio en marcha, el bloque sondea.
  * Pasa a `cuerpoDeAjustes` el motivo apuntado del último código rechazado (`rechazoDelCodigoDe`).
  *
- * Tres acciones nuevas, cada una redirige a `/ajustes`:
+ * Una acción del tema y una hoja: `RUTA_DE_ELEGIR_TEMA` (`elegirElTema`) redirige a `/ajustes`, y el recurso
+ * `RUTA_DE_LA_HOJA_DEL_TEMA` (`/tema.css`, `text/css; charset=utf-8`) da `hojaDelTema(consultarTemaElegido())`: la de los
+ * colores del tema personal elegido, o vacía si es de fábrica. Lo enlaza `documento` en todas las páginas.
+ *
+ * Tres acciones de Claude Code, cada una redirige a `/ajustes`:
  * - `RUTA_DE_INICIAR_SESION`: `iniciarSesionClaudeCode`, y quita el rechazo del código apuntado;
  * - `RUTA_DE_ENVIAR_CODIGO`: `enviarCodigo({ codigo })` con el campo `codigo` del formulario (vacío si falta). Si la
  *   aplicación rechaza con `campo` `codigo`, apunta su motivo y redirige a `/ajustes#error-codigo`; si acepta, quita el
@@ -202,7 +221,7 @@ export const pantalla: PantallaWeb = {
     }
     return aceptar({
       titulo: 'Ajustes',
-      cuerpo: cuerpoDeAjustes(modelo.valor.preferencias, claudeCode.valor),
+      cuerpo: cuerpoDeAjustes(modelo.valor.preferencias, modelo.valor.selectorDeTema, claudeCode.valor),
       pestana: 'ajustes',
     });
   },
@@ -212,8 +231,13 @@ export const pantalla: PantallaWeb = {
       aplicacion.cambiarPreferencias(cambiosDelFormulario(parametros));
       return '/ajustes';
     },
+    [RUTA_DE_ELEGIR_TEMA]: elegirElTema,
     [RUTA_DE_INICIAR_SESION]: iniciarSesion,
     [RUTA_DE_ENVIAR_CODIGO]: enviarElCodigo,
     [RUTA_DE_CANCELAR_SESION]: cancelarLaSesion,
+  },
+  recursos: {
+    [RUTA_DE_LA_HOJA_DEL_TEMA]: ({ aplicacion }) =>
+      aceptar({ tipo: 'text/css; charset=utf-8', cuerpo: hojaDelTema(aplicacion.consultarTemaElegido()) }),
   },
 };

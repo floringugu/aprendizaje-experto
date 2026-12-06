@@ -121,6 +121,11 @@ export type LecturaDeFichero =
 
 export interface CasosDeTemas {
   /**
+   * El tema elegido con sus colores, para quien pinta una página sin tener el modelo de una pantalla (el servidor, el
+   * documento y la hoja `/tema.css`). Si el elegido ya no existe vale Base (PANT-4.2). No guarda nada.
+   */
+  consultarTemaElegido(): TemaVisible;
+  /**
    * Elige un tema, de fábrica o personal, y lo guarda con las preferencias; el modo (`cambiarPreferencias`) no cambia
    * (PANT-4.3, PANT-4.4, PANT-4.5). Rechaza con `tema_no_encontrado` el que no está en el selector.
    */
