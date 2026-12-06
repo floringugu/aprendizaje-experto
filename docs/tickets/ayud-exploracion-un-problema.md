@@ -3,7 +3,7 @@ fase: impl
 area: AYUD
 depende: [specs-exploracion-un-problema, ayud-pasos-un-problema]
 toca: [src/dominio/ayud/primera-sesion.ts, tests/unidad/dominio/ayud/primera-sesion.test.ts, config/en-rojo/AYUD-5.9, docs/tickets/ayud-exploracion-un-problema.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # AYUD: sin exploración cuando el objetivo tiene un solo problema
 

@@ -97,6 +97,14 @@ Given('que {objetivo} solo tiene ítems de tipo «hecho» sin opciones', (objeti
   });
 });
 
+// AYUD-5.9: con un solo problema, la primera sesión no tiene intento de exploración.
+Given('que {objetivo} solo tiene un ítem de tipo «problema»', (objetivo: string) => {
+  const actual = mundo();
+  actual.preparar(() => {
+    reemplazarItems(actual, objetivo, [{ tipo: 'problema' }]);
+  });
+});
+
 // El mezclado de AYUD-8.5: solo H2 y H3 reúnen las cuatro condiciones de una prepregunta.
 Given(
   'que {objetivo} tiene, en este orden, el ítem {item} de tipo «hecho» sin opciones, el ítem {item} de tipo «hecho» con opciones y reservado, el ítem {item} de tipo «problema» con opciones y los ítems {ids} de tipo «hecho» con opciones',
