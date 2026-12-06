@@ -262,7 +262,10 @@ export function masCercanoConContraste(
   if (memoria.has(clave)) {
     return memoria.get(clave);
   }
-  const resultado = recorrer({ objetivo: aOklab(elegido), textos: textos.map(luminancia), minimo });
+  const resultado =
+    minimo > razonDeContraste(1, 0)
+      ? undefined
+      : recorrer({ objetivo: aOklab(elegido), textos: textos.map(luminancia), minimo });
   if (memoria.size >= BUSQUEDAS_GUARDADAS) {
     memoria.clear();
   }
