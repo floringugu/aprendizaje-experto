@@ -75,10 +75,15 @@ describe('cuerpoDelEjemplo', () => {
       }),
     );
 
-    expect(html).toContain(`<h2 class="enunciado">${HOSTIL_ESCAPADO}</h2>`);
-    expect(html).toContain(`<p class="ficha__texto">${HOSTIL_ESCAPADO}</p>`);
-    expect(html).toContain(`alt="Diagrama del ejemplo resuelto de ${HOSTIL_ESCAPADO}"`);
-    expect(html).toContain(`<p>«${HOSTIL_ESCAPADO}»</p>`);
+    const escapados = [
+      `<h2 class="enunciado">${HOSTIL_ESCAPADO}</h2>`,
+      `<p class="ficha__texto">${HOSTIL_ESCAPADO}</p>`,
+      `alt="Diagrama del ejemplo resuelto de ${HOSTIL_ESCAPADO}"`,
+      `<p>«${HOSTIL_ESCAPADO}»</p>`,
+    ];
+    for (const trozo of escapados) {
+      expect(html).toContain(trozo);
+    }
     expect(html).not.toContain('<b a=');
   });
 

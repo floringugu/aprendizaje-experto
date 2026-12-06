@@ -13,8 +13,10 @@ import { escribirMesa, item, mesaDe, objetivo, problema } from '../comun/revisio
 
 // La instrucción en la Sesión de práctica (AYUD, ticket ayud-pantallas). `sesionEnCursoDe` aún no la pone en la cola
 // (es de `ayud-primera-sesion`), así que la sesión que da `consultarSesion` se hace a mano.
-vi.mock('../../../../src/aplicacion/recu/sesion-en-curso.ts', async (importarElOriginal) => {
-  const original = await importarElOriginal<typeof import('../../../../src/aplicacion/recu/sesion-en-curso.ts')>();
+vi.mock('../../../../src/aplicacion/recu/sesion-en-curso.ts', async () => {
+  const original = await vi.importActual<typeof import('../../../../src/aplicacion/recu/sesion-en-curso.ts')>(
+    '../../../../src/aplicacion/recu/sesion-en-curso.ts',
+  );
   return { ...original, consultarSesion: vi.fn(original.consultarSesion) };
 });
 
