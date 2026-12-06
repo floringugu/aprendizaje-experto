@@ -39,3 +39,6 @@ export const FALLOS_SEGUIDOS_QUE_PARAN_EL_SONDEO = 5;
 
 /** Cuánto espera el editor de un tema, tras el último cambio de un color, para volver a pedir la vista previa y la comprobación (el selector de color manda un `input` por cada tono que cruza el dedo). */
 export const PAUSA_DEL_EDITOR_MS = 300;
+
+/** Lo que hay que desplazar el dedo en horizontal para pasar de ficha de estudio, como la maqueta de AYUD. Un desplazamiento menor no cuenta. */
+export const UMBRAL_DEL_DESLIZAMIENTO_PX = 50;
