@@ -75,8 +75,8 @@ describe('textoDeLaAccion', () => {
     ['descartar', ficha('I8'), 'Ítem I8 descartado.'],
     ['aprobar', ficha('C1', 'categoria'), 'Categoría C1 aprobada.'],
     ['descartar', ficha('T3', 'tarea'), 'Tarea T3 descartada.'],
-    ['corregir', ficha('I7'), 'Ítem I7 corregido.'],
-    ['corregir', ficha('C1', 'categoria'), 'Categoría C1 corregida.'],
+    ['corregir', ficha('I7'), 'Ítem I7 corregido; sigue pendiente de aprobar.'],
+    ['corregir', ficha('C1', 'categoria'), 'Categoría C1 corregida; sigue pendiente de aprobar.'],
   ] as const)('%s %j dice «%s»', (tipo, laFicha, texto) => {
     expect(textoDeLaAccion(tipo, laFicha)).toBe(texto);
   });

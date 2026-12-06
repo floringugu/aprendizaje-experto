@@ -6,6 +6,7 @@ import type { PantallaWeb } from '../render/pantalla-web.ts';
 import { apuntarAviso, filtroDe, quitarAviso, revisionDe, textoDeLaAccion } from './material/avisos-de-revision.ts';
 import { cuerpoDeCorregir, cuerpoDePiezaAusente } from './material/cuerpo-de-corregir.ts';
 import { controlDelRechazo, piezaCorregida, valoresDeLaPieza } from './material/formulario-de-correccion.ts';
+import { motivoParaLaPersona } from './material/motivo-de-correccion.ts';
 import { apuntarRechazo, gastarElRechazo } from './material/rechazos-de-correccion.ts';
 import { RUTA_DE_MATERIAL } from './material/vista.ts';
 import { enlaceDeCorregir, RUTA_DE_CORREGIR } from './material/vista-corregir.ts';
@@ -70,7 +71,10 @@ function guardarLaCorreccion({ aplicacion, parametros }: PeticionDePantalla): st
     const control = controlDelRechazo(resultado.campo, lectura.valor);
     apuntarRechazo(dominio, pieza, {
       valores,
-      rechazo: { ...(control === undefined ? {} : { control }), motivo: resultado.motivo },
+      rechazo: {
+        ...(control === undefined ? {} : { control }),
+        motivo: motivoParaLaPersona(resultado.campo, resultado.motivo),
+      },
     });
     return `${enlaceDeCorregir(dominio, pieza, filtro)}#error-${control ?? 'general'}`;
   }

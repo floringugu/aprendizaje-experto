@@ -100,3 +100,8 @@ dialog.hoja[open]::backdrop {
   border-width: 3px;
   padding: 10.5px 12.5px;
 }
+
+/* La ayuda de la casilla «Reservado» de Corregir, con aire antes de los botones. */
+.fila + .texto-suave {
+  margin-block: 0 var(--hueco);
+}

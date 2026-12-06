@@ -39,7 +39,7 @@ function nombresDeLosControles(html: string): string[] {
 describe('cuerpoDeCorregir: la cabecera y el formulario', () => {
   it('el título dice el tipo y el id, y el formulario envía a la ruta de corregir', () => {
     const html = cuerpoDeCorregir(vistaDe(ITEM_OPCIONES));
-    expect(html).toContain('<main class="pantalla"><h1>Corregir Ítem I1</h1>');
+    expect(html).toContain('<main class="pantalla"><h1>Corregir el ítem I1</h1>');
     expect(html).toContain('<form method="post" action="/material/corregir">');
   });
 
@@ -78,7 +78,7 @@ describe('cuerpoDeCorregir: los campos de cada tipo de pieza', () => {
     const html = cuerpoDeCorregir(vistaDe(dentro()));
     expect(nombresDeLosControles(html)).toEqual(['pasos']);
     expect(html).toContain(
-      '<label for="pasos">Pasos</label><p class="texto-suave" id="ayuda-pasos">Una por línea.</p><textarea id="pasos" name="pasos" rows="3">',
+      '<label for="pasos">Pasos</label><p class="texto-suave" id="ayuda-pasos">Uno por línea.</p><textarea id="pasos" name="pasos" rows="3" aria-describedby="ayuda-pasos">',
     );
   });
 
@@ -93,13 +93,16 @@ describe('cuerpoDeCorregir: los campos de cada tipo de pieza', () => {
     expect(nombresDeLosControles(html)).toEqual(['texto', 'antes_de']);
     expect(html).toContain('<label for="texto">Enunciado</label>');
     expect(html).toContain(
-      '<label for="antes_de">Va antes de</label><input type="text" id="antes_de" name="antes_de" value="">',
+      '<label for="antes_de">Va antes de</label><p class="texto-suave" id="ayuda-antes_de">El id de otra tarea; vacío, al final.</p>' +
+        '<input type="text" id="antes_de" name="antes_de" value="" autocomplete="off" spellcheck="false" aria-describedby="ayuda-antes_de">',
     );
   });
 
   it('una tarea con antes_de lo lleva como valor del input', () => {
     const html = cuerpoDeCorregir(vistaDe(TAREA_ANTES_DE));
-    expect(html).toContain('<input type="text" id="antes_de" name="antes_de" value="T1">');
+    expect(html).toContain(
+      '<input type="text" id="antes_de" name="antes_de" value="T1" autocomplete="off" spellcheck="false" aria-describedby="ayuda-antes_de">',
+    );
   });
 
   it('un ítem de opciones tiene el enunciado, las opciones, la correcta y el feedback, por ese orden', () => {
@@ -112,7 +115,8 @@ describe('cuerpoDeCorregir: los campos de cada tipo de pieza', () => {
       '<label for="correcta">Respuesta correcta</label><input type="text" id="correcta" name="correcta"',
     );
     expect(html).toContain(
-      '<label for="feedback">Explicación (feedback)</label><textarea id="feedback" name="feedback" rows="3">',
+      '<label for="feedback">Explicación (feedback)</label><p class="texto-suave" id="ayuda-feedback">Por qué la respuesta es correcta y qué regla o paso lleva a ella; sin elogios ni notas.</p>' +
+        '<textarea id="feedback" name="feedback" rows="3" aria-describedby="ayuda-feedback">',
     );
   });
 
@@ -128,25 +132,31 @@ describe('cuerpoDeCorregir: los campos de cada tipo de pieza', () => {
   it('un ítem numérico tiene el Valor en un input y las Unidades en una lista', () => {
     const html = cuerpoDeCorregir(vistaDe(ITEM_NUMERICO));
     expect(nombresDeLosControles(html)).toEqual(['texto', 'valor', 'unidades', 'feedback']);
-    expect(html).toContain('<input type="text" id="valor" name="valor" value="2.5">');
+    expect(html).toContain(
+      '<input type="text" id="valor" name="valor" value="2.5" autocomplete="off" spellcheck="false" inputmode="decimal">',
+    );
     expect(html).toContain(
       '<label for="unidades">Unidades</label><p class="texto-suave" id="ayuda-unidades">Una por línea.</p>',
     );
     expect(html).toContain('>m\nmetros</textarea>');
   });
 
-  it('las listas llevan la ayuda y los textos cortos no', () => {
+  it('las listas, «Va antes de» y el feedback llevan ayuda enlazada al control, y los demás campos no', () => {
     const html = cuerpoDeCorregir(vistaDe(ITEM_NUMERICO));
+    expect(html).toContain('<textarea id="unidades" name="unidades" rows="3" aria-describedby="ayuda-unidades">');
+    expect(html).toContain('<textarea id="feedback" name="feedback" rows="3" aria-describedby="ayuda-feedback">');
     expect(html).not.toContain('id="ayuda-valor"');
-    expect(html).not.toContain('id="ayuda-feedback"');
     expect(html).not.toContain('id="ayuda-texto"');
+    expect(html).not.toContain('aria-describedby="ayuda-texto"');
   });
 
   it('el valor de cada campo es el de vista.valores, y uno que falte vale vacío', () => {
     const valores = { texto: 'Otro enunciado' };
     const html = cuerpoDeCorregir(vistaDe(TAREA, { valores }));
     expect(html).toContain('rows="3">Otro enunciado</textarea>');
-    expect(html).toContain('id="antes_de" name="antes_de" value="">');
+    expect(html).toContain(
+      'id="antes_de" name="antes_de" value="" autocomplete="off" spellcheck="false" aria-describedby="ayuda-antes_de">',
+    );
   });
 });
 
@@ -154,13 +164,14 @@ describe('cuerpoDeCorregir: el reservado de un ítem', () => {
   it('con valor «on», la casilla va marcada, como interruptor y fuera de .campo', () => {
     const html = cuerpoDeCorregir(vistaDe(ITEM_OPCIONES, { valores: cambiando(ITEM_OPCIONES, { reservado: 'on' }) }));
     expect(html).toContain(
-      '<div class="fila"><label for="reservado">Reservado</label><input class="interruptor" id="reservado" type="checkbox" role="switch" name="reservado" checked></div>',
+      '<div class="fila"><label for="reservado">Reservado</label><input class="interruptor" id="reservado" type="checkbox" role="switch" name="reservado" aria-describedby="ayuda-reservado" checked></div>' +
+        '<p class="texto-suave" id="ayuda-reservado">No se practica; sirve para medir si lo aprendido vale en casos nuevos.</p>',
     );
   });
 
   it('sin el valor «on», la casilla no va marcada', () => {
     const html = cuerpoDeCorregir(vistaDe(ITEM_OPCIONES));
-    expect(html).toContain('type="checkbox" role="switch" name="reservado"></div>');
+    expect(html).toContain('type="checkbox" role="switch" name="reservado" aria-describedby="ayuda-reservado"></div>');
     expect(html).not.toContain('checked');
   });
 
@@ -186,10 +197,10 @@ describe('cuerpoDeCorregir: la cita', () => {
     expect(html).toContain('<fieldset><legend>Cita</legend>');
     expect(nombresDeLosControles(html)).toEqual(['texto', 'antes_de', 'documento', 'lugar', 'fragmento']);
     expect(html).toContain(
-      '<label for="documento">Documento</label><input type="text" id="documento" name="documento" value="apuntes.pdf">',
+      '<label for="documento">Documento</label><input type="text" id="documento" name="documento" value="apuntes.pdf" autocomplete="off" spellcheck="false">',
     );
     expect(html).toContain(
-      '<label for="lugar">Lugar</label><input type="text" id="lugar" name="lugar" value="página 12">',
+      '<label for="lugar">Lugar</label><input type="text" id="lugar" name="lugar" value="página 12" autocomplete="off" spellcheck="false">',
     );
     expect(html).toContain(
       '<label for="fragmento">Fragmento citado</label><textarea id="fragmento" name="fragmento" rows="3">buena</textarea></div></fieldset>',
@@ -222,7 +233,7 @@ describe('cuerpoDeCorregir: el rechazo', () => {
     const rechazo = { control: 'valor', motivo: 'Valor no válido.' };
     const html = cuerpoDeCorregir(vistaDe(ITEM_NUMERICO, { rechazo }));
     expect(html).toContain(
-      '<input type="text" id="valor" name="valor" value="2.5" aria-invalid="true" aria-describedby="error-valor">',
+      '<input type="text" id="valor" name="valor" value="2.5" autocomplete="off" spellcheck="false" inputmode="decimal" aria-invalid="true" aria-describedby="error-valor">',
     );
   });
 
@@ -243,7 +254,7 @@ describe('cuerpoDeCorregir: el rechazo', () => {
   it('sin control, el motivo va arriba, tras el título y antes del formulario', () => {
     const html = cuerpoDeCorregir(vistaDe(TAREA, { rechazo: { motivo: 'No se pudo guardar.' } }));
     expect(html).toContain(
-      '<h1>Corregir Tarea T1</h1><p class="campo__error" id="error-general" role="alert" tabindex="-1">No se pudo guardar.</p><form',
+      '<h1>Corregir la tarea T1</h1><p class="campo__error" id="error-general" role="alert" tabindex="-1">No se pudo guardar.</p><form',
     );
     expect(html).not.toContain('campo--error');
     expect(html).not.toContain('aria-invalid');
@@ -281,7 +292,7 @@ describe('cuerpoDeCorregir: el texto de fuera va escapado', () => {
   it('el dominio y el id de la pieza se escapan en los campos ocultos, el título y el enlace', () => {
     const pendiente = deItem({ ...item('I"1'), id: 'I"<1>' });
     const html = cuerpoDeCorregir(vistaDe(pendiente, { dominio: 'd"&m' }));
-    expect(html).toContain('<h1>Corregir Ítem I&quot;&lt;1&gt;</h1>');
+    expect(html).toContain('<h1>Corregir el ítem I&quot;&lt;1&gt;</h1>');
     expect(html).toContain('name="pieza" value="I&quot;&lt;1&gt;"');
     expect(html).toContain('name="dominio" value="d&quot;&amp;m"');
     expect(html).toContain('href="/material/revision?dominio=d%22%26m">Cancelar');
@@ -293,7 +304,7 @@ describe('cuerpoDePiezaAusente', () => {
     const html = cuerpoDePiezaAusente('dom', 'I7', 'sin_fuente');
     expect(html).toBe(
       '<main class="pantalla"><h1>Esa pieza ya no está pendiente</h1>' +
-        '<p>I7 ya no está en el borrador de dom: la aprobaste, la descartaste o la corregiste desde otra pantalla.</p>' +
+        '<p>I7 ya no está en el borrador de dom: la aprobaste o la descartaste en otra pantalla.</p>' +
         '<a class="boton" href="/material/revision?dominio=dom&amp;filtro=sin_fuente">Volver a la Revisión</a></main>',
     );
   });
