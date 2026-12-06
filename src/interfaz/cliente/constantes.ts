@@ -36,3 +36,6 @@ export const INTERVALO_DE_SONDEO_MS = 3000;
 
 /** Tras tantas peticiones seguidas que fallan (el PC apagado, sin red), el sondeo se para hasta recargar la página. */
 export const FALLOS_SEGUIDOS_QUE_PARAN_EL_SONDEO = 5;
+
+/** Cuánto espera el editor de un tema, tras el último cambio de un color, para volver a pedir la vista previa y la comprobación (el selector de color manda un `input` por cada tono que cruza el dedo). */
+export const PAUSA_DEL_EDITOR_MS = 300;
