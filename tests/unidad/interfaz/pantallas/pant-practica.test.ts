@@ -38,14 +38,16 @@ const ITEM_G: ItemContenido = {
 };
 
 describe('la pantalla Sesión de práctica', () => {
-  it('va en la ruta /practica y tiene las cuatro acciones de sus formularios', () => {
+  it('va en la ruta /practica y tiene las acciones de sus formularios y el recurso del diagrama', () => {
     expect(pantalla.ruta).toBe('/practica');
     expect(Object.keys(pantalla.acciones ?? {})).toStrictEqual([
       '/practica/empezar',
       '/practica/responder',
       '/practica/confianza',
+      '/practica/ejemplo-estudiado',
       '/practica/terminar-diagnostico',
     ]);
+    expect(Object.keys(pantalla.recursos ?? {})).toStrictEqual(['/practica/diagrama']);
   });
 });
 
