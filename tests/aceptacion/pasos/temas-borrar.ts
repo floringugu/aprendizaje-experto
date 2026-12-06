@@ -66,6 +66,7 @@ function renombrar(nombre: string, nuevoNombre: string): void {
 }
 
 When('lo renombra a {texto}', (nuevoNombre: string) => {
+  mundo().listo();
   renombrar(ultimoNombre(), nuevoNombre);
   assert.equal(mundo().temas.ultimo?.ok, true, `La aplicación no renombró el tema a «${nuevoNombre}»`);
 });
@@ -73,6 +74,7 @@ When('lo renombra a {texto}', (nuevoNombre: string) => {
 When('renombra {texto} a {texto}', renombrar);
 
 When('lo renombra dejando el nombre vacío', () => {
+  mundo().listo();
   renombrar(ultimoNombre(), '');
 });
 
