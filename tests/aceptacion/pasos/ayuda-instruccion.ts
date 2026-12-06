@@ -11,6 +11,7 @@ import {
   sesionConElementos,
 } from '../soporte/ayuda-orden.ts';
 import { presente } from '../soporte/comprobar.ts';
+import { hacerElDiagnosticoDeLaPersona } from './diagnostico.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { ejemplosDe, iniciarSesionDePractica, itemsDe } from '../soporte/sesion.ts';
@@ -130,13 +131,24 @@ Then('mientras responde un problema no ve la instrucción de {objetivo}', (objet
 
 // --- Un objetivo dominado en el diagnóstico (AYUD-4.5) -------------------------------------------
 
+// «En el diagnóstico la persona domina…» solo apunta lo que va a responder: el diagnóstico previo de los
+// escenarios se cierra sin ítems y no dominaría nada. Si hay plan, la persona hace el diagnóstico antes de actuar.
+function hacerElDiagnosticoSiHayPlan(actual: Mundo): void {
+  if (actual.diagnostico.respuestas.size > 0) {
+    actual.diagnosticoPrevio = false;
+    hacerElDiagnosticoDeLaPersona();
+  }
+}
+
 When('la persona empieza una sesión de práctica con {objetivo}', (objetivo: string) => {
+  hacerElDiagnosticoSiHayPlan(mundo());
   iniciarSesionDePractica(mundo(), { objetivo });
 });
 
 // Si no toca repasar nada, la aplicación puede rechazar la petición: tampoco entonces se muestra la instrucción.
 When('la persona hace un repaso programado de {objetivo}', (objetivo: string) => {
   const actual = mundo();
+  hacerElDiagnosticoSiHayPlan(actual);
   const app = actual.listo();
   actual.reloj.avanzarDias(DIAS_HASTA_EL_REPASO);
   const resultado = app.iniciarSesion({ dominio: actual.dominio, tipo: 'repaso', objetivo });

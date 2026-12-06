@@ -27,6 +27,23 @@ function sesionDelEscenario(): Sesion {
   return sesionConElementos(mundo().sesion);
 }
 
+type DatosDelMezclado = [objetivo: string, sinOpciones: string, reservado: string, problema: string, ids: string[]];
+
+// Cucumber compara los parámetros de la frase con `función.length`, que un resto de parámetros deja en 0, y la regla
+// `max-params` del lint no deja declarar cinco. Se declara el resto y se le da la aridad de la frase.
+function conAridad<Argumentos extends unknown[]>(
+  parametros: number,
+  paso: (...argumentos: Argumentos) => void,
+): (...argumentos: Argumentos) => void {
+  return Object.defineProperty(
+    (...argumentos: Argumentos) => {
+      paso(...argumentos);
+    },
+    'length',
+    { value: parametros },
+  );
+}
+
 // --- Los ítems del objetivo ----------------------------------------------------------------------
 
 Given('que {objetivo} tiene los ítems {ids} de tipo «hecho» con opciones', (objetivo: string, ids: string[]) => {
@@ -83,7 +100,7 @@ Given('que {objetivo} solo tiene ítems de tipo «hecho» sin opciones', (objeti
 // El mezclado de AYUD-8.5: solo H2 y H3 reúnen las cuatro condiciones de una prepregunta.
 Given(
   'que {objetivo} tiene, en este orden, el ítem {item} de tipo «hecho» sin opciones, el ítem {item} de tipo «hecho» con opciones y reservado, el ítem {item} de tipo «problema» con opciones y los ítems {ids} de tipo «hecho» con opciones',
-  (...[objetivo, sinOpciones, reservado, problema, ids]: [string, string, string, string, string[]]) => {
+  conAridad(5, (...[objetivo, sinOpciones, reservado, problema, ids]: DatosDelMezclado) => {
     const actual = mundo();
     actual.preparar(() => {
       reemplazarItems(actual, objetivo, [
@@ -93,7 +110,7 @@ Given(
         ...ids.map((id) => ({ id, tipo: 'hecho' as const })),
       ]);
     });
-  },
+  }),
 );
 
 // El ajuste semanal mira las respuestas de la última semana: las únicas fueron las prepreguntas, acertadas.
@@ -197,10 +214,17 @@ Then('no presenta ninguna prepregunta antes del problema de exploración', () =>
   assert.ok(exploracion < prepregunta, 'Hay una prepregunta antes del problema de exploración');
 });
 
-Then('no ve si ha acertado ni el feedback de {item} hasta declarar su confianza', () => {
-  assert.deepEqual(mundo().ayuda.recogida, { esperandoConfianza: true });
+Then('no ve si ha acertado ni el feedback de {item} hasta declarar su confianza', (item: string) => {
+  const actual = mundo();
+  assert.equal(actual.ayuda.itemRespondido, item, `La persona no respondió ${item}`);
+  assert.deepEqual(actual.ayuda.recogida, { esperandoConfianza: true });
 });
 
-Then('después de declararla ve si su respuesta es correcta, la respuesta correcta y el feedback de {item}', () => {
-  comprobarFeedbackVisto(mundo());
-});
+Then(
+  'después de declararla ve si su respuesta es correcta, la respuesta correcta y el feedback de {item}',
+  (item: string) => {
+    const actual = mundo();
+    assert.equal(actual.ayuda.itemRespondido, item, `La persona no respondió ${item}`);
+    comprobarFeedbackVisto(actual);
+  },
+);
