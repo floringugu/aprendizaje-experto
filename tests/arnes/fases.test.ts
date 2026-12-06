@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import {
   avisoDeModelo,
@@ -6,6 +5,8 @@ import {
   OBJETIVO_POR_FASE,
   OBJETIVO_TRAS_CHECK_EN_LA_CI,
 } from '../../scripts/arnes/comun/fases.ts';
+import { ejecutarObjetivo } from '../../scripts/arnes/comun/make.ts';
+import { RAIZ } from '../../scripts/arnes/comun/raiz.ts';
 
 describe('avisoDeModelo', () => {
   it('no avisa si la conversación usa el modelo de la fase, o si no se sabe cuál usa', () => {
@@ -24,8 +25,7 @@ describe('avisoDeModelo', () => {
 describe('OBJETIVO_TRAS_CHECK_EN_LA_CI', () => {
   /** Los pasos de package.json que ejecuta un objetivo de make, leídos de «make -n» sin ejecutarlos. */
   function pasosDe(objetivo: string): string[] {
-    const receta = execFileSync('make', ['--no-print-directory', '-n', objetivo], { encoding: 'utf8' });
-    const lista = /for paso in ([^;]+);/.exec(receta)?.[1];
+    const lista = /for paso in ([^;]+);/.exec(ejecutarObjetivo(RAIZ, `-n ${objetivo}`).salida)?.[1];
     if (lista === undefined) throw new Error(`make ${objetivo} no ejecuta pasos`);
     return lista.trim().split(/\s+/);
   }
