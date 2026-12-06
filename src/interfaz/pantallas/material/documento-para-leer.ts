@@ -27,8 +27,8 @@ function fuenteDe(fuente: FuenteCitada | undefined): string {
 }
 
 /** El diagrama como `<img>` que el servidor da aparte: el navegador no ejecuta nada de un SVG en una imagen. */
-function diagramaDe(dominio: string, objetivo: string, ejemplo: string | undefined, descripcion: string): string {
-  const consulta = new URLSearchParams({ dominio, objetivo, ...(ejemplo === undefined ? {} : { ejemplo }) });
+function diagramaDe(consultaDelDiagrama: Record<string, string>, descripcion: string): string {
+  const consulta = new URLSearchParams(consultaDelDiagrama);
   const origen = `${RUTA_DEL_DIAGRAMA_DE_DESCARGA}?${consulta.toString()}`;
   return `<div class="diagrama"><img src="${escapar(origen)}" alt="${escapar(descripcion)}"></div>`;
 }
@@ -36,7 +36,9 @@ function diagramaDe(dominio: string, objetivo: string, ejemplo: string | undefin
 function ejemploDe(dominio: string, objetivo: string, ejemplo: Ejemplo): string {
   const pasos = ejemplo.pasos.map((paso) => `<li>${escapar(paso)}</li>`).join('');
   const diagrama =
-    ejemplo.diagrama === undefined ? '' : diagramaDe(dominio, objetivo, ejemplo.id, `Diagrama del ejemplo ${ejemplo.id}`);
+    ejemplo.diagrama === undefined
+      ? ''
+      : diagramaDe({ dominio, objetivo, ejemplo: ejemplo.id }, `Diagrama del ejemplo ${ejemplo.id}`);
   return (
     `<article class="para-leer__pieza"><h4>Ejemplo resuelto ${escapar(ejemplo.id)}</h4>` +
     `<ol class="para-leer__pasos">${pasos}</ol>${diagrama}${fuenteDe(ejemplo.fuente)}</article>`
@@ -73,7 +75,7 @@ function objetivoDe(dominio: string, objetivo: ObjetivoParaLeer): string {
   const diagrama =
     objetivo.diagrama === undefined
       ? ''
-      : diagramaDe(dominio, objetivo.id, undefined, `Diagrama de la instrucción de ${objetivo.id}`);
+      : diagramaDe({ dominio, objetivo: objetivo.id }, `Diagrama de la instrucción de ${objetivo.id}`);
   return (
     `<section class="para-leer__objetivo" aria-labelledby="objetivo-${id}"><h2 id="objetivo-${id}">Objetivo ${id}</h2>` +
     `${texto(objetivo.instruccion)}${diagrama}${fuenteDe(objetivo.fuente)}` +
@@ -122,7 +124,7 @@ function solucionarioDe(solucionario: DocumentoParaLeer['solucionario']): string
   return (
     '<section class="para-leer__solucionario" aria-labelledby="titulo-solucionario">' +
     '<h2 id="titulo-solucionario">Solucionario</h2>' +
-    `${respuestas === '' ? '' : `<h3>Respuestas</h3><ol class="para-leer__respuestas">${respuestas}</ol>`}` +
+    (respuestas === '' ? '' : `<h3>Respuestas</h3><ol class="para-leer__respuestas">${respuestas}</ol>`) +
     `${rubricas === '' ? '' : `<h3>Rúbricas</h3><ul class="para-leer__lista">${rubricas}</ul>`}</section>`
   );
 }

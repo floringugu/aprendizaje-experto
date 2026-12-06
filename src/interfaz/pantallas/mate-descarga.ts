@@ -2,7 +2,11 @@ import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { PantallaWeb, PeticionDePantalla, RecursoDePantalla } from '../render/pantalla-web.ts';
 import { cuerpoDelDocumento } from './material/documento-para-leer.ts';
 import { ficheroDeAnki } from './material/fichero-de-anki.ts';
-import { RUTA_DE_DESCARGAR, RUTA_DEL_DIAGRAMA_DE_DESCARGA, RUTA_DEL_FICHERO_DE_ANKI } from './material/vista-descarga.ts';
+import {
+  RUTA_DE_DESCARGAR,
+  RUTA_DEL_DIAGRAMA_DE_DESCARGA,
+  RUTA_DEL_FICHERO_DE_ANKI,
+} from './material/vista-descarga.ts';
 
 // La descarga de lo aprobado de un dominio (MATE-9): el documento para leer o imprimir y el fichero de Anki. Los enlaces
 // están en Material (`mate-material.ts`), junto a cada dominio. Interfaz elegida y descartada: «Mecanismo» de

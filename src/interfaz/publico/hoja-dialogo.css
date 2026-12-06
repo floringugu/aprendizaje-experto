@@ -105,3 +105,97 @@ dialog.hoja[open]::backdrop {
 .fila + .texto-suave {
   margin-block: 0 var(--hueco);
 }
+
+/* Las descargas de cada dominio de Material (MATE-9): bajo el enlace del dominio, a todo el ancho de la fila. */
+.lista > li:has(> .descargas) {
+  flex-wrap: wrap;
+}
+
+.descargas {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hueco);
+  margin: 0;
+}
+
+p.descargas {
+  color: var(--tinta-suave);
+}
+
+/* El documento para leer (`/material/descargar`): una columna de lectura con las piezas separadas. */
+.para-leer__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hueco);
+}
+
+.para-leer__texto,
+.para-leer__enunciado,
+.para-leer__feedback {
+  white-space: pre-line;
+  margin: 0;
+}
+
+.para-leer__fuente {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.875rem;
+}
+
+.para-leer__objetivo,
+.para-leer__tareas,
+.para-leer__solucionario {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.para-leer__pieza {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.para-leer__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+/* Impresión (o «Guardar como PDF»): sin los botones ni la barra, en claro aunque el tema sea oscuro, y con cortes de página. */
+@media print {
+  :root,
+  :root[data-tema] {
+    color-scheme: light !important;
+  }
+
+  .para-leer__acciones,
+  .pestanas {
+    display: none !important;
+  }
+
+  .diagrama > img {
+    filter: none !important;
+  }
+
+  .para-leer__solucionario {
+    break-before: page;
+  }
+
+  .para-leer__pieza,
+  .para-leer__preguntas > li,
+  .para-leer__respuestas > li,
+  .para-leer__lista > li,
+  .diagrama {
+    break-inside: avoid;
+  }
+
+  .para-leer__objetivo > h2,
+  .para-leer__tareas > h2,
+  .para-leer h3 {
+    break-after: avoid;
+  }
+}
