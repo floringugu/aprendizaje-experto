@@ -21,9 +21,9 @@ export interface VistaDeClaudeCode {
 }
 
 /**
- * El bloque, como un solo `<section class="bloque" aria-labelledby="titulo-claude">` con dentro `<div id="claude-code"
- * role="status">` (con `data-sondear` solo si `inicio.enMarcha`: el cliente vuelve a pedir la página y lo sustituye
- * mientras lo lleve), que contiene, en este orden:
+ * El bloque, como un solo `<section class="bloque" id="claude-code" role="status" aria-labelledby="titulo-claude">`
+ * (con `data-sondear` solo si `inicio.enMarcha`: el cliente vuelve a pedir la página y sustituye su contenido mientras lo
+ * lleve), que contiene, en este orden:
  * - `<div class="fila">` con `<h2 id="titulo-claude">Claude Code</h2>` y `<span class="marca">` con «Sesión iniciada» si
  *   `sesionIniciada` y, si no, «Sin sesión iniciada»;
  * - `<p class="texto-suave">Redacta los borradores a partir de tu material.</p>`;
@@ -48,12 +48,11 @@ export function cuerpoDelBloqueClaudeCode(vista: VistaDeClaudeCode): string {
   // `data-sondear` solo con el inicio en marcha: sin él, el cliente deja de pedir la página y no sustituye nada.
   const sondear = vista.inicio.enMarcha ? ' data-sondear' : '';
   return (
-    '<section class="bloque" aria-labelledby="titulo-claude">' +
-    `<div id="claude-code" role="status"${sondear}>` +
+    `<section class="bloque" id="claude-code" role="status" aria-labelledby="titulo-claude"${sondear}>` +
     cabecera(vista.sesionIniciada) +
     '<p class="texto-suave">Redacta los borradores a partir de tu material.</p>' +
     seccionDelEstado(vista) +
-    '</div></section>'
+    '</section>'
   );
 }
 

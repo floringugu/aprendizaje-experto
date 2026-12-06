@@ -109,7 +109,7 @@ describe('la página de Ajustes lee el estado de Claude Code (@MATE-8.1)', () =>
     const peticion = peticionCon(falso);
     await enviarAccion(pantalla, INICIAR, peticion);
     const cuerpo = await cuerpoDe(peticion);
-    expect(cuerpo).toContain('<div id="claude-code" role="status" data-sondear>');
+    expect(cuerpo).toContain('id="claude-code" role="status" aria-labelledby="titulo-claude" data-sondear>');
     expect(cuerpo).toContain('<p>Esperando el enlace del PC…</p>');
     expect(cuerpo).toContain('action="/ajustes/cancelar-sesion"');
     expect(cuerpo).not.toContain('Iniciar sesión en Claude Code');

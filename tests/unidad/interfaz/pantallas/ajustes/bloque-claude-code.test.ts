@@ -37,12 +37,9 @@ function enlaceEn(href: string, texto = href): string {
   );
 }
 
-/** El bloque entero, con el `div#claude-code` abierto con o sin `data-sondear`. */
+/** El bloque entero, con la `section#claude-code` abierta con o sin `data-sondear`. */
 function bloque(sondear: boolean, marca: string, resto: string): string {
-  return (
-    '<section class="bloque" aria-labelledby="titulo-claude">' +
-    `<div id="claude-code" role="status"${sondear ? ' data-sondear' : ''}>${cabecera(marca)}${TEXTO}${resto}</div></section>`
-  );
+  return `<section class="bloque" id="claude-code" role="status" aria-labelledby="titulo-claude"${sondear ? ' data-sondear' : ''}>${cabecera(marca)}${TEXTO}${resto}</section>`;
 }
 
 function enMarcha(enlace?: string, pideCodigo = false): InicioSesionEnCurso {
