@@ -2,7 +2,7 @@
 fase: impl
 area: AYUD
 depende: [PANT, mast-pasos-fase-avanzada, ayud-pasos]
-toca: [src/aplicacion/comun/sesiones.ts, src/aplicacion/recu/, src/dominio/recu/, tests/unidad/aplicacion/recu/, tests/unidad/dominio/recu/, config/en-rojo/AYUD-1.1, config/en-rojo/AYUD-3.1, config/en-rojo/AYUD-7.2, docs/tickets/ayud.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/comun/sesiones.ts, src/aplicacion/recu/, src/dominio/recu/, tests/unidad/aplicacion/recu/, tests/unidad/dominio/recu/, tests/unidad/aplicacion/pant/pantallas-practica.test.ts, config/en-rojo/AYUD-1.1, config/en-rojo/AYUD-3.1, config/en-rojo/AYUD-7.2, docs/tickets/ayud.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # AYUD: los ejemplos resueltos se alternan con los problemas y se estudian

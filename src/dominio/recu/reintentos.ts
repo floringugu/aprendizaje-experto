@@ -8,9 +8,25 @@ interface ItemPendiente {
   readonly reintento: boolean;
 }
 
+/**
+ * Un ejemplo resuelto que queda por estudiar. Va en la misma cola que los ítems, en su sitio, pero no
+ * cuenta como ítem para separar un reintento (@RECU-6.1) y no vuelve: se estudia o no se estudia.
+ */
+interface EjemploPendiente {
+  readonly ejemplo: string;
+}
+
+/** Lo que queda por presentar de la sesión: un ítem o un ejemplo resuelto. */
+export type Pendiente = ItemPendiente | EjemploPendiente;
+
+/** Si lo que queda por presentar es un ejemplo resuelto y no un ítem. */
+export function esEjemploPendiente(pendiente: Pendiente): pendiente is EjemploPendiente {
+  return 'ejemplo' in pendiente;
+}
+
 /** Lo que queda por presentar de la sesión, en el orden en que se presenta. */
 export interface ColaDeSesion {
-  readonly pendientes: readonly ItemPendiente[];
+  readonly pendientes: readonly Pendiente[];
   /** Los reintentos acertados de cada ítem en esta sesión, seguidos o no (@RECU-6.10). */
   readonly aciertos: ReadonlyMap<string, number>;
 }
@@ -43,18 +59,47 @@ export interface RespuestaEnSesion {
   readonly clase: ClaseDeRespuesta;
 }
 
-/** La cola de una sesión recién iniciada: sus ítems, en orden, y ninguno vuelve todavía. */
-export function colaInicial(items: readonly string[]): ColaDeSesion {
-  return { pendientes: items.map((item) => ({ item, reintento: false })), aciertos: new Map() };
+/** Lo que lleva una sesión recién iniciada, en el orden en que se presenta: ítems por su id y ejemplos. */
+export type EntradaInicial = string | EjemploPendiente;
+
+/** La cola de una sesión recién iniciada: sus ítems y ejemplos, en orden, y ningún ítem vuelve todavía. */
+export function colaInicial(entradas: readonly EntradaInicial[]): ColaDeSesion {
+  const pendientes = entradas.map((entrada): Pendiente =>
+    typeof entrada === 'string' ? { item: entrada, reintento: false } : entrada,
+  );
+  return { pendientes, aciertos: new Map() };
 }
 
-/** Inserta la entrada detrás de los `separacion` primeros, o al final si no quedan tantos (@RECU-6.6). */
+/** Donde entra un reintento: detrás del ítem número `separacion`, o al final si no quedan tantos (@RECU-6.6). */
+function posicionDelReintento(pendientes: readonly Pendiente[], separacion: number): number {
+  if (separacion === 0) {
+    return 0;
+  }
+  let items = 0;
+  for (const [posicion, pendiente] of pendientes.entries()) {
+    items += esEjemploPendiente(pendiente) ? 0 : 1;
+    if (items === separacion) {
+      return posicion + 1;
+    }
+  }
+  return pendientes.length;
+}
+
+/** Inserta la entrada detrás de los `separacion` primeros ítems, o al final si no quedan tantos (@RECU-6.6). */
 function insertarDetras(
-  pendientes: readonly ItemPendiente[],
+  pendientes: readonly Pendiente[],
   entrada: ItemPendiente,
   separacion: number,
-): readonly ItemPendiente[] {
-  return pendientes.toSpliced(Math.min(separacion, pendientes.length), 0, entrada);
+): readonly Pendiente[] {
+  return pendientes.toSpliced(posicionDelReintento(pendientes, separacion), 0, entrada);
+}
+
+/** La cola cuando la persona estudia un ejemplo: sale el primero que queda de él, y no cambia nada si ya no está. */
+export function colaTrasEstudiar(cola: ColaDeSesion, ejemplo: string): ColaDeSesion {
+  const posicion = cola.pendientes.findIndex(
+    (pendiente) => esEjemploPendiente(pendiente) && pendiente.ejemplo === ejemplo,
+  );
+  return posicion === -1 ? cola : { ...cola, pendientes: cola.pendientes.toSpliced(posicion, 1) };
 }
 
 /** Si el ítem tiene que volver tras esta respuesta: la que enseña y falla, o un reintento que no cierra. */
@@ -80,7 +125,7 @@ export function colaTrasResponder(
   const { item, clase } = respuesta;
   const esReintento = clase === 'reintento';
   const posicion = cola.pendientes.findIndex(
-    (pendiente) => pendiente.item === item && pendiente.reintento === esReintento,
+    (pendiente) => !esEjemploPendiente(pendiente) && pendiente.item === item && pendiente.reintento === esReintento,
   );
   if (posicion === -1) {
     return cola;
