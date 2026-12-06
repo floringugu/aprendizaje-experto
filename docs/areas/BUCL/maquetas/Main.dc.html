@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Revisión semanal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes entra{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes sube{from{transform:translateY(100%)}to{transform:none}}
+@keyframes crece{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes aparece{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.entra{animation:entra .32s cubic-bezier(.2,.8,.2,1) both}
+.sube{animation:sube .36s cubic-bezier(.2,.8,.2,1) both}
+.crece{transform-origin:left;animation:crece .7s .2s cubic-bezier(.2,.8,.2,1) both}
+.aparece{animation:aparece .4s .15s cubic-bezier(.2,.8,.2,1) both}
+.quieto .entra,.quieto .sube,.quieto .crece,.quieto .aparece{animation:none}
+@media (prefers-reduced-motion:reduce){.entra,.sube,.crece,.aparece{animation:none}}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.flecha{transition:transform .2s}
+details[open] .flecha{transform:rotate(90deg)}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #014ec4;outline-offset:2px}
+input::placeholder{color:#8c8374}
+</style>
+</helmet>
+<div class="raiz {{ modo }}" style="position: relative; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; background: #f6f1e7; color: #1c1a17; font-family: Inter, Roboto, 'Segoe UI', system-ui, sans-serif">
+<header style="display: flex; align-items: center; gap: 12px; padding: 16px 20px 12px">
+<button type="button" aria-label="Salir de la revisión" onClick="{{ pedirSalida }}" style="flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #1c1a17; background: transparent; color: #1c1a17; display: grid; place-items: center; padding: 0">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l10 10M14 4L4 14"></path></svg>
+</button>
+<div style="display: flex; flex-direction: column">
+<h1 style="margin: 0; font-size: 19px; font-weight: 800">Revisión semanal</h1>
+<p style="margin: 0; font-size: 14px; color: #5a5348">{{ subtitulo }}</p>
+</div>
+</header>
+<div style="display: flex; gap: 6px; padding: 0 20px">
+<sc-for list="{{ segmentos }}" as="s" hint-placeholder-count="5">
+<span style="flex: 1; height: 6px; border-radius: 3px; background: {{ s.fondo }}"></span>
+</sc-for>
+</div>
+
+<sc-if value="{{ aviso }}" hint-placeholder-val="{{ false }}">
+<p class="aparece" role="status" style="margin: 12px 20px 0; padding: 10px 14px; border-radius: 12px; background: #1c1a17; color: #fffdf8; font-size: 14px; font-weight: 600">{{ aviso }}</p>
+</sc-if>
+
+<main onTouchStart="{{ toqueIni }}" onTouchEnd="{{ toqueFin }}" style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 8px">
+
+<sc-if value="{{ p0 }}" hint-placeholder-val="{{ false }}">
+<article class="entra" style="background: #fffdf8; border: 2px solid #1c1a17; border-radius: 24px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5a5348">Antes de practicar</p>
+<p style="margin: 0; font-size: 24px; line-height: 1.25; font-weight: 800">Toca la revisión de la semana</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #5a5348">Son cinco pasos, uno por ficha. Si sales a medias, la próxima vez sigues en el paso en que lo dejaste.</p>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ indice }}" as="it" hint-placeholder-count="5">
+<li style="display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600"><span style="flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #1c1a17; display: grid; place-items: center; font-size: 13px; font-weight: 800">{{ it.n }}</span>{{ it.nombre }}</li>
+</sc-for>
+</ol>
+</article>
+</sc-if>
+
+<sc-if value="{{ p1 }}" hint-placeholder-val="{{ true }}">
+<article class="entra" style="background: #fffdf8; border: 2px solid #1c1a17; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5a5348">Paso 1 de 5 · Resultados</p>
+<p style="margin: 0; font-size: 21px; line-height: 1.3; font-weight: 800">Acierto sin ayuda en las pruebas de esta semana</p>
+<sc-for list="{{ resultados }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><span style="font-size: 16px; font-weight: 700">{{ r.objetivo }}</span><span style="font-size: 22px; font-weight: 800">{{ r.pct }} %</span></div>
+<div style="height: 14px; border-radius: 7px; background: #ece4d4; overflow: hidden"><div class="crece" style="height: 100%; width: {{ r.pct }}%; background: #1c1a17; border-radius: 7px"></div></div>
+<span style="font-size: 14px; color: #5a5348">{{ r.detalle }}</span>
+</div>
+</sc-for>
+<details style="border-top: 1px solid #d8cfbe; padding-top: 6px">
+<summary style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600">
+<svg class="flecha" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"></path></svg>
+Qué cuenta aquí</summary>
+<p style="margin: 6px 0 0; padding: 12px 14px; background: #f6f1e7; border-radius: 12px; font-size: 15px; line-height: 1.45">Solo los problemas que respondiste sin ayuda esta semana. No cuentan las prepreguntas ni el primer intento de un tema nuevo.</p>
+</details>
+</article>
+</sc-if>
+
+<sc-if value="{{ p2 }}" hint-placeholder-val="{{ false }}">
+<article class="entra" style="background: #fffdf8; border: 2px solid #1c1a17; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5a5348">Paso 2 de 5 · Calibración</p>
+<p style="margin: 0; font-size: 21px; line-height: 1.3; font-weight: 800">Confianza y acierto de esta semana</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px">
+<div style="background: #f6f1e7; border-radius: 14px; padding: 10px 8px; text-align: center"><span style="display: block; font-size: 22px; font-weight: 800">72 %</span><span style="font-size: 13px; color: #5a5348">confianza media</span></div>
+<div style="background: #f6f1e7; border-radius: 14px; padding: 10px 8px; text-align: center"><span style="display: block; font-size: 22px; font-weight: 800">64 %</span><span style="font-size: 13px; color: #5a5348">acierto</span></div>
+<div style="background: #f6f1e7; border-radius: 14px; padding: 10px 8px; text-align: center"><span style="display: block; font-size: 22px; font-weight: 800">+8</span><span style="font-size: 13px; color: #5a5348">puntos de diferencia</span></div>
+</div>
+
+<div role="group" aria-label="Variante de la maqueta" style="display: flex; align-items: center; gap: 8px; padding: 6px; border: 2px dashed #b5ab98; border-radius: 14px">
+<span style="font-size: 12px; font-weight: 700; color: #5a5348; padding-left: 6px">Maqueta:</span>
+<button type="button" onClick="{{ verSiluetas }}" aria-pressed="{{ conSiluetas }}" style="flex: 1; min-height: 36px; border-radius: 10px; border: 2px solid #1c1a17; background: {{ fondoSil }}; color: {{ tintaSil }}; font: inherit; font-size: 14px; font-weight: 700">Siluetas</button>
+<button type="button" onClick="{{ verTarjetas }}" aria-pressed="{{ conTarjetas }}" style="flex: 1; min-height: 36px; border-radius: 10px; border: 2px solid #1c1a17; background: {{ fondoTar }}; color: {{ tintaTar }}; font: inherit; font-size: 14px; font-weight: 700">Tarjetas</button>
+</div>
+
+<sc-if value="{{ conSiluetas }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; gap: 14px; font-size: 13px; color: #5a5348; align-items: center">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 22px; height: 12px; border: 2px dashed #1c1a17; border-radius: 4px; box-sizing: border-box"></span>confianza</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 22px; height: 12px; background: #014ec4; border-radius: 4px"></span>acierto sin ayuda</span>
+</div>
+<sc-for list="{{ siluetas }}" as="si" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 15px; font-weight: 700">{{ si.titulo }}</span>
+<sc-if value="{{ si.hayDibujo }}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; height: 30px; border-radius: 8px; background: #f6f1e7">
+<div class="crece" style="position: absolute; left: 0; top: 4px; bottom: 4px; width: {{ si.relleno }}%; background: #014ec4; border-radius: 6px"></div>
+<div style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ si.contorno }}%; border: 2.5px dashed #1c1a17; border-radius: 8px; box-sizing: border-box"></div>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px"><span style="font-weight: 600">{{ si.frase }}</span><span style="flex: none; color: #5a5348">{{ si.frecuencia }}</span></div>
+</sc-if>
+<sc-if value="{{ si.sinDibujo }}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 14px; color: #5a5348; padding: 8px 12px; border: 2px dashed #d8cfbe; border-radius: 10px">{{ si.texto }}</span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ conTarjetas }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 22px; font-weight: 800">Siguen en pie 4 de 6</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.4; color: #5a5348">Estas tarjetas son los ítems de Mitocondria dados por seguros antes de la prueba de la semana 4. Toca una para ver el ítem.</p>
+<sc-for list="{{ tarjetas }}" as="t" hint-placeholder-count="6">
+<details style="border: 2px solid #1c1a17; border-radius: 14px; background: {{ t.fondo }}; padding: 2px 12px">
+<summary style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; font-size: 15px; font-weight: 600"><span>{{ t.item }}</span><span style="flex: none; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em">{{ t.etiqueta }}</span></summary>
+<div style="padding: 4px 0 12px; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; gap: 4px">
+<span>{{ t.enunciado }}</span>
+<span><strong>Respuesta correcta:</strong> {{ t.correcta }}</span>
+<span style="color: #3d372e">Confianza declarada: {{ t.confianza }} %</span>
+</div>
+</details>
+</sc-for>
+</div>
+</sc-if>
+</article>
+</sc-if>
+
+<sc-if value="{{ p3 }}" hint-placeholder-val="{{ false }}">
+<article class="entra" style="background: #fffdf8; border: 2px solid #1c1a17; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5a5348">Paso 3 de 5 · Ajuste de la ayuda</p>
+<p style="margin: 0; font-size: 21px; line-height: 1.3; font-weight: 800">Tus ejemplos resueltos, desde hoy</p>
+<div role="group" aria-label="Semana de la maqueta" style="display: flex; align-items: center; gap: 6px; padding: 6px; border: 2px dashed #b5ab98; border-radius: 14px">
+<span style="font-size: 12px; font-weight: 700; color: #5a5348; padding-left: 4px">Maqueta:</span>
+<button type="button" onClick="{{ verPrimera }}" aria-pressed="{{ esPrimera }}" style="flex: 1; min-height: 36px; border-radius: 10px; border: 2px solid #1c1a17; font: inherit; font-size: 13px; font-weight: 700; background: {{ fondoPrimera }}; color: {{ tintaPrimera }}">Primer bucle</button>
+<button type="button" onClick="{{ verOtra }}" aria-pressed="{{ esOtra }}" style="flex: 1; min-height: 36px; border-radius: 10px; border: 2px solid #1c1a17; font: inherit; font-size: 13px; font-weight: 700; background: {{ fondoOtra }}; color: {{ tintaOtra }}">Otra semana</button>
+<button type="button" onClick="{{ verIgual }}" aria-pressed="{{ esIgual }}" style="flex: 1; min-height: 36px; border-radius: 10px; border: 2px solid #1c1a17; font: inherit; font-size: 13px; font-weight: 700; background: {{ fondoIgual }}; color: {{ tintaIgual }}">Sin cambios</button>
+</div>
+<sc-if value="{{ esPrimera }}" hint-placeholder-val="{{ true }}">
+<p class="aparece" style="margin: 0; font-size: 16px; line-height: 1.45; color: #5a5348">Un ejemplo resuelto te enseña un problema paso a paso. Si aciertas mucho sin ayuda, te enseña un paso menos, y ese lo resuelves tú. Si te cuesta, vuelve a enseñártelo.</p>
+</sc-if>
+<sc-for list="{{ cambios }}" as="c" hint-placeholder-count="2">
+<div class="aparece" style="background: #f6f1e7; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; font-size: 16px; font-weight: 700">{{ c.objetivo }}</span>
+<span style="flex: none; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: {{ c.fondoChip }}">{{ c.chip }}</span>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.45">{{ c.frase }}</p>
+<p style="margin: 0; font-size: 13px; color: #5a5348">{{ c.acierto }}</p>
+</div>
+</sc-for>
+<p class="aparece" style="margin: 0; font-size: 16px; line-height: 1.45; font-weight: {{ pesoIgual }}">{{ igual }}</p>
+<details style="border-top: 1px solid #d8cfbe; padding-top: 6px">
+<summary style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600">
+<svg class="flecha" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"></path></svg>
+Cómo se decide</summary>
+<p style="margin: 6px 0 0; padding: 12px 14px; background: #f6f1e7; border-radius: 12px; font-size: 15px; line-height: 1.45">Cuentan los problemas que respondiste esta semana sin ayuda. Con un 85 % o más de aciertos, el ejemplo te enseña un paso menos, empezando por el último. Por debajo, vuelve a enseñarte uno. Si no respondiste ninguno, no cambia. Solo cambia aquí, una vez por semana. Cuando ya no queda ningún paso por enseñar, ese objetivo se practica solo con problemas.</p>
+</details>
+</article>
+</sc-if>
+
+<sc-if value="{{ p4 }}" hint-placeholder-val="{{ false }}">
+<article class="entra" style="background: #fffdf8; border: 2px solid #1c1a17; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5a5348">Paso 4 de 5 · Repasos</p>
+<div style="display: flex; align-items: baseline; gap: 10px"><span class="aparece" style="font-size: 64px; line-height: 1; font-weight: 800">23</span><span style="font-size: 21px; font-weight: 800; line-height: 1.25">repasos en los próximos 7 días</span></div>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #5a5348">Las fechas de los repasos se han vuelto a calcular con lo que respondiste esta semana, hasta la próxima revisión.</p>
+<details style="border-top: 1px solid #d8cfbe; padding-top: 6px">
+<summary style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600">
+<svg class="flecha" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"></path></svg>
+Por qué cambian las fechas</summary>
+<p style="margin: 6px 0 0; padding: 12px 14px; background: #f6f1e7; border-radius: 12px; font-size: 15px; line-height: 1.45">Cada ítem vuelve cuando toca según cómo lo respondiste: los que costaron vuelven antes y los que salieron fáciles, más tarde.</p>
+</details>
+</article>
+</sc-if>
+
+<sc-if value="{{ p5 }}" hint-placeholder-val="{{ false }}">
+<article class="entra" style="background: #fffdf8; border: 2px solid #1c1a17; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5a5348">Paso 5 de 5 · Tu plan</p>
+<p style="margin: 0; font-size: 21px; line-height: 1.3; font-weight: 800">Cuándo y dónde vas a estudiar esta semana</p>
+<div style="padding: 12px 14px; border-radius: 16px; background: #f6f1e7; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; font-weight: 700; color: #5a5348">Tu intención de la semana pasada</span>
+<span style="font-size: 17px; line-height: 1.4; font-weight: 700">«Si son las 7:00 y estoy en la mesa, empiezo con 10 preguntas de recuperación.»</span>
+<div style="display: flex; gap: 8px">
+<button type="button" onClick="{{ mantener }}" aria-pressed="{{ mantenida }}" style="flex: 1; min-height: 44px; border-radius: 12px; border: 2px solid #1c1a17; background: {{ fondoMantener }}; color: {{ tintaMantener }}; font: inherit; font-size: 15px; font-weight: 700">{{ textoMantener }}</button>
+<button type="button" onClick="{{ escribirOtra }}" aria-pressed="{{ escribiendo }}" style="flex: 1; min-height: 44px; border-radius: 12px; border: 2px solid #1c1a17; background: {{ fondoOtra }}; color: {{ tintaOtra }}; font: inherit; font-size: 15px; font-weight: 700">Escribir otra</button>
+</div>
+</div>
+<sc-if value="{{ escribiendo }}" hint-placeholder-val="{{ false }}">
+<div class="aparece" style="display: flex; flex-direction: column; gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700">Si…
+<input type="text" onInput="{{ escribeSi }}" placeholder="salgo de clase a las 17:00" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid #1c1a17; background: #fffdf8; font: inherit; font-size: 16px; font-weight: 400"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700">…entonces
+<input type="text" onInput="{{ escribeEntonces }}" placeholder="hago 15 minutos de preguntas en el tren" style="min-height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid #1c1a17; background: #fffdf8; font: inherit; font-size: 16px; font-weight: 400"></label>
+</div>
+</sc-if>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; border: 2px solid #1c1a17">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#1c1a17" stroke-width="2.2" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M20 16.5A9 9 0 0 1 9.5 6a9 9 0 1 0 10.5 10.5z"></path></svg>
+<span style="font-size: 15px; line-height: 1.45"><strong>No recortes sueño para estudiar.</strong> Dormir lo de siempre ayuda a fijar lo que practicas.</span>
+</div>
+</article>
+</sc-if>
+
+<sc-if value="{{ p6 }}" hint-placeholder-val="{{ false }}">
+<article class="entra" style="background: #fffdf8; border: 2px solid #1c1a17; border-radius: 24px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5a5348">Revisión hecha</p>
+<p style="margin: 0; font-size: 24px; line-height: 1.25; font-weight: 800">Ahora, la práctica de hoy</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #5a5348">La próxima revisión toca el sábado 13 de diciembre, en tu primera sesión de ese día o de después.</p>
+<p style="margin: 0; padding: 12px 14px; background: #f6f1e7; border-radius: 12px; font-size: 15px; line-height: 1.45">{{ resumenIntencion }}</p>
+</article>
+</sc-if>
+
+<sc-if value="{{ fuera }}" hint-placeholder-val="{{ false }}">
+<article class="entra" style="background: #fffdf8; border: 2px dashed #b5ab98; border-radius: 24px; padding: 22px 20px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5a5348">Maqueta · fuera de la aplicación</p>
+<p style="margin: 0; font-size: 21px; line-height: 1.3; font-weight: 800">Has dejado la revisión en el paso {{ pasoGuardado }} de 5.</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #5a5348">Pulsa abajo para simular que vuelves otro día: la revisión sale antes de practicar y sigue en ese paso.</p>
+</article>
+</sc-if>
+</main>
+
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 20px 28px">
+<sc-if value="{{ pistaTerminar }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 14px; color: #5a5348; text-align: center">Para terminar, mantén tu intención o escribe otra con su «si» y su «entonces».</p>
+</sc-if>
+<div style="display: flex; gap: 12px">
+<sc-if value="{{ hayAnterior }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ anterior }}" style="flex: 1; min-height: 52px; border-radius: 16px; border: 2px solid #1c1a17; background: #fffdf8; color: #1c1a17; font: inherit; font-size: 17px; font-weight: 700">Anterior</button>
+</sc-if>
+<button type="button" onClick="{{ siguiente }}" aria-disabled="{{ bloqueado }}" style="flex: 1; min-height: 52px; border-radius: 16px; border: 2px solid {{ bordeSiguiente }}; background: {{ fondoSiguiente }}; color: {{ tintaSiguiente }}; font: inherit; font-size: 17px; font-weight: 700">{{ textoSiguiente }}</button>
+</div>
+</div>
+
+<sc-if value="{{ preguntaSalir }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(28,26,23,.35)" onClick="{{ quedarse }}"></div>
+<div class="sube" role="dialog" aria-label="Salir de la revisión" style="position: absolute; left: 0; right: 0; bottom: 0; background: #fffdf8; border-top: 2px solid #1c1a17; border-radius: 24px 24px 0 0; padding: 22px 20px 28px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 22px; font-weight: 800">¿Dejar la revisión para luego?</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.45">La próxima vez que entres, la revisión sale antes de practicar y sigues en el paso {{ pasoActual }} de 5. Lo que ya has visto no se repite.</p>
+<button type="button" onClick="{{ quedarse }}" style="min-height: 52px; border-radius: 16px; border: 2px solid #1c1a17; background: #1c1a17; color: #fffdf8; font: inherit; font-size: 17px; font-weight: 700">Seguir con la revisión</button>
+<button type="button" onClick="{{ salir }}" style="min-height: 52px; border-radius: 16px; border: 2px solid #1c1a17; background: #fffdf8; color: #1c1a17; font: inherit; font-size: 17px; font-weight: 700">Salir</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"animaciones":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const paso = s.paso ?? 0;
+    const fuera = !!s.fuera;
+    const variante = s.variante || 'siluetas';
+    const intencion = s.intencion || '';
+    const si = (s.si || '').trim();
+    const entonces = (s.entonces || '').trim();
+    const intencionLista = intencion === 'mantener' || (intencion === 'otra' && si !== '' && entonces !== '');
+    const ir = (n) => this.setState({ paso: Math.max(0, Math.min(6, n)), aviso: '' });
+    const NEGRO = '#1c1a17', PAPEL = '#fffdf8';
+    const nombres = ['Resultados', 'Calibración', 'Ajuste de la ayuda', 'Repasos', 'Tu plan'];
+    const pasoEnCurso = Math.min(Math.max(paso, 1), 5);
+    const bloqueado = paso === 5 && !intencionLista;
+    const semana3 = s.semana3 || 'primera';
+    const menos = (objetivo, acierto) => ({ objetivo, acierto, chip: 'Menos ayuda', fondoChip: '#d9f8e2', frase: 'Un paso menos: el último paso de cada ejemplo lo resuelves tú.' });
+    const mas = (objetivo, acierto) => ({ objetivo, acierto, chip: 'Más ayuda', fondoChip: '#f8ddd5', frase: 'Un paso más: el ejemplo vuelve a enseñarte el último paso.' });
+    const semanas = {
+      primera: { cambios: [menos('Orgánulos de la célula', '18 de 20 sin ayuda (90 %)'), mas('Respiración celular', '10 de 20 sin ayuda (50 %)')], igual: 'Mitocondria sigue igual.' },
+      otra: { cambios: [menos('Respiración celular', '18 de 20 sin ayuda (90 %)')], igual: 'Orgánulos de la célula y Mitocondria siguen igual.' },
+      igual: { cambios: [], igual: 'Esta semana tu ayuda no cambia en ningún objetivo.' },
+    };
+    const boton3 = (clave) => ({ fondo: semana3 === clave ? NEGRO : PAPEL, tinta: semana3 === clave ? PAPEL : NEGRO });
+    const etiquetaSil = (c, r) => (c === r ? 'Confianza y acierto coinciden' : c > r ? `La confianza supera al acierto en ${c - r} puntos` : `El acierto supera a la confianza en ${r - c} puntos`);
+    const silueta = (titulo, contorno, relleno, frecuencia) => ({ titulo, contorno, relleno, frecuencia, frase: etiquetaSil(contorno, relleno), hayDibujo: true, sinDibujo: false, texto: '' });
+    const tarjeta = (item, enunciado, correcta, confianza, enPie) => ({
+      item, enunciado, correcta, confianza,
+      etiqueta: enPie ? 'Sigue en pie' : 'Fallada en la prueba',
+      fondo: enPie ? '#d9f8e2' : '#f8ddd5',
+    });
+    let textoSiguiente = 'Siguiente';
+    if (fuera) textoSiguiente = 'Volver a entrar';
+    else if (paso === 0) textoSiguiente = 'Empezar';
+    else if (paso === 5) textoSiguiente = 'Terminar la revisión';
+    else if (paso === 6) textoSiguiente = 'Empezar la práctica';
+    const pasoGuardado = Math.min(Math.max(s.pasoGuardado ?? 1, 1), 5);
+    return {
+      modo: (this.props.animaciones ?? true) ? '' : 'quieto',
+      subtitulo: fuera ? 'Fuera de la revisión' : paso === 0 ? 'Cinco pasos antes de practicar' : paso === 6 ? 'Terminada' : `Paso ${paso} de 5 · ${nombres[paso - 1]}`,
+      segmentos: [1, 2, 3, 4, 5].map((i) => ({ fondo: !fuera && (paso >= i) ? NEGRO : '#d8cfbe' })),
+      aviso: s.aviso || '',
+      indice: nombres.map((nombre, i) => ({ n: i + 1, nombre })),
+      p0: !fuera && paso === 0, p1: !fuera && paso === 1, p2: !fuera && paso === 2, p3: !fuera && paso === 3,
+      p4: !fuera && paso === 4, p5: !fuera && paso === 5, p6: !fuera && paso === 6, fuera,
+      resultados: [
+        { objetivo: 'Orgánulos de la célula', pct: 90, detalle: '18 de 20 problemas sin ayuda' },
+        { objetivo: 'Respiración celular', pct: 50, detalle: '10 de 20 problemas sin ayuda' },
+        { objetivo: 'Mitocondria', pct: 75, detalle: '3 de 4 problemas sin ayuda' },
+      ],
+      conSiluetas: variante === 'siluetas', conTarjetas: variante === 'tarjetas',
+      verSiluetas: () => this.setState({ variante: 'siluetas' }),
+      verTarjetas: () => this.setState({ variante: 'tarjetas' }),
+      fondoSil: variante === 'siluetas' ? NEGRO : PAPEL, tintaSil: variante === 'siluetas' ? PAPEL : NEGRO,
+      fondoTar: variante === 'tarjetas' ? NEGRO : PAPEL, tintaTar: variante === 'tarjetas' ? PAPEL : NEGRO,
+      siluetas: [
+        silueta('Orgánulos, ítems practicados', 80, 60, '6 de 10'),
+        silueta('Respiración celular, ítems practicados', 60, 75, '6 de 8'),
+        silueta('Respiración celular, casos nuevos', 70, 70, '7 de 10'),
+        { titulo: 'Mitocondria, ítems practicados', hayDibujo: false, sinDibujo: true, texto: 'Aún no hay datos suficientes: 4 de 5 ítems' },
+      ],
+      tarjetas: [
+        tarjeta('Membranas de la mitocondria', '¿Cuántas membranas tiene la mitocondria?', 'Dos', 90, true),
+        tarjeta('Qué produce', '¿Qué produce la mayor parte del ATP de la célula?', 'La mitocondria', 85, true),
+        tarjeta('Forma del ADN', '¿Qué forma tiene el ADN de la mitocondria?', 'Circular', 80, false),
+        tarjeta('Herencia', '¿Por qué vía se hereda el ADN mitocondrial?', 'Materna', 95, true),
+        tarjeta('Proceso', '¿Con qué proceso produce ATP?', 'La respiración celular', 80, true),
+        tarjeta('Pliegues internos', '¿Cómo se llaman los pliegues de la membrana interna?', 'Crestas', 85, false),
+      ],
+      cambios: semanas[semana3].cambios, igual: semanas[semana3].igual, pesoIgual: semana3 === 'igual' ? '700' : '400',
+      esPrimera: semana3 === 'primera', esOtra: semana3 === 'otra', esIgual: semana3 === 'igual',
+      verPrimera: () => this.setState({ semana3: 'primera' }), verOtra: () => this.setState({ semana3: 'otra' }), verIgual: () => this.setState({ semana3: 'igual' }),
+      fondoPrimera: boton3('primera').fondo, tintaPrimera: boton3('primera').tinta,
+      fondoOtra: boton3('otra').fondo, tintaOtra: boton3('otra').tinta,
+      fondoIgual: boton3('igual').fondo, tintaIgual: boton3('igual').tinta,
+      mantenida: intencion === 'mantener', escribiendo: intencion === 'otra',
+      textoMantener: intencion === 'mantener' ? 'Mantenida' : 'Mantenerla',
+      fondoMantener: intencion === 'mantener' ? NEGRO : PAPEL, tintaMantener: intencion === 'mantener' ? PAPEL : NEGRO,
+      fondoOtra: intencion === 'otra' ? NEGRO : PAPEL, tintaOtra: intencion === 'otra' ? PAPEL : NEGRO,
+      mantener: () => this.setState({ intencion: 'mantener' }),
+      escribirOtra: () => this.setState({ intencion: 'otra' }),
+      escribeSi: (e) => this.setState({ si: e.target.value }),
+      escribeEntonces: (e) => this.setState({ entonces: e.target.value }),
+      resumenIntencion: intencion === 'otra' ? `Tu intención: «Si ${si}, entonces ${entonces}.»` : 'Tu intención: «Si son las 7:00 y estoy en la mesa, empiezo con 10 preguntas de recuperación.»',
+      pistaTerminar: bloqueado,
+      bloqueado,
+      bordeSiguiente: bloqueado ? '#b5ab98' : NEGRO,
+      fondoSiguiente: bloqueado ? '#ece4d4' : NEGRO,
+      tintaSiguiente: bloqueado ? '#8c8374' : PAPEL,
+      hayAnterior: !fuera && paso >= 2 && paso <= 5,
+      textoSiguiente,
+      siguiente: () => {
+        if (bloqueado) return;
+        if (fuera) { this.setState({ fuera: false, paso: pasoGuardado, aviso: `Sigues donde lo dejaste: paso ${pasoGuardado} de 5` }); return; }
+        if (paso === 6) { this.setState({ paso: 0, intencion: '', si: '', entonces: '', aviso: '' }); return; }
+        ir(paso + 1);
+      },
+      anterior: () => ir(paso - 1),
+      pasoActual: pasoEnCurso,
+      pasoGuardado,
+      preguntaSalir: !!s.preguntaSalir,
+      pedirSalida: () => { if (!fuera && paso >= 1 && paso <= 5) this.setState({ preguntaSalir: true }); },
+      quedarse: () => this.setState({ preguntaSalir: false }),
+      salir: () => this.setState({ preguntaSalir: false, fuera: true, pasoGuardado: pasoEnCurso, aviso: '' }),
+      toqueIni: (e) => { const t = e.changedTouches && e.changedTouches[0]; this._x = t ? t.clientX : null; },
+      toqueFin: (e) => {
+        const t = e.changedTouches && e.changedTouches[0];
+        if (this._x == null || !t || fuera) return;
+        const dx = t.clientX - this._x;
+        this._x = null;
+        if (dx < -50 && paso >= 1 && paso <= 4) ir(paso + 1);
+        else if (dx > 50 && paso >= 2 && paso <= 5) ir(paso - 1);
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

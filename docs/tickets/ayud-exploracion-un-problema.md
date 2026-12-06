@@ -1,0 +1,22 @@
+---
+fase: impl
+area: AYUD
+depende: [specs-exploracion-un-problema]
+toca: [src/dominio/ayud/primera-sesion.ts, tests/unidad/dominio/ayud/primera-sesion.test.ts, config/en-rojo/AYUD-5.9, docs/tickets/ayud-exploracion-un-problema.md, docs/deuda-diseno.md]
+estado: abierto
+---
+# AYUD: sin exploración cuando el objetivo tiene un solo problema
+
+**Qué:** el código de la regla que añade `specs-exploracion-un-problema` a la regla 5 de `features/ayuda.feature`. Si el objetivo tiene un solo problema, `ordenarPrimeraSesion` (`src/dominio/ayud/primera-sesion.ts:76`) no pone intento de exploración, igual que hace hoy con un objetivo sin problemas (AYUD-5.7). Ya recibe los ítems y `esProblema`, así que no necesita datos nuevos. AYUD-5.9, el escenario nuevo, sale del rojo y se borra `config/en-rojo/AYUD-5.9`. D-AYUD-1 pasa a pagada en `docs/deuda-diseno.md`, como las demás partidas pagadas.
+
+**Hecho cuando:** AYUD-5.9 pasa y `config/en-rojo/AYUD-5.9` está borrado; los demás escenarios de AYUD-5 siguen como estaban; hay un test unitario con un objetivo de un solo problema en cada fase; D-AYUD-1 está pagada; `make check` da verde; y el PR está fusionado.
+
+**Leer primero:** la regla 5 de `features/ayuda.feature` (`git grep -n "un intento de exploración" -- features/ayuda.feature`) y AYUD-5.9; `docs/tickets/specs-exploracion-un-problema.md`; `src/dominio/ayud/primera-sesion.ts`; `tests/unidad/dominio/ayud/primera-sesion.test.ts`; D-AYUD-1 en `docs/deuda-diseno.md`.
+
+## Por qué
+
+Con un solo problema, la primera sesión en fase intermedia o avanzada se queda en la instrucción, sin ejemplo ni práctica (D-AYUD-1). El dueño cambió la regla el 06-12-2026.
+
+## Decisiones del dueño (06-12-2026)
+
+1. **Un ticket de código propio, pequeño**, que se lanza en cuanto se fusiona la especificación, sin esperar a BUCL ni al cierre de AYUD. `ayud-cierre` lo espera.

@@ -40,7 +40,7 @@ Con cuatro funciones, `bucl-cierre` llama a las que necesita y traduce a su tipo
 
 ## Dudas
 
-**¿La frase de la silueta dice «en 1 puntos» cuando la diferencia es de un punto?** Respuesta: pendiente.
+**¿La frase de la silueta dice «en 1 puntos» cuando la diferencia es de un punto?** Respuesta (dueño, 06-12-2026): plural por ahora, hasta que `bucl-cierre` o un ticket de textos decida el singular.
 - **Hallazgo.** La plantilla de CALI-4.2 es «La confianza supera al acierto en 30 puntos», y `fraseDeLaSilueta` (`src/dominio/cali/siluetas.ts`) la rellena siempre en plural; ningún escenario tiene una diferencia de 1.
 - **Propuesta (recomendada).** Dejarlo en plural hasta que `bucl-cierre` o un ticket de textos decida el singular, porque los textos de la pantalla son decisión del autor (CALI-6) y un escenario nuevo fijaría el dato.
 - **Alternativa.** Escribir «en 1 punto» ya, con un escenario nuevo en `features/` (esto es de la fase specs).

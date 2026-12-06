@@ -46,7 +46,7 @@ Por qué: toda la regla (qué va, en qué orden y cuántos) se prueba sin sesió
 ## Dudas
 
 
-**(a) ¿Qué hacemos con los escenarios cuyos pasos tienen mal el número de argumentos?** Respuesta: pendiente.
+**(a) ¿Qué hacemos con los escenarios cuyos pasos tienen mal el número de argumentos?** Respuesta (dueño, 06-12-2026): un ticket de pruebas aparte, `ayud-pasos-argumentos`, corrige las cuatro definiciones y saca del rojo los escenarios que pasen; `ayud-cierre` comprueba los que queden.
 - **Hallazgo.** Fallan con «function has 0 arguments, should have N» antes de llegar al código de producto: AYUD-4.1 (`features/ayuda.feature:157`, paso en `:161`), 4.4 (`:189`, paso en `:193`), 5.1 (`:241`, paso en `:244`), 7.1 (`:435`, paso en `:437`) y 8.1 (`:516`, paso en `:519`) por `tests/aceptacion/pasos/ayuda.ts:80` («que la persona nunca ha practicado {objetivo}», cuerpo `() =>`); AYUD-5.2 (`:259` y `:260`) por `tests/aceptacion/pasos/ayuda-exploracion.ts:80` («antes de ese problema no se le ha mostrado la instrucción de {objetivo} ni el ejemplo resuelto {item}», 2 parámetros); AYUD-8.5 (`:547`) por `tests/aceptacion/pasos/ayuda-prepreguntas.ts:84` (5 parámetros, la firma declara una tupla con el resto); AYUD-8.13 (`:627`) por `tests/aceptacion/pasos/ayuda-prepreguntas.ts:200` («no ve si ha acertado ni el feedback de {item}…», 1 parámetro). Es de la fase aceptación: este carril no los toca.
 - **Propuesta (recomendada).** Un ticket de aceptación aparte que corrija esas cuatro definiciones. Aquí esos escenarios se quedan en `config/en-rojo/` y el «Hecho cuando» se estrecha a los que sí pasan. Cuando el ticket de aceptación se fusione, otro carril impl comprueba los ocho contra este código y borra sus ficheros; no se ha podido comprobar aquí si pasarían.
 - **Alternativa.** Esperar a esa corrección antes de fusionar este ticket: retrasa la cadena `ayud-autoexplicacion` y `ayud-pantallas` sin ganar nada, porque el código ya está.
@@ -56,12 +56,12 @@ Por qué: toda la regla (qué va, en qué orden y cuántos) se prueba sin sesió
 - **Propuesta (recomendada).** Seguir la respuesta del dueño: no se hace aquí. `estudiarInstruccion` va en un ticket posterior, que lo creará quien lo necesite.
 - **Alternativa.** Hacerla aquí: toca `casos-de-sesion` y la interfaz, que son de otros carriles.
 
-**(c) ¿Qué muestra la primera sesión de un objetivo con un solo problema en las fases intermedia y avanzada?** Respuesta: pendiente.
+**(c) ¿Qué muestra la primera sesión de un objetivo con un solo problema en las fases intermedia y avanzada?** Respuesta (dueño, 06-12-2026): sin exploración si el objetivo tiene un solo problema; ese problema queda para el ejemplo y la práctica. Lo escribe `specs-exploracion-un-problema` en la regla 5 (AYUD-5.9) y lo programa `ayud-exploracion-un-problema`, que paga D-AYUD-1.
 - **Hallazgo.** La exploración se lleva el único problema y, como un ítem no sale dos veces en la misma sesión (decisión de «## Diseño», regla 8), la sesión muestra la instrucción sin ejemplo ni problema después. Anotada como D-AYUD-1.
 - **Propuesta (recomendada).** Dejarlo así: es un caso raro y no rompe ninguna regla escrita. D-AYUD-1 recoge decidirlo con el dueño en `specs`.
 - **Alternativa.** Omitir la exploración si el objetivo no tiene más de un problema: es un cambio de la regla 5 y es de `specs`.
 
-**(d) ¿Dónde va AYUD-8.7?** Respuesta: pendiente.
+**(d) ¿Dónde va AYUD-8.7?** Respuesta (dueño, 06-12-2026): en `ayud-autoexplicacion`, que añade `config/en-rojo/AYUD-8.7` a su `toca` y AYUD-8.7 a su «Hecho cuando».
 - **Hallazgo.** Su mesa (`tests/aceptacion/soporte/ayuda-orden.ts:100-160`) pide el elemento `autoexplicacion` tras la instrucción, y falla con «El elemento 6 de la sesión no es de tipo «autoexplicacion»». Ese elemento es de `ayud-autoexplicacion`; añadirlo aquí rompería AYUD-4.3, 5.4 y 8.10, que llaman a `escribirAutoexplicacion`, hoy `sinImplementar`.
 - **Propuesta (recomendada).** Pasar AYUD-8.7 a `ayud-autoexplicacion`, que pone ese elemento: su ticket debe añadir `config/en-rojo/AYUD-8.7` a su `toca` y 8.7 a su «Hecho cuando» (no se hace aquí porque el ticket es de otro carril).
 - **Alternativa.** Hacerlo aquí con un elemento provisional: obliga a retocar tres escenarios que ya pasan.
