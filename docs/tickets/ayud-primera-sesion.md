@@ -3,7 +3,7 @@ fase: impl
 area: AYUD
 depende: [PANT, mast-pasos-fase-avanzada, ayud-pasos, ayud]
 toca: [src/aplicacion/comun/sesiones.ts, src/aplicacion/recu/, src/dominio/recu/, src/dominio/ayud/primera-sesion.ts, tests/unidad/aplicacion/recu/, tests/unidad/dominio/recu/, tests/unidad/dominio/ayud/primera-sesion.test.ts, config/en-rojo/AYUD-4.*, config/en-rojo/AYUD-5.*, config/en-rojo/AYUD-7.1, config/en-rojo/AYUD-7.5, config/en-rojo/AYUD-8.*, tests/unidad/aplicacion/comun/que-hace-cada-contexto.test.ts, tests/unidad/aplicacion/pant/pantallas-practica.test.ts, docs/tickets/ayud-primera-sesion.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # AYUD: la primera sesión de un objetivo, con exploración, prepreguntas e instrucción
 
