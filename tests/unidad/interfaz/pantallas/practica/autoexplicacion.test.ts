@@ -1,24 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import type { Fuente } from '../../../../../src/aplicacion/comun/contenido.ts';
-import type { InstruccionPresentada } from '../../../../../src/aplicacion/comun/sesiones.ts';
 import {
   AVISO_DE_TEXTO_EN_BLANCO,
   cuerpoDeLaAutoexplicacion,
 } from '../../../../../src/interfaz/pantallas/practica/autoexplicacion.ts';
+import {
+  cuenta,
+  esperaLoHostilEscapado,
+  FUENTE,
+  HOSTIL,
+  HOSTIL_ESCAPADO,
+  instruccion,
+  instruccionHostil,
+} from './ayudantes.ts';
 
 // La autoexplicación en la Sesión de práctica (AYUD-6.2, AYUD-6.8): una ficha con la instrucción entera y el formulario.
-
-const FUENTE: Fuente = { documento: 'Apuntes', lugar: 'página 12', fragmento: 'La fuerza es masa por aceleración.' };
-const HOSTIL = `<b a="1" c='2'>&`;
-const HOSTIL_ESCAPADO = '&lt;b a=&quot;1&quot; c=&#39;2&#39;&gt;&amp;';
-
-function instruccion(extra: Partial<InstruccionPresentada> = {}): InstruccionPresentada {
-  return { objetivo: 'obj-fuerza', texto: 'Primera idea. Segunda idea. Tercera idea.', ...extra };
-}
-
-function cuenta(html: string, trozo: string): number {
-  return html.split(trozo).length - 1;
-}
 
 describe('cuerpoDeLaAutoexplicacion', () => {
   it('@AYUD-6.2 pone una sola ficha «Idea 1 de 1» con el texto entero, sin partirlo en frases', () => {
@@ -108,20 +103,9 @@ describe('cuerpoDeLaAutoexplicacion', () => {
   });
 
   it('escapa el objetivo, el texto, la descripción, la fuente y el dominio hostiles', () => {
-    const html = cuerpoDeLaAutoexplicacion(
-      HOSTIL,
-      instruccion({
-        objetivo: HOSTIL,
-        texto: HOSTIL,
-        diagrama: '<svg></svg>',
-        fuente: { documento: HOSTIL, lugar: HOSTIL, fragmento: HOSTIL },
-      }),
-    );
+    const html = cuerpoDeLaAutoexplicacion(HOSTIL, instruccionHostil());
 
-    expect(html).toContain(`<h2 class="enunciado">${HOSTIL_ESCAPADO}</h2>`);
-    expect(html).toContain(`<p class="ficha__texto">${HOSTIL_ESCAPADO}</p>`);
-    expect(html).toContain(`alt="Diagrama de la instrucción de ${HOSTIL_ESCAPADO}"`);
-    expect(html).toContain(`<p>«${HOSTIL_ESCAPADO}»</p>`);
+    esperaLoHostilEscapado(html);
     expect(html).toContain(`<input type="hidden" name="dominio" value="${HOSTIL_ESCAPADO}">`);
     expect(html).toContain(`<input type="hidden" name="objetivo" value="${HOSTIL_ESCAPADO}">`);
     expect(html).not.toContain('<b a=');

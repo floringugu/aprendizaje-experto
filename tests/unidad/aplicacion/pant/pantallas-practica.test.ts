@@ -300,7 +300,7 @@ describe('abrirPantalla de la práctica: el contexto de la pregunta', () => {
     expect(modeloAbierto(escena)).toMatchObject({ sesion: 'repaso', paso: { paso: 'sin_items' } });
   });
 
-  it('una sesión con solo elementos de AYUD, que de momento se saltan, tampoco tiene ítems', () => {
+  it('una autoexplicación cuya instrucción la sesión no trae se salta: sin ella, la sesión no tiene ítems', () => {
     const escena = escenaDePractica();
     const elementos: readonly ElementoSesion[] = [{ tipo: 'autoexplicacion', objetivo: 'O1' }];
     ponerSesion(escena, { ...PRACTICA, elementos });
