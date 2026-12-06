@@ -1,6 +1,10 @@
+import { PASOS_DEL_BUCLE } from '../../dominio/bucl/pasos.ts';
+import type { ClavePaso } from '../../dominio/bucl/pasos.ts';
 import type { Fase } from '../../dominio/mast/fases.ts';
 import type { MemoriaSm2 } from '../../dominio/plan/planificador.ts';
 import type { PasosRetirados } from '../ayud/estado-ayuda.ts';
+import type { AjusteAyuda } from '../bucl/bucle.ts';
+import type { BucleDelDominio, BucleGuardado } from '../bucl/estado-bucle.ts';
 import type { Intento, RespuestasDelDominio } from '../diag/estado-respuestas.ts';
 import type { AvanceDelDominio } from '../mast/estado-avance.ts';
 import { codificarJson } from '../mate/mesa-guardada.ts';
@@ -22,12 +26,16 @@ import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 //       "cambiosFase": [ <CambioFase>, … ],          avance.cambiosFase
 //       "pasosRetirados": { "<objetivo>": <número>, … }, ayuda.todos
 //       "repasos": { "horizonte"?: <texto>,
-//                    "items": [ { "item", "fecha", "fsrs"?, "sm2"? }, … ] } } } }  repasos.horizonte y repasos.todos
+//                    "items": [ { "item", "fecha", "fsrs"?, "sm2"? }, … ] },  repasos.horizonte y repasos.todos
+//       "bucle"?: { "ultimo"?: { "inicio", "desde", "hasta", "paso"?: <ClavePaso>,
+//                                "ajustes": [ { "objetivo", "pasosRetiradosAntes", "pasosRetiradosDespues" }, … ] },
+//                   "intencion"?: <texto> } } } }  bucle.ultimo y bucle.intencion (BUCL)
 //
 // Las fechas van en texto ISO (`toISOString`). La fase y los dominados no se guardan: salen de los cambios.
 // Tampoco las respuestas pendientes, los ítems en curso ni la sesión en curso: un reinicio los pierde, y por
 // eso una respuesta sin confianza no sobrevive (@PANT-2.3). Los repasos van en una lista y no en un objeto
-// por ítem para que conserven el orden en que se programaron. La tarjeta `fsrs` se guarda tal cual la dio el
+// por ítem para que conserven el orden en que se programaron. Un bucle vacío no se escribe. Un `paso` ausente en el bucle es un bucle
+// terminado, y un fichero anterior sin `bucle` carga con el bucle vacío. La tarjeta `fsrs` se guarda tal cual la dio el
 // puerto, sin mirarla: solo el adaptador de `ts-fsrs` conoce su forma, y la valida al usarla.
 
 const RUTA = 'progreso.json';
@@ -108,6 +116,9 @@ function unoDe<Opcion extends string>(opciones: Readonly<Record<Opcion, unknown>
 
 const contexto = unoDe(QUE_HACE_CADA_CONTEXTO);
 const fase = unoDe(FASES);
+const clavePaso = unoDe<ClavePaso>(
+  Object.fromEntries(PASOS_DEL_BUCLE.map((paso) => [paso, true])) as Record<ClavePaso, true>,
+);
 
 /** Los registros de la lista `registro[propiedad]`, en su orden, cada uno con el lugar que ocupa. */
 function elementos(registro: Registro, propiedad: string, prefijo: string): Elemento[] {
@@ -181,6 +192,7 @@ function cargarDominio(estado: EstadoDominio, dominio: Registro, prefijo: string
   cargarAvance(estado.avance, dominio, prefijo);
   cargarAyuda(estado.ayuda, dominio, prefijo);
   cargarRepasos(estado.repasos, dominio, prefijo);
+  cargarBucle(estado.bucle, dominio, prefijo);
 }
 
 function cargarRespuestas(respuestas: RespuestasDelDominio, dominio: Registro, prefijo: string): void {
@@ -257,6 +269,43 @@ function memoriaSm2De(campos: Registro, prefijo: string): MemoriaSm2 {
 }
 
 /**
+ * Recarga el bucle semanal. `bucle` puede faltar (un fichero anterior al bucle): entonces queda vacío. Si está,
+ * `ultimo` y `intencion` pueden faltar cada uno por su lado.
+ */
+function cargarBucle(bucle: BucleDelDominio, dominio: Registro, prefijo: string): void {
+  if (ausente(dominio, 'bucle')) {
+    return;
+  }
+  const campos = subregistro(dominio, 'bucle', prefijo);
+  const lugar = dentroDe(prefijo, 'bucle');
+  bucle.restaurar(
+    ausente(campos, 'ultimo')
+      ? undefined
+      : bucleGuardadoDe(subregistro(campos, 'ultimo', lugar), dentroDe(lugar, 'ultimo')),
+    ausente(campos, 'intencion') ? undefined : texto(campos, 'intencion', lugar),
+  );
+}
+
+function bucleGuardadoDe(campos: Registro, prefijo: string): BucleGuardado {
+  return {
+    inicio: fecha(campos, 'inicio', prefijo),
+    desde: cifra(campos, 'desde', prefijo),
+    hasta: cifra(campos, 'hasta', prefijo),
+    // Sin `paso` el bucle está terminado: no se inventa uno.
+    paso: ausente(campos, 'paso') ? undefined : clavePaso(campos, 'paso', prefijo),
+    ajustes: elementos(campos, 'ajustes', prefijo).map(({ campos: ajuste, prefijo: lugar }) => ajusteDe(ajuste, lugar)),
+  };
+}
+
+function ajusteDe(campos: Registro, prefijo: string): AjusteAyuda {
+  return {
+    objetivo: texto(campos, 'objetivo', prefijo),
+    pasosRetiradosAntes: cifra(campos, 'pasosRetiradosAntes', prefijo),
+    pasosRetiradosDespues: cifra(campos, 'pasosRetiradosDespues', prefijo),
+  };
+}
+
+/**
  * Escribe `progreso.json` entero con el progreso de la persona, en el formato de arriba, que `cargarProgreso`
  * vuelve a leer igual: cargar lo guardado da los mismos intentos, cambios, pasos y repasos, en el mismo
  * orden. Reescribirlo todo cuesta unos cientos de bytes por intento; que un corte a mitad no deje medio
@@ -284,7 +333,20 @@ function dominioAJson(estado: EstadoDominio): unknown {
       horizonte: estado.repasos.horizonte,
       items: [...estado.repasos.todos].map(([item, repaso]) => ({ item, ...conFechaEnTexto(repaso) })),
     },
+    ...bucleAJson(estado.bucle),
   };
+}
+
+/**
+ * El bucle como va en el fichero: `ultimo` con `inicio` en texto, y sin `paso` si ya se terminó. Un bucle vacío
+ * no escribe `bucle`: así el fichero de quien nunca ha hecho un bucle es el mismo que antes del bucle.
+ */
+function bucleAJson(bucle: BucleDelDominio): { readonly bucle?: unknown } {
+  const { ultimo, intencion } = bucle;
+  if (ultimo === undefined && intencion === undefined) {
+    return {};
+  }
+  return { bucle: { ultimo: ultimo && { ...ultimo, inicio: ultimo.inicio.toISOString() }, intencion } };
 }
 
 /** La misma entrada con su `fecha` en texto ISO, que es como va en el fichero. */
