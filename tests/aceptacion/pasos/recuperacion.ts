@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Given, Then, When, defineParameterType } from '@cucumber/cucumber';
 import type { ContextoRespuesta, Feedback, ItemPresentado } from '../../../src/aplicacion/comun/sesiones.ts';
 import { responder, responderTexto } from '../soporte/acciones.ts';
+import { enviarRespuesta, esAbiertaDePractica } from '../soporte/preguntas-abiertas.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import type { RespuestaNumerica } from '../soporte/contenido.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
@@ -173,8 +174,13 @@ When('la persona responde {texto} a {item} y declara su confianza', (respuesta: 
 });
 
 /** La persona acierta el ítem (lo que dice el feedback no depende de si acierta o falla). */
-function responderAcertando(item: string): void {
+async function responderAcertando(item: string): Promise<void> {
   const actual = mundo();
+  if (esAbiertaDePractica(actual, item)) {
+    // Una abierta no se acierta ni se falla al responderla: la persona envía su texto (RECU-7.3).
+    await enviarRespuesta(actual, { item, contexto: 'practica', respuesta: 'Respuesta de la persona' });
+    return;
+  }
   actual.listo();
   responder(actual, { item, correcta: true });
 }
@@ -271,9 +277,12 @@ Then('la respuesta es {word}', comprobarCorreccion);
 When('la persona responde a {item}', responderAcertando);
 
 Then('la aplicación no le pregunta si cree que ha acertado', () => {
+  const abierta = mundo().recuperacion.ultimaAbierta !== undefined;
+  const recogida = mundo().recuperacion.recogida;
   const peticiones = [
     ...presente(mundo().presentado, 'el ítem presentado').acciones,
-    ...Object.keys(presente(mundo().feedback, 'el feedback')),
+    // La respuesta a una abierta no trae feedback: lo que contesta la aplicación es lo que se le pide a la persona.
+    ...Object.keys(abierta && recogida?.ok === true ? recogida.valor : presente(mundo().feedback, 'el feedback')),
   ];
   assert.deepEqual(
     peticiones.filter((peticion) => /acert|autocorr|autoeval|cre[eo]/i.test(peticion)),

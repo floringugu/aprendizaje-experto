@@ -12,6 +12,7 @@ import {
   responderReintento,
   vuelve,
 } from '../soporte/reintentos.ts';
+import { esAbiertaDePractica, fallarAbiertaEnElPrimerIntento } from '../soporte/preguntas-abiertas.ts';
 import { iniciarSesionDePractica, itemsDe } from '../soporte/sesion.ts';
 
 // Pasos del reaprendizaje sucesivo (RECU-6): un ítem fallado vuelve en la misma sesión hasta acertarlo.
@@ -115,6 +116,11 @@ Given(
 
 Given('que la persona falló {item} en su primer intento de la sesión', (item: string) => {
   const actual = mundo();
+  if (esAbiertaDePractica(actual, item)) {
+    // La corrección de la IA espera a lo externo: la prepara `listoAsincrono` (RECU-7.10).
+    actual.prepararAsincrono(() => fallarAbiertaEnElPrimerIntento(actual, item));
+    return;
+  }
   actual.preparar(() => {
     fallarPrimerIntento(actual, item);
   });
@@ -206,6 +212,15 @@ Then('la sesión no termina antes de ese reintento', () => {
 
 Then('no se le pide que declare su confianza', () => {
   const visto = presente(mundo().presentado, 'el ítem presentado');
+  if (esAbiertaDePractica(mundo(), visto.id)) {
+    // Una abierta se corrige con la respuesta: `responderYDeclarar` ya la respondió en el «Cuando».
+    const recogida = presente(mundo().recuperacion.recogida, 'lo que contestó la aplicación al reintento');
+    assert.ok(
+      recogida.ok && !recogida.valor.esperandoConfianza,
+      `La aplicación pide la confianza en el reintento de ${visto.id}`,
+    );
+    return;
+  }
   // `responderReintento` falla si, tras la respuesta, la aplicación espera la confianza.
   responderReintento(mundo(), { item: visto.id, correcta: true });
 });

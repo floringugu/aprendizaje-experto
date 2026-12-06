@@ -2,7 +2,7 @@
 fase: aceptacion
 area: RECU
 depende: [specs-preguntas-abiertas, tare-pasos-examen]
-toca: [tests/aceptacion/pasos/preguntas-abiertas.ts, tests/aceptacion/soporte/preguntas-abiertas.ts, tests/aceptacion/soporte/escenario-recuperacion.ts, src/aplicacion/recu/preguntas-abiertas.ts, src/aplicacion/recu/casos-de-sesiones.ts, docs/areas/RECU.md, docs/tickets/recu-pasos-preguntas-abiertas.md]
+toca: [tests/aceptacion/pasos/preguntas-abiertas.ts, tests/aceptacion/soporte/preguntas-abiertas.ts, tests/aceptacion/soporte/escenario-recuperacion.ts, src/aplicacion/recu/preguntas-abiertas.ts, src/aplicacion/recu/casos-de-sesiones.ts, docs/areas/RECU.md, src/aplicacion/comun/aplicacion.ts, tests/aceptacion/pasos/examen-correccion.ts, tests/aceptacion/pasos/recuperacion.ts, tests/aceptacion/pasos/reintentos.ts, tests/aceptacion/soporte/externos.ts, docs/tickets/recu-pasos-preguntas-abiertas.md]
 estado: abierto
 ---
 # Pasos de las preguntas abiertas de la práctica en RECU (RECU-7.1 a 7.11)
