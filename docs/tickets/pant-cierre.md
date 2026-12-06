@@ -3,7 +3,7 @@ fase: impl
 area: PANT
 depende: [pant, pant-adaptadores, pant-persistencia, pant-emparejamiento, pant-cliente, pant-servidor, pant-pantallas, pant-pantallas-material, pant-temas]
 toca: [src/, tests/unidad/, docs/areas/PANT.md, docs/areas/PANT/maquetas/, docs/tickets/pant-cierre.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # PANT: cerrar el área
 
@@ -26,12 +26,15 @@ El ticket `pant` era grueso (su «Qué» pedía dividirlo en la primera conversa
 
 ## Decisiones del dueño (06-12-2026)
 
-Las 1 a 4 de arriba son del 05-12 y la 4 del 06-12. Estas son las respuestas del dueño a las dudas de la llamada real a `claude -p`:
+Las 1 a 3 de arriba son del 05-12 y la 4 del 06-12. Estas son las respuestas del dueño a las dudas de la llamada real a `claude -p` (5 a 8) y a la elección con las medidas delante (9 a 11):
 
 5. **Solo se endurece el esquema; la petición no cambia.** `ESQUEMA` del adaptador (ahora `ESQUEMA_DEL_CONTENIDO`, en `src/infraestructura/mate/esquema-del-contenido.ts`) describe la forma exacta del formato del contenido, que es lo que ya dice `docs/plan.md:63` (`--json-schema` del formato del contenido). `config/peticion-ia.md` no se toca. *Porqué:* la petición es de la fase specs y el fallo estaba en que el esquema solo decía «lista de objetos»; si con el esquema exacto la entrega real sigue sin cumplir el formato, sería un ticket de especificación y se escribe en «## Dudas».
 6. **Antes de elegir el modelo y el plazo, se mide.** Con el esquema endurecido y el mismo documento, cinco configuraciones (Opus con esfuerzo `low`, `medium` y `high`; Sonnet con `medium` y `high`). Resultado en «## Medidas de la redacción real (06-12-2026)». *Porqué:* la llamada de la mañana (6 min 30 s, 1,77 USD) no permite decidir sin comparar.
 7. **La aceleración va en un ticket aparte, no en este.** El dueño quiere reducir el tiempo con procesos deterministas (lanzar Claude Code sin conectores, skills ni memoria; que la app extraiga el texto del PDF, lo que reabriría `docs/plan.md:63`; que la app ponga ids y fuentes; partir el trabajo por objetivo). Lo diseña el dueño con el orquestador. Aquí no se implementa nada de eso; las medidas de abajo son su dato. *Porqué:* cambia el diseño del adaptador y reabre el plan.
 8. **El modelo, el esfuerzo y el plazo los elige el dueño con las medidas delante.** Hasta entonces el adaptador conserva su modelo y su plazo por defecto (600 000 ms). Para medir, `crearClaudeCodeEnPc` acepta ahora `modelo` y `esfuerzo` como opciones (`--model`, `--effort`); sin ellas la orden es la de antes. *Porqué:* es una decisión de coste y de calidad que no es técnica.
+9. **La redacción usa Opus con esfuerzo bajo por defecto** (`--model opus --effort low`). *Porqué:* fue la más rápida y barata de las medidas (19 s, 0,22 USD, 6 de 6 piezas válidas). En la prueba no dibujó diagrama; el dueño lo acepta mientras llega la idea de la decisión 11. `crearClaudeCodeEnPc` lo aplica sin que nadie lo pida (`MODELO_POR_DEFECTO`, `ESFUERZO_POR_DEFECTO`), y `modelo` y `esfuerzo` siguen siendo opciones para cambiarlo.
+10. **El plazo de la redacción se queda en 10 minutos** (`MS_PLAZO_REDACCION_CLAUDE_CODE`, 600 000 ms, no cambia). *Porqué:* un PDF real es mucho más largo que la prueba de un párrafo, y quedarse corto pierde el borrador entero.
+11. **Idea para el ticket de acelerar** (aparte, lo diseña el dueño con el orquestador; no se implementa aquí): dos llamadas, Opus bajo redacta el texto y Opus alto, con cada objetivo y ejemplo y su cita, dibuja solo los diagramas. *Porqué:* con esfuerzo bajo la redacción no dibujó diagrama, y esta idea lo recupera sin pagar el esfuerzo alto en todo el documento.
 
 ## Revisión con `web-design-guidelines` (06-12-2026)
 
@@ -74,14 +77,14 @@ Lo que se ve:
 
 ## Dudas
 
-**¿Con qué modelo y qué esfuerzo redacta la IA el borrador del material?** Respuesta: pendiente.
+**¿Con qué modelo y qué esfuerzo redacta la IA el borrador del material?** Respuesta (dueño, 06-12-2026): Opus con esfuerzo bajo (decisión 9), con las medidas y los borradores delante; no se adopta la propuesta de Sonnet `medium`.
 - **Hallazgo.** Con el esquema exacto las cinco configuraciones medidas entregan un borrador que pasa `revisarEntrega` sin apartar nada («## Medidas de la redacción real (06-12-2026)»). Cuestan de 0,22 USD y 19 s (Opus `low`) a 1,08 USD y 1 min 05 s (Opus `high`); Sonnet `medium` y `high` cuestan lo mismo (0,43 USD) y tardan 24 y 30 s. Las cinco entregan lo mismo en esencia: 1 objetivo y 5-6 ítems, sin categorías ni tareas, con un documento de un párrafo (no había material para más). Los borradores legibles están en `/tmp/probe-pant/comparacion.md`. Hoy el adaptador no pasa `--model` ni `--effort`: usa lo que tenga la cuenta.
 - **Propuesta (recomendada).** Sonnet con esfuerzo `medium`, es decir `crearClaudeCodeEnPc({ modelo: 'sonnet', esfuerzo: 'medium' })`: 24 s y 0,43 USD, la mitad que Opus `medium` (36 s, 0,86 USD) con la misma entrega medida. `high` en Sonnet no compensa: cuesta igual y tarda 6 s más, y no entregó más. La medida es de un documento de un párrafo y de una sola llamada por configuración, así que no separa la calidad de las cinco: la diferencia que cuente la ve el dueño leyendo los borradores.
 - **Alternativa.** Opus `high` (1 min 05 s, 1,08 USD) si al leer los borradores el dueño ve peor calidad en los de Sonnet. Opus `low` (19 s, 0,22 USD) es lo más barato y rápido, con un borrador de 6 piezas igual de válido a la vista de `revisarEntrega`. Dejar el modelo de la cuenta es lo que hacía la llamada de la mañana: 6 min 30 s y 1,77 USD, con 16 de 24 piezas apartadas, aunque con el esquema viejo.
 
-**¿Qué plazo tiene el adaptador para que `claude -p` conteste?** Respuesta: pendiente.
+**¿Qué plazo tiene el adaptador para que `claude -p` conteste?** Respuesta (dueño, 06-12-2026): se queda en 600 000 ms (decisión 10), como proponía el carril.
 - **Hallazgo.** Hoy son 600 000 ms (10 min). El documento de un párrafo tardó entre 19 s y 1 min 05 s según la configuración, y la llamada de la mañana, con Opus por defecto y el esquema viejo, 6 min 30 s. Un PDF real es mucho más largo y su tiempo no está medido: las cinco medidas son un suelo.
 - **Propuesta (recomendada).** Dejar 600 000 ms con Sonnet `medium`: es más de 1,5 veces la llamada más larga que se ha visto (6 min 30 s, con Opus por defecto) y esa llamada ya era más lenta que cualquiera de las cinco medidas. Bajarlo cortaría una redacción larga que el dueño pagaría igual. Cuando el dueño pase un PDF real, se mide su tiempo y se ajusta.
 - **Alternativa.** Un plazo que dependa del tamaño del documento, o uno más corto (300 000 ms) si el dueño prefiere un fallo rápido a esperar; cualquiera de los dos cambia el adaptador y pide tests nuevos, y el ticket de aceleración (decisión 7) puede cambiar los tiempos de todos modos.
 
-El PR que aplique la elección del dueño (el modelo, el esfuerzo y el plazo de `crearClaudeCodeEnPc` en `src/`) es el último de este ticket y le pone `estado: hecho`.
+La elección se aplicó en el último PR del ticket (`crearClaudeCodeEnPc` con `opus` y `low` por defecto, y su test), que le pone `estado: hecho`.

@@ -23,9 +23,9 @@ export interface OpcionesClaudeCode {
   readonly ejecutable?: string;
   /** Lo que se espera a una redacción antes de cortarla y rechazar. Por defecto, 600 000 ms. */
   readonly plazoRedaccionMs?: number;
-  /** El modelo de la redacción (`--model`: un alias como `opus` o `sonnet`, o un nombre completo). Sin él, el de la CLI. */
+  /** El modelo de la redacción (`--model`: un alias como `opus` o `sonnet`, o un nombre completo). Por defecto, `opus`. */
   readonly modelo?: string;
-  /** El esfuerzo de la redacción (`--effort`: `low`, `medium`, `high`, `xhigh` o `max`). Sin él, el de la CLI. */
+  /** El esfuerzo de la redacción (`--effort`: `low`, `medium`, `high`, `xhigh` o `max`). Por defecto, `low`. */
   readonly esfuerzo?: string;
 }
 
@@ -68,8 +68,8 @@ export interface ClaudeCodeEnPc extends ClaudeCode {
  *   (con sus `ejemplos_resueltos`), `ejemplos_resueltos` aparte, `items` (con `respuesta` de opciones, de
  *   aceptadas o numérica), `categorias` y `tareas` (con `rubrica`), cada pieza con sus propiedades obligatorias. Las
  *   reglas que un esquema no dice (opciones repetidas, `correcta` entre las `opciones`, SVG) las sigue decidiendo
- *   la aplicación (MATE-2.3). Con `modelo` o `esfuerzo` añade `--model` o `--effort` a la orden; sin ellos, la CLI
- *   usa los suyos.
+ *   la aplicación (MATE-2.3). Añade siempre `--model` y `--effort` a la orden: los de `modelo` y `esfuerzo` o, sin ellos,
+ *   `opus` y `low` (decisión 9 de `pant-cierre`, 06-12-2026: la más rápida y barata de las medidas).
  */
 export function crearClaudeCodeEnPc(opciones: OpcionesClaudeCode): ClaudeCodeEnPc {
   const ejecutable = opciones.ejecutable ?? EJECUTABLE_POR_DEFECTO;
@@ -300,16 +300,17 @@ interface ContextoDeRedaccion {
   readonly ejecutable: string;
   readonly plazoMs: number;
   readonly rutaPeticion: string;
-  /** `--model` y `--effort`, si se pidieron; va delante de `--json-schema`. */
+  /** `--model` y `--effort`; van delante de `--json-schema`. */
   readonly opcionesDeLaCli: readonly string[];
 }
 
-/** `--model` y `--effort` de la CLI para lo que pidió quien crea el adaptador; vacío si no pidió ninguno. */
+/** El modelo de la redacción si quien crea el adaptador no pide otro: Opus con esfuerzo bajo (19 s y 0,22 USD en las medidas). */
+const MODELO_POR_DEFECTO = 'opus';
+const ESFUERZO_POR_DEFECTO = 'low';
+
+/** `--model` y `--effort` de la CLI: lo que pidió quien crea el adaptador o, si no, los de por defecto. */
 function opcionesDeLaCli({ modelo, esfuerzo }: OpcionesClaudeCode): readonly string[] {
-  return [
-    ...(modelo === undefined ? [] : ['--model', modelo]),
-    ...(esfuerzo === undefined ? [] : ['--effort', esfuerzo]),
-  ];
+  return ['--model', modelo ?? MODELO_POR_DEFECTO, '--effort', esfuerzo ?? ESFUERZO_POR_DEFECTO];
 }
 
 async function redactarEnCarpetaTemporal(

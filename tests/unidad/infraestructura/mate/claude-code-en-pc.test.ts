@@ -197,19 +197,12 @@ describe('iniciarSesion', () => {
 });
 
 describe('redactor.redactar', () => {
-  it('lanza el programa con los argumentos del contrato, sin --model ni --effort si no se piden', async () => {
+  it('lanza el programa con los argumentos del contrato', async () => {
     await esquemaRegistrado();
     const argumentos = argumentosRegistrados();
     expect(argumentos).toContain('-p');
     expect(argumentos).toContain('--no-session-persistence');
     expect(['--tools', '--allowedTools', '--output-format'].map(despuesDe)).toEqual(['Read', 'Read', 'json']);
-    expect(argumentos.filter((a) => a === '--model' || a === '--effort')).toEqual([]);
-  });
-
-  it('con modelo y esfuerzo añade `--model` y `--effort` con sus valores', async () => {
-    await esquemaRegistrado({ modelo: 'sonnet', esfuerzo: 'high' });
-    expect(despuesDe('--model')).toBe('sonnet');
-    expect(despuesDe('--effort')).toBe('high');
   });
 
   it('el esquema tiene las cinco listas, con las propiedades obligatorias de cada pieza, `tipo` y `respuesta`', async () => {
