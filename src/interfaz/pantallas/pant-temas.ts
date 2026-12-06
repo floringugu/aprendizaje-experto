@@ -10,6 +10,8 @@ import {
   CAMPO_DE_LA_BASE,
   CAMPO_DEL_NOMBRE,
   CAMPO_DEL_REEMPLAZO,
+  conElModo,
+  modoDeLosParametros,
   parametrosDelEditor,
 } from './temas/borrador-del-editor.ts';
 import { cuerpoDelEditor } from './temas/editor.ts';
@@ -70,6 +72,7 @@ function revisarElEditor(aplicacion: Aplicacion, parametros: URLSearchParams): R
     editor: { ...partida.valor, borrador },
     revision: revision.valor,
     base: borrador.base,
+    modo: modoDeLosParametros(parametros),
     nombre: parametros.get(CAMPO_DEL_NOMBRE) ?? reemplaza ?? '',
     reemplaza,
   });
@@ -104,8 +107,8 @@ function hojaDeLaVistaPreviaDe({ aplicacion, parametros }: PeticionDePantalla): 
 /**
  * `POST /temas/guardar`: `guardarTemaPersonal` con `nombre`, el borrador del formulario (sobre la partida del editor, sin
  * tocar la base) y `reemplaza`. Si lo acepta, redirige a `/ajustes`. Si lo rechaza, apunta el motivo
- * (`apuntarElRechazoDeTemas`) y redirige al editor con los mismos campos (`parametrosDelEditor`), sin perder lo escrito, y con el fragmento `#error-nombre`
- * para que el foco vaya al mensaje.
+ * (`apuntarElRechazoDeTemas`) y redirige al editor con los mismos campos (`parametrosDelEditor`), sin perder lo escrito ni el modo de
+ * la vista previa (`conElModo`), y con el fragmento `#error-nombre` para que el foco vaya al mensaje.
  */
 function guardarElTema({ aplicacion, parametros }: PeticionDePantalla): string {
   const partida = editorDePartida(aplicacion, parametros);
@@ -121,7 +124,9 @@ function guardarElTema({ aplicacion, parametros }: PeticionDePantalla): string {
     return RUTA_DE_AJUSTES;
   }
   apuntarElRechazoDeTemas(aplicacion, guardado.motivo);
-  return `${RUTA_DEL_EDITOR}?${parametrosDelEditor(borrador, nombre, reemplaza).toString()}${FRAGMENTO_DEL_RECHAZO}`;
+  const modo = modoDeLosParametros(parametros);
+  const consulta = conElModo(parametrosDelEditor(borrador, nombre, reemplaza), modo).toString();
+  return `${RUTA_DEL_EDITOR}?${consulta}${FRAGMENTO_DEL_RECHAZO}`;
 }
 
 export const pantalla: PantallaWeb = {

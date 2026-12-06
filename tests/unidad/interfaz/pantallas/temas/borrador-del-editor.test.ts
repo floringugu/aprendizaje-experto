@@ -9,6 +9,8 @@ import {
   CAMPOS_DE_COLOR,
   colorDelCampo,
   conElColor,
+  conElModo,
+  modoDeLosParametros,
   parametrosDelEditor,
 } from '../../../../../src/interfaz/pantallas/temas/borrador-del-editor.ts';
 
@@ -175,9 +177,63 @@ describe('parametrosDelEditor', () => {
     expect(parametros.get('reemplaza')).toBe("Mi 'tema'");
   });
 
+  it('no lleva el campo del modo', () => {
+    expect(parametrosDelEditor({ ...PARTIDA, base: 'Mar' }, 'x', undefined).has('modo-de-la-vista-previa')).toBe(false);
+  });
+
   it('con los parámetros se recupera el mismo borrador (ida y vuelta)', () => {
     const borrador = borradorDeFabrica('Arcilla');
     const parametros = parametrosDelEditor(borrador, 'x', undefined);
     expect(borradorDeLosParametros(parametros, PARTIDA)).toEqual({ ...borrador, base: 'Mar' });
+  });
+});
+
+describe('conElModo', () => {
+  it('añade el modo al final, detrás de los seis colores', () => {
+    const parametros = parametrosDelEditor({ ...PARTIDA, base: 'Mar' }, 'Bosque', 'Antiguo');
+    expect(conElModo(parametros, 'oscuro').toString()).toBe(
+      'base=Mar&nombre=Bosque&reemplaza=Antiguo&fondo=%23111111&acento=%23222222&bloque-melocoton=%23333333&bloque-menta=%23444444&bloque-cielo=%23555555&bloque-limon=%23666666&modo-de-la-vista-previa=oscuro',
+    );
+    expect(conElModo(parametros, 'claro').get('modo-de-la-vista-previa')).toBe('claro');
+  });
+
+  it('no cambia los parámetros que recibe y sustituye un modo que ya traían', () => {
+    const parametros = parametrosDelEditor(PARTIDA, 'x', undefined);
+    const antes = parametros.toString();
+    const oscuro = conElModo(parametros, 'oscuro');
+    expect(parametros.toString()).toBe(antes);
+    expect(conElModo(oscuro, 'claro').getAll('modo-de-la-vista-previa')).toEqual(['claro']);
+  });
+
+  it('el modo no cambia el borrador que se recupera de los parámetros', () => {
+    const parametros = conElModo(parametrosDelEditor(PARTIDA, 'x', undefined), 'oscuro');
+    expect(borradorDeLosParametros(parametros, PARTIDA)).toEqual(PARTIDA);
+  });
+});
+
+describe('modoDeLosParametros', () => {
+  it.each([
+    ['oscuro', 'modo-de-la-vista-previa=oscuro', 'oscuro'],
+    ['claro', 'modo-de-la-vista-previa=claro', 'claro'],
+    ['vacío', 'modo-de-la-vista-previa=', 'claro'],
+    ['ausente', 'base=Mar', 'claro'],
+    ['basura', 'modo-de-la-vista-previa=morado', 'claro'],
+    ['oscuro en mayúsculas', 'modo-de-la-vista-previa=OSCURO', 'claro'],
+    ['oscuro con un espacio', 'modo-de-la-vista-previa=oscuro+', 'claro'],
+  ] as const)('con el modo %s da %s', (_caso, consulta, esperado) => {
+    expect(modoDeLosParametros(new URLSearchParams(consulta))).toBe(esperado);
+  });
+
+  it('usa el primer valor de un campo repetido', () => {
+    expect(
+      modoDeLosParametros(new URLSearchParams('modo-de-la-vista-previa=oscuro&modo-de-la-vista-previa=claro')),
+    ).toBe('oscuro');
+  });
+
+  it('lo que escribe conElModo se lee igual (ida y vuelta)', () => {
+    const sinModo = parametrosDelEditor(PARTIDA, '', undefined);
+    expect(modoDeLosParametros(conElModo(sinModo, 'oscuro'))).toBe('oscuro');
+    expect(modoDeLosParametros(conElModo(sinModo, 'claro'))).toBe('claro');
+    expect(modoDeLosParametros(sinModo)).toBe('claro');
   });
 });

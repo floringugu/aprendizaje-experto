@@ -200,7 +200,7 @@ describe('cuerpoDelEditor', () => {
     expect(html).not.toContain('name="fallo"');
   });
 
-  it('el interruptor sale de los modos del editor, en su orden, y solo el claro lleva checked (@PANT-5.3)', () => {
+  it('el interruptor sale de los modos del editor, en su orden, y con el modo claro de la vista, solo el claro lleva checked (@PANT-5.3)', () => {
     const html = cuerpoDelEditor(
       vista({
         editor: {
@@ -217,6 +217,23 @@ describe('cuerpoDelEditor', () => {
         '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="claro" autocomplete="off" checked>Claro</label>' +
         '</div>',
     );
+  });
+
+  it('con el modo oscuro, marca el radio oscuro y no el claro (@PANT-5.3)', () => {
+    const html = cuerpoDelEditor(vista({ modo: 'oscuro' }));
+    expect(html).toContain(
+      '<div class="segmentos">' +
+        '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="claro" autocomplete="off">Claro</label>' +
+        '<label class="segmento"><input type="radio" name="modo-de-la-vista-previa" value="oscuro" autocomplete="off" checked>Oscuro</label>' +
+        '</div>',
+    );
+    expect([...html.matchAll(/ checked>/g)]).toHaveLength(1);
+  });
+
+  it('la hoja de la vista previa no lleva el modo: no depende de él', () => {
+    const html = cuerpoDelEditor(vista({ modo: 'oscuro' }));
+    expect(html).toMatch(/<link [^>]*href="[^"]*"/);
+    expect(/<link [^>]*href="([^"]*)"/.exec(html)?.[1]).not.toContain('modo-de-la-vista-previa');
   });
 
   it('la hoja de la vista previa lleva el borrador, el nombre y el reemplaza en la consulta, con la `&` escapada', () => {
