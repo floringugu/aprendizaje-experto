@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DOMINIO_DE_PRUEBA, peticionEmparejada } from './peticion-de-prueba.ts';
+import { aceptar, rechazar } from '../../../../src/aplicacion/comun/resultado.ts';
+import { conCasos, DOMINIO_DE_PRUEBA, peticionEmparejada } from './peticion-de-prueba.ts';
 import {
   cerrarElDiagnostico,
   cuerpoDe,
@@ -34,6 +35,35 @@ describe('las acciones sin dominio', () => {
       expect(cuerpoDe(base)).toBe(antes);
     },
   );
+});
+
+describe('/practica/empezar y el bucle semanal (BUCL-1)', () => {
+  const abriendo = (bucleEnCurso: boolean) =>
+    conCasos(peticionEmparejada(), {
+      abrirSesion: () => aceptar({ bucles: 0, proximoBucle: new Date(0), bucleEnCurso }),
+    });
+
+  it('con un bucle en curso redirige a su entrada, con el dominio codificado, y no empieza la sesión', () => {
+    const base = abriendo(true);
+    cerrarElDiagnostico(base, 'b');
+    expect(enviar(base, '/practica/empezar', { dominio: 'a b&c' })).toBe('/bucle?dominio=a%20b%26c&entrada=1');
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(`/bucle?dominio=${DOMINIO_DE_PRUEBA}&entrada=1`);
+    expect(cuerpoDe(base)).toContain('<a class="boton boton--ancho" href="/">Volver a Hoy</a>');
+  });
+
+  it('sin bucle en curso empieza la práctica como siempre', () => {
+    const base = abriendo(false);
+    cerrarElDiagnostico(base, 'b');
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_INICIO);
+    expect(cuerpoDe(base)).toContain('<h1 class="titulo-barra">Sesión de práctica</h1>');
+  });
+
+  it('si abrir la sesión rechaza, sigue con la práctica', () => {
+    const base = conCasos(peticionEmparejada(), { abrirSesion: () => rechazar('No se pudo abrir.') });
+    cerrarElDiagnostico(base, 'b');
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_INICIO);
+    expect(cuerpoDe(base)).toContain('<h1 class="titulo-barra">Sesión de práctica</h1>');
+  });
 });
 
 describe('/practica/empezar', () => {

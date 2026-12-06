@@ -32,12 +32,15 @@
 //   para; también para tras `FALLOS_SEGUIDOS_QUE_PARAN_EL_SONDEO` fallos seguidos (decide `pasoDelSondeo`).
 // - Imprimir (`[data-imprimir]`, el botón «Guardar como PDF» del documento de descarga): al pulsarlo, `window.print()`;
 //   el diálogo del navegador ofrece guardar como PDF.
+// - Terminar el bucle (`form[data-intencion]`, el paso 5 del bucle semanal): lo prepara `intencion.ts`, que se importa
+//   primero para que su `submit` cancele antes que el de aquí.
 // - Fichas de estudio (`[data-fichas]`, la instrucción y el ejemplo resuelto de la Sesión de práctica): sin esto se ven
 //   todas seguidas. Con esto, `vistaDeLasFichas` dice qué se ve: `hidden` en las fichas que no son la actual y en lo que
 //   no toca (`data-fichas-anterior`, `data-fichas-siguiente`, `data-fichas-final`), y `fichas__segmento--lleno` en los
 //   segmentos del progreso hasta la actual. «Anterior» y «Siguiente» mueven la ficha con `fichaTrasElBoton`; un
 //   deslizamiento sobre `.fichas__pila` (`touchstart` y `touchend`), con `fichaTrasElDeslizamiento`. Si el botón con el
 //   foco se oculta, el foco pasa al primer enlace o botón de `data-fichas-final`.
+import './intencion.ts';
 import { SIN_DECLARAR, textoDeLaConfianza } from './confianza.ts';
 import { INTERVALO_DE_SONDEO_MS, PAUSA_DEL_EDITOR_MS } from './constantes.ts';
 import {
