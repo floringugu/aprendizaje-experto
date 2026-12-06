@@ -12,6 +12,12 @@ import { leerTemaElegido } from './selector-de-tema.ts';
 // La petición de `presentarItem`, sacada de su firma como hace `respuestas.ts`.
 type PeticionItem = Parameters<CasosDeSesiones['presentarItem']>[0];
 type ElementoItem = Extract<ElementoSesion, { readonly tipo: 'item' }>;
+type ElementoPresentable = Exclude<ElementoSesion, { readonly tipo: 'autoexplicacion' }>;
+
+/** Lo que la Sesión de práctica presenta: todo menos la autoexplicación, que es de `ayud-autoexplicacion`. */
+function sePresenta(elemento: ElementoSesion): elemento is ElementoPresentable {
+  return elemento.tipo !== 'autoexplicacion';
+}
 
 const SIN_ITEMS: PasoDePractica = { paso: 'sin_items' };
 
@@ -21,27 +27,41 @@ const SIN_ITEMS: PasoDePractica = { paso: 'sin_items' };
  *   (DIAG-1.1), también en un dominio que aún no se ha abierto. Si rechaza porque no hay ninguna sesión en
  *   curso, el paso es `sin_items` con `sesion: 'practica'`; si rechaza por otra cosa (el dominio no se puede
  *   abrir), rechaza con su motivo.
- * - El paso sale del primer elemento de tipo `item` de la sesión. Los demás tipos (ejemplo, instrucción,
- *   autoexplicación) son de AYUD, que los pinta en `src/interfaz/pantallas/practica/<tipo>.ts`: de momento se
- *   saltan. Sin ninguno, `sin_items`.
+ * - El paso sale del primer elemento de la sesión que no sea una autoexplicación (esa es de `ayud-autoexplicacion`, y de
+ *   momento se salta): un `ejemplo` da el paso `ejemplo`, con el `EjemploPresentado` tal como está en la sesión; una
+ *   `instruccion` da el paso `instruccion`, salvo con `instruccionVista`, que se salta las instrucciones; un `item`
+ *   da `pregunta` o `confianza`, abajo. Sin ninguno, `sin_items`.
  * - Si el ítem ya tiene una respuesta que espera la confianza (`respuestaPendiente` del estado del dominio),
  *   el paso es `confianza`, con esa respuesta y el ítem presentado; si no, `pregunta`. En los dos, el ítem
- *   sale de `presentarItem`, que lo deja en curso (MATE-7.1) y no cambia nada más si ya lo estaba.
+ *   sale de `presentarItem`, que lo deja en curso (MATE-7.1) y no cambia nada más si ya lo estaba. Un ejemplo y una
+ *   instrucción no cambian nada al presentarse.
  * - El contexto de la `pregunta`: `diagnostico` en el diagnóstico; `reintento` si el elemento lo marca;
  *   el papel `previo` (`exploracion`, `prepregunta`) si lo lleva; `intercalado` si la sesión es intercalada;
  *   si no, el tipo de la sesión (`practica`, `repaso`, `retencion`). Un reservado lo registra
  *   `responderItem` como `transferencia` por su cuenta (MAST-8.4).
  */
-export function modeloDePractica(entorno: Entorno, dominio: string): Resultado<ModeloDePractica> {
+export function modeloDePractica(
+  entorno: Entorno,
+  dominio: string,
+  instruccionVista = false,
+): Resultado<ModeloDePractica> {
   const consulta = consultarSesion(entorno, { dominio });
   if (!consulta.ok) {
     return sinSesionOMotivo(entorno, dominio, consulta);
   }
   const sesion = consulta.valor;
-  // Solo los elementos `item`: los ejemplos, las instrucciones y las autoexplicaciones son de AYUD.
-  const elemento = sesion.elementos.find((candidato) => candidato.tipo === 'item');
+  const elemento = sesion.elementos
+    .filter(sePresenta)
+    .find((candidato) => !(instruccionVista && candidato.tipo === 'instruccion'));
   if (elemento === undefined) {
     return aceptar(modelo(entorno, { dominio, sesion: sesion.tipo, paso: SIN_ITEMS }));
+  }
+  if (elemento.tipo !== 'item') {
+    const paso: PasoDePractica =
+      elemento.tipo === 'ejemplo'
+        ? { paso: 'ejemplo', ejemplo: elemento.ejemplo }
+        : { paso: 'instruccion', instruccion: elemento.instruccion };
+    return aceptar(modelo(entorno, { dominio, sesion: sesion.tipo, paso }));
   }
   // `consultarSesion` ya comprobó que el dominio se abre, así que se puede leer su estado sin `enDominio`.
   const pendiente = entorno.persona.estadoDe(dominio).respuestas.respuestaPendiente(elemento.item.id);

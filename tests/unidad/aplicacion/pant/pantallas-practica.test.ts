@@ -68,13 +68,19 @@ function escenaDePractica(): Escena {
   return escena;
 }
 
-function abrir(escena: Escena, dominio = DOMINIO) {
-  return escena.casos.abrirPantalla({ dispositivo: escena.dispositivo, pantalla: 'practica', dominio });
+/** Con `instruccionVista`, como la pantalla con `?instruccion=vista`, la sesión no se detiene en la instrucción. */
+function abrir(escena: Escena, dominio = DOMINIO, instruccionVista: true | undefined = true) {
+  return escena.casos.abrirPantalla({
+    dispositivo: escena.dispositivo,
+    pantalla: 'practica',
+    dominio,
+    instruccionVista,
+  });
 }
 
 /** El modelo de la Sesión de práctica; si `abrirPantalla` rechaza o da otra pantalla, el test falla con un error. */
-function modeloAbierto(escena: Escena): ModeloDePractica {
-  const resultado = abrir(escena);
+function modeloAbierto(escena: Escena, instruccionVista: true | undefined = true): ModeloDePractica {
+  const resultado = abrir(escena, DOMINIO, instruccionVista);
   if (!resultado.ok) throw new Error(`Se esperaba el modelo y fue un rechazo: ${resultado.motivo}`);
   if (resultado.valor.pantalla !== 'practica')
     throw new Error(`Se esperaba la práctica y fue ${resultado.valor.pantalla}`);
@@ -106,6 +112,17 @@ const sinItems = (sesion: Sesion['tipo']): ModeloDePractica => ({
 
 const practicar = (escena: Escena) =>
   escena.casos.iniciarSesion({ dominio: DOMINIO, tipo: 'practica', objetivo: 'O1' });
+
+/** Inicia la práctica y estudia su ejemplo (E1 de O1, que va delante del primer ítem): lo siguiente es el ítem. */
+function practicarTrasElEjemplo(escena: Escena): void {
+  practicar(escena);
+  estudiarElEjemplo(escena);
+}
+
+/** La persona estudia el ejemplo E1: sale el primero que queda en la cola (la sesión lo repite delante de cada ítem). */
+function estudiarElEjemplo(escena: Escena): void {
+  escena.casos.estudiarEjemplo({ dominio: DOMINIO, objetivo: 'O1', ejemplo: 'E1' });
+}
 
 /**
  * Pone `sesion` como la sesión en curso, tal como la dejarían AYUD o INTE, que aún no inician las suyas. Los
@@ -192,7 +209,7 @@ describe('abrirPantalla de la práctica: sin sesión en curso (@RECU-6.7)', () =
 
   it('terminar la sesión deja la pantalla sin ítems', () => {
     const escena = escenaDePractica();
-    practicar(escena);
+    practicarTrasElEjemplo(escena);
     expect(modeloAbierto(escena).paso.paso).toBe('pregunta');
     escena.casos.terminarSesion({ dominio: DOMINIO });
     expect(modeloAbierto(escena).paso).toStrictEqual({ paso: 'sin_items' });
@@ -200,10 +217,13 @@ describe('abrirPantalla de la práctica: sin sesión en curso (@RECU-6.7)', () =
 });
 
 describe('abrirPantalla de la práctica: una sesión iniciada (@RECU-6.1)', () => {
-  it('salta la instrucción y presenta el primer ítem con el contexto de práctica', () => {
+  it('presenta primero la instrucción, luego el ejemplo y, estudiado, el primer ítem con el contexto de práctica', () => {
     const escena = escenaDePractica();
     const iniciada = practicar(escena);
     expect(iniciada.ok && iniciada.valor.elementos[0]?.tipo).toBe('instruccion');
+    expect(modeloAbierto(escena, undefined).paso).toMatchObject({ paso: 'instruccion' });
+    expect(modeloAbierto(escena).paso).toMatchObject({ paso: 'ejemplo', ejemplo: { id: 'E1', objetivo: 'O1' } });
+    estudiarElEjemplo(escena);
     expect(modeloAbierto(escena)).toMatchObject({
       sesion: 'practica',
       paso: { paso: 'pregunta', contexto: 'practica', item: { id: 'I1' } },
@@ -212,25 +232,29 @@ describe('abrirPantalla de la práctica: una sesión iniciada (@RECU-6.1)', () =
 
   it('con la respuesta dada y sin confianza, el paso es la confianza también en la práctica', () => {
     const escena = escenaDePractica();
-    practicar(escena);
+    practicarTrasElEjemplo(escena);
     responder(escena, ['I1', 'practica', 'b']);
     expect(modeloAbierto(escena).paso).toMatchObject({ paso: 'confianza', respuesta: 'b', item: { id: 'I1' } });
   });
 
   it('el ítem fallado vuelve en su sitio, marcado: se presenta como reintento', () => {
     const escena = escenaDePractica();
-    practicar(escena);
+    practicarTrasElEjemplo(escena);
     contestar(escena, ['I1', 'practica', 'b']);
-    // Entre el intento y su reintento va un ítem (`items_entre_intento_y_reintento`): I2, y luego vuelve I1.
+    // El ejemplo del objetivo va delante de cada ítem. Entre el intento y su reintento va un ítem
+    // (`items_entre_intento_y_reintento`): I2, y luego vuelve I1.
+    expect(modeloAbierto(escena).paso.paso).toBe('ejemplo');
+    estudiarElEjemplo(escena);
     expect(modeloAbierto(escena).paso).toMatchObject({ paso: 'pregunta', contexto: 'practica', item: { id: 'I2' } });
     contestar(escena, ['I2', 'practica', 'a']);
     expect(modeloAbierto(escena).paso).toMatchObject({ paso: 'pregunta', contexto: 'reintento', item: { id: 'I1' } });
   });
 
-  it('sin ítems por presentar, aunque quede el ejemplo, no hay paso', () => {
+  it('sin nada por presentar, no hay paso', () => {
     const escena = escenaDePractica();
-    practicar(escena);
-    ['I1', 'I2', 'I3'].forEach((id) => {
+    practicarTrasElEjemplo(escena);
+    ['I1', 'I2', 'I3'].forEach((id, posicion) => {
+      if (posicion > 0) estudiarElEjemplo(escena);
       contestar(escena, [id, 'practica', 'a']);
     });
     expect(modeloAbierto(escena)).toStrictEqual(sinItems('practica'));
@@ -286,17 +310,6 @@ describe('abrirPantalla de la práctica: el contexto de la pregunta', () => {
     const elementos: readonly ElementoSesion[] = [{ tipo: 'autoexplicacion', objetivo: 'O1' }];
     ponerSesion(escena, { ...PRACTICA, elementos });
     expect(modeloAbierto(escena).paso).toStrictEqual({ paso: 'sin_items' });
-  });
-
-  it('salta los elementos de AYUD que van delante del ítem', () => {
-    const escena = escenaDePractica();
-    const elementos: readonly ElementoSesion[] = [
-      { tipo: 'instruccion', instruccion: { objetivo: 'O1', texto: 'Instrucción de O1' } },
-      { tipo: 'autoexplicacion', objetivo: 'O1' },
-      { tipo: 'item', item: presentar(item('I3')) },
-    ];
-    ponerSesion(escena, { ...PRACTICA, elementos });
-    expect(modeloAbierto(escena).paso).toMatchObject({ paso: 'pregunta', item: { id: 'I3' } });
   });
 });
 
