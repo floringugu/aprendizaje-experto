@@ -12,6 +12,13 @@
     container: bloque / inline-size;
   }
 
+  /* Un formulario dentro de un bloque (Claude Code, elegir dominio) guarda el mismo hueco entre sus partes que el bloque. */
+  .bloque > form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
   .bloque--melocoton {
     background: var(--bloque-melocoton);
   }

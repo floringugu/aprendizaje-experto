@@ -109,7 +109,7 @@ describe('cuerpoDeAjustes (@PANT-3.1)', () => {
   });
 
   it('el bloque de Claude Code va detrás de los dos formularios, el último hijo del <main>', () => {
-    expect(html.indexOf('<section class="bloque" aria-labelledby="titulo-claude">')).toBeGreaterThan(
+    expect(html.indexOf('<section class="bloque" id="claude-code"')).toBeGreaterThan(
       html.indexOf('id="titulo-vibracion"'),
     );
     expect(html).toContain(`${cuerpoDelBloqueClaudeCode(SIN_SESION)}</main>`);
