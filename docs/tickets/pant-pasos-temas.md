@@ -2,8 +2,8 @@
 fase: aceptacion
 area: PANT
 depende: [specs-temas]
-toca: [tests/aceptacion/pasos/temas.ts, tests/aceptacion/soporte/, src/aplicacion/comun/aplicacion.ts, src/aplicacion/pant/, config/en-rojo/PANT-*, docs/areas/PANT.md, docs/tickets/pant-pasos-temas.md]
-estado: abierto
+toca: [tests/aceptacion/pasos/, tests/aceptacion/soporte/, src/aplicacion/comun/aplicacion.ts, src/aplicacion/pant/, config/en-rojo/PANT-*, docs/areas/PANT.md, docs/tickets/pant-pasos-temas.md]
+estado: hecho
 ---
 # Los escenarios de los temas de PANT (PANT-4 a PANT-8) tienen pasos y fallan en rojo
 

@@ -95,8 +95,9 @@ Then('{texto} conserva su nombre', (nombre: string) => {
 
 // --- Los temas base y el tope de temas --------------------------------------------------------------
 
-Then('no puede borrar ni renombrar {texto}, {texto}, {texto} ni {texto}', (...nombres: string[]) => {
+Then(/^no puede borrar ni renombrar («.+»)$/u, (lista: string) => {
   const app = mundo().listo();
+  const nombres = [...lista.matchAll(/«([^»]*)»/gu)].map((texto) => texto[1] ?? '');
   assert.equal(nombres.length, 4);
   nombres.forEach((nombre) => {
     const base = opcion(nombre);
