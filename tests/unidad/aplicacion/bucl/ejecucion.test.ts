@@ -101,19 +101,27 @@ describe('ejecutarBucle: paso 1, resultados', () => {
 });
 
 describe('ejecutarBucle: paso 2, calibración', () => {
-  const VACIA = { siluetas: [], tarjetas: [], textos: [] };
-
-  it('@BUCL-2.5 hay respuestas si algún intento de la semana tiene confianza; el resto, vacío', () => {
+  it('@BUCL-2.5 con intentos que cuentan hay respuestas, con su confianza media, acierto y diferencia', () => {
     const preparado = prepararBucle();
-    registrar(preparado.estado, { item: 'H1', objetivo: 'O1' });
-    registrar(preparado.estado, { item: 'H2', objetivo: 'O1', confianza: 0 });
-    expect(ejecutar(preparado).calibracion).toStrictEqual({ hayRespuestas: true, ...VACIA });
+    registrar(preparado.estado, { item: 'H1', objetivo: 'O1', confianza: 100 });
+    registrar(preparado.estado, { item: 'H2', objetivo: 'O1', confianza: 50, correcta: false });
+    const { calibracion } = ejecutar(preparado);
+    expect(calibracion).toMatchObject({ hayRespuestas: true, confianzaMedia: 75, acierto: 50, diferencia: 25 });
   });
 
-  it('@BUCL-2.5 sin ninguna confianza en la semana no hay respuestas', () => {
+  it('@BUCL-2.5 sin ninguna confianza en la semana no hay respuestas ni cálculos', () => {
     const preparado = prepararBucle();
     registrar(preparado.estado, { item: 'H1', objetivo: 'O1' });
-    expect(ejecutar(preparado).calibracion).toStrictEqual({ hayRespuestas: false, ...VACIA });
+    const { calibracion } = ejecutar(preparado);
+    expect(calibracion.hayRespuestas).toBe(false);
+    expect('confianzaMedia' in calibracion).toBe(false);
+  });
+
+  it('@CALI-2.2 @CALI-2.3 la exploración con confianza no cuenta: sin otros intentos, no hay respuestas', () => {
+    const preparado = prepararBucle();
+    registrar(preparado.estado, { item: 'H1', objetivo: 'O1', contexto: 'exploracion', confianza: 80 });
+    registrar(preparado.estado, { item: 'H2', objetivo: 'O1', contexto: 'prepregunta', confianza: 80 });
+    expect(ejecutar(preparado).calibracion.hayRespuestas).toBe(false);
   });
 
   it('@BUCL-2.5 la confianza de un intento de antes de la semana no cuenta', () => {

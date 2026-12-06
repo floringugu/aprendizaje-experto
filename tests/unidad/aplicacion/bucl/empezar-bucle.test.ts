@@ -23,7 +23,14 @@ describe('empezarBucle: la semana', () => {
     registrar(estado, { item: 'P1', objetivo: 'O1', correcta: false });
     registrar(estado, { item: 'H4', objetivo: 'O1' });
     const bucle = empezarBucle(preparado.entorno, situacionDe(preparado));
-    expect(bucle).toStrictEqual({ inicio: INICIO, desde: 2, hasta: 5, paso: 'resultados', ajustes: [] });
+    expect(bucle).toStrictEqual({
+      inicio: INICIO,
+      desde: 2,
+      hasta: 5,
+      paso: 'resultados',
+      ajustes: [],
+      tarjetasEnsenadas: [],
+    });
     expect(estado.bucle.enCurso).toStrictEqual(bucle);
   });
 

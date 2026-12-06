@@ -12,7 +12,14 @@ export interface BucleGuardado {
   readonly paso: ClavePaso | undefined;
   /** Los cambios de ayuda del paso 3, para volver a presentarlos sin repetir el ajuste. */
   readonly ajustes: readonly AjusteAyuda[];
+  /** El objetivo cuyas tarjetas de calibración enseña el paso 2 de este bucle (CALI-5.9); ninguno, si enseña siluetas. */
+  readonly tarjetas?: string;
+  /** Los objetivos cuyas tarjetas ya se enseñaron, este bucle incluido: cada objetivo sale una sola vez (CALI-5.9). */
+  readonly tarjetasEnsenadas: readonly string[];
 }
+
+/** Lo que decide quien empieza un bucle: `tarjetasEnsenadas` lo acumula `empezar`. */
+export type BucleNuevo = Omit<BucleGuardado, 'paso' | 'tarjetasEnsenadas'>;
 
 /** Un bucle sin terminar: tiene paso. */
 export type BucleEnCurso = BucleGuardado & { readonly paso: ClavePaso };
@@ -53,11 +60,17 @@ export class BucleDelDominio {
 
   /**
    * Empieza un bucle en el primer paso, que sustituye al anterior, terminado o no, y lo devuelve. La intención se
-   * conserva.
+   * conserva, y también lo ya enseñado: `tarjetasEnsenadas` es el del bucle anterior más `bucle.tarjetas`, si lo hay.
    */
-  empezar(bucle: Omit<BucleGuardado, 'paso'>): BucleEnCurso {
-    // Copia de los ajustes: quien llamó no puede cambiar después lo guardado.
-    const empezado: BucleEnCurso = { ...bucle, ajustes: [...bucle.ajustes], paso: 'resultados' };
+  empezar(bucle: BucleNuevo): BucleEnCurso {
+    const previas = this.ultimoBucle?.tarjetasEnsenadas ?? [];
+    // Copias de los ajustes y de la lista: quien llamó no puede cambiar después lo guardado.
+    const empezado: BucleEnCurso = {
+      ...bucle,
+      ajustes: [...bucle.ajustes],
+      tarjetasEnsenadas: bucle.tarjetas === undefined ? [...previas] : [...previas, bucle.tarjetas],
+      paso: 'resultados',
+    };
     this.ultimoBucle = empezado;
     this.guardados += 1;
     return empezado;

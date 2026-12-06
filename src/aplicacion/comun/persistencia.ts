@@ -47,14 +47,15 @@ import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 //       "repasos": { "horizonte"?: <texto>,
 //                    "items": [ { "item", "fecha", "fsrs"?, "sm2"? }, … ] },  repasos.horizonte y repasos.todos
 //       "bucle"?: { "ultimo"?: { "inicio", "desde", "hasta", "paso"?: <ClavePaso>,
-//                                "ajustes": [ { "objetivo", "pasosRetiradosAntes", "pasosRetiradosDespues" }, … ] },
+//                                "ajustes": [ { "objetivo", "pasosRetiradosAntes", "pasosRetiradosDespues" }, … ],
+//                                "tarjetas"?: <objetivo>, "tarjetasEnsenadas": [ <objetivo>, … ] },
 //                   "intencion"?: <texto> } } } }  bucle.ultimo y bucle.intencion (BUCL)
 //
 // Las fechas van en texto ISO (`toISOString`). La fase y los dominados no se guardan: salen de los cambios.
 // Tampoco las respuestas pendientes, los ítems en curso ni la sesión en curso: un reinicio los pierde, y por
 // eso una respuesta sin confianza no sobrevive (@PANT-2.3). Los repasos van en una lista y no en un objeto
 // por ítem para que conserven el orden en que se programaron. Un bucle vacío no se escribe. Un fichero anterior sin `autoexplicaciones` carga sin ninguna. Un `paso` ausente en el bucle es un bucle
-// terminado, y un fichero anterior sin `bucle` carga con el bucle vacío. La tarjeta `fsrs` se guarda tal cual la dio el
+// terminado, y un fichero anterior sin `bucle` carga con el bucle vacío; sin `tarjetasEnsenadas`, con la lista vacía. La tarjeta `fsrs` se guarda tal cual la dio el
 // puerto, sin mirarla: solo el adaptador de `ts-fsrs` conoce su forma, y la valida al usarla.
 
 const VERSION = 1;
@@ -234,7 +235,20 @@ function bucleGuardadoDe(campos: Registro, prefijo: string): BucleGuardado {
     // Sin `paso` el bucle está terminado: no se inventa uno.
     paso: ausente(campos, 'paso') ? undefined : clavePaso(campos, 'paso', prefijo),
     ajustes: elementos(campos, 'ajustes', prefijo).map(({ campos: ajuste, prefijo: lugar }) => ajusteDe(ajuste, lugar)),
+    // Un bucle sin tarjetas no escribe `tarjetas`; un fichero anterior a las tarjetas no trae ninguno de los dos.
+    ...(ausente(campos, 'tarjetas') ? {} : { tarjetas: texto(campos, 'tarjetas', prefijo) }),
+    tarjetasEnsenadas: ausente(campos, 'tarjetasEnsenadas') ? [] : listaDeTextos(campos, 'tarjetasEnsenadas', prefijo),
   };
+}
+
+/** Una lista de textos; cualquier otra cosa, o un elemento que no sea texto, es un fichero roto. */
+function listaDeTextos(campos: Registro, propiedad: string, prefijo: string): string[] {
+  const lista: unknown = campos[propiedad];
+  if (!Array.isArray(lista)) return falla(prefijo, propiedad);
+  const elementosDeLaLista: readonly unknown[] = lista;
+  return elementosDeLaLista.map((elemento, posicion) =>
+    typeof elemento === 'string' ? elemento : falla(prefijo, `${propiedad}[${String(posicion)}]`),
+  );
 }
 
 function ajusteDe(campos: Registro, prefijo: string): AjusteAyuda {

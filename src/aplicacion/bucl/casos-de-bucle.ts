@@ -8,7 +8,7 @@ import { parametroNumerico } from '../comun/parametros.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import { aceptar, rechazar, rechazarElCampo } from '../comun/resultado.ts';
-import { sinImplementar } from '../comun/sin-implementar.ts';
+import { abrirTarjeta } from './calibracion.ts';
 import { ejecutarBucle, empezarBucle } from './ejecucion.ts';
 
 const SIN_BUCLE_EN_CURSO = 'No hay un bucle semanal en curso.';
@@ -100,11 +100,11 @@ function terminarBucle(
   });
 }
 
-/** Los casos del bucle de autorregulación (BUCL). `abrirTarjeta` lo conecta `bucl-cierre`. */
+/** Los casos del bucle de autorregulación (BUCL). */
 export const crearCasosDeBucle: (entorno: Entorno) => CasosDeBucle = (entorno) => ({
   abrirSesion: (peticion) => abrirSesion(entorno, peticion),
   ejecutarBucle: (peticion) => ejecutarBucle(entorno, peticion),
   avanzarPaso: (peticion) => avanzarPaso(entorno, peticion),
   terminarBucle: (peticion) => terminarBucle(entorno, peticion),
-  abrirTarjeta: sinImplementar,
+  abrirTarjeta: (peticion) => abrirTarjeta(entorno, peticion),
 });
