@@ -87,6 +87,32 @@ describe('ordenarPrimeraSesion', () => {
     expect('exploracion' in resultado).toBe(false);
   });
 
+  it('@AYUD-5.9 en la fase intermedia con un solo problema no hay exploración y el problema queda en el resto', () => {
+    const items = [h1, p1, h2, h3];
+    const resultado = ordenarPrimeraSesion(entrada({ items }));
+    expect(resultado).toEqual({ instruccion: true, prepreguntas: [h1, h2], resto: [p1, h3] });
+    expect('exploracion' in resultado).toBe(false);
+  });
+
+  it('@AYUD-5.9 en la fase avanzada con un solo problema el resto son todos los ítems', () => {
+    const items = [h1, p1];
+    const resultado = ordenarPrimeraSesion(entrada({ fase: 'avanzado_experto', items }));
+    expect(resultado).toEqual({ instruccion: true, prepreguntas: [], resto: items });
+    expect(resultado.exploracion).toBeUndefined();
+  });
+
+  it('@AYUD-5.9 con dos problemas sigue habiendo exploración, y el segundo queda para la práctica', () => {
+    const items = [p1, p2];
+    const resultado = ordenarPrimeraSesion(entrada({ fase: 'avanzado_experto', items }));
+    expect(resultado).toEqual({ exploracion: p1, instruccion: true, prepreguntas: [], resto: [p2] });
+  });
+
+  it('@AYUD-5.9 un único mixto cuenta como un solo problema: no explora y puede ser prepregunta', () => {
+    const m1 = mixto('M1');
+    const resultado = ordenarPrimeraSesion(entrada({ items: [m1, h1] }));
+    expect(resultado).toEqual({ instruccion: true, prepreguntas: [m1, h1], resto: [] });
+  });
+
   it('@AYUD-8.4 con menos hechos que el número pedido, las prepreguntas son los que hay', () => {
     const items = [p1, h1, p2];
     const resultado = ordenarPrimeraSesion(entrada({ numeroPrepreguntas: 3, items }));
@@ -100,9 +126,9 @@ describe('ordenarPrimeraSesion', () => {
   });
 
   it('@AYUD-8.6 con el número de prepreguntas a 0 no hay ninguna y los hechos quedan en el resto', () => {
-    const items = [h1, p1, h2];
+    const items = [h1, p1, h2, p2];
     const resultado = ordenarPrimeraSesion(entrada({ numeroPrepreguntas: 0, items }));
-    expect(resultado).toEqual({ exploracion: p1, instruccion: true, prepreguntas: [], resto: [h1, h2] });
+    expect(resultado).toEqual({ exploracion: p1, instruccion: true, prepreguntas: [], resto: [h1, h2, p2] });
   });
 
   it('@AYUD-8.6 un número de prepreguntas negativo se trata como 0', () => {
@@ -125,9 +151,9 @@ describe('ordenarPrimeraSesion', () => {
 
   it('@AYUD-8.5 un ítem que es problema y hecho a la vez sirve de exploración y no de prepregunta', () => {
     const m1 = mixto('M1');
-    const items = [m1, h1, h2];
+    const items = [m1, p1, h1, h2];
     const resultado = ordenarPrimeraSesion(entrada({ items }));
-    expect(resultado).toEqual({ exploracion: m1, instruccion: true, prepreguntas: [h1, h2], resto: [] });
+    expect(resultado).toEqual({ exploracion: m1, instruccion: true, prepreguntas: [h1, h2], resto: [p1] });
   });
 
   it('@AYUD-8.5 en la fase intermedia el mixto que no es el primer problema puede ser prepregunta', () => {
@@ -139,8 +165,8 @@ describe('ordenarPrimeraSesion', () => {
 
   it('@AYUD-4.2 en la fase avanzada un mixto sirve de exploración aunque no haya prepreguntas', () => {
     const m1 = mixto('M1');
-    const resultado = ordenarPrimeraSesion(entrada({ fase: 'avanzado_experto', items: [h1, m1] }));
-    expect(resultado).toEqual({ exploracion: m1, instruccion: true, prepreguntas: [], resto: [h1] });
+    const resultado = ordenarPrimeraSesion(entrada({ fase: 'avanzado_experto', items: [h1, m1, p1] }));
+    expect(resultado).toEqual({ exploracion: m1, instruccion: true, prepreguntas: [], resto: [h1, p1] });
   });
 
   it('@AYUD-4.3 sin ítems la primera sesión solo lleva la instrucción', () => {

@@ -25,8 +25,9 @@ export interface EntradaPrimeraSesion<Item> {
 /** El orden de la sesión: lo que se hace antes de la instrucción, ella, y lo que queda. */
 export interface PrimeraSesion<Item> {
   /**
-   * El primer problema del objetivo, solo en las fases intermedia y avanzada y solo en la primera sesión
-   * (AYUD-5.1, AYUD-5.2, AYUD-5.4). Ausente sin problemas (AYUD-5.7).
+   * El primer problema del objetivo, solo en las fases intermedia y avanzada, solo en la primera sesión y solo
+   * si el objetivo tiene al menos dos problemas (AYUD-5.1, AYUD-5.2, AYUD-5.4). Ausente sin problemas y con uno
+   * solo (AYUD-5.7, AYUD-5.9): ese problema hace falta para el ejemplo y la práctica.
    */
   readonly exploracion?: Item;
   /**
@@ -79,6 +80,18 @@ function elegirPosicionesDePrepreguntas<Item>(
 }
 
 /**
+ * La posición del problema de exploración: el primero, en las fases que exploran y si el objetivo tiene al menos
+ * dos problemas (AYUD-5.1, AYUD-5.2, AYUD-5.9). `sinPosicion` si no hay exploración.
+ */
+function elegirPosicionDeExploracion<Item>(entrada: EntradaPrimeraSesion<Item>): number {
+  if (!fasesConExploracion.has(entrada.fase)) return sinPosicion;
+  const primero = entrada.items.findIndex((item) => entrada.esProblema(item));
+  // Con un solo problema (o ninguno) no se explora: el único problema se queda para el ejemplo y la práctica.
+  const hayOtroDespues = entrada.items.some((item, posicion) => posicion > primero && entrada.esProblema(item));
+  return primero !== sinPosicion && hayOtroDespues ? primero : sinPosicion;
+}
+
+/**
  * Ordena la primera sesión de un objetivo. Fuera de la primera sesión no hay instrucción, exploración ni
  * prepreguntas, y `resto` son todos los ítems. En la primera sesión la instrucción va siempre; la
  * exploración solo en las fases intermedia y avanzada, y las prepreguntas solo en la intermedia. Ningún ítem
@@ -91,9 +104,7 @@ export function ordenarPrimeraSesion<Item>(entrada: EntradaPrimeraSesion<Item>):
   }
   // Se trabaja con posiciones y no con los ítems: así dos ítems iguales (o primitivos repetidos) no se
   // confunden al quitarlos del resto.
-  const posicionExploracion = fasesConExploracion.has(entrada.fase)
-    ? entrada.items.findIndex((item) => entrada.esProblema(item))
-    : sinPosicion;
+  const posicionExploracion = elegirPosicionDeExploracion(entrada);
   const posicionesPrepreguntas = elegirPosicionesDePrepreguntas(entrada, posicionExploracion);
   const usadas = new Set([posicionExploracion, ...posicionesPrepreguntas]);
   const resto = entrada.items.filter((_, posicion) => !usadas.has(posicion));

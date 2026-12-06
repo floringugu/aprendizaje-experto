@@ -20,3 +20,10 @@ Con un solo problema, la primera sesión en fase intermedia o avanzada se queda 
 ## Decisiones del dueño (06-12-2026)
 
 1. **Un ticket de código propio, pequeño**, que se lanza en cuanto se fusiona la especificación, sin esperar a BUCL ni al cierre de AYUD. `ayud-cierre` lo espera.
+
+## Dudas
+
+**AYUD-5.9 no puede salir del rojo todavía: su paso «que O4 solo tiene un ítem de tipo «problema»» no existe, y no hay ticket aceptacion que lo escriba. ¿Quién lo escribe?** Respuesta: pendiente.
+- **Hallazgo.** El código está hecho: `ordenarPrimeraSesion` no pone exploración con un solo problema, con tests unitarios en las dos fases (`tests/unidad/dominio/ayud/primera-sesion.test.ts`, `@AYUD-5.9`), y `make check` da verde. Pero `npx cucumber-js --profile area --name "Un objetivo con un solo problema"` deja el paso sin definir (pendiente): ni `tests/aceptacion/pasos/` ni `docs/tickets/` tienen nada para él. La duda de `specs-exploracion-un-problema` («¿quién escribe sus pasos?») sigue sin respuesta, y su propuesta dice que ese paso debe fusionarse antes de quitar el escenario del rojo. Un carril impl no toca `tests/aceptacion/` (CLAUDE.md, «Rutas por fase»).
+- **Propuesta (recomendada).** Un ticket aceptacion pequeño que escriba el paso con `reemplazarItems` (un solo ítem `problema`) en `tests/aceptacion/pasos/ayuda-prepreguntas.ts`, y que `ayud-cierre` lo espere. Con él fusionado, este ticket vuelve a abrirse en un carril, borra `config/en-rojo/AYUD-5.9` y se marca `estado: hecho`. Este PR deja `config/en-rojo/AYUD-5.9` y el ticket en `abierto` para no dejar un escenario pendiente fuera del rojo.
+- **Alternativa.** Borrar `config/en-rojo/AYUD-5.9` ya, en este mismo ticket, y dejar que el paso lo exija `make cerrar-area` en `ayud-cierre`. Es más rápido, pero el escenario queda pendiente sin ticket que lo cubra hasta el cierre.
