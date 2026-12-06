@@ -405,7 +405,8 @@ Característica: Práctica de recuperación con feedback correctivo
     decisión 4), igual que en el examen final, y puede inflar el dominio. Que la rúbrica y la
     referencia no se enseñen antes de responder (RECU-7.1) es el recuerdo antes de ver la respuesta
     (RECU-1) aplicado a ellas; que una respuesta en blanco no se corrija (RECU-7.2) y que una pregunta
-    que la IA no puede corregir no cuente (RECU-7.8) son decisiones del autor, sin evidencia propia.
+    que la IA no puede corregir no cuente (RECU-7.8) las aprobó el dueño (06-12-2026,
+    `docs/tickets/specs-preguntas-abiertas.md`, decisión 6), sin evidencia propia.
     Que las cifras de 3 y de 1 nivel basten es extrapolación del autor: el informe no da ninguna.
 
     Antecedentes:
