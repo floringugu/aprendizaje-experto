@@ -56,7 +56,8 @@ function dejarEnElBorrador(item: string, objetivo: string, fuente?: Fuente): voi
 
 function abrirLaRevision(actual: Mundo, dominio: string, filtro?: FiltroRevision): Revision {
   const peticion = filtro === undefined ? { dominio } : { dominio, filtro };
-  const revision = aceptado(actual.aplicacion().abrirRevision(peticion));
+  // Si la revisión es lo primero que hace la persona (PANT-14.1), el borrador de los «Dado» aún está en la cola.
+  const revision = aceptado(actual.listo().abrirRevision(peticion));
   actual.material.revision = revision;
   return revision;
 }
