@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
+import { conAridad } from '../soporte/aridad.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { aprobadoEnDisco, comoEnDisco } from '../soporte/escenario-material.ts';
 import { catalogoDeLaTabla } from '../soporte/escenario-nombres-iconos.ts';
@@ -109,7 +110,11 @@ Then(
 Then(
   'contenido\\/borradores\\/ficticio.json tiene ese objetivo con el icono {texto} y los iconos sugeridos {textos}, en ese orden',
   (icono: string, sugeridos: string[]) => {
-    const objetivo = objetivoDelBorrador(mundo());
+    const actual = mundo();
+    // Los sugeridos salen del catálogo que la IA recibió con la petición (MATE-10.3, 10.15).
+    const ultima = presente(actual.externos.ia.peticiones.at(-1), 'ninguna petición a la IA');
+    assert.deepEqual(ultima.catalogoDeIconos, catalogoConfigurado(actual));
+    const objetivo = objetivoDelBorrador(actual);
     assert.equal(objetivo.icono, icono);
     assert.deepEqual(objetivo.iconos_sugeridos, sugeridos);
   },
@@ -123,7 +128,6 @@ Then('la petición a la IA lleva el catálogo de iconos configurado, con el id y
   assert.deepEqual(ultima.catalogoDeIconos, catalogoConfigurado(actual));
 });
 
-
 // --- MATE-10.6 y 10.13: el contenido aprobado -----------------------------------------------------------
 
 Then(
@@ -135,11 +139,14 @@ Then(
 
 Then(
   'contenido\\/ficticio.json tiene {objetivo} con el nombre {texto} y el icono {texto}, y {objetivo} con el nombre {texto} y el icono {texto}',
-  (...[uno, nombre, icono, otro, nombreDelOtro, iconoDelOtro]: [string, string, string, string, string, string]) => {
-    const actual = mundo();
-    comprobarNombreEIcono(objetivoAprobado(actual, uno), nombre, icono);
-    comprobarNombreEIcono(objetivoAprobado(actual, otro), nombreDelOtro, iconoDelOtro);
-  },
+  conAridad(
+    6,
+    (...[uno, nombre, icono, otro, nombreDelOtro, iconoDelOtro]: [string, string, string, string, string, string]) => {
+      const actual = mundo();
+      comprobarNombreEIcono(objetivoAprobado(actual, uno), nombre, icono);
+      comprobarNombreEIcono(objetivoAprobado(actual, otro), nombreDelOtro, iconoDelOtro);
+    },
+  ),
 );
 
 function sinSugeridosEnElAprobado(ids: readonly string[]): void {
@@ -162,7 +169,6 @@ Then(
     });
   },
 );
-
 
 // --- MATE-10.7, 10.8, 10.10, 10.14: abrir una pantalla del dominio y lo que se pide a la IA --------------
 
