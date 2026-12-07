@@ -180,7 +180,7 @@ function cargarAvance(avance: AvanceDelDominio, dominio: Registro, prefijo: stri
 function cargarAyuda(ayuda: PasosRetirados, dominio: Registro, prefijo: string): void {
   const pasos = subregistro(dominio, 'pasosRetirados', prefijo);
   const lugar = dentroDe(prefijo, 'pasosRetirados');
-  ayuda.fijar(
+  ayuda.restaurar(
     new Map(Object.keys(pasos).map((objetivo): [string, number] => [objetivo, cifra(pasos, objetivo, lugar)])),
   );
 }

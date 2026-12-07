@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EstadoPersona } from '../../../../src/aplicacion/comun/estado.ts';
-import { LUNES, MARTES, MEMORIA, intento, personaConDeTodo } from './persistencia-fabricas.ts';
+import { LUNES, MARTES, MEMORIA, intento, personaConDeTodo, recargada } from './persistencia-fabricas.ts';
 
 // `EstadoPersona.cambios` (PANT-2): la suma de lo que cuentan las partes que se guardan en progreso.json. Quien
 // guarda lo compara con el valor del último guardado para saber si hay algo nuevo (regla que la feature no cubre).
@@ -76,6 +76,13 @@ describe('EstadoPersona.cambios: lo que cuenta para guardar progreso.json', () =
     // «ficticio»: 3 intentos, 3 cambios de dominado, 2 de fase, 2 fijados de pasos, 1 horizonte y 3 repasos
     // programados; «otro»: 1 intento.
     expect(personaConDeTodo().cambios).toBe(3 + 3 + 2 + 2 + 1 + 3 + 1);
+  });
+
+  it('PANT-2 cargar los pasos retirados guardados no cuenta como cambio: la persona recargada tiene los mismos pasos y 0 cambios de ayuda', () => {
+    const persona = personaConDeTodo();
+    const vuelta = recargada(persona);
+    expect(vuelta.estadoDe('ficticio').ayuda.cambios).toBe(0);
+    expect([...vuelta.estadoDe('ficticio').ayuda.todos]).toStrictEqual([...persona.estadoDe('ficticio').ayuda.todos]);
   });
 
   it('solo crece: leer el estado no lo cambia', () => {
