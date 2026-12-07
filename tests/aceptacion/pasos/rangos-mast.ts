@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import { progresoCompleto } from '../soporte/acciones.ts';
 import { fallarExploracion } from '../soporte/bucle.ts';
 import { presente } from '../soporte/comprobar.ts';
-import { sembrarPorAcierto } from '../soporte/examen-final.ts';
 import { mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import {
+  alcanzarElNivelExperto,
   calcularRango,
   calcularRangoDelDominio,
   comprobarDominado,
@@ -25,10 +24,6 @@ import {
 // con unas pruebas de retención hechas, y el «Cuando» dice en qué fecha se calcula. Los «Entonces» vuelven a
 // calcularlo, así que valen igual tras un «Cuando» que no lo calcula (MAST-11.1).
 
-const PRIMER_EXAMEN = '2026-01-15';
-const SEGUNDO_EXAMEN = '2026-04-15';
-const ACIERTO_DEL_EXAMEN = 0.9;
-const FASE_DE_LA_PERSONA_EXPERTA = 'avanzado_experto';
 /** El texto que escribe el feature en lugar de `<pruebas>`: no, la del día o las de dos días. */
 const PRUEBAS = '(ninguna prueba|la del \\d{4}-\\d{2}-\\d{2}|las del \\d{4}-\\d{2}-\\d{2} y \\d{4}-\\d{2}-\\d{2})';
 
@@ -145,13 +140,10 @@ Given(/^que la persona no ha alcanzado el nivel experto \(TARE-3\)$/, () => {
   });
 });
 
-// Dos exámenes finales aprobados con más de 3 meses de separación (TARE-3.1): la persona está en la fase experta.
 Given(/^que la persona ha alcanzado el nivel experto \(TARE-3\)$/, () => {
   const actual = mundo();
   actual.preparar(() => {
-    assert.equal(progresoCompleto(actual).fase, FASE_DE_LA_PERSONA_EXPERTA, 'Solo se alcanza en la fase avanzada');
-    sembrarPorAcierto(actual, PRIMER_EXAMEN, ACIERTO_DEL_EXAMEN);
-    sembrarPorAcierto(actual, SEGUNDO_EXAMEN, ACIERTO_DEL_EXAMEN);
+    alcanzarElNivelExperto(actual);
   });
 });
 

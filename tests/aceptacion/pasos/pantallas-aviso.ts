@@ -1,40 +1,25 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { APARTADO_DEL_AVISO, TEXTO_DEL_AVISO } from '../../../src/aplicacion/pant/aviso.ts';
-import type { ModeloDeAjustes, ModeloDeHoy, NombreDePantalla } from '../../../src/aplicacion/pant/pantallas.ts';
+import type { ModeloDeAjustes, ModeloDeHoy } from '../../../src/aplicacion/pant/pantallas.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import type { Mundo } from '../soporte/mundo.ts';
-import { movilEmparejado } from '../soporte/pantalla-abierta.ts';
+import { aPantalla, abrirPantalla } from '../soporte/pantalla-abierta.ts';
 
 // Pasos de PANT-9: el aviso de que la aplicación no da títulos. «Abrir la aplicación» es la primera petición de un
 // móvil ya emparejado a la pantalla de entrada (Hoy); lo que se comprueba es si su modelo lleva el aviso, no cómo se
 // pinta. Los pasos que abren una pantalla («abre la pantalla {texto}», «se reinicia el servidor») son los de pantallas.ts.
 
-const PANTALLAS: Readonly<Record<string, NombreDePantalla>> = {
-  Hoy: 'hoy',
-  'Sesión de práctica': 'practica',
-  Ajustes: 'ajustes',
-};
-
-/** Pide una pantalla con el móvil emparejado y la guarda como lo último que se abrió. */
-function abrir(actual: Mundo, pantalla: NombreDePantalla): void {
-  const dispositivo = movilEmparejado(actual);
-  const dominio = pantalla === 'practica' ? actual.dominio : undefined;
-  actual.pantallas.pantalla = actual.listo().abrirPantalla({ dispositivo, pantalla, dominio });
-  aceptado(actual.pantallas.pantalla);
-}
-
 function abrirLaAplicacion(): void {
-  abrir(mundo(), 'hoy');
+  abrirPantalla(mundo(), { nombre: 'Hoy' });
 }
 
 /** El modelo de la pantalla abierta, que tiene que ser el de `nombre`. */
 function pantallaAbierta(nombre: 'hoy'): ModeloDeHoy;
 function pantallaAbierta(nombre: 'ajustes'): ModeloDeAjustes;
-function pantallaAbierta(nombre: NombreDePantalla): ModeloDeHoy | ModeloDeAjustes {
+function pantallaAbierta(nombre: 'hoy' | 'ajustes'): ModeloDeHoy | ModeloDeAjustes {
   const modelo = aceptado(presente(mundo().pantallas.pantalla, 'ninguna pantalla abierta'));
-  if (modelo.pantalla !== nombre || modelo.pantalla === 'practica') {
+  if (modelo.pantalla !== nombre) {
     throw new Error(`La pantalla abierta es «${modelo.pantalla}», no la de «${nombre}»`);
   }
   return modelo;
@@ -78,7 +63,7 @@ When('la persona abre la aplicación', abrirLaAplicacion);
 When('la persona abre la aplicación otra vez', abrirLaAplicacion);
 
 When('la persona, sin hacer nada con el aviso, abre la pantalla {texto}', (nombre: string) => {
-  abrir(mundo(), presente(PANTALLAS[nombre], `ninguna pantalla llamada «${nombre}»`));
+  abrirPantalla(mundo(), { nombre });
 });
 
 Then('ve un aviso que dice {texto}', (texto: string) => {
@@ -91,7 +76,7 @@ Then('no ve el aviso', () => {
 });
 
 Then('ve la pantalla {texto}', (nombre: string) => {
-  const esperada = presente(PANTALLAS[nombre], `ninguna pantalla llamada «${nombre}»`);
+  const esperada = aPantalla(nombre);
   const modelo = aceptado(presente(mundo().pantallas.pantalla, 'ninguna pantalla abierta'));
   assert.equal(modelo.pantalla, esperada);
 });

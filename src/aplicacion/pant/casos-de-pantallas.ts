@@ -2,6 +2,7 @@ import type { Entorno } from '../comun/estado.ts';
 import { dominioValido } from '../comun/dominio-valido.ts';
 import type { Ficheros } from '../comun/puertos.ts';
 import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
+import { sinImplementar } from '../comun/sin-implementar.ts';
 import { leerMesa } from '../mate/mesa-guardada.ts';
 import { pendientesDelBorrador, type Pendiente } from '../mate/mesa.ts';
 import { TEXTO_DEL_AVISO } from './aviso.ts';
@@ -93,11 +94,16 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
           queEsEstaAplicacion: TEXTO_DEL_AVISO,
         });
       }
+      // Las pantallas de un dominio, `progreso` y `practica`, sin él no tienen nada que enseñar.
+      if (pantalla === 'progreso') {
+        return sinImplementar();
+      }
       // `practica` es de un dominio: sin él no hay nada que presentar.
       return dominio === undefined
         ? rechazar('Falta el dominio de la Sesión de práctica.')
         : modeloDePractica(entorno, dominio);
     },
+    tarjetaDeRangos: sinImplementar,
     fichasDelBorrador: ({ dominio }) => fichasDeUnDominio(ficheros, dominio),
     diagramaDeLaPieza: ({ dominio, pieza }) => diagramaDeUnaPieza(ficheros, dominio, pieza),
     piezaDelBorrador: ({ dominio, pieza }) => piezaDeUnDominio(ficheros, dominio, pieza),

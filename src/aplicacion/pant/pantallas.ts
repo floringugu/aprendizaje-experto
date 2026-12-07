@@ -18,6 +18,34 @@ import type {
 // La puerta entre el servidor y la aplicación (PANT-1.2): sin dispositivo emparejado no se ve nada. Cada
 // pantalla arma su modelo en su fichero, `pantalla-<pantalla>.ts` (PANT, «Una pantalla por fichero»).
 
+/**
+ * El color con el que una pantalla pinta un rango o una fase: el nombre de su variable de color en el tema, sin los guiones (como
+ * `NombreDeColor`). Cada uno lleva su texto en `<color>-tinta`. `sin-rango` es el gris de lo que aún no tiene rango (PANT-13).
+ */
+export type ColorDeRango =
+  | 'rango-bronce'
+  | 'rango-plata'
+  | 'rango-oro'
+  | 'rango-diamante'
+  | 'sin-rango'
+  | 'fase-novato'
+  | 'fase-intermedio'
+  | 'fase-avanzado'
+  | 'fase-experto';
+
+/** Lo que Hoy enseña del rango de un dominio, que es su fase (PANT-10, MAST-12). */
+export interface RangoDeUnDominio {
+  /** «Novato», «Intermedio», «Avanzado» o «Experto», escrito siempre; sin nombre mientras el dominio esté en el diagnóstico. */
+  readonly nombre?: string | undefined;
+  readonly color: ColorDeRango;
+}
+
+/** A qué pantalla lleva tocar un dominio de Hoy (PANT-10.3). */
+export interface DestinoDeUnDominio {
+  readonly pantalla: 'progreso';
+  readonly dominio: string;
+}
+
 /** Un objetivo de un dominio en Hoy, con su estado en la ruta. */
 export interface ObjetivoDeHoy {
   readonly objetivo: string;
@@ -30,10 +58,14 @@ export interface ObjetivoDeHoy {
  * leer sale con el motivo, para que la persona sepa qué fichero revisar.
  */
 export type DominioDeHoy =
-  | { readonly dominio: string; readonly estado: 'diagnostico_pendiente' }
+  | { readonly dominio: string; readonly estado: 'diagnostico_pendiente'; readonly rango?: RangoDeUnDominio | undefined }
   | {
       readonly dominio: string;
       readonly estado: 'en_curso';
+      /** Su fase, con su nombre y su color (PANT-10.1). Opcional: sin él, el modelo es el de siempre. */
+      readonly rango?: RangoDeUnDominio | undefined;
+      /** Lo que abre tocar el dominio: su «Progreso» (PANT-10.3). */
+      readonly alTocar?: DestinoDeUnDominio | undefined;
       readonly fase: Fase;
       readonly objetivos: readonly ObjetivoDeHoy[];
       /** Si tiene algún repaso o prueba de retención con fecha de ahora o anterior. */
@@ -56,6 +88,38 @@ export interface ModeloDeHoy extends ConTema {
    * Opcional: sin él, el modelo es el de siempre.
    */
   readonly aviso?: string | undefined;
+  /**
+   * `TEXTO_DE_LA_TARJETA` de los rangos (`tarjetaDeRangos`) la primera vez que se abre Hoy en una instalación nueva, justo detrás
+   * del aviso (PANT-12.1). Se da por vista al enseñarse, aunque la persona no haga nada con ella (PANT-12.2), y no sale más, ni
+   * tras reiniciar el servidor (PANT-12.3, PANT-12.4). Opcional: sin él, el modelo es el de siempre.
+   */
+  readonly tarjetaDeRangos?: string | undefined;
+}
+
+/** Una fila de «Progreso»: un objetivo, con su parada en el camino y su fila en la lista (PANT-11). */
+export interface ObjetivoDeProgreso {
+  readonly objetivo: string;
+  /** El color de su parada: el de su rango; `sin-rango` (gris) si está sin practicar o cerrado (PANT-11.2). */
+  readonly color: ColorDeRango;
+  /** Si va con un candado: solo el objetivo cerrado (PANT-11.2). */
+  readonly candado: boolean;
+  /** Lo que dice la lista: «Sin practicar», «Cerrado», «Bronce I» a «Bronce III», «Plata», «Oro» o «Diamante» (PANT-11.3). */
+  readonly rango: string;
+  /** Solo en Bronce: la barra hacia el umbral de dominio (PANT-11.4). `acierto` y `umbral` son fracciones; `texto`, «45 %». */
+  readonly barra?: { readonly acierto: number; readonly umbral: number; readonly texto: string } | undefined;
+  /** Solo en Plata y en Oro: la fecha de la próxima prueba de retención, `AAAA-MM-DD`; la frase «Próxima prueba: …» es de la interfaz (PANT-11.5). */
+  readonly proximaPrueba?: string | undefined;
+}
+
+/**
+ * «Progreso» de un dominio: sus objetivos en el orden del contenido (MAST-2), que la pantalla enseña como un camino de paradas y,
+ * debajo, como una lista (PANT-11.1). Sin clasificaciones, comparaciones, comunidad, racha ni puntos (PANT-11.7): el modelo no
+ * lleva nada de eso.
+ */
+export interface ModeloDeProgreso extends ConTema {
+  readonly pantalla: 'progreso';
+  readonly dominio: string;
+  readonly objetivos: readonly ObjetivoDeProgreso[];
 }
 
 /**
@@ -107,7 +171,7 @@ export interface ModeloDeAjustes extends ConTema {
 }
 
 /** Lo que la pantalla muestra, como datos y no como HTML (el HTML lo arma `src/interfaz/pantallas/`). */
-export type ModeloDePantalla = ModeloDeHoy | ModeloDePractica | ModeloDeAjustes;
+export type ModeloDePantalla = ModeloDeHoy | ModeloDePractica | ModeloDeAjustes | ModeloDeProgreso;
 
 export type NombreDePantalla = ModeloDePantalla['pantalla'];
 
@@ -115,7 +179,7 @@ interface PeticionPantalla {
   /** El token que dio `emparejar`; sin él, o con uno que no está emparejado, se rechaza. */
   readonly dispositivo?: string | undefined;
   readonly pantalla: NombreDePantalla;
-  /** El dominio de la pantalla que es de uno (`practica`); las demás no lo miran. */
+  /** El dominio de la pantalla que es de uno (`practica` y `progreso`); las demás no lo miran. */
   readonly dominio?: string | undefined;
 }
 
@@ -123,9 +187,16 @@ export interface CasosDePantallas {
   /**
    * Sin dispositivo emparejado rechaza sin devolver nada del progreso (PANT-1.2, PANT-1.4, PANT-1.5). `practica`
    * sin `dominio`, o con un dominio que no se puede abrir, también rechaza. Abrir `practica` presenta el ítem que
-   * toca: lo deja en curso (MATE-7.1), igual que `presentarItem`.
+   * toca: lo deja en curso (MATE-7.1), igual que `presentarItem`. `progreso`, como `practica`, sin `dominio` o con un dominio que
+   * no se puede abrir también rechaza; abrirla no escribe nada.
    */
   abrirPantalla(peticion: PeticionPantalla): Resultado<ModeloDePantalla>;
+  /**
+   * El texto de la tarjeta de los rangos (PANT-12.5), el que enseña el «?» de «Progreso»: siempre, la haya visto ya la persona o
+   * no (PANT-12.6), y sin darla por vista. Dice las semanas de las pruebas de retención que haya configuradas (MAST-7). Sin
+   * dispositivo emparejado rechaza como `abrirPantalla`.
+   */
+  tarjetaDeRangos(peticion: { readonly dispositivo?: string | undefined }): Resultado<string>;
   /**
    * Las fichas de las piezas pendientes del borrador del dominio, para la pantalla «Revisión del material»
    * (`fichasDelBorrador`, fichas-del-borrador.ts). No escribe nada. Rechaza con `campo` `dominio` el que no pasa

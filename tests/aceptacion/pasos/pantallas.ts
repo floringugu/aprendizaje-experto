@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { Before, Given, Then, When } from '@cucumber/cucumber';
-import type { NombreDePantalla } from '../../../src/aplicacion/pant/pantallas.ts';
 import type { Preferencias, Tema } from '../../../src/aplicacion/pant/preferencias.ts';
 import { aFase, progresoCompleto, progresoDe, responder, siguienteRepaso } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
@@ -9,7 +8,7 @@ import { filasDelDominio } from '../soporte/csv.ts';
 import type { FilaCsv } from '../soporte/csv.ts';
 import { DIRECCION_DE_PRUEBA } from '../soporte/escenario-pantallas.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import { claveDelQr, movilEmparejado } from '../soporte/pantalla-abierta.ts';
+import { aPantalla, abrirPantalla, claveDelQr, movilEmparejado } from '../soporte/pantalla-abierta.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { MS_POR_DIA, instanteUtc, soloFecha } from '../soporte/reloj.ts';
 
@@ -22,13 +21,6 @@ Before({ tags: '@PANT' }, function (this: Mundo) {
   this.pantallas.persistente = true;
 });
 
-/** Cómo escribe el feature cada pantalla, y cómo la llama la aplicación. */
-const PANTALLAS: Readonly<Record<string, NombreDePantalla>> = {
-  Hoy: 'hoy',
-  'Sesión de práctica': 'practica',
-  Ajustes: 'ajustes',
-};
-
 const TEMAS: Readonly<Record<string, Tema>> = { automático: 'automatico', claro: 'claro', oscuro: 'oscuro' };
 
 /** Una clave de 128 bits en base64url son 22 caracteres; en hexadecimal, 32. */
@@ -36,10 +28,6 @@ const CLAVE_DE_UN_SOLO_USO = /^[A-Za-z0-9_-]{22,}$/;
 /** Con la forma de una clave de verdad, pero que no es la del QR. */
 const CLAVE_AJENA = 'A'.repeat('0123456789012345678901'.length);
 const HORA_DEL_REPASO = '09:00:00';
-
-function aPantalla(nombre: string): NombreDePantalla {
-  return presente(PANTALLAS[nombre], `ninguna pantalla llamada «${nombre}»`);
-}
 
 function aTema(nombre: string): Tema {
   return presente(TEMAS[nombre], `ningún tema llamado «${nombre}»`);
@@ -50,10 +38,7 @@ function qrMostrado(actual: Mundo): string {
 }
 
 function abrirLaPantalla(nombre: string): void {
-  const actual = mundo();
-  const dispositivo = movilEmparejado(actual);
-  actual.pantallas.pantalla = actual.listo().abrirPantalla({ dispositivo, pantalla: aPantalla(nombre) });
-  aceptado(actual.pantallas.pantalla);
+  abrirPantalla(mundo(), { nombre });
 }
 
 // --- PANT-1: sin emparejar no se entra -----------------------------------------------------------
@@ -132,7 +117,7 @@ Then('no ve ninguna pantalla', () => {
   const actual = mundo();
   const emparejamiento = presente(actual.pantallas.emparejamiento, 'ninguna respuesta al emparejar');
   const dispositivo = emparejamiento.ok ? emparejamiento.valor.dispositivo : undefined;
-  Object.values(PANTALLAS).forEach((pantalla) => {
+  (['hoy', 'practica', 'ajustes', 'progreso'] as const).forEach((pantalla) => {
     const resultado = actual.listo().abrirPantalla({ dispositivo, pantalla });
     assert.equal(resultado.ok, false, `El servidor mostró la pantalla «${pantalla}»`);
   });
