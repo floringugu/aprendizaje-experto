@@ -12,13 +12,18 @@ function resultado(objetivo = 'Elasticidad'): ResultadoDelExamen {
     corrigiendo: true,
     aprobado: false,
     acierto: { acertadas: 1, cuentan: 2 },
+    aciertoParaAprobar: 85,
     preguntas: [
-      { id: 'p1', objetivo, tipo: 'cerrada', resultado: 'acertada' },
-      { id: 'p2', objetivo, tipo: 'cerrada', resultado: 'fallada' },
-      { id: 'p3', objetivo: 'Oferta', tipo: 'abierta', resultado: 'corrigiendo' },
+      { id: 'p1', objetivo, tipo: 'cerrada', resultado: 'acertada', respondida: true },
+      { id: 'p2', objetivo, tipo: 'cerrada', resultado: 'fallada', respondida: true },
+      { id: 'p3', objetivo: 'Oferta', tipo: 'abierta', resultado: 'corrigiendo', respondida: true },
     ],
     objetivosFallados: [],
   };
+}
+
+function cuenta(html: string, trozo: string): number {
+  return html.split(trozo).length - 1;
 }
 
 function vista(respuestas: number, sinResponder: number, res = resultado()): string {
@@ -99,6 +104,28 @@ describe('cuerpoDeCorrigiendo: las preguntas', () => {
       '<li><span class="pregunta__nombre"><span>P3 · Oferta</span><span class="texto-suave">Abierta</span></span>' +
         '<span class="marca marca--aviso">Corrigiendo…</span></li>',
     );
+  });
+
+  it('una pregunta sin responder, cerrada o abierta, lleva «Sin responder» en rojo y su tipo (TARE-2.10)', () => {
+    const sinResponder: ResultadoDelExamen = {
+      ...resultado(),
+      preguntas: [
+        { id: 'p1', objetivo: 'Oferta', tipo: 'cerrada', resultado: 'fallada', respondida: false },
+        { id: 'p2', objetivo: 'Oferta', tipo: 'abierta', resultado: 'fallada', respondida: false },
+        { id: 'p3', objetivo: 'Oferta', tipo: 'cerrada', resultado: 'fallada', respondida: true },
+      ],
+    };
+    const lista = vista(1, 2, sinResponder);
+    expect(lista).toContain(
+      '<span>P1 · Oferta</span><span class="texto-suave">Cerrada</span></span>' +
+        '<span class="marca marca--fallo">Sin responder</span></li>',
+    );
+    expect(lista).toContain(
+      '<span>P2 · Oferta</span><span class="texto-suave">Abierta</span></span>' +
+        '<span class="marca marca--fallo">Sin responder</span></li>',
+    );
+    expect(lista).toContain('<span class="marca marca--fallo">Fallada</span></li>');
+    expect(cuenta(lista, '>Sin responder</span>')).toBe(2);
   });
 
   it('escapa el objetivo de las preguntas (TARE-2.10)', () => {

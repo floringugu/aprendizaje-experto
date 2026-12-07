@@ -68,6 +68,9 @@ const MARCAS: Readonly<Record<ResultadoDelExamen['preguntas'][number]['resultado
   corrigiendo: { texto: 'Corrigiendo…', clase: 'aviso' },
 };
 
+/** La marca de una pregunta que no se respondió (TARE-2.10): cuenta como fallada, pero se distingue de una respondida mal. */
+const MARCA_SIN_RESPONDER: MarcaDePregunta = { texto: 'Sin responder', clase: 'fallo' };
+
 /** El texto de cada falta que no lleva nada de la falta dentro (`sin_pregunta_de_objetivo` lleva el objetivo y va aparte). */
 const TEXTOS_DE_FALTA: Readonly<Record<Exclude<CodigoDeFalta, 'sin_pregunta_de_objetivo'>, string>> = {
   abiertas_fuera_de_proporcion: 'Tiene un número de preguntas abiertas que no sigue la proporción de sus modelos.',
@@ -191,10 +194,19 @@ export function textoDeLaFalta(falta: {
   return TEXTOS_DE_FALTA[falta.codigo];
 }
 
+/** La marca de una pregunta: «Sin responder» si no se respondió (sale `fallada`, pero no es lo mismo que fallar), si no la de su resultado. */
+function marcaDeLaPregunta(pregunta: ResultadoDelExamen['preguntas'][number]): MarcaDePregunta {
+  if (!pregunta.respondida && pregunta.resultado === 'fallada') {
+    return MARCA_SIN_RESPONDER;
+  }
+  return MARCAS[pregunta.resultado];
+}
+
 /**
  * Una fila por pregunta del resultado, en su orden, con `etiquetaDePregunta` de su posición. La marca: `acertada` →
  * «Acertada» (`hecho`); `fallada` → «Fallada» (`fallo`); `dudosa` → «Nota dudosa: no cuenta para el aprobado» (`aviso`);
- * `corrigiendo` → «Corrigiendo…» (`aviso`).
+ * `corrigiendo` → «Corrigiendo…» (`aviso`). Una pregunta con `respondida` `false` y resultado `fallada` es «Sin responder»
+ * (`fallo`), no «Fallada» (la maqueta `corrigiendo.html`).
  */
 export function filasDeLasPreguntas(resultado: ResultadoDelExamen): readonly FilaDePregunta[] {
   return resultado.preguntas.map((pregunta, indice) => ({
@@ -202,7 +214,7 @@ export function filasDeLasPreguntas(resultado: ResultadoDelExamen): readonly Fil
     etiqueta: etiquetaDePregunta(indice + 1),
     objetivo: pregunta.objetivo,
     tipo: pregunta.tipo,
-    marca: MARCAS[pregunta.resultado],
+    marca: marcaDeLaPregunta(pregunta),
   }));
 }
 

@@ -11,11 +11,11 @@ const PORCIENTO = ' %';
 type PreguntaDeResultado = ResultadoDelExamen['preguntas'][number];
 
 function cerrada(id: string, objetivo: string, res: PreguntaDeResultado['resultado']): PreguntaDeResultado {
-  return { id, objetivo, tipo: 'cerrada', resultado: res };
+  return { id, objetivo, tipo: 'cerrada', resultado: res, respondida: true };
 }
 
 function abierta(id: string, objetivo: string, res: PreguntaDeResultado['resultado']): PreguntaDeResultado {
-  return { id, objetivo, tipo: 'abierta', resultado: res };
+  return { id, objetivo, tipo: 'abierta', resultado: res, respondida: true };
 }
 
 /** Un examen suspendido: «Elasticidad» 1 de 4 (falla), «Oferta» 3 de 3 y «Competencia» 2 de 2 con una dudosa. */
@@ -24,6 +24,7 @@ function suspendido(fallados: readonly string[] = ['Elasticidad']): ResultadoDel
     corrigiendo: false,
     aprobado: false,
     acierto: { acertadas: 6, cuentan: 9 },
+    aciertoParaAprobar: 85,
     preguntas: [
       cerrada('p1', 'Oferta', 'acertada'),
       cerrada('p2', 'Oferta', 'acertada'),
@@ -45,6 +46,7 @@ function aprobado(preguntas: readonly PreguntaDeResultado[]): ResultadoDelExamen
     corrigiendo: false,
     aprobado: true,
     acierto: { acertadas: 8, cuentan: 9 },
+    aciertoParaAprobar: 85,
     preguntas,
     objetivosFallados: [],
   };
@@ -94,7 +96,7 @@ describe('cuerpoDeResultado: aprobado', () => {
   });
 
   it('con una pregunta dudosa, lo dice en singular (TARE-4.3)', () => {
-    expect(html).toContain('<p>La pregunta con nota dudosa no cuenta.</p>');
+    expect(html).toContain('o más. La pregunta con nota dudosa no cuenta.</p>');
   });
 
   it('lista todas las preguntas, cerradas y abiertas, con su marca (TARE-4.4)', () => {
@@ -136,7 +138,7 @@ describe('cuerpoDeResultado: las preguntas con nota dudosa', () => {
         cerrada('p3', 'Oferta', 'acertada'),
       ]),
     );
-    expect(html).toContain('<p>Las 2 preguntas con nota dudosa no cuentan.</p>');
+    expect(html).toContain('o más. Las 2 preguntas con nota dudosa no cuentan.</p>');
     expect(html).not.toContain('La pregunta con nota dudosa');
   });
 
@@ -208,7 +210,7 @@ describe('cuerpoDeResultado: suspendido', () => {
   });
 
   it('dice que la fase no retrocede (TARE-5.2)', () => {
-    expect(html).toContain('</ul><p>Tu fase no retrocede.</p></section>');
+    expect(html).toContain('Tu fase no retrocede.</p></section>');
   });
 
   it('«Qué sigue» explica lo del examen y lleva a la práctica del dominio (TARE-5.1)', () => {
