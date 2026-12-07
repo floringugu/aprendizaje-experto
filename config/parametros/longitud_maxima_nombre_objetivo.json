@@ -1,8 +1,8 @@
 {
-  "descripcion": "Número máximo de caracteres del nombre de un objetivo, contados sin los espacios del principio y del final. Un nombre más largo no entra en el borrador ni se guarda al corregirlo en la revisión (MATE-10).",
+  "descripcion": "Número máximo de caracteres del nombre de un objetivo, contados sin los espacios del principio y del final. Un nombre más largo no entra en el borrador ni se guarda al corregirlo en la revisión (MATE-10). Un objetivo sin nombre ni propuesta se nombra con su instrucción recortada a este mismo número de caracteres, «…» incluido (PANT-14).",
   "valor": 30,
   "seccion": ["4"],
   "nivel_evidencia": "extrapolación del autor",
   "extrapolacion": true,
-  "nota": "El informe no trata de cómo se nombra un objetivo en la interfaz. El nombre sustituye a «O1» en Progreso y en las demás pantallas (PANT-11, PANT-14), así que tiene que caber junto a una parada del camino y en una fila de la lista. Decisión del dueño (07-12-2026, ticket specs-icono-objetivo, decisión 2); el número es del dueño, sin evidencia propia. config/peticion-ia.md (O2 y O3) repite el 30: si cambia aquí, cambia allí."
+  "nota": "El informe no trata de cómo se nombra un objetivo en la interfaz. El nombre sustituye a «O1» en Progreso y en las demás pantallas (PANT-11, PANT-14), así que tiene que caber junto a una parada del camino y en una fila de la lista. Decisión del dueño (07-12-2026, ticket specs-icono-objetivo, decisión 2; el recorte de la instrucción, respuesta a la primera duda); el número es del dueño, sin evidencia propia. config/peticion-ia.md (O2 y O3) repite el 30: si cambia aquí, cambia allí."
 }

@@ -785,10 +785,15 @@ Característica: Servidor y pantallas
     objetivo, también los textos para lectores de pantalla y el documento que se descarga para leer
     (MATE-9), dice su nombre corto (MATE-10), con el icono de su tema donde la pantalla lleva iconos.
     Mientras un objetivo no tiene nombre ni propuesta (MATE-10.14, o antes de que llegue la de la IA),
-    se nombra por su lugar en el dominio, «Objetivo 2», con el icono «tema-general». Los ficheros de
-    datos no son pantallas y siguen con el id: los CSV de la instrumentación (INST), contenido/ y las
-    etiquetas de Anki (MATE-9), que no admiten espacios. Todo es decisión del dueño (07-12-2026,
-    `docs/tickets/specs-icono-objetivo.md`) y extrapolación del autor.
+    se nombra por su instrucción recortada, con el icono «tema-general». La instrucción, con los saltos
+    de línea y los espacios seguidos como un solo espacio y sin los de los extremos, se queda entera si
+    tiene como mucho los caracteres de config/parametros/longitud_maxima_nombre_objetivo.json, los
+    mismos que el nombre. Si tiene más, se corta antes de la primera palabra que no cabe y se le añade
+    «…», que cuenta como un carácter más: el recorte, con «…», no pasa de ese límite. Si ni la primera
+    palabra cabe, se corta dentro de ella. Los ficheros de datos no son pantallas y siguen con el id:
+    los CSV de la instrumentación (INST), contenido/ y las etiquetas de Anki (MATE-9), que no admiten
+    espacios. Todo es decisión del dueño (07-12-2026, `docs/tickets/specs-icono-objetivo.md`) y
+    extrapolación del autor.
 
     Antecedentes:
       Dado que los objetivos O1, O2 y O3 se llaman «Límites», «Derivadas» y «Regla de la cadena», con los iconos «limites», «derivadas» y «cadena»
@@ -811,13 +816,29 @@ Característica: Servidor y pantallas
         | contenido/ficticio.json tiene aprobado O2                    | descarga «ficticio» para leer                           | el título de la sección de O2            | Derivadas                               |
 
     @PANT-14.2 @extrapolacion
-    Esquema del escenario: Un objetivo sin nombre ni propuesta se nombra por su lugar, con el icono de tema general
+    Esquema del escenario: Un objetivo sin nombre ni propuesta se nombra por su instrucción recortada, con el icono de tema general
       Dado que O2 no tiene nombre, ni icono, ni ninguna propuesta de nombre y de icono
+      Y que la instrucción de O2 es «Calcula la derivada de un producto de dos funciones con la regla del producto.»
       Cuando la persona abre <pantalla>
-      Entonces <dónde> dice «Objetivo 2», con el icono «tema-general»
+      Entonces <dónde> dice «Calcula la derivada de un…», con el icono «tema-general»
       Y no dice «O2»
 
       Ejemplos:
         | pantalla                                      | dónde                         |
         | la pantalla «Progreso» del dominio «ficticio» | la parada y la fila de O2     |
         | la instrucción de O2 en una sesión de práctica | el título de la instrucción  |
+
+    @PANT-14.3 @extrapolacion
+    Esquema del escenario: La instrucción se queda entera si cabe en 30 caracteres, y si no se corta antes de la palabra que no cabe, con «…»
+      Dado que la longitud máxima configurada del nombre de un objetivo es de 30 caracteres
+      Y que O2 no tiene nombre, ni icono, ni ninguna propuesta de nombre y de icono
+      Y que la instrucción de O2 es «<instrucción>»
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la fila de O2 dice «<nombre>», con el icono «tema-general»
+
+      Ejemplos:
+        | instrucción                                                                    | nombre                         |
+        | Deriva polinomios.                                                             | Deriva polinomios.             |
+        | Halla el límite de un cociente                                                 | Halla el límite de un cociente |
+        | Halla el límite de un cociente.                                                | Halla el límite de un…         |
+        | Calcula la derivada de un producto de dos funciones con la regla del producto. | Calcula la derivada de un…     |
