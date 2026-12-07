@@ -27,6 +27,9 @@ const OTRAS_DE_LA_RED_LOCAL: readonly Red[] = [
   ['fc00::', '7', 'ipv6'],
 ];
 
+/** El rango de Tailscale (CGNAT, 100.64.0.0/10): se acepta siempre, tenga el PC Tailscale o no. Sus IPv6 (`fd7a:115c:a1e0::/48`) ya están en `fc00::/7`. */
+const TAILSCALE_IPV4: readonly Red[] = [['100.64.0.0', '10', 'ipv4']];
+
 function listaDe(...grupos: (readonly Red[])[]): BlockList {
   const lista = new BlockList();
   for (const [direccion, prefijo, familia] of grupos.flat()) {
@@ -37,7 +40,8 @@ function listaDe(...grupos: (readonly Red[])[]): BlockList {
 
 const LISTA_LOOPBACK = listaDe(LOOPBACK);
 const LISTA_PRIVADAS_IPV4 = listaDe(PRIVADAS_IPV4);
-const LISTA_PERMITIDAS = listaDe(LOOPBACK, PRIVADAS_IPV4, OTRAS_DE_LA_RED_LOCAL);
+const LISTA_TAILSCALE_IPV4 = listaDe(TAILSCALE_IPV4);
+const LISTA_PERMITIDAS = listaDe(LOOPBACK, PRIVADAS_IPV4, OTRAS_DE_LA_RED_LOCAL, TAILSCALE_IPV4);
 
 /** Quita la zona de una IPv6 de enlace local (`fe80::1%eth0`) y pasa a minúsculas. */
 function normalizada(direccion: string): string {
@@ -57,8 +61,8 @@ function perteneceA(lista: BlockList, direccion: string | undefined): boolean {
 }
 
 /**
- * Si la dirección remota es de la red local: loopback, una red privada (10/8, 172.16/12, 192.168/16), enlace
- * local o `fc00::/7`. Todo lo demás, y una dirección que no se puede leer, se rechaza.
+ * Si la dirección remota es de la red local o de Tailscale: loopback, una red privada (10/8, 172.16/12, 192.168/16),
+ * enlace local, `fc00::/7` o `100.64.0.0/10`. Todo lo demás, y una dirección que no se puede leer, se rechaza.
  */
 export function direccionPermitida(remota: string | undefined): boolean {
   return perteneceA(LISTA_PERMITIDAS, remota);
@@ -69,18 +73,50 @@ export function esLoopback(remota: string | undefined): boolean {
   return perteneceA(LISTA_LOOPBACK, remota);
 }
 
-/** La primera IPv4 privada de las interfaces de red del PC: la dirección que lee el móvil en el QR. */
-export function primeraIPv4Privada(
-  interfaces: Readonly<Record<string, readonly NetworkInterfaceInfo[] | undefined>>,
-): string | undefined {
+type Interfaces = Readonly<Record<string, readonly NetworkInterfaceInfo[] | undefined>>;
+
+/**
+ * La primera IPv4 no interna de las interfaces que cae en `lista`. Se exige `family === 'IPv4'` y no solo mirar la
+ * dirección: una `::ffff:10.1.2.3` de una interfaz IPv6 no es la dirección que lee el móvil.
+ */
+function primeraIPv4De(lista: BlockList, interfaces: Interfaces): string | undefined {
   for (const direcciones of Object.values(interfaces)) {
     const encontrada = direcciones?.find(
-      (direccion) =>
-        direccion.family === 'IPv4' && !direccion.internal && perteneceA(LISTA_PRIVADAS_IPV4, direccion.address),
+      (direccion) => direccion.family === 'IPv4' && !direccion.internal && perteneceA(lista, direccion.address),
     );
     if (encontrada !== undefined) {
       return encontrada.address;
     }
   }
   return undefined;
+}
+
+/** La primera IPv4 privada de las interfaces de red del PC: la dirección que lee el móvil en el QR. */
+export function primeraIPv4Privada(interfaces: Interfaces): string | undefined {
+  return primeraIPv4De(LISTA_PRIVADAS_IPV4, interfaces);
+}
+
+/** La primera IPv4 de Tailscale (`100.64.0.0/10`) no interna de las interfaces del PC, o `undefined` si no tiene. */
+export function primeraIPv4DeTailscale(interfaces: Interfaces): string | undefined {
+  return primeraIPv4De(LISTA_TAILSCALE_IPV4, interfaces);
+}
+
+/**
+ * Cómo se llama el servidor para el móvil. `nombre` es la dirección del QR, sin esquema ni puerto: `indicada`
+ * (`DIRECCION`, si no está vacía), si no la primera IPv4 de Tailscale, si no la primera IPv4 privada, si no
+ * `localhost`. `propios` son los `Host` que el servidor acepta además de los de loopback: con `indicada`, solo ella;
+ * sin ella, la de Tailscale y la de casa, las que existan (son redes distintas, no se repiten). La de casa sigue
+ * valiendo aunque el QR lleve la de Tailscale, para los móviles ya emparejados con ella.
+ */
+export function nombresDelServidor(
+  indicada: string | undefined,
+  interfaces: Interfaces,
+): { readonly nombre: string; readonly propios: readonly string[] } {
+  if (indicada !== undefined && indicada !== '') {
+    return { nombre: indicada, propios: [indicada] };
+  }
+  const propios = [primeraIPv4DeTailscale(interfaces), primeraIPv4Privada(interfaces)].filter(
+    (direccion): direccion is string => direccion !== undefined,
+  );
+  return { nombre: propios[0] ?? 'localhost', propios };
 }

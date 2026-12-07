@@ -177,7 +177,7 @@ Después de ver la segunda versión de la maqueta («Está muy guay. Necesitamos
   - `que {ids} tiene un ejemplo resuelto con autoexplicación`
   - `que los objetivos {ids} se llaman {textos}, con los iconos {textos}`
 
-**Tickets que hacen falta después** (ninguno creado; ids propuestos):
+**Tickets que hacen falta después** (creados el 07-12-2026 con otros ids: el 1 es `mate-pasos-iconos`; el 2, `pant-pasos-iconos`; el 3 se dividió en `mate-iconos-datos` y `mate-iconos-revision`; el 4 es `pant-iconos-nombres`, sin BUCL-4, que es de `bucl-nombres-rangos`, ni CALI-8.3 y 11.10, que son de `cali`; y `pant-iconos-dibujos` pasa los dibujos a la aplicación):
 
 1. **aceptacion MATE**, `acep-icono-objetivo-mate`: los pasos de MATE-10, con el catálogo de prueba de sus Antecedentes y la IA de prueba que entrega `nombre`, `icono` e `iconos_sugeridos`. `toca: [tests/aceptacion/pasos/material-nombres-iconos.ts, tests/aceptacion/soporte/]`. Depende de este.
 2. **aceptacion PANT**, `acep-icono-objetivo-pant`: los pasos de PANT-11 (11.1, 11.2, 11.3 y 11.6 cambiados, 11.8 y 11.9) y de PANT-14 (14.1 a 14.3), y los dos de los nombres que comparten BUCL-4 y CALI («se llaman … con los iconos …» y «se llama …»), en un fichero común. `toca: [tests/aceptacion/pasos/pantallas.ts, tests/aceptacion/pasos/nombres-objetivos.ts]`. Depende de este y de `pant-pasos-rangos` (los dos tocan `pantallas.ts`).

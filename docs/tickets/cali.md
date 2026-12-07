@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: CALI
-depende: [PANT, BUCL, RECU, cali-pasos]
+depende: [PANT, BUCL, RECU, cali-pasos, mate-iconos-datos, pant-pasos-iconos]
 toca: [src/aplicacion/recu/respuestas.ts, src/aplicacion/cali/calibracion.ts, src/dominio/cali/calibracion.ts, src/interfaz/pantallas/cali-*.ts, tests/unidad/interfaz/pantallas/cali-*.test.ts, tests/unidad/aplicacion/cali/calibracion*.test.ts, tests/unidad/dominio/cali/calibracion*.test.ts, config/cerradas/CALI, config/en-rojo/CALI-*, docs/areas/CALI.md, docs/deuda-diseno.md]
 estado: abierto
 ---
@@ -12,3 +12,7 @@ estado: abierto
 **Hecho cuando:** `make cerrar-area A=CALI` da verde y el área está cerrada (plan §16), con `make check` en verde.
 
 **Leer primero:** `features/calibracion.feature`; `tests/aceptacion/pasos/calibracion.ts`; `tests/aceptacion/soporte/acciones.ts` (`ejecutarBucleSemanal`); `src/aplicacion/bucl/bucle.ts`; `docs/areas/PANT.md`.
+
+## Nombres de los objetivos (dueño, 07-12-2026)
+
+CALI-8.3 y CALI-11.10 nombran el objetivo por su nombre corto. Los pone en verde este ticket, con la respuesta única de `mate-iconos-datos` («con qué nombre y con qué icono se enseña un objetivo») y con los pasos comunes de `tests/aceptacion/pasos/nombres-objetivos.ts` (`pant-pasos-iconos`); por eso depende también de esos dos. El ticket de los nombres en las pantallas, `pant-iconos-nombres`, no toca CALI («El ticket cali (recomendado)», en la entrevista de los tickets de iconos).

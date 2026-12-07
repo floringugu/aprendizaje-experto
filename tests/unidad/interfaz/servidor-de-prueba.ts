@@ -34,6 +34,8 @@ export interface AjustesDelServidor {
   readonly carpetas?: OpcionesServidor['carpetas'];
   /** El puerto en el que escuchar; por defecto, uno libre. */
   readonly puerto?: number;
+  /** Los nombres (`Host`) propios del PC, además de los de loopback; por defecto, solo `NOMBRE_PROPIO`. */
+  readonly nombresPropios?: readonly string[];
 }
 
 async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<ServidorDePrueba> {
@@ -45,7 +47,7 @@ async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<Servi
     aplicacion,
     ficheros,
     puerto: ajustes.puerto ?? 0,
-    nombresPropios: [NOMBRE_PROPIO],
+    nombresPropios: ajustes.nombresPropios ?? [NOMBRE_PROPIO],
     carpetas: ajustes.carpetas ?? { publica: path.join(RAIZ, 'publico'), cliente: path.join(RAIZ, 'cliente') },
     dibujarQr: (texto) => `<svg data-texto="${texto}"></svg>`,
     pantallas: ajustes.pantallas ?? (await cargarPantallas(path.join(RAIZ, 'pantallas'))),

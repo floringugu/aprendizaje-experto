@@ -1,0 +1,24 @@
+---
+fase: impl
+area: MATE
+depende: [mate-iconos-datos, pant-rangos]
+toca: [src/interfaz/pantallas/material/, src/interfaz/pantallas/mate-*.ts, src/interfaz/pantallas/pant-hoy.ts, src/interfaz/cliente/, src/interfaz/publico/, src/interfaz/render/, src/interfaz/respuestas.ts, src/interfaz/servidor-http.ts, src/aplicacion/mate/, tests/unidad/interfaz/, tests/unidad/aplicacion/mate/, config/en-rojo/MATE-10.*, docs/areas/MATE.md, docs/deuda-diseno.md, docs/tickets/mate-iconos-revision.md]
+estado: abierto
+---
+# MATE: la revisión «Nombres e iconos», «Ver todos» y el aviso «Por revisar» de Material
+
+**Qué:** las pantallas del nombre y el icono de los objetivos, siguiendo la maqueta aprobada (`docs/areas/PANT/maquetas/revision-icono.html`, `revision-icono-todos.html` y `material-aviso-iconos.html`): en la revisión del borrador, el nombre y el icono de cada objetivo se ven y se corrigen (MATE-10.4); la revisión «Nombres e iconos» enseña cada propuesta con la marca «Propuesto por la IA» y se aprueba de una vez (10.11); la rejilla, con el icono elegido, sus 11 sugeridos y el botón «Ver todos» (10.17); «Ver todos» abre el catálogo entero por ámbitos, con el nombre de cada icono (10.18), y el que se escoge pasa a ser el del objetivo (10.19); y el aviso «Por revisar» de Material cuando hay una propuesta (10.9). Si MATE-10.7 necesita que una pantalla del dominio llame al caso de uso de `mate-iconos-datos` al abrirse, la llamada se pone aquí. Los iconos se dibujan con `src/interfaz/iconos/` (`pant-iconos-dibujos`), y los datos y la validación son de `mate-iconos-datos`.
+
+**Hecho cuando:** MATE-10.4, 10.9, 10.11 y 10.17 a 10.19, y los que dejó `mate-iconos-datos` para las pantallas salvo MATE-10.12, pasan y salen de `config/en-rojo/`; cada pantalla tiene sus pruebas de `render` y las de accesibilidad de PANT; vista con `agent-browser` a 412 px, en claro y en oscuro, sigue la maqueta, con las capturas enlazadas en el PR; `make check` da verde; y el PR está fusionado.
+
+**Leer primero:** las tres páginas de la maqueta y `docs/areas/PANT/maquetas/index.html`; `features/material.feature:937-1195`; `docs/tickets/pant-maqueta-rangos.md`, «## Decisiones del dueño»; `docs/tickets/mate-iconos-datos.md`; `docs/areas/PANT.md` (pantallas, render y cliente); `docs/areas/PANT/DESIGN.md`, «Iconos de los objetivos» (`git grep -n "Iconos de los objetivos" -- docs/areas/PANT/DESIGN.md`).
+
+## Por qué
+
+Es la mitad de pantallas del ticket 3 de «Tickets que hacen falta después» de `docs/tickets/specs-icono-objetivo.md` (`impl-icono-objetivo-mate`). Las tres páginas de la maqueta las aprobó el dueño el 07-12-2026 con `pant-maqueta-rangos`, y `pant-rangos` las listaba, pero son de MATE-10.
+
+## Decisiones del dueño (07-12-2026)
+
+1. **Las pantallas de MATE-10, aparte de los datos** («Dos tickets (recomendado)», en la entrevista de los tickets de iconos).
+2. **Las tres páginas de revisión y aviso de la maqueta son de este ticket, no de `pant-rangos`.**
+3. **Espera a `pant-rangos`.** Los dos tocan `src/interfaz/servidor-http.ts`, `src/interfaz/cliente/` y `src/interfaz/publico/`, y así no se pisan (resumen de la entrevista, confirmado por el dueño).
