@@ -40,9 +40,13 @@
 //   segmentos del progreso hasta la actual. «Anterior» y «Siguiente» mueven la ficha con `fichaTrasElBoton`; un
 //   deslizamiento sobre `.fichas__pila` (`touchstart` y `touchend`), con `fichaTrasElDeslizamiento`. Si el botón con el
 //   foco se oculta, el foco pasa al primer enlace o botón de `data-fichas-final`.
+// - Contador del examen (`time[data-termina]`, dentro del `role="timer"` del examen en curso): el servidor pinta el
+//   tiempo que queda y `data-termina` lleva el final en ISO 8601. `contar` lo repinta cada segundo y, al llegar a 0,
+//   recarga la página (`location.reload()`), porque el servidor entrega el examen solo cuando se acaba el tiempo.
 import './intencion.ts';
 import { SIN_DECLARAR, textoDeLaConfianza } from './confianza.ts';
 import { INTERVALO_DE_SONDEO_MS, PAUSA_DEL_EDITOR_MS } from './constantes.ts';
+import { contar } from './contador.ts';
 import {
   aplazar,
   consultaDeLaRevision,
@@ -420,3 +424,6 @@ prepararElEditorDeTema();
 prepararElSondeo();
 prepararLaImpresion();
 prepararLasFichas();
+contar(document.querySelectorAll<HTMLElement>('time[data-termina]'), () => {
+  location.reload();
+});

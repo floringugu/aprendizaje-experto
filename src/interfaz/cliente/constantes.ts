@@ -42,3 +42,15 @@ export const PAUSA_DEL_EDITOR_MS = 300;
 
 /** Lo que hay que desplazar el dedo en horizontal para pasar de ficha de estudio, como la maqueta de AYUD. Un desplazamiento menor no cuenta. */
 export const UMBRAL_DEL_DESLIZAMIENTO_PX = 50;
+
+/** Los milisegundos de un segundo: `Date.parse` y `Date.now` cuentan en milisegundos, el reloj del examen en segundos. */
+export const MS_POR_SEGUNDO = 1000;
+
+/** Los segundos de un minuto, para partir los segundos del contador del examen en horas, minutos y segundos. */
+export const SEGUNDOS_POR_MINUTO = 60;
+
+/** Cada cuánto se repinta el contador del examen en curso: un segundo, lo que cambia el reloj. */
+export const INTERVALO_DEL_CONTADOR_MS = MS_POR_SEGUNDO;
+
+/** Los minutos y los segundos del reloj del examen llevan siempre dos cifras («0:48:05»). */
+export const CIFRAS_DEL_RELOJ = 2;
