@@ -157,8 +157,9 @@ Característica: Servidor y pantallas
     bloques de color. La aplicación calcula el resto de los colores para el modo claro y para el
     oscuro, y el acierto y el fallo salen del tema base del que parte, porque ya se distinguen con
     daltonismo (plan §17.1). Cada color se elige una vez, el del modo claro, y la aplicación calcula
-    el del oscuro como en los temas base. Los temas personales son de la instalación: no hay cuentas
-    ni perfiles (plan §0).
+    el del oscuro como en los temas base. Los colores de los rangos y de las fases también salen del
+    tema base, como el acierto y el fallo, para que el rango diga siempre la verdad (PANT-13.1). Los
+    temas personales son de la instalación: no hay cuentas ni perfiles (plan §0).
 
     @PANT-5.1 @extrapolacion
     Escenario: El editor parte de un tema base y enseña sus colores
@@ -170,7 +171,7 @@ Característica: Servidor y pantallas
     Escenario: El editor deja cambiar el fondo, el acento y los bloques, y nada más
       Cuando la persona empieza un tema personal a partir de «Arcilla»
       Entonces puede cambiar el fondo, el acento y los bloques
-      Y no puede cambiar el acierto, el fallo, la fuente, los tamaños ni las formas
+      Y no puede cambiar el acierto, el fallo, los colores de los rangos ni los de las fases, la fuente, los tamaños ni las formas
       Y elige un solo color de cada uno, el del modo claro, y la aplicación calcula el del modo oscuro
 
     @PANT-5.3 @extrapolacion

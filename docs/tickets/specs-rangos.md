@@ -31,6 +31,7 @@ El dueño, el 06-12-2026, quiere que el progreso real se vea con rangos, con col
 10. **El paso 1 del bucle semanal dice los cambios de rango y de nivel desde el bucle anterior**, junto al acierto de cada objetivo («O2 sube a Oro», «O1 vuelve a Bronce II»). Es información sobre la tarea una vez por semana, sin bucle de recompensa. No hay aviso al terminar una sesión.
 11. **Sin clasificaciones, sin comparar con otras personas y sin comunidad.** Choca con «una persona por instalación, sin cuentas ni perfiles» (`docs/plan.md:34`). La comunidad la estudia `specs-investigar-rachas-grupo`.
 12. **Maqueta antes de las pantallas.** El ticket de pantallas espera a que el dueño apruebe la maqueta en su móvil, como `tare-pantallas` («## Maqueta aprobada»).
+13. **Textos de BUCL-4.1 aprobados.** El dueño aprueba los textos «O1 empieza en Bronce I» y «O1 baja a Bronce II» de BUCL-4.1 (07-12-2026).
 
 ## Tickets que siguen
 
@@ -51,13 +52,13 @@ Añade `pant-rangos` al `depende` de `docs/tickets/specs-investigar-rachas-grupo
 
 ## Dudas
 
-**¿Un tema personal cambia los colores de los rangos y de las fases?** Respuesta: pendiente.
+**¿Un tema personal cambia los colores de los rangos y de las fases?** Respuesta (dueño, 07-12-2026): no; los colores de los rangos y de las fases salen siempre del tema base, como el acierto y el fallo, y el editor no los cambia.
 
 - **Hallazgo.** Un tema personal cambia el fondo, el acento y los bloques de color, y el acierto y el fallo salen del tema base (`features/pantallas.feature`, PANT-5.2). Hoy pinta cada dominio con el color de su fase (PANT-10): si esos colores fueran «bloques» de un tema personal, la persona podría pintar Bronce del color de Oro, y el rango dejaría de decir la verdad.
 - **Propuesta (recomendada).** Los colores de rango y de fase salen siempre del tema base del que parte el tema personal, como el acierto y el fallo, y el editor no los cambia. Así PANT-13.1 se cumple sin añadir comprobaciones al editor. `pant-rangos` lo escribiría en PANT-5.2 con un ticket specs.
 - **Alternativa.** Que el editor los deje cambiar y PANT-6 los compruebe con la regla de PANT-13.1: más libertad, más reglas y más avisos en el editor.
 
-**¿La tarjeta de los rangos la ve también una instalación que ya existía?** Respuesta: pendiente.
+**¿La tarjeta de los rangos la ve también una instalación que ya existía?** Respuesta (dueño, 07-12-2026): no sale sola; se encuentra con el «?» de Progreso (PANT-12.6).
 
 - **Hallazgo.** PANT-12 la saca en la primera apertura de una instalación nueva, justo después del aviso de títulos (PANT-9), que es solo de instalaciones nuevas. La instalación del dueño y cualquier otra con datos anteriores a los rangos no la verían nunca por sí solas.
 - **Propuesta (recomendada).** No la ven sola: encuentran la tarjeta con el «?» de «Progreso» (PANT-12.6, también si nunca la han visto). Es lo que dice la decisión 9 («al empezar, una sola vez») sin interrumpir a quien ya usa la aplicación.
