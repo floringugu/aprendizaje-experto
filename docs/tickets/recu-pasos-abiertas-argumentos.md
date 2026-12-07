@@ -3,7 +3,7 @@ fase: aceptacion
 area: RECU
 depende: [recu-preguntas-abiertas]
 toca: [tests/aceptacion/pasos/preguntas-abiertas.ts, config/en-rojo/RECU-7.1, config/en-rojo/RECU-7.2, docs/tickets/recu-pasos-abiertas-argumentos.md]
-estado: abierto
+estado: hecho
 ---
 # RECU: los dos pasos de RECU-7.1 y RECU-7.2 reciben los argumentos de {falta}
 

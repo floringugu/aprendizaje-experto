@@ -77,16 +77,22 @@ Then('ve el enunciado y un campo para escribir su respuesta', () => {
   assert.ok(visto.acciones.includes(ACCION_DE_RESPONDER), `Falta la acción «${ACCION_DE_RESPONDER}»`);
 });
 
-Then('no ve {falta}, ni {falta} de referencia, ni la corrección hasta haber respondido', () => {
-  const actual = mundo();
-  const visto = presente(actual.presentado, 'el ítem presentado');
-  const abierta = presente(actual.recuperacion.abiertas.get(visto.id), `la pregunta abierta ${visto.id}`);
-  const texto = JSON.stringify(visto);
-  assert.ok(!('rubrica' in visto) && !('referencia' in visto) && !('correccion' in visto), 'El ítem trae datos de más');
-  assert.ok(!texto.includes(abierta.referencia), 'Se ve la respuesta de referencia');
-  assert.ok(!abierta.niveles.some(({ descriptor }) => texto.includes(descriptor)), 'Se ve la rúbrica');
-  assert.equal(actual.recuperacion.ultimaCorreccion, undefined, 'La persona no ha respondido y ya ve una corrección');
-});
+Then(
+  'no ve {falta}, ni {falta} de referencia, ni la corrección hasta haber respondido',
+  (rubrica: string, respuesta: string) => {
+    const actual = mundo();
+    const visto = presente(actual.presentado, 'el ítem presentado');
+    const abierta = presente(actual.recuperacion.abiertas.get(visto.id), `la pregunta abierta ${visto.id}`);
+    const texto = JSON.stringify(visto);
+    assert.ok(
+      !('rubrica' in visto) && !('referencia' in visto) && !('correccion' in visto),
+      'El ítem trae datos de más',
+    );
+    assert.ok(!texto.includes(abierta.referencia), `Se ve la ${respuesta} de referencia`);
+    assert.ok(!abierta.niveles.some(({ descriptor }) => texto.includes(descriptor)), `Se ve la ${rubrica}`);
+    assert.equal(actual.recuperacion.ultimaCorreccion, undefined, 'La persona no ha respondido y ya ve una corrección');
+  },
+);
 
 // --- RECU-7.2: una respuesta en blanco no se envía ni se corrige -------------------------------------------------
 
@@ -98,9 +104,9 @@ When('la persona envía un texto hecho solo de espacios como respuesta a {item}'
   await enviarRespuesta(mundo(), { item, contexto: 'practica', respuesta: '   \n  ' });
 });
 
-Then('la aplicación no acepta {falta}', () => {
+Then('la aplicación no acepta {falta}', (respuesta: string) => {
   const recogida = presente(mundo().recuperacion.recogida, 'lo que contestó la aplicación a la respuesta');
-  assert.equal(recogida.ok, false, 'La aplicación aceptó una respuesta en blanco');
+  assert.equal(recogida.ok, false, `La aplicación aceptó una ${respuesta} en blanco`);
 });
 
 Then('{item} sigue sin responder', (item: string) => {
