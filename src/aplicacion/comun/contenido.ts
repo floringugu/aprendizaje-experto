@@ -84,6 +84,19 @@ export interface ObjetivoContenido {
   readonly diagrama?: string;
   /** En un objetivo, cita de dónde sale su instrucción. */
   readonly fuente?: Fuente;
+  /**
+   * Cómo se llama el objetivo para la persona, en el máximo de caracteres de `longitud_maxima_nombre_objetivo` y sin
+   * espacios en los extremos (MATE-10). Opcional: un objetivo escrito a mano o aprobado antes de MATE-10 no lo lleva,
+   * y se nombra por su instrucción hasta que se aprueba una propuesta. Quien lo enseña usa `nombreEIconoDelObjetivo`.
+   */
+  readonly nombre?: string;
+  /** El id de un icono de `catalogo_iconos_objetivo` (MATE-10). Mismo caso que `nombre`: sin él, «tema-general». */
+  readonly icono?: string;
+  /**
+   * Solo en el borrador: los 11 iconos que la IA sugiere además del elegido, ya completados por la aplicación. Sirven
+   * para la revisión y no pasan al contenido aprobado (MATE-10.6).
+   */
+  readonly iconos_sugeridos?: readonly string[];
 }
 
 /** Las categorías del mismo `grupo_parecidas` son las que se pueden intercalar entre sí. */
