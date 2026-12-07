@@ -19,7 +19,7 @@ import { conCasos, peticionEmparejada } from './peticion-de-prueba.ts';
 
 /** Un texto con las cinco cosas que `escapar` tiene que neutralizar. */
 export const HOSTIL = `<b a="1" c='2'>&`;
-export const HOSTIL_ESCAPADO = '&lt;b a=&quot;1&quot; c=&#39;2&#39;&gt;&amp;';
+const HOSTIL_ESCAPADO = '&lt;b a=&quot;1&quot; c=&#39;2&#39;&gt;&amp;';
 
 /** Lo que contesta cada caso de uso; lo que falta, la respuesta de un examen entregado y corregido. */
 export interface Escenario {
@@ -44,7 +44,7 @@ export interface Llamadas {
 }
 
 /** El examen que presenta `empezarExamenFinal` por defecto: una cerrada («p1») y una abierta («p2»). */
-export const EXAMEN_PRESENTADO: ExamenPresentado = {
+const EXAMEN_PRESENTADO: ExamenPresentado = {
   preguntas: [
     {
       id: 'p1',
@@ -77,7 +77,7 @@ export const EMPEZAR_NO_CUMPLE: ResultadoDeEmpezar = {
 export const TEXTO_DE_LA_FALTA = 'No tiene ninguna pregunta de «Oferta».';
 
 /** Un examen entregado y corregido: aprobado, con una cerrada acertada y una abierta («p2») acertada. */
-export const RESULTADO_CORREGIDO: ResultadoDelExamen = {
+const RESULTADO_CORREGIDO: ResultadoDelExamen = {
   corrigiendo: false,
   aprobado: true,
   acierto: { acertadas: 2, cuentan: 2 },
@@ -101,7 +101,7 @@ export const RESULTADO_CORRIGIENDO: ResultadoDelExamen = {
 };
 
 /** La corrección de «p2»: tres criterios, con niveles 1, 2 y 3. */
-export const CORRECCION_DE_P2: CorreccionDePregunta = {
+const CORRECCION_DE_P2: CorreccionDePregunta = {
   pregunta: 'p2',
   criterios: ['Argumento', 'Teoría', 'Claridad'].map((criterio, indice) => ({
     criterio,
