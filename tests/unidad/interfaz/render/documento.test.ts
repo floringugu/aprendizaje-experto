@@ -5,6 +5,9 @@ import { temaDeFabrica, temaPersonal } from './tema-de-prueba.ts';
 
 // Las piezas comunes de las páginas (PANT, «Una pantalla por fichero»): el documento y la barra de pestañas.
 
+const HUELLA = 'abc123def456';
+const ESTILO_VERSIONADO = `/v/${HUELLA}/estilo/estilo.css`;
+
 describe('escapar', () => {
   it('escapa los cinco caracteres que importan en el cuerpo y en los atributos', () => {
     expect(escapar(`<a href="x" onclick='y'>&</a>`)).toBe(
@@ -23,7 +26,7 @@ describe('escapar', () => {
 });
 
 describe('documento', () => {
-  const BASE = { tema: 'claro', vibracion: true, titulo: 't', cuerpo: '' } as const;
+  const BASE = { huella: HUELLA, tema: 'claro', vibracion: true, titulo: 't', cuerpo: '' } as const;
 
   it('es una página en español con el tema y la vibración en <html>, el viewport del móvil y la hoja de estilo (@PANT-3.2)', () => {
     const html = documento({ ...BASE, tema: 'oscuro', titulo: 'Hoy', cuerpo: '<main>x</main>' });
@@ -34,8 +37,8 @@ describe('documento', () => {
     ).toBe(true);
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
     expect(html).toContain('<title>Hoy</title>');
-    expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css">');
-    expect(html).toContain('<link rel="stylesheet" href="/hoja-dialogo.css">');
+    expect(html).toContain(`<link rel="stylesheet" href="${ESTILO_VERSIONADO}">`);
+    expect(html).toContain(`<link rel="stylesheet" href="/v/${HUELLA}/hoja-dialogo.css">`);
     expect(html.endsWith('<body><main>x</main></body></html>')).toBe(true);
   });
 
@@ -55,7 +58,7 @@ describe('documento', () => {
   it('carga el módulo del cliente en <head>, detrás de la hoja de estilo y antes del cuerpo', () => {
     const html = documento({ ...BASE, cuerpo: '<main>x</main>' });
     expect(html).toContain(
-      '<link rel="stylesheet" href="/estilo/estilo.css"><link rel="stylesheet" href="/hoja-dialogo.css"><script type="module" src="/cliente/principal.ts"></script></head><body>',
+      `<link rel="stylesheet" href="${ESTILO_VERSIONADO}"><link rel="stylesheet" href="/v/${HUELLA}/hoja-dialogo.css"><script type="module" src="/v/${HUELLA}/cliente/principal.ts"></script></head><body>`,
     );
     expect(html.match(/<script/g)).toHaveLength(1);
   });
@@ -78,8 +81,8 @@ describe('documento', () => {
 });
 
 describe('documento con el tema elegido (@PANT-4)', () => {
-  const BASE = { tema: 'claro', vibracion: true, titulo: 't', cuerpo: '' } as const;
-  const ESTILO = '<link rel="stylesheet" href="/estilo/estilo.css">';
+  const BASE = { huella: HUELLA, tema: 'claro', vibracion: true, titulo: 't', cuerpo: '' } as const;
+  const ESTILO = `<link rel="stylesheet" href="${ESTILO_VERSIONADO}">`;
   const HOJA_DEL_TEMA = '<link rel="stylesheet" href="/tema.css">';
 
   it.each([
@@ -111,7 +114,7 @@ describe('documento con el tema elegido (@PANT-4)', () => {
   it('un tema personal pone la paleta de su base y enlaza /tema.css detrás de estilo.css y antes de hoja-dialogo.css (@PANT-4.5)', () => {
     const html = documento({ ...BASE, temaElegido: temaPersonal('Bosque', 'Prado') });
     expect(html).toContain('data-tema="claro" data-paleta="prado" data-vibracion="si"');
-    expect(html).toContain(`${ESTILO}${HOJA_DEL_TEMA}<link rel="stylesheet" href="/hoja-dialogo.css">`);
+    expect(html).toContain(`${ESTILO}${HOJA_DEL_TEMA}<link rel="stylesheet" href="/v/${HUELLA}/hoja-dialogo.css">`);
     expect(html.match(/\/tema\.css/g)).toHaveLength(1);
   });
 
@@ -119,6 +122,32 @@ describe('documento con el tema elegido (@PANT-4)', () => {
     const html = documento({ ...BASE, temaElegido: temaPersonal('Bosque', 'Base') });
     expect(html).not.toContain('data-paleta');
     expect(html).toContain(`${ESTILO}${HOJA_DEL_TEMA}`);
+  });
+});
+
+// @PANT: el CSS, la hoja de diálogos y el código se piden bajo `/v/<huella>/`; `/tema.css` (el tema personal) no.
+describe('documento con la versión de los estáticos', () => {
+  const BASE = { huella: HUELLA, tema: 'claro', vibracion: true, titulo: 't', cuerpo: '' } as const;
+
+  it('arma las tres rutas con la huella que recibe', () => {
+    const html = documento({ ...BASE, huella: 'otra00000000' });
+    expect(html).toContain('href="/v/otra00000000/estilo/estilo.css"');
+    expect(html).toContain('href="/v/otra00000000/hoja-dialogo.css"');
+    expect(html).toContain('src="/v/otra00000000/cliente/principal.ts"');
+    expect(html).not.toContain(HUELLA);
+  });
+
+  it('no deja ningún enlace al CSS ni al código sin versión', () => {
+    const html = documento({ ...BASE, temaElegido: temaPersonal('Bosque', 'Prado') });
+    expect(html).not.toContain('href="/estilo/');
+    expect(html).not.toContain('href="/hoja-dialogo.css"');
+    expect(html).not.toContain('src="/cliente/');
+  });
+
+  it('la hoja del tema personal sigue sin versión: lleva datos del usuario', () => {
+    const html = documento({ ...BASE, temaElegido: temaPersonal('Bosque', 'Prado') });
+    expect(html).toContain('<link rel="stylesheet" href="/tema.css">');
+    expect(html).not.toContain(`/v/${HUELLA}/tema.css`);
   });
 });
 

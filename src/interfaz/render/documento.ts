@@ -1,5 +1,6 @@
 import type { Tema } from '../../aplicacion/pant/preferencias.ts';
 import type { TemaVisible } from '../../aplicacion/pant/temas.ts';
+import { rutaDeEstatico } from '../estaticos.ts';
 import { paletaDelTema, RUTA_DE_LA_HOJA_DEL_TEMA } from './hoja-de-tema.ts';
 
 // Las piezas comunes de las páginas (PANT, «Una pantalla por fichero»): el documento y la barra de pestañas,
@@ -40,6 +41,8 @@ const PESTANAS: readonly { readonly pestana: Pestana; readonly ruta: string; rea
 ];
 
 interface PartesDelDocumento {
+  /** La huella de la versión (`huellaDeLosEstaticos`): con ella el documento arma las rutas del CSS y del código (`rutaDeEstatico`). */
+  readonly huella: string;
   /** El modo: automático, claro u oscuro (`data-tema`). */
   readonly tema: Tema;
   /** El tema de colores elegido en Ajustes: da `data-paleta` y, si es personal, la hoja `/tema.css` (PANT-4). Sin él, Base: la página del PC no lo usa. */
@@ -67,12 +70,14 @@ function enlaceDeLaHojaDelTema(tema: TemaVisible | undefined): string {
 /**
  * La página completa, en español: `<html lang="es" data-tema="…" data-vibracion="si|no">` (PANT-3.2, §17.4),
  * `viewport` con `viewport-fit=cover`, `<title>`, la hoja `/estilo/estilo.css`, `/hoja-dialogo.css`, el módulo del cliente
- * (`<script type="module" src="/cliente/principal.ts">`) y el cuerpo. Con `pestana`, detrás del cuerpo va la barra
+ * (`<script type="module" src="/cliente/principal.ts">`) y el cuerpo. Las tres rutas salen de `rutaDeEstatico(huella, …)`
+ * (`/v/<huella>/estilo/estilo.css`…): la página no escribe ninguna sin la versión. Con `pestana`, detrás del cuerpo va la barra
  * de pestañas (`barraDePestanas`).
  *
  * El tema elegido (`temaElegido`): con `paletaDelTema` distinto de `undefined`, `<html … data-paleta="…">` (después de
  * `data-tema`; Base no lleva atributo). Si el tema es personal, `<link rel="stylesheet" href="/tema.css">`
- * (`RUTA_DE_LA_HOJA_DEL_TEMA`) justo detrás de `/estilo/estilo.css`, antes de `/hoja-dialogo.css`.
+ * (`RUTA_DE_LA_HOJA_DEL_TEMA`) justo detrás de la hoja de estilo, antes de la de los diálogos. Esa hoja no lleva versión: son los colores personales
+ * y va con `no-store`.
  */
 export function documento(partes: PartesDelDocumento): string {
   const barra = partes.pestana === undefined ? '' : barraDePestanas(partes.pestana);
@@ -80,11 +85,11 @@ export function documento(partes: PartesDelDocumento): string {
     '<!doctype html>' +
     `<html lang="es" data-tema="${escapar(partes.tema)}"${atributoDeLaPaleta(partes.temaElegido)} data-vibracion="${partes.vibracion ? 'si' : 'no'}"><head><meta charset="utf-8">` +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    `<title>${escapar(partes.titulo)}</title><link rel="stylesheet" href="/estilo/estilo.css">${enlaceDeLaHojaDelTema(partes.temaElegido)}` +
+    `<title>${escapar(partes.titulo)}</title><link rel="stylesheet" href="${rutaDeEstatico(partes.huella, '/estilo/estilo.css')}">${enlaceDeLaHojaDelTema(partes.temaElegido)}` +
     // La hoja de la fuente como `<dialog>` y el diagrama como `<img>`: lo que la hoja de las maquetas no tiene.
-    '<link rel="stylesheet" href="/hoja-dialogo.css">' +
+    `<link rel="stylesheet" href="${rutaDeEstatico(partes.huella, '/hoja-dialogo.css')}">` +
     // Un módulo se carga diferido: no bloquea el pintado, y el cliente (§17.4) lee `data-vibracion` ya con el DOM listo.
-    '<script type="module" src="/cliente/principal.ts"></script></head>' +
+    `<script type="module" src="${rutaDeEstatico(partes.huella, '/cliente/principal.ts')}"></script></head>` +
     `<body>${partes.cuerpo}${barra}</body></html>`
   );
 }

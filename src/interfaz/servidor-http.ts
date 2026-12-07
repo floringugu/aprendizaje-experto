@@ -5,7 +5,7 @@ import type { Aplicacion } from '../aplicacion/comun/aplicacion.ts';
 import type { Ficheros } from '../aplicacion/comun/puertos.ts';
 import { BYTES_MAXIMOS_DESCARGA_WEB } from '../dominio/comun/unidades.ts';
 import { dispositivoEmparejado } from '../aplicacion/pant/emparejamiento.ts';
-import { buscarEstatico } from './estaticos.ts';
+import { huellaDeLosEstaticos, servirEstatico } from './estaticos.ts';
 import type { CarpetasEstaticas } from './estaticos.ts';
 import { direccionPermitida, esLoopback } from './filtro.ts';
 import { paginaSinEmparejar } from './paginas.ts';
@@ -52,12 +52,14 @@ export interface OpcionesServidor {
   readonly pantallas: readonly PantallaWeb[];
   /** De dónde sale la dirección del otro lado; por defecto, la del socket. Un cambio solo lo hacen las pruebas. */
   readonly direccionRemota?: (peticion: IncomingMessage) => string | undefined;
-  /** Página del PC con el QR, con el texto que se le pasa como SVG. */
-  readonly paginaDeEmparejamiento: (svg: string, enlace: string) => string;
+  /** Página del PC con el QR, con el texto que se le pasa como SVG y la huella de la versión de los estáticos. */
+  readonly paginaDeEmparejamiento: (svg: string, enlace: string, huella: string) => string;
 }
 
 export interface ServidorEnMarcha {
   readonly puerto: number;
+  /** La huella de la versión de los estáticos (`huellaDeLosEstaticos`), calculada al arrancar: la de `/v/<huella>/…`. */
+  readonly huella: string;
   cerrar(): Promise<void>;
 }
 
@@ -95,6 +97,8 @@ interface Intercambio {
 interface Contexto {
   readonly opciones: OpcionesServidor;
   readonly puerto: () => number;
+  /** La huella de los estáticos, calculada una vez al arrancar. */
+  readonly huella: string;
 }
 
 function direccionDe(opciones: OpcionesServidor, peticion: IncomingMessage): string | undefined {
@@ -115,7 +119,7 @@ function emparejarEnElPc(contexto: Contexto, { peticion, respuesta }: Intercambi
     return;
   }
   const { texto } = opciones.aplicacion.abrirEmparejamiento();
-  enviarHtml(respuesta, opciones.paginaDeEmparejamiento(opciones.dibujarQr(texto), texto));
+  enviarHtml(respuesta, opciones.paginaDeEmparejamiento(opciones.dibujarQr(texto), texto, contexto.huella));
 }
 
 function entrar(contexto: Contexto, url: URL, respuesta: ServerResponse): void {
@@ -148,7 +152,7 @@ async function mostrarPantalla(
   const { opciones } = contexto;
   const dispositivo = dispositivoDeConfianza(opciones, peticion);
   if (dispositivo === undefined) {
-    enviarProhibidoConPagina(respuesta, paginaSinEmparejar());
+    enviarProhibidoConPagina(respuesta, paginaSinEmparejar(contexto.huella));
     return;
   }
   const { aplicacion } = opciones;
@@ -164,7 +168,7 @@ async function mostrarPantalla(
   }
   const { tema, vibracion } = aplicacion.consultarPreferencias();
   const temaElegido = aplicacion.consultarTemaElegido();
-  enviarHtml(respuesta, documento({ tema, temaElegido, vibracion, titulo, cuerpo, pestana }));
+  enviarHtml(respuesta, documento({ huella: contexto.huella, tema, temaElegido, vibracion, titulo, cuerpo, pestana }));
 }
 
 /** Un `GET` a un recurso de una pantalla (el diagrama): la misma puerta del dispositivo y, si rechaza, 404 sin datos. */
@@ -188,12 +192,12 @@ function mostrarRecurso(
 }
 
 async function darEstatico(contexto: Contexto, ruta: string, respuesta: ServerResponse): Promise<void> {
-  const estatico = await buscarEstatico(contexto.opciones.carpetas, ruta);
+  const estatico = await servirEstatico(contexto.opciones.carpetas, contexto.huella, ruta);
   if (estatico === undefined) {
     enviarNoEncontrado(respuesta);
     return;
   }
-  enviarEstatico(respuesta, estatico.tipo, estatico.cuerpo);
+  enviarEstatico(respuesta, estatico);
 }
 
 async function atenderGet(contexto: Contexto, intercambio: Intercambio): Promise<void> {
@@ -367,7 +371,8 @@ function escuchar(servidor: Server, puerto: number): Promise<void> {
 
 /** Arranca el servidor en `::` (IPv4 e IPv6 a la vez en Linux) y espera a que escuche. */
 export async function iniciarServidor(opciones: OpcionesServidor): Promise<ServidorEnMarcha> {
-  const contexto: Contexto = { opciones, puerto: () => (servidor.address() as AddressInfo).port };
+  const huella = await huellaDeLosEstaticos(opciones.carpetas);
+  const contexto: Contexto = { opciones, huella, puerto: () => (servidor.address() as AddressInfo).port };
   const servidor = createServer((peticion, respuesta) => {
     atender(contexto, peticion, respuesta).catch(() => {
       // Un fallo no previsto no cuenta nada de dentro: 500 sin detalle, y el servidor sigue.
@@ -377,6 +382,7 @@ export async function iniciarServidor(opciones: OpcionesServidor): Promise<Servi
   await escuchar(servidor, opciones.puerto);
   return {
     puerto: contexto.puerto(),
+    huella,
     cerrar: () =>
       new Promise((resolver) => {
         servidor.close(() => {

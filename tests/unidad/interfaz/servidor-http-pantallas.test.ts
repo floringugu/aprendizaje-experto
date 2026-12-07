@@ -115,7 +115,10 @@ describe('el tema elegido en las páginas y en /tema.css (@PANT-4.3, @PANT-4.5)'
     const cabeceras = { headers: { Cookie: `dispositivo=${token}` } };
     const html = await (await fetch(`${movil.url}/ajustes`, cabeceras)).text();
     expect(html).toContain('data-paleta="mar"');
-    expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css"><link rel="stylesheet" href="/tema.css">');
+    // `/tema.css` es del usuario y no lleva versión; el CSS de detrás, sí.
+    expect(html).toContain(
+      `<link rel="stylesheet" href="/v/${movil.huella}/estilo/estilo.css"><link rel="stylesheet" href="/tema.css">`,
+    );
     const hoja = await fetch(`${movil.url}/tema.css`, cabeceras);
     expect(hoja.status).toBe(200);
     expect(hoja.headers.get('content-type')).toBe('text/css; charset=utf-8');

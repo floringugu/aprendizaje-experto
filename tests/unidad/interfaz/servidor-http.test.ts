@@ -171,7 +171,7 @@ describe('las páginas exigen dispositivo emparejado (PANT-1.2)', () => {
     const html = await (await fetch(`${movil.url}${ruta}`, { headers: { Cookie: `dispositivo=${token}` } })).text();
     expect(html).toContain(titulo);
     expect(html).toContain('<html lang="es" data-tema="oscuro" data-vibracion="si">');
-    expect(html).toContain('<link rel="stylesheet" href="/estilo/estilo.css">');
+    expect(html).toContain(`<link rel="stylesheet" href="/v/${movil.huella}/estilo/estilo.css">`);
   });
 
   it.each([

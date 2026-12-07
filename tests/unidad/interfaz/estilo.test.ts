@@ -13,7 +13,8 @@ const SERVIDA = path.join(RAIZ, 'src', 'interfaz', 'publico', 'estilo');
 const FUENTES = path.join(RAIZ, 'src', 'interfaz', 'publico', 'fuentes');
 
 const FUENTE_EN_LA_MAQUETA = '../../../../src/interfaz/publico/fuentes/InterVariable.woff2';
-const FUENTE_SERVIDA = '/fuentes/InterVariable.woff2';
+// Relativa a `estilo/base.css`: hereda el prefijo `/v/<huella>/` de la hoja que la importa.
+const FUENTE_SERVIDA = '../fuentes/InterVariable.woff2';
 
 /** Los `.css` de una hoja, con su ruta desde la carpeta: los del primer nivel y los de `componentes/`. */
 function ficherosCss(carpeta: string): string[] {
@@ -52,12 +53,13 @@ describe('la hoja servida es la de las maquetas', () => {
     expect(sinElPrimerComentario(servida)).toBe(sinElPrimerComentario(leer(MAQUETAS, 'estilo.css')));
   });
 
-  it('base.css es idéntico salvo la url de la fuente, que en el servidor es /fuentes/InterVariable.woff2', () => {
+  it('base.css es idéntico salvo la url de la fuente, que en el servidor es relativa (../fuentes/InterVariable.woff2)', () => {
     const servida = leer(SERVIDA, 'base.css');
     const maqueta = leer(MAQUETAS, 'base.css');
     expect(maqueta).toContain(`url('${FUENTE_EN_LA_MAQUETA}')`);
     expect(servida).toContain(`url('${FUENTE_SERVIDA}')`);
-    expect(servida).not.toContain('../');
+    // La única ruta con `../` es la de la fuente.
+    expect(servida.match(/\.\.\//gu)).toHaveLength(1);
     expect(servida).toBe(maqueta.replace(FUENTE_EN_LA_MAQUETA, FUENTE_SERVIDA));
   });
 

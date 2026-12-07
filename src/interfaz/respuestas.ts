@@ -1,5 +1,6 @@
 import { constants } from 'node:http2';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { EstaticoServido } from './estaticos.ts';
 import type { Recurso } from './render/pantalla-web.ts';
 
 // Cómo contesta el servidor (PANT, «El servidor»): las cabeceras de toda respuesta y las respuestas fijas, que no
@@ -19,6 +20,9 @@ const CABECERAS_DE_SEGURIDAD: Readonly<Record<string, string>> = {
   'Referrer-Policy': 'same-origin',
   'Content-Security-Policy': "default-src 'self'",
 };
+
+/** Un año en segundos (31 536 000), lo máximo que los navegadores respetan; `immutable` evita que revaliden. */
+const CACHE_DE_UN_ANO = 'public, max-age=31536000, immutable';
 
 /** Lo que dice el 403 sin emparejar: igual para toda página y acción, y sin datos. */
 export const FRASE_SIN_EMPAREJAR = 'Este móvil no está emparejado: abre /emparejar en el PC y lee el QR.';
@@ -60,7 +64,15 @@ export function enviarHtml(respuesta: ServerResponse, html: string): void {
   enviar(respuesta, { estado: HTTP_STATUS_OK, tipo: HTML, cuerpo: html });
 }
 
-export function enviarEstatico(respuesta: ServerResponse, tipo: string, cuerpo: string | Buffer): void {
+/**
+ * Un estático. Con `versionado` (pedido bajo `/v/<huella>/`), el navegador lo guarda un año y no lo vuelve a pedir:
+ * `Cache-Control: public, max-age=31536000, immutable` en lugar del `no-store` de siempre. Sin él, `no-store`.
+ */
+export function enviarEstatico(respuesta: ServerResponse, { tipo, cuerpo, versionado }: EstaticoServido): void {
+  if (versionado) {
+    // Sustituye el `no-store` que `ponerCabecerasDeSeguridad` puso al recibir la petición.
+    respuesta.setHeader('Cache-Control', CACHE_DE_UN_ANO);
+  }
   enviar(respuesta, { estado: HTTP_STATUS_OK, tipo, cuerpo });
 }
 
