@@ -11,7 +11,7 @@ import { crearTemporizadorDelSistema } from '../infraestructura/mate/temporizado
 import { crearWebConFetch } from '../infraestructura/mate/web-con-fetch.ts';
 import { crearPlanificadorFsrs } from '../infraestructura/plan/planificador-fsrs.ts';
 import { crearIaDeExamenesEnPc } from '../infraestructura/tare/ia-de-examenes-en-pc.ts';
-import { primeraIPv4Privada } from './filtro.ts';
+import { nombresDelServidor } from './filtro.ts';
 import { paginaDeEmparejamiento } from './paginas.ts';
 import { qrEnSvg } from './qr.ts';
 import { cargarPantallas } from './registro-de-pantallas.ts';
@@ -36,17 +36,8 @@ function carpetaDeDatos(entorno: NodeJS.ProcessEnv): string {
   return path.join(base, 'aprendizaje-experto');
 }
 
-/** El nombre con el que el móvil llega al PC, sin esquema ni puerto: `DIRECCION`, o la primera IPv4 privada, o `localhost`. */
-function nombreDelServidor(entorno: NodeJS.ProcessEnv): string {
-  const indicada = entorno['DIRECCION'];
-  if (indicada !== undefined && indicada !== '') {
-    return indicada;
-  }
-  return primeraIPv4Privada(networkInterfaces()) ?? 'localhost';
-}
-
 const puerto = Number(process.env['PUERTO'] ?? PUERTO_POR_DEFECTO);
-const nombre = nombreDelServidor(process.env);
+const { nombre, propios } = nombresDelServidor(process.env['DIRECCION'], networkInterfaces());
 const carpeta = carpetaDeDatos(process.env);
 const ficheros = crearFicherosEnDisco(carpeta);
 const opcionesDeClaudeCode = { rutaPeticion: path.join(RAIZ, 'config', 'peticion-ia.md') };
@@ -75,7 +66,7 @@ if (aplicacion.ok) {
     aplicacion: aplicacion.valor,
     ficheros,
     puerto,
-    nombresPropios: [nombre],
+    nombresPropios: propios,
     carpetas: {
       publica: path.join(import.meta.dirname, 'publico'),
       cliente: path.join(import.meta.dirname, 'cliente'),

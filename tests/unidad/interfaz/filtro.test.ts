@@ -1,8 +1,14 @@
 import type { NetworkInterfaceInfo } from 'node:os';
 import { describe, expect, it } from 'vitest';
-import { direccionPermitida, esLoopback, primeraIPv4Privada } from '../../../src/interfaz/filtro.ts';
+import {
+  direccionPermitida,
+  esLoopback,
+  nombresDelServidor,
+  primeraIPv4DeTailscale,
+  primeraIPv4Privada,
+} from '../../../src/interfaz/filtro.ts';
 
-// El filtro de direcciones del servidor (PANT, «El servidor»): solo la red local.
+// El filtro de direcciones del servidor (PANT, «El servidor»): la red local y Tailscale.
 
 describe('direccionPermitida', () => {
   it.each([
@@ -21,6 +27,9 @@ describe('direccionPermitida', () => {
     'fc00::1',
     'fd12:3456:789a::1',
     'FD12::1',
+    '100.64.0.1',
+    '100.127.255.254',
+    'fd7a:115c:a1e0::1',
   ])('deja pasar %s', (direccion) => {
     expect(direccionPermitida(direccion)).toBe(true);
   });
@@ -32,6 +41,8 @@ describe('direccionPermitida', () => {
     '::ffff:192.168.1.20',
     '::FFFF:192.168.1.20',
     '::ffff:169.254.1.1',
+    '::ffff:100.64.0.1',
+    '::ffff:100.127.255.254',
   ])('deja pasar %s, una IPv4 que llega por el socket de IPv6', (direccion) => {
     expect(direccionPermitida(direccion)).toBe(true);
   });
@@ -46,6 +57,8 @@ describe('direccionPermitida', () => {
     '192.169.0.1',
     '169.253.0.1',
     '128.0.0.1',
+    '100.63.255.255',
+    '100.128.0.0',
     '2001:4860:4860::8888',
     'fe00::1',
     'fec0::1',
@@ -77,6 +90,10 @@ describe('esLoopback', () => {
       expect(esLoopback(direccion)).toBe(false);
     },
   );
+
+  it('una dirección de Tailscale no es el propio PC', () => {
+    expect(esLoopback('100.64.0.1')).toBe(false);
+  });
 });
 
 function interfaz(
@@ -125,5 +142,69 @@ describe('primeraIPv4Privada', () => {
   it('da undefined si no hay ninguna', () => {
     expect(primeraIPv4Privada({ eth0: [interfaz('8.8.8.8')] })).toBeUndefined();
     expect(primeraIPv4Privada({})).toBeUndefined();
+  });
+});
+
+describe('primeraIPv4DeTailscale', () => {
+  it('da la primera IPv4 de Tailscale que no es interna', () => {
+    const interfaces = {
+      lo: [interfaz('100.64.0.9', { internal: true })],
+      wlan0: [interfaz('192.168.1.20')],
+      tailscale0: [interfaz('100.101.102.103'), interfaz('100.100.100.100')],
+    };
+    expect(primeraIPv4DeTailscale(interfaces)).toBe('100.101.102.103');
+  });
+
+  it('salta las privadas, las públicas, las vecinas del rango, las IPv6 y las internas', () => {
+    const interfaces = {
+      lo: [interfaz('100.64.0.1', { internal: true })],
+      eth0: [
+        interfaz('10.1.2.3'),
+        interfaz('8.8.8.8'),
+        interfaz('100.63.255.255'),
+        interfaz('100.128.0.0'),
+        interfaz('::ffff:100.64.0.1', { family: 'IPv6' }),
+        interfaz('fd7a:115c:a1e0::1', { family: 'IPv6' }),
+      ],
+      vacia: undefined,
+      tailscale0: [interfaz('100.127.255.254')],
+    };
+    expect(primeraIPv4DeTailscale(interfaces)).toBe('100.127.255.254');
+  });
+
+  it('da undefined si no hay ninguna', () => {
+    expect(primeraIPv4DeTailscale({ eth0: [interfaz('192.168.1.20')] })).toBeUndefined();
+    expect(primeraIPv4DeTailscale({ tailscale0: [interfaz('::ffff:100.64.0.1', { family: 'IPv6' })] })).toBeUndefined();
+    expect(primeraIPv4DeTailscale({})).toBeUndefined();
+  });
+});
+
+describe('nombresDelServidor', () => {
+  const tailscale = { tailscale0: [interfaz('100.101.102.103')] };
+  const casa = { wlan0: [interfaz('192.168.1.20')] };
+
+  it('la dirección indicada gana a todo, y es la única propia', () => {
+    const resultado = nombresDelServidor('mi-pc.local', { ...casa, ...tailscale });
+    expect(resultado).toEqual({ nombre: 'mi-pc.local', propios: ['mi-pc.local'] });
+  });
+
+  it('una dirección indicada vacía se trata como no indicada: gana Tailscale y propios lleva Tailscale y luego casa', () => {
+    const resultado = nombresDelServidor('', { ...casa, ...tailscale });
+    expect(resultado).toEqual({ nombre: '100.101.102.103', propios: ['100.101.102.103', '192.168.1.20'] });
+  });
+
+  it('solo con Tailscale: nombre y propios son esa dirección', () => {
+    expect(nombresDelServidor(undefined, tailscale)).toEqual({
+      nombre: '100.101.102.103',
+      propios: ['100.101.102.103'],
+    });
+  });
+
+  it('solo con casa: nombre y propios son la dirección de casa', () => {
+    expect(nombresDelServidor(undefined, casa)).toEqual({ nombre: '192.168.1.20', propios: ['192.168.1.20'] });
+  });
+
+  it('sin ninguna: localhost, y ningún Host propio (los de loopback ya valen)', () => {
+    expect(nombresDelServidor(undefined, {})).toEqual({ nombre: 'localhost', propios: [] });
   });
 });
