@@ -1,5 +1,6 @@
 // Puertos: lo que la aplicación necesita del exterior. Los implementa infraestructura (o, en los
 // escenarios de aceptación, un doble de prueba). Todas las fechas se interpretan en UTC.
+import type { CatalogoDeIconos } from '../../dominio/mate/nombre-e-icono.ts';
 import type { CriterioRubrica } from './contenido.ts';
 
 /** Reloj de la aplicación. Nadie más llama a `new Date()`: así los escenarios controlan el tiempo. */
@@ -84,7 +85,22 @@ export type PeticionDeRedaccion = LecturaDelDocumento & {
   readonly aprobado: AprobadoParaLaIa;
   /** Solo al pedir más reservados (MATE-2.10). */
   readonly reservadosDe?: ReservadosDe;
+  /**
+   * El catálogo de iconos tal como está en `config/parametros/catalogo_iconos_objetivo.json`, con el tema de cada
+   * uno: la IA elige de él el icono y los sugeridos de cada objetivo (MATE-10.3, O2 de `config/peticion-ia.md`).
+   */
+  readonly catalogoDeIconos: CatalogoDeIconos;
 };
+
+/**
+ * Lo que la aplicación le pide a la IA para nombrar objetivos ya aprobados que no tienen nombre ni icono (MATE-10.7,
+ * O3 de `config/peticion-ia.md`): solo la instrucción de cada uno y el catálogo. Sin documento, sin PDF, sin texto y
+ * sin lo aprobado: la IA no lee el material para esto.
+ */
+export interface PeticionDeNombres {
+  readonly nombresDe: readonly { readonly objetivo: string; readonly instruccion: string }[];
+  readonly catalogoDeIconos: CatalogoDeIconos;
+}
 
 /**
  * Qué reservados se piden: solo ítems de `objetivo` con `reservado: true`, y que sean otro caso que los
@@ -100,9 +116,10 @@ export interface RedactorIa {
   /**
    * Redacta piezas con el formato del contenido, cada una con su `fuente`. Devuelve el JSON tal como lo
    * entrega la IA, sin validar: la aplicación aparta las piezas que no cumplen el formato (MATE-2.3). Si
-   * no puede redactar (sin sesión, sin red), rechaza la promesa.
+   * no puede redactar (sin sesión, sin red), rechaza la promesa. Con una `PeticionDeNombres` (MATE-10.7) entrega
+   * `{ objetivos: [{ id, nombre, icono, iconos_sugeridos }] }`, también sin validar.
    */
-  redactar(peticion: PeticionDeRedaccion): Promise<unknown>;
+  redactar(peticion: PeticionDeRedaccion | PeticionDeNombres): Promise<unknown>;
 }
 
 /** Un examen que la IA reconoció entre los documentos del material: su modelo para escribir el examen final. */

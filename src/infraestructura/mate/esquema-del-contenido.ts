@@ -19,6 +19,17 @@ const EJEMPLO_RESUELTO = {
   required: ['id', 'pasos'],
 };
 
+/**
+ * El nombre y el icono de un objetivo, como los pide la IA (O2 y O3 de `config/peticion-ia.md`, MATE-10): el icono y los
+ * sugeridos son ids del catálogo. Que un id esté de verdad en el catálogo, el largo del nombre y que los sugeridos
+ * sean 11 los decide la aplicación, no el esquema.
+ */
+const NOMBRE_E_ICONO = {
+  nombre: TEXTO,
+  icono: TEXTO,
+  iconos_sugeridos: LISTA_DE_TEXTOS,
+};
+
 const OBJETIVO = {
   type: 'object',
   properties: {
@@ -27,8 +38,9 @@ const OBJETIVO = {
     ejemplos_resueltos: { type: 'array', items: EJEMPLO_RESUELTO },
     diagrama: TEXTO,
     fuente: FUENTE,
+    ...NOMBRE_E_ICONO,
   },
-  required: ['id', 'instruccion', 'ejemplos_resueltos'],
+  required: ['id', 'instruccion', 'ejemplos_resueltos', 'nombre', 'icono', 'iconos_sugeridos'],
 };
 
 /** Las tres respuestas posibles de un ítem (contenido.ts, `RespuestaContenido`): opciones, aceptadas o número. */
@@ -122,4 +134,23 @@ export const ESQUEMA_DEL_CONTENIDO = {
     categorias: { type: 'array', items: CATEGORIA },
     tareas: { type: 'array', items: TAREA },
   },
+};
+
+/**
+ * Lo que entrega la IA al pedirle solo el nombre y el icono de objetivos ya aprobados (O3, MATE-10.7): para cada uno su
+ * `id`, su `nombre`, su `icono` y sus `iconos_sugeridos`, y nada más.
+ */
+export const ESQUEMA_DE_LOS_NOMBRES = {
+  type: 'object',
+  properties: {
+    objetivos: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { id: TEXTO, ...NOMBRE_E_ICONO },
+        required: ['id', 'nombre', 'icono', 'iconos_sugeridos'],
+      },
+    },
+  },
+  required: ['objetivos'],
 };
