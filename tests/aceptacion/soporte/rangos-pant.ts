@@ -37,7 +37,11 @@ export function colorDe(nombre: string): ColorDeRango {
 }
 
 /** El color de un tema en un modo, que tiene que existir: los temas llevan los de los rangos y las fases (PANT-13). */
-export function colorDelTema(tema: TemaVisible, color: ColorDeRango | `${ColorDeRango}-tinta`, modo: ModoDeColor): string {
+export function colorDelTema(
+  tema: TemaVisible,
+  color: ColorDeRango | `${ColorDeRango}-tinta`,
+  modo: ModoDeColor,
+): string {
   const colores = tema.colores as Readonly<Record<string, Readonly<Record<ModoDeColor, string>> | undefined>>;
   return presente(colores[color]?.[modo], `el color «${color}» en el modo «${modo}» del tema «${tema.nombre}»`);
 }

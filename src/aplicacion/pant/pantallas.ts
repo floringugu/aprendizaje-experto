@@ -34,14 +34,14 @@ export type ColorDeRango =
   | 'fase-experto';
 
 /** Lo que Hoy enseña del rango de un dominio, que es su fase (PANT-10, MAST-12). */
-export interface RangoDeUnDominio {
+interface RangoDeUnDominio {
   /** «Novato», «Intermedio», «Avanzado» o «Experto», escrito siempre; sin nombre mientras el dominio esté en el diagnóstico. */
   readonly nombre?: string | undefined;
   readonly color: ColorDeRango;
 }
 
 /** A qué pantalla lleva tocar un dominio de Hoy (PANT-10.3). */
-export interface DestinoDeUnDominio {
+interface DestinoDeUnDominio {
   readonly pantalla: 'progreso';
   readonly dominio: string;
 }
@@ -58,7 +58,11 @@ export interface ObjetivoDeHoy {
  * leer sale con el motivo, para que la persona sepa qué fichero revisar.
  */
 export type DominioDeHoy =
-  | { readonly dominio: string; readonly estado: 'diagnostico_pendiente'; readonly rango?: RangoDeUnDominio | undefined }
+  | {
+      readonly dominio: string;
+      readonly estado: 'diagnostico_pendiente';
+      readonly rango?: RangoDeUnDominio | undefined;
+    }
   | {
       readonly dominio: string;
       readonly estado: 'en_curso';
@@ -71,7 +75,12 @@ export type DominioDeHoy =
       /** Si tiene algún repaso o prueba de retención con fecha de ahora o anterior. */
       readonly repasosPendientes: boolean;
     }
-  | { readonly dominio: string; readonly estado: 'no_se_puede_abrir'; readonly motivo: string };
+  | {
+      readonly dominio: string;
+      readonly estado: 'no_se_puede_abrir';
+      readonly motivo: string;
+      readonly rango?: RangoDeUnDominio | undefined;
+    };
 
 /** El tema con el que se pinta una pantalla (PANT-4.1): el elegido, con sus colores resueltos, en claro y en oscuro, como datos. */
 interface ConTema {
