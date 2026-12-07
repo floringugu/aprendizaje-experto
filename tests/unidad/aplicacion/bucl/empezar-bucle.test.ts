@@ -186,6 +186,19 @@ describe('empezarBucle: el ajuste de la ayuda (paso 3)', () => {
     ]);
   });
 
+  it('@AYUD-2.1 @AYUD-2.5 la fecha de cada cambio de ayuda es el inicio del bucle aunque el reloj avance', () => {
+    const preparado = prepararBucle();
+    const { estado } = preparado;
+    registrarVarios(estado, { item: 'P1', objetivo: 'O1' }, { total: 4, aciertos: 4 });
+    // Un reloj que avanza un milisegundo en cada lectura: si se leyera dos veces, las horas no coincidirían.
+    let lecturas = 0;
+    const reloj = { ahora: () => despues(INICIO, 1, lecturas++ * UN_MILISEGUNDO) };
+    const entorno = { ...preparado.entorno, dependencias: { ...preparado.entorno.dependencias, reloj } };
+    const bucle = empezarBucle(entorno, situacionDe(preparado));
+    expect(estado.ayuda.cambiosDeAyuda).toHaveLength(1);
+    expect(estado.ayuda.cambiosDeAyuda[0]?.fecha).toStrictEqual(bucle.inicio);
+  });
+
   it('@AYUD-2.5 el acierto del cambio solo cuenta los problemas de la semana', () => {
     const preparado = prepararBucle();
     const { estado } = preparado;
