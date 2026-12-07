@@ -236,3 +236,11 @@ PANT: 170 anotaciones en 41 conversaciones, desde 2026-10-22T23:07:13.581Z.
 ```
 
 Lo que dicen: el push pasó a la primera 65 veces de 71, y los seis bloqueos fueron de lo que el hook debe parar (unidad, código muerto, tipos y un ticket); el `implementador` tuvo 15 bloqueos de `make check-implementador` antes de entregar (tipos, formato, lint, unidad y duplicación). Ningún dato pide añadir o quitar un mecanismo del arnés por esta área.
+
+## Pasos de los nombres y los iconos (`pant-pasos-iconos`, 08-12-2026)
+
+PANT-11.1 a 11.3, 11.6, 11.8 y 11.9 y PANT-14.1 a 14.3 tienen todos sus pasos y fallan en rojo («Sin implementar» de `abrirPantalla` cuando la pantalla aún no existe, o la comprobación del nombre). Los lee `tests/aceptacion/pasos/rangos-pant-iconos.ts` y `nombres-pantallas.ts`; los «Dado» y «Cuando» de PANT-14.1 están en `nombres-pantallas-acciones.ts`, y lo que dice cada pantalla, en `soporte/lectores-de-pantallas.ts` y `soporte/nombres-pantallas.ts`.
+
+Los campos que leen los pasos y que la aplicación todavía no lleva son provisionales; los fija `pant-iconos-nombres`: `nombre` e `icono` de la fila y la parada de `ObjetivoDeProgreso`, de `InstruccionPresentada`, de `EjemploPresentado`, de la petición de autoexplicación, del grupo de `Revision` y del objetivo de `DocumentoParaLeer`; `descripcionDelDiagrama` de `InstruccionPresentada`; y `nombresPorObjetivo` en `resultados` del bucle. Si el ticket de la aplicación les da otro nombre, basta con cambiarlo en esos dos soportes.
+
+Un detalle de PANT-14.1: la autoexplicación solo se pide desde la fase intermedia, así que el «Cuando» de ese caso deja a la persona en ella con el objetivo como nuevo (`abrirElObjetivoEnLaFaseIntermedia`).
