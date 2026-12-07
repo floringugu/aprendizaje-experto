@@ -94,9 +94,9 @@ export function filaDe(mundo: Mundo, objetivo: string): ObjetivoDeProgreso {
   );
 }
 
-/** Lo que ve la persona en «Progreso» de cada objetivo, en orden: el camino de paradas. */
-export function caminoAbierto(mundo: Mundo): readonly string[] {
-  return progresoAbierto(mundo).objetivos.map((fila) => fila.objetivo);
+/** Lo que ve la persona en «Progreso» de cada objetivo, en orden: el nombre de cada parada del camino (PANT-11.1). */
+export function caminoAbierto(mundo: Mundo): readonly (string | undefined)[] {
+  return filasConNombre(mundo).map((fila) => fila.nombre);
 }
 
 /** «1 semana», «4 semanas»: como las escribe la tarjeta. */
@@ -138,4 +138,41 @@ export function ponerElDominioEnFase(mundo: Mundo, textoFase: string): void {
   mundo.preparar(() => {
     llegarAFase(mundo, fase);
   });
+}
+
+/**
+ * Lo que «Progreso» enseña de cada objetivo además de su rango (PANT-11.8, 11.9 y 14): el nombre y el icono del objetivo, y la
+ * insignia de su rango. Los campos son provisionales: `ObjetivoDeProgreso` aún no los declara y el ticket `pant-iconos-nombres`
+ * los fija en la aplicación; si cambian, cambian aquí y en ningún paso. La insignia es `medalla` (Bronce con su nivel, Plata y
+ * Oro) o `gema` (Diamante); sin ella, el objetivo está sin practicar, o cerrado, que lleva el candado en su lugar.
+ */
+export type FilaConNombre = ObjetivoDeProgreso & {
+  readonly nombre?: string | undefined;
+  readonly icono?: string | undefined;
+  readonly insignia?: { readonly forma: 'medalla' | 'gema'; readonly rango: string; readonly nivel?: string } | undefined;
+};
+
+/** Las filas de «Progreso» con lo que el feature pide que lleven, en el orden del dominio. */
+export function filasConNombre(mundo: Mundo): readonly FilaConNombre[] {
+  return progresoAbierto(mundo).objetivos;
+}
+
+/** La insignia que dice el feature: «la insignia de Bronce con «II»», «la insignia de Oro», «ninguna insignia»… */
+export function insigniaEsperada(frase: string): FilaConNombre['insignia'] | 'candado' {
+  if (frase === 'ninguna insignia') {
+    return undefined;
+  }
+  if (frase === 'un candado en lugar de la insignia') {
+    return 'candado';
+  }
+  const [, rango = '', nivel] = presente(
+    /^la insignia de (\w+)(?: con «(I{1,3})»)?$/u.exec(frase) ?? undefined,
+    `ninguna insignia que diga «${frase}»`,
+  );
+  return { forma: rango === 'Diamante' ? 'gema' : 'medalla', rango, ...(nivel === undefined ? {} : { nivel }) };
+}
+
+/** La fila de un objetivo en «Progreso», con su nombre, su icono y su insignia. */
+export function filaConNombreDe(mundo: Mundo, objetivo: string): FilaConNombre {
+  return filaDe(mundo, objetivo);
 }

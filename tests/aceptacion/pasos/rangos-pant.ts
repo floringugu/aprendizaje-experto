@@ -110,8 +110,8 @@ When('la persona abre la pantalla {texto} del dominio {texto}', (pantalla: strin
 
 // --- «Progreso» (PANT-11) --------------------------------------------------------------------------------
 
-Then(/^ve un camino con tres paradas: O1, O2 y O3, en ese orden$/u, () => {
-  assert.deepEqual(caminoAbierto(mundo()), ['O1', 'O2', 'O3']);
+Then('ve un camino con tres paradas: {textos}, en ese orden', (nombres: string[]) => {
+  assert.deepEqual(caminoAbierto(mundo()), nombres);
 });
 
 const PARADAS: Readonly<Record<string, { color: ColorDeRango; candado: boolean }>> = {
