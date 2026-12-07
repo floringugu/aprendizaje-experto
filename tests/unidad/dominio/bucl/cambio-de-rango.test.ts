@@ -50,4 +50,9 @@ describe('cambioDeRango', () => {
     expect(cambioDeRango('O1', ORO, PLATA)).toBe('O1 baja a Plata');
     expect(cambioDeRango('O1', DIAMANTE, ORO)).toBe('O1 baja a Oro');
   });
+
+  it('@BUCL-4.1 un Bronce sin nivel cuenta como Bronce I', () => {
+    expect(cambioDeRango('O1', SIN_RANGO, { rango: 'Bronce' })).toBe('O1 empieza en Bronce I');
+    expect(cambioDeRango('O1', { rango: 'Bronce' }, BRONCE_II)).toBe('O1 sube a Bronce II');
+  });
 });

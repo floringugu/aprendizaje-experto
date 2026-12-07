@@ -19,12 +19,11 @@ import type { RangoCalculado } from '../mast/rangos.ts';
 export function cambioDeRango(objetivo: string, antes: RangoCalculado, ahora: RangoCalculado): string | undefined {
   const puestoAntes = posicionDe(antes);
   const puestoAhora = posicionDe(ahora);
-  // @BUCL-4.2 Mismo puesto, o ahora sin rango (la posición 0): no hay cambio que decir.
-  if (puestoAhora === puestoAntes || puestoAhora === 0) {
+  // @BUCL-4.2 Mismo puesto, o ahora sin rango: no hay cambio que decir.
+  if (ahora.rango === undefined || puestoAhora === puestoAntes) {
     return undefined;
   }
-  const texto = `${objetivo} ${verboDelCambio(puestoAntes, puestoAhora, ahora)} ${textoDelPuesto(ahora)}`;
-  return texto;
+  return `${objetivo} ${verboDelCambio(puestoAntes, puestoAhora, ahora.rango)} ${textoDelPuesto(ahora.rango, ahora.nivel)}`;
 }
 
 /**
@@ -38,15 +37,12 @@ function posicionDe(rango: RangoCalculado): number {
   if (rango.rango === undefined) {
     return 0;
   }
-  return PUESTOS.indexOf(textoDelPuesto(rango));
+  return PUESTOS.indexOf(textoDelPuesto(rango.rango, rango.nivel));
 }
 
 /** El texto del puesto de un rango con rango: «Bronce II», «Plata»... Bronce sin nivel es «Bronce I». */
-function textoDelPuesto(rango: RangoCalculado): string {
-  if (rango.rango === 'Bronce') {
-    return `Bronce ${rango.nivel ?? 'I'}`;
-  }
-  return rango.rango ?? PUESTOS[0] ?? '';
+function textoDelPuesto(rango: string, nivel: string | undefined): string {
+  return rango === 'Bronce' ? `Bronce ${nivel ?? 'I'}` : rango;
 }
 
 /**
@@ -55,7 +51,7 @@ function textoDelPuesto(rango: RangoCalculado): string {
  * - @BUCL-4.1 Sube: «sube a»; baja: «baja a», salvo que el objetivo estuviera dominado (Plata o más) y caiga a
  *   Bronce, que «vuelve a».
  */
-function verboDelCambio(puestoAntes: number, puestoAhora: number, ahora: RangoCalculado): string {
+function verboDelCambio(puestoAntes: number, puestoAhora: number, rangoAhora: string): string {
   if (puestoAntes === 0) {
     return 'empieza en';
   }
@@ -63,5 +59,5 @@ function verboDelCambio(puestoAntes: number, puestoAhora: number, ahora: RangoCa
     return 'sube a';
   }
   const estabaDominado = puestoAntes >= PUESTOS.indexOf('Plata');
-  return estabaDominado && ahora.rango === 'Bronce' ? 'vuelve a' : 'baja a';
+  return estabaDominado && rangoAhora === 'Bronce' ? 'vuelve a' : 'baja a';
 }
