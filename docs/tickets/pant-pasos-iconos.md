@@ -2,8 +2,8 @@
 fase: aceptacion
 area: PANT
 depende: [mate-pasos-iconos]
-toca: [tests/aceptacion/pasos/nombres-objetivos.ts, tests/aceptacion/pasos/rangos-pant.ts, tests/aceptacion/pasos/pantallas.ts, tests/aceptacion/soporte/, src/aplicacion/comun/aplicacion.ts, config/en-rojo/PANT-11.*, config/en-rojo/PANT-14.*, docs/areas/PANT.md, docs/tickets/pant-pasos-iconos.md]
-estado: abierto
+toca: [tests/aceptacion/pasos/nombres-objetivos.ts, tests/aceptacion/pasos/rangos-pant.ts, tests/aceptacion/pasos/pantallas.ts, tests/aceptacion/pasos/nombres-pantallas.ts, tests/aceptacion/pasos/nombres-pantallas-acciones.ts, tests/aceptacion/pasos/rangos-pant-iconos.ts, tests/aceptacion/pasos/revision.ts, tests/aceptacion/soporte/, src/aplicacion/comun/aplicacion.ts, config/en-rojo/PANT-11.*, config/en-rojo/PANT-14.*, docs/areas/PANT.md, docs/tickets/pant-pasos-iconos.md]
+estado: hecho
 ---
 # Los escenarios de los nombres y los iconos en Progreso y en las pantallas (PANT-11 y PANT-14) tienen pasos y fallan en rojo
 

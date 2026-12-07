@@ -49,7 +49,7 @@ function abrirElObjetivoEnLaFaseIntermedia(actual: Mundo, objetivo: string): voi
 
 Given('que {objetivo} es el objetivo actual y la persona no ha visto su instrucción', (objetivo: string) => {
   const actual = mundo();
-  actual.nombresEIconos.objetivoActual = objetivo;
+  actual.objetivoEnCurso = objetivo;
   abrirElObjetivo(actual, objetivo);
 });
 
@@ -90,12 +90,12 @@ Given('que contenido\\/ficticio.json tiene aprobado {objetivo}', (objetivo: stri
 
 When('la persona empieza una sesión de práctica de {texto}', () => {
   const actual = mundo();
-  empezarPractica(actual, actual.nombresEIconos.objetivoActual);
+  empezarPractica(actual, actual.objetivoEnCurso);
 });
 
 function verLaInstruccion(objetivo: string): void {
   const actual = mundo();
-  actual.nombresEIconos.objetivoActual = objetivo;
+  actual.objetivoEnCurso = objetivo;
   abrirElObjetivo(actual, objetivo);
   empezarPractica(actual, objetivo);
 }
@@ -106,7 +106,7 @@ When('la persona abre la instrucción de {objetivo} en una sesión de práctica'
 
 When('la persona ve el ejemplo resuelto de {objetivo} en una sesión de práctica', (objetivo: string) => {
   const actual = mundo();
-  actual.nombresEIconos.objetivoActual = objetivo;
+  actual.objetivoEnCurso = objetivo;
   const ejemplo = ejemploDe(objetivo);
   abrirElObjetivo(actual, objetivo);
   actual.ayuda.ejemplo = aceptado(actual.listo().estudiarEjemplo({ dominio: actual.dominio, objetivo, ejemplo }));
@@ -114,7 +114,7 @@ When('la persona ve el ejemplo resuelto de {objetivo} en una sesión de práctic
 
 When('la persona llega a la autoexplicación de {objetivo}', (objetivo: string) => {
   const actual = mundo();
-  actual.nombresEIconos.objetivoActual = objetivo;
+  actual.objetivoEnCurso = objetivo;
   abrirElObjetivoEnLaFaseIntermedia(actual, objetivo);
   const sesion = empezarPractica(actual, objetivo);
   actual.nombresEIconos.visto = sesion.elementos.find((elemento) => elemento.tipo === 'autoexplicacion');

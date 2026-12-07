@@ -28,7 +28,7 @@ function comoLoQueDice(pieza: object | undefined, queEs: string): LoQueDice {
 type Lector = (actual: Mundo, referencia: string | undefined) => LoQueDice;
 
 function instruccionDelObjetivo(actual: Mundo) {
-  const objetivo = actual.nombresEIconos.objetivoActual;
+  const objetivo = actual.objetivoEnCurso;
   const instrucciones = instruccionesDe(sesionConElementos(actual.sesion));
   return instrucciones.find((candidata) => candidata.objetivo === objetivo);
 }
