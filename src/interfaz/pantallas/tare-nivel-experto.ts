@@ -1,4 +1,21 @@
-import type { PantallaWeb } from '../render/pantalla-web.ts';
+import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
+import type { Resultado } from '../../aplicacion/comun/resultado.ts';
+import type { Pagina, PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
+import { cuerpoDelNivelExperto } from './tare/nivel-experto.ts';
+
+const TITULO = 'Nivel experto';
+
+function paginaDelNivelExperto({ aplicacion, parametros }: PeticionDePantalla): Resultado<Pagina> {
+  const dominio = parametros.get('dominio');
+  if (dominio === null) {
+    return rechazar('Falta el dominio del nivel experto.');
+  }
+  const nivel = aplicacion.evaluarNivelExperto({ dominio });
+  if (!nivel.ok) {
+    return nivel;
+  }
+  return aceptar({ titulo: TITULO, cuerpo: cuerpoDelNivelExperto({ dominio, nivel: nivel.valor }) });
+}
 
 // El nivel experto de un dominio (TARE-3, ticket `tare-examen-pantallas`): `GET /nivel-experto?dominio=<d>`, sin estado propio.
 // La vista es `src/interfaz/pantallas/tare/nivel-experto.ts`.
@@ -10,7 +27,5 @@ import type { PantallaWeb } from '../render/pantalla-web.ts';
  */
 export const pantalla: PantallaWeb = {
   ruta: '/nivel-experto',
-  pagina: () => {
-    throw new Error('sin implementar: /nivel-experto');
-  },
+  pagina: paginaDelNivelExperto,
 };
