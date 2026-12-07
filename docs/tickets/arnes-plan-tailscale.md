@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [pant-tailscale]
 toca: [docs/plan.md, docs/tickets/arnes-plan-tailscale.md]
-estado: abierto
+estado: hecho
 ---
 # El plan dice que el móvil entra también desde fuera de casa, por Tailscale
 
