@@ -42,3 +42,10 @@ con el puerto `Temporizador` al vencer. Se descarta: el esquema no sabe los obje
 que las faltas quedarían repartidas entre dos capas; la IA de prueba no pasa por el adaptador, así que el formato
 quedaría sin comprobar en los escenarios; y un temporizador no sobrevive a un reinicio, así que habría que
 reprogramarlo al cargar, con un segundo camino de entrega.
+
+## Dudas
+
+**¿Se saca TARE-3.3 del «Hecho cuando» de este ticket y pasa a `tare-pasos-examen-visto`?** Respuesta: pendiente.
+- **Hallazgo.** TARE-2.1 a 2.10 pasan y sus ficheros de `config/en-rojo/` están borrados. Los dos ejemplos de TARE-3.3 fallan antes de llegar a lo que comprueban: la regla de TARE-3 no da ítems a O1, O2 y O3 (`features/tareas.feature:254-257`, frente a `:147-148` en TARE-2), así que «Y que O1, O2 y O3 están dominados» no domina nada y la aplicación responde que el examen aparece al dominar todos los objetivos. Con un parche temporal en el paso (revertido), los dos pasan: el código ya rechaza la pregunta repetida, con sus tests unitarios (`tests/unidad/dominio/tare/comprobar-examen.test.ts`). Arreglarlo es de `tests/aceptacion/` o de `features/`, que la fase impl no toca. Detalle en `docs/tickets/tare-pasos-examen-visto.md` (PR #221).
+- **Propuesta (recomendada).** Estrechar este ticket: TARE-3.3 y su `config/en-rojo/TARE-3.3` pasan al ticket nuevo `tare-pasos-examen-visto` (fase aceptacion, depende de este), y este ticket queda `hecho` en cuanto se responda. Este PR ya lleva todo lo demás y deja `config/en-rojo/TARE-3.3` en su sitio.
+- **Alternativa.** Dejar este ticket abierto hasta que se fusione `tare-pasos-examen-visto` y borrar aquí `config/en-rojo/TARE-3.3` en un segundo PR. Retrasa a `tare-examen-correccion`, que depende de este ticket.
