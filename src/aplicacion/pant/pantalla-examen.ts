@@ -5,10 +5,10 @@ import type { CodigoDeFalta, ExamenPresentado, ResultadoDelExamen } from '../tar
 // lo arman `src/interfaz/pantallas/tare/`. Decisiones en «## Diseño» del ticket.
 
 /** Una marca de color de la lista de preguntas: `hecho` (verde), `fallo` (rojo), `aviso` (amarillo) o `neutra`. */
-export type ClaseDeMarca = 'hecho' | 'fallo' | 'aviso' | 'neutra';
+type ClaseDeMarca = 'hecho' | 'fallo' | 'aviso' | 'neutra';
 
 /** El texto de una marca y su color. */
-export interface MarcaDePregunta {
+interface MarcaDePregunta {
   readonly texto: string;
   readonly clase: ClaseDeMarca;
 }
