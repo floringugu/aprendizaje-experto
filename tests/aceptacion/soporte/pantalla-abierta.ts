@@ -1,4 +1,9 @@
-import type { ModeloDeHoy, ModeloDePantalla, ModeloDeProgreso, NombreDePantalla } from '../../../src/aplicacion/pant/pantallas.ts';
+import type {
+  ModeloDeHoy,
+  ModeloDePantalla,
+  ModeloDeProgreso,
+  NombreDePantalla,
+} from '../../../src/aplicacion/pant/pantallas.ts';
 import { presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';

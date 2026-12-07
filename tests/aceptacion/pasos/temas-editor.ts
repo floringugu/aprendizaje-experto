@@ -22,6 +22,7 @@ import {
   revisionActual,
 } from '../soporte/acciones-del-editor.ts';
 import { esColor } from '../soporte/color.ts';
+import { COLORES_DE_FASE, COLORES_DE_RANGO, SIN_RANGO, colorDelTema } from '../soporte/rangos-pant.ts';
 import { QUE_SE_DISTINGUEN, fallosDeDistancia } from '../soporte/comprobacion-de-tema.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import { BLOQUES, TEMAS_BASE, aTemaBase, borradorDeFabrica, coloresDeFabrica } from '../soporte/temas-de-fabrica.ts';
@@ -110,15 +111,32 @@ Then('puede cambiar el fondo, el acento y los bloques', () => {
   assert.deepEqual([...(editor?.camposEditables ?? [])].sort(), CAMPOS_EDITABLES);
 });
 
-Then('no puede cambiar el acierto, el fallo, la fuente, los tamaños ni las formas', () => {
-  const campos = mundo().temas.editor?.camposEditables ?? [];
-  assert.ok(campos.length > 0, 'El editor no deja cambiar nada');
-  assert.deepEqual(
-    campos.filter((campo) => /acierto|fallo|fuente|tama|forma/u.test(campo)),
-    [],
-  );
-  assert.deepEqual(Object.keys(borradorActual()).sort(), ['acento', 'base', 'bloques', 'fondo']);
-});
+Then(
+  'no puede cambiar el acierto, el fallo, los colores de los rangos ni los de las fases, la fuente, los tamaños ni las formas',
+  () => {
+    const campos = mundo().temas.editor?.camposEditables ?? [];
+    assert.ok(campos.length > 0, 'El editor no deja cambiar nada');
+    assert.deepEqual(
+      campos.filter((campo) => /acierto|fallo|rango|fase|fuente|tama|forma/u.test(campo)),
+      [],
+    );
+    assert.deepEqual(Object.keys(borradorActual()).sort(), ['acento', 'base', 'bloques', 'fondo']);
+    // Los colores de los rangos y de las fases son los del tema base, en claro y en oscuro, también el de su texto.
+    const base = opcion(borradorActual().base);
+    const vistaPrevia = revisionActual().vistaPrevia;
+    for (const color of [...COLORES_DE_RANGO, SIN_RANGO, ...COLORES_DE_FASE]) {
+      for (const nombre of [color, `${color}-tinta` as const]) {
+        for (const modo of ['claro', 'oscuro'] as const) {
+          assert.equal(
+            colorDelTema(vistaPrevia, nombre, modo),
+            colorDelTema(base, nombre, modo),
+            `La vista previa cambia «${nombre}» en modo ${modo}`,
+          );
+        }
+      }
+    }
+  },
+);
 
 Then('elige un solo color de cada uno, el del modo claro, y la aplicación calcula el del modo oscuro', () => {
   const borrador = borradorActual();

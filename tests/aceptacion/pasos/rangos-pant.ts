@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { TEXTO_DEL_AVISO } from '../../../src/aplicacion/pant/aviso.ts';
 import { umbrales, opcion, aModo } from '../soporte/acciones-de-temas.ts';
-import { llevarAcierto } from '../soporte/acciones.ts';
 import { distancia, contraste } from '../soporte/color.ts';
 import { VISIONES } from '../soporte/comprobacion-de-tema.ts';
 import { presente } from '../soporte/comprobar.ts';
@@ -52,23 +51,11 @@ Given('que el dominio {texto} está en la fase {texto}', (dominio: string, fase:
   ponerElDominioEnFase(actual, fase);
 });
 
-Given(
-  /^que (O\d+) está (sin practicar y abierto|cerrado|en «[^»]+»)$/u,
-  (objetivo: string, estado: string) => {
-    const actual = mundo();
-    actual.objetivoEnCurso = objetivo;
-    actual.preparar(() => {
-      dejarElObjetivoEn(actual, { objetivo, estado: estado.replace(/^en «(.+)»$/u, '$1') });
-    });
-  },
-);
-
-Given('que el acierto sin ayuda de {objetivo} es del {fraccion}', (objetivo: string, acierto: number) => {
+Given(/^que (O\d+) está (sin practicar y abierto|cerrado|en «[^»]+»)$/u, (objetivo: string, estado: string) => {
   const actual = mundo();
   actual.objetivoEnCurso = objetivo;
   actual.preparar(() => {
-    actual.contenido().asegurarItemsPorObjetivo(20);
-    llevarAcierto(actual, objetivo, acierto);
+    dejarElObjetivoEn(actual, { objetivo, estado: estado.replace(/^en «(.+)»$/u, '$1') });
   });
 });
 
@@ -104,8 +91,9 @@ Then('sin ningún nombre de rango', () => {
 
 When('toca el dominio {texto}', (nombre: string) => {
   const actual = mundo();
+  const dominio = dominioDeHoy(nombre);
   const destino = presente(
-    (dominioDeHoy(nombre) as { alTocar?: { pantalla: 'progreso'; dominio: string } }).alTocar,
+    'alTocar' in dominio ? dominio.alTocar : undefined,
     `lo que abre el dominio «${nombre}» al tocarlo`,
   );
   abrirPantalla(actual, { nombre: 'Progreso', dominio: destino.dominio });
@@ -126,14 +114,17 @@ Then(/^ve un camino con tres paradas: O1, O2 y O3, en ese orden$/u, () => {
   assert.deepEqual(caminoAbierto(mundo()), ['O1', 'O2', 'O3']);
 });
 
-const PARADAS: Readonly<Record<string, { color: ColorDeRango | string; candado: boolean }>> = {
+const PARADAS: Readonly<Record<string, { color: ColorDeRango; candado: boolean }>> = {
   'en gris, sin candado': { color: SIN_RANGO, candado: false },
   'en gris, con un candado': { color: SIN_RANGO, candado: true },
 };
 
 Then(/^la parada de (O\d+) va (.+)$/u, (objetivo: string, parada: string) => {
   const fila = filaDe(mundo(), objetivo);
-  const esperada = PARADAS[parada] ?? { color: colorDe(/^del color de (.+)$/u.exec(parada)?.[1] ?? parada), candado: false };
+  const esperada = PARADAS[parada] ?? {
+    color: colorDe(/^del color de (.+)$/u.exec(parada)?.[1] ?? parada),
+    candado: false,
+  };
   assert.deepEqual({ color: fila.color, candado: fila.candado }, esperada);
 });
 
@@ -143,12 +134,18 @@ Then('la lista dice {texto} en la fila de {objetivo}', (texto: string, objetivo:
 
 Then('la fila de {objetivo} enseña una barra llena hasta el {fraccion}', (objetivo: string, acierto: number) => {
   const barra = presente(filaDe(mundo(), objetivo).barra, `la barra de la fila de ${objetivo}`);
-  assert.ok(Math.abs(barra.acierto - acierto) < 1e-9, `La barra llega al ${String(barra.acierto)}, no al ${String(acierto)}`);
+  assert.ok(
+    Math.abs(barra.acierto - acierto) < 1e-9,
+    `La barra llega al ${String(barra.acierto)}, no al ${String(acierto)}`,
+  );
 });
 
 Then('con la marca del umbral en el {fraccion}', (umbral: number) => {
   const barra = presente(filaDe(mundo(), mundo().objetivoEnCurso).barra, 'la barra de la fila');
-  assert.ok(Math.abs(barra.umbral - umbral) < 1e-9, `La marca está en el ${String(barra.umbral)}, no en el ${String(umbral)}`);
+  assert.ok(
+    Math.abs(barra.umbral - umbral) < 1e-9,
+    `La marca está en el ${String(barra.umbral)}, no en el ${String(umbral)}`,
+  );
 });
 
 Then('con el texto {texto}', (texto: string) => {
@@ -181,11 +178,17 @@ function pantallaAbierta(): unknown {
 }
 
 Then('no ve ninguna clasificación, ninguna comparación con otras personas ni ninguna comunidad', () => {
-  assert.deepEqual(clavesDe(pantallaAbierta()).filter((clave) => /clasific|ranking|comparaci|comunidad/iu.test(clave)), []);
+  assert.deepEqual(
+    clavesDe(pantallaAbierta()).filter((clave) => /clasific|ranking|comparaci|comunidad/iu.test(clave)),
+    [],
+  );
 });
 
 Then('no ve ninguna racha ni ningún punto', () => {
-  assert.deepEqual(clavesDe(pantallaAbierta()).filter((clave) => LO_QUE_NO_ENSENAN.test(clave)), []);
+  assert.deepEqual(
+    clavesDe(pantallaAbierta()).filter((clave) => LO_QUE_NO_ENSENAN.test(clave)),
+    [],
+  );
 });
 
 // --- La tarjeta de los rangos (PANT-12) --------------------------------------------------------------
@@ -196,7 +199,11 @@ function abrirYVerLaTarjeta(): void {
   abrirPantalla(actual, { nombre: 'Hoy' });
   const hoy = hoyAbierto(actual);
   assert.equal(hoy.aviso, TEXTO_DEL_AVISO, 'La pantalla de entrada no lleva el aviso');
-  assert.equal(hoy.tarjetaDeRangos, textoDeLaTarjeta(actual), 'La pantalla de entrada no lleva la tarjeta de los rangos');
+  assert.equal(
+    hoy.tarjetaDeRangos,
+    textoDeLaTarjeta(actual),
+    'La pantalla de entrada no lleva la tarjeta de los rangos',
+  );
   actual.pantallas.tarjeta = hoy.tarjetaDeRangos;
 }
 
@@ -289,7 +296,11 @@ Then('el texto sobre cada color de rango y de fase llega al contraste mínimo', 
   const { temaPintado: tema, modoPintado: modo } = mundo().pantallas;
   [...COLORES_DE_RANGO, SIN_RANGO, ...COLORES_DE_FASE].forEach((color) => {
     const fondo = colorDelTema(presente(tema, 'ningún tema pintado'), color, presente(modo, 'ningún modo pintado'));
-    const texto = colorDelTema(presente(tema, 'ningún tema pintado'), `${color}-tinta`, presente(modo, 'ningún modo pintado'));
+    const texto = colorDelTema(
+      presente(tema, 'ningún tema pintado'),
+      `${color}-tinta`,
+      presente(modo, 'ningún modo pintado'),
+    );
     assert.ok(contraste(texto, fondo) >= umbrales().texto, `El texto sobre «${color}» no llega al contraste mínimo`);
   });
 });

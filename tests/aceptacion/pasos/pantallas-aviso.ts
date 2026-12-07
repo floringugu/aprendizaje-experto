@@ -71,6 +71,8 @@ Then('ve un aviso que dice {texto}', (texto: string) => {
   verElAviso();
 });
 
+Then(/^ve el aviso de que no da títulos \(PANT-9\.1\)$/u, verElAviso);
+
 Then('no ve el aviso', () => {
   assert.equal(pantallaAbierta('hoy').aviso, undefined, 'La pantalla de entrada volvió a enseñar el aviso');
 });
