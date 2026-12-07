@@ -2,7 +2,7 @@ import type { EntradaDiagnostico } from '../../dominio/diag/diagnostico.ts';
 import { evaluarDiagnostico, pasosRetiradosIniciales, problemasIntercalables } from '../../dominio/diag/diagnostico.ts';
 import { sinReservados } from '../../dominio/mast/transferencia.ts';
 import { intercalarPorTurnos } from '../../dominio/comun/turnos.ts';
-import type { ContenidoDominio, ItemContenido } from '../comun/contenido.ts';
+import type { ContenidoValidado, ItemValidado } from '../comun/contenido.ts';
 import { itemsDelObjetivo } from '../comun/contenido.ts';
 import type { AperturaDominio, ResultadoDiagnostico } from '../mast/dominio.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
@@ -20,7 +20,7 @@ import type { Sesion } from '../comun/sesiones.ts';
  * Solo los ítems que el autor marcó para el diagnóstico, en el orden del contenido. Un reservado no
  * entra aunque esté marcado: solo se presenta donde se mide la transferencia (@MAST-8.1).
  */
-function itemsDeDiagnostico(contenido: ContenidoDominio): readonly ItemContenido[] {
+function itemsDeDiagnostico(contenido: ContenidoValidado): readonly ItemValidado[] {
   return sinReservados(contenido.items).filter((item) => item.diagnostico);
 }
 
@@ -28,7 +28,7 @@ function itemsDeDiagnostico(contenido: ContenidoDominio): readonly ItemContenido
  * Solo ítems, sin ejemplos resueltos ni preguntas sobre lo que la persona cree saber (@DIAG-1.2), y
  * mezclados por turnos entre objetivos para que el orden no delate el tipo de problema (@DIAG-1.3).
  */
-function sesionDeDiagnostico(contenido: ContenidoDominio): Sesion {
+function sesionDeDiagnostico(contenido: ContenidoValidado): Sesion {
   const items = itemsDeDiagnostico(contenido);
   const porObjetivo = contenido.objetivos.map((objetivo) => itemsDelObjetivo(items, objetivo.id));
   return {
@@ -77,7 +77,7 @@ function entradaDelDiagnostico(situacion: Situacion, parametros: ParametrosJson)
 
 /** Los pasos que el diagnóstico retira de los ejemplos resueltos de cada objetivo (@DIAG-2.5). */
 function pasosRetiradosTrasDiagnostico(
-  contenido: ContenidoDominio,
+  contenido: ContenidoValidado,
   resultado: ResultadoDiagnostico,
 ): ReadonlyMap<string, number> {
   return new Map(

@@ -5,7 +5,7 @@ import type { Dependencias } from '../comun/dependencias.ts';
 import { dominioValido } from '../comun/dominio-valido.ts';
 import type { Entorno } from '../comun/estado.ts';
 import { textosDelMaterial } from './material-guardado.ts';
-import { buscarPieza, type BorradorDominio, type PiezaDeLaMesa } from './mesa.ts';
+import { aprobadoEnLaMesa, buscarPieza, type BorradorDominio, type PiezaDeLaMesa } from './mesa.ts';
 import { bytesDeLaMesa, escribirPar, leerAprobado, leerMesa, mismaMesa, type ParDeBytes } from './mesa-guardada.ts';
 import { parametroNumerico } from '../comun/parametros.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
@@ -153,7 +153,7 @@ function piezaDeVerFuente(ficheros: Ficheros, peticion: PeticionPieza): Resultad
   }
   // Una mesa con el borrador vacío: `buscarPieza` solo puede dar entonces una pieza del aprobado (`aprobada: true`).
   const borradorVacio: BorradorDominio = { dominio, objetivos: [], categorias: [], items: [], tareas: [] };
-  const delAprobado = buscarPieza({ borrador: borradorVacio, aprobado: aprobado.valor }, pieza);
+  const delAprobado = buscarPieza({ borrador: borradorVacio, aprobado: aprobadoEnLaMesa(aprobado.valor) }, pieza);
   if (delAprobado !== undefined) {
     return aceptar(delAprobado);
   }

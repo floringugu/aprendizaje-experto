@@ -1,6 +1,6 @@
 import { fechasDeRetencion, pruebaDeRetencionEnCurso } from '../../dominio/mast/criterio-dominio.ts';
 import { esReservado, reservadosDeRetencion, sinReservados } from '../../dominio/mast/transferencia.ts';
-import type { ItemContenido } from '../comun/contenido.ts';
+import type { ItemValidado } from '../comun/contenido.ts';
 import { itemsDelObjetivo } from '../comun/contenido.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { recorridoDeRuta } from '../comun/estado.ts';
@@ -20,7 +20,7 @@ type PeticionSesion = Parameters<CasosDeSesiones['iniciarSesion']>[0];
 // La petición de un tipo que se inicia aquí: el diagnóstico aún no se inicia con `iniciarSesion`.
 type PeticionQueSeInicia = PeticionSesion & { readonly tipo: 'practica' | 'repaso' | 'retencion' };
 
-function comoElementos(items: readonly ItemContenido[]): ElementoSesion[] {
+function comoElementos(items: readonly ItemValidado[]): ElementoSesion[] {
   return items.map((item) => ({ tipo: 'item', item: presentar(item) }));
 }
 
@@ -42,13 +42,13 @@ function sesionDePractica(entorno: Entorno, situacion: Situacion, idObjetivo: st
 }
 
 /** Un reservado se presenta una sola vez: después de su intento ya no es un caso nuevo (@MAST-8.5). */
-function sinGastar(situacion: Situacion, items: readonly ItemContenido[]): readonly ItemContenido[] {
+function sinGastar(situacion: Situacion, items: readonly ItemValidado[]): readonly ItemValidado[] {
   const respondidos = situacion.estado.respuestas.ultimoIntentoDeCadaItem();
   return items.filter((item) => !esReservado(item) || !respondidos.has(item.id));
 }
 
 /** Los ítems con esos ids, en el orden de la lista. */
-function itemsPorId(items: readonly ItemContenido[], ids: readonly string[]): readonly ItemContenido[] {
+function itemsPorId(items: readonly ItemValidado[], ids: readonly string[]): readonly ItemValidado[] {
   const porId = new Map(items.map((item) => [item.id, item]));
   return ids.flatMap((id) => porId.get(id) ?? []);
 }
@@ -70,7 +70,7 @@ function sesionIntercalada(entorno: Entorno, situacion: Situacion, grupo: string
 }
 
 /** Los ítems agrupados por categoría, cada una en un solo tramo, en el orden en que aparece cada una (@INTE-2.2). */
-function enBloquesDeCategoria(items: readonly ItemContenido[]): readonly ItemContenido[] {
+function enBloquesDeCategoria(items: readonly ItemValidado[]): readonly ItemValidado[] {
   const categorias = [...new Set(items.map((item) => item.categoria))];
   return categorias.flatMap((categoria) => items.filter((item) => item.categoria === categoria));
 }

@@ -7,7 +7,7 @@ import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import { ordenarPrimeraSesion, pideAutoexplicacion } from '../../dominio/ayud/primera-sesion.ts';
 import { alternarEjemplosYProblemas } from '../../dominio/recu/alternancia.ts';
 import { sinReservados } from '../../dominio/mast/transferencia.ts';
-import type { ItemContenido, ObjetivoContenido } from '../comun/contenido.ts';
+import type { ItemValidado, ObjetivoContenido } from '../comun/contenido.ts';
 import { itemsDelObjetivo } from '../comun/contenido.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { parametroNumerico } from '../comun/parametros.ts';
@@ -40,7 +40,7 @@ export function instruccionPresentada(objetivo: ObjetivoContenido): InstruccionP
   };
 }
 
-function comoPrevio(papel: PapelPrevioALaInstruccion, item: ItemContenido): ElementoSesion {
+function comoPrevio(papel: PapelPrevioALaInstruccion, item: ItemValidado): ElementoSesion {
   return { tipo: 'item', item: presentar(item), previo: papel };
 }
 

@@ -1,6 +1,6 @@
 import type { ContenidoValidado } from '../comun/contenido.ts';
 import { lugarDelFallo, validarContenido } from '../comun/formato-contenido.ts';
-import { idRepetido, type BorradorDominio, type Mesa } from './mesa.ts';
+import { aprobadoEnLaMesa, idRepetido, type BorradorDominio, type Mesa } from './mesa.ts';
 import { apuntarDominio } from './indice-de-dominios.ts';
 import type { Ficheros } from '../comun/puertos.ts';
 import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
@@ -104,7 +104,7 @@ export function leerMesa(ficheros: Ficheros, dominio: string): Resultado<Lectura
   if (!borrador.ok) {
     return borrador;
   }
-  const mesa: Mesa = { borrador: borrador.valor.contenido, aprobado: aprobado.valor.contenido };
+  const mesa: Mesa = { borrador: borrador.valor.contenido, aprobado: aprobadoEnLaMesa(aprobado.valor.contenido) };
   const repetido = idRepetido(mesa);
   if (repetido !== undefined) {
     return rechazarPorCausa(

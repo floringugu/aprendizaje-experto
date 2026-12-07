@@ -2,7 +2,8 @@ import type { FalloNumerico } from '../../dominio/recu/correccion.ts';
 import { esCorrecta, falloNumerico, respuestaMostrada } from '../../dominio/recu/correccion.ts';
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import { esReservado } from '../../dominio/mast/transferencia.ts';
-import type { ItemContenido, ItemValidado } from '../comun/contenido.ts';
+import type { ItemCerrado, ItemValidado } from '../comun/contenido.ts';
+import { esAbierto } from '../comun/contenido.ts';
 import { registrarIntentoYReevaluar } from '../mast/criterio-dominio.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { enDominio } from '../comun/estado.ts';
@@ -27,6 +28,10 @@ type PeticionItem = Parameters<CasosDeSesiones['presentarItem']>[0];
 type PeticionRespuesta = Parameters<CasosDeSesiones['responderItem']>[0];
 type PeticionConfianza = Parameters<CasosDeSesiones['declararConfianza']>[0];
 
+/** Una pregunta abierta tiene sus propios casos (`preguntas-abiertas.ts`): su corrección es de la IA y asíncrona. */
+const SE_RESPONDE_COMO_ABIERTA = (item: string): string =>
+  `El ítem ${item} es una pregunta abierta: se responde con responderPreguntaAbierta.`;
+
 function buscarItem(situacion: Situacion, id: string): ItemValidado | undefined {
   return situacion.contenido.items.find((item) => item.id === id);
 }
@@ -38,7 +43,7 @@ function buscarItem(situacion: Situacion, id: string): ItemValidado | undefined 
  */
 function motivoParaNoResponder(
   situacion: Situacion,
-  item: ItemContenido,
+  item: ItemValidado,
   contexto: ContextoRespuesta,
 ): string | undefined {
   const motivoDelDiagnostico = motivoDeLaRegla(
@@ -92,7 +97,7 @@ export function presentarItem(entorno: Entorno, peticion: PeticionItem): Resulta
 function corregir(
   entorno: Entorno,
   respuesta: string,
-  esperada: ItemValidado['respuesta'],
+  esperada: ItemCerrado['respuesta'],
 ): { readonly correcta: boolean; readonly numerico?: FalloNumerico } {
   // `valor` solo está en la respuesta numérica; comprobarlo estrecha el tipo para poder llamar a `falloNumerico`.
   if ('valor' in esperada) {
@@ -115,6 +120,9 @@ export function responderItem(entorno: Entorno, peticion: PeticionRespuesta): Re
     if (!item.ok) {
       return item;
     }
+    if (esAbierto(item.valor)) {
+      return rechazar(SE_RESPONDE_COMO_ABIERTA(item.valor.id));
+    }
     const fecha = entorno.dependencias.reloj.ahora();
     if (peticion.contexto === 'reintento') {
       const respuesta = { item: item.valor, fecha, contexto: peticion.contexto, respuesta: peticion.respuesta };
@@ -131,7 +139,7 @@ export function responderItem(entorno: Entorno, peticion: PeticionRespuesta): Re
 
 /** Una respuesta lista para corregir, con la fecha y el contexto en que se respondió. */
 interface RespuestaACorregir extends RespuestaPendiente {
-  readonly item: ItemValidado;
+  readonly item: ItemCerrado;
   /** Solo si se pidió: un reintento no la pide (@RECU-6.3). */
   readonly confianza?: number;
 }
@@ -178,6 +186,9 @@ export function declararConfianza(entorno: Entorno, peticion: PeticionConfianza)
     const item = buscarItem(situacion, peticion.item);
     if (pendiente === undefined || item === undefined) {
       return rechazar(`Primero hay que responder el ítem ${peticion.item}.`);
+    }
+    if (esAbierto(item)) {
+      return rechazar(SE_RESPONDE_COMO_ABIERTA(item.id));
     }
     return aceptar(corregirYRegistrar(entorno, situacion, { ...pendiente, item, confianza: peticion.confianza }));
   });

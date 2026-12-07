@@ -9,6 +9,7 @@ import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import { fechasDeRetencion, pruebaDeRetencionEnCurso } from '../../dominio/mast/criterio-dominio.ts';
 import { esReservado } from '../../dominio/mast/transferencia.ts';
 import { respuestaMostrada } from '../../dominio/recu/correccion.ts';
+import { esAbierto } from '../comun/contenido.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { enDominio } from '../comun/estado.ts';
 import { parametroListaNumerica, parametroNumerico } from '../comun/parametros.ts';
@@ -240,7 +241,7 @@ export function abrirTarjeta(
     return aceptar({
       item: item.id,
       enunciado: item.enunciado,
-      respuestaCorrecta: respuestaMostrada(item.respuesta),
+      respuestaCorrecta: esAbierto(item) ? item.respuesta.referencia : respuestaMostrada(item.respuesta),
       confianza: tarjeta.confianza,
     });
   });

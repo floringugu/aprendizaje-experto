@@ -61,7 +61,7 @@ export interface ItemContenido {
 }
 
 /** Los ítems de un objetivo, en el orden del contenido. */
-export function itemsDelObjetivo(items: readonly ItemContenido[], objetivo: string): readonly ItemContenido[] {
+export function itemsDelObjetivo<T extends { readonly objetivo: string }>(items: readonly T[], objetivo: string): readonly T[] {
   return items.filter((item) => item.objetivo === objetivo);
 }
 
@@ -114,30 +114,75 @@ export interface TareaContenido {
   readonly fuente?: Fuente;
 }
 
-export interface ContenidoDominio {
+/** Un criterio de la rúbrica de una pregunta abierta, con el nivel desde el que se da por logrado (RECU-7.5). */
+export interface CriterioDeAbierta extends CriterioRubrica {
+  readonly nivel_que_basta: number;
+}
+
+/** Una respuesta de ejemplo de un nivel de un criterio, que la IA recibe para anclar la nota (I12). */
+export interface EjemploDeAbierta {
+  readonly criterio: string;
+  readonly nivel: number;
+  readonly ejemplo: string;
+}
+
+/**
+ * Respuesta de una pregunta abierta (RECU-7): la persona escribe un texto y lo corrige la IA con la rúbrica, la
+ * respuesta de referencia y los ejemplos. No lleva `opciones`, `aceptadas` ni `valor`.
+ */
+export interface RespuestaAbierta {
+  readonly rubrica: readonly CriterioDeAbierta[];
+  readonly referencia: string;
+  readonly ejemplos: readonly EjemploDeAbierta[];
+}
+
+/**
+ * Un ítem de pregunta abierta. Está fuera de `ItemContenido`, que es también el del borrador de MATE, y quien lo
+ * distingue pregunta con `esAbierto`.
+ */
+export interface ItemAbierto extends Omit<ItemContenido, 'respuesta'> {
+  readonly respuesta: RespuestaAbierta;
+}
+
+/** Si el ítem es una pregunta abierta (RECU-7). */
+export function esAbierto<T extends { readonly respuesta: object }>(
+  item: T,
+): item is Extract<T, { readonly respuesta: RespuestaAbierta }> {
+  return 'rubrica' in item.respuesta;
+}
+
+/**
+ * Un contenido de dominio. Sus ítems son, por omisión, los del borrador de MATE, que aún no lleva preguntas
+ * abiertas; el contenido aprobado y el validado sí las admiten.
+ */
+export interface ContenidoDominio<Item = ItemContenido> {
   readonly dominio: string;
   readonly objetivos: readonly ObjetivoContenido[];
   readonly categorias: readonly CategoriaContenido[];
-  readonly items: readonly ItemContenido[];
+  readonly items: readonly Item[];
   readonly tareas: readonly TareaContenido[];
 }
 
 /**
- * Un ítem del contenido ya validado. Si es de respuesta escrita, tiene al menos una aceptada: así el
+ * Un ítem cerrado del contenido ya validado. Si es de respuesta escrita, tiene al menos una aceptada: así el
  * feedback siempre tiene una respuesta correcta que enseñar (@RECU-2.1). Si es numérico y trae
  * `unidades`, trae al menos una: así se sabe cuál enseñar y si la respuesta tiene que llevar unidad.
  */
-export interface ItemValidado extends ItemContenido {
+export interface ItemCerrado extends ItemContenido {
   readonly respuesta:
     | RespuestaDeOpciones
     | { readonly aceptadas: readonly [string, ...string[]] }
     | (RespuestaNumerica & { readonly unidades?: readonly [string, ...string[]] });
 }
 
+/** Un ítem del contenido ya validado: uno cerrado o una pregunta abierta. */
+export type ItemValidado = ItemCerrado | ItemAbierto;
+
 /**
  * Contenido que ha pasado `validarContenido` (formato-contenido.ts). Es el único que ven los casos de
  * uso: lo que el fichero tenga mal se dice al leerlo, no cuando una sesión llega a la pieza (D16).
  */
-export interface ContenidoValidado extends ContenidoDominio {
-  readonly items: readonly ItemValidado[];
-}
+export type ContenidoValidado = ContenidoDominio<ItemValidado>;
+
+/** El contenido aprobado de la mesa de MATE: los ítems que vienen del borrador y las preguntas abiertas que ya tenía. */
+export type ContenidoAprobado = ContenidoDominio<ItemContenido | ItemAbierto>;
