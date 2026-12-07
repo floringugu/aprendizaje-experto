@@ -5,13 +5,14 @@ import path from 'node:path';
 import type {
   ClaudeCode,
   EventoInicioSesion,
+  PeticionDeNombres,
   PeticionDeRedaccion,
   ProcesoInicioSesion,
   RedactorIa,
 } from '../../aplicacion/comun/puertos.ts';
 import { LimiteDeUsoDeLaIa } from '../../aplicacion/mate/limite-de-uso.ts';
 import { MS_PLAZO_ESTADO_CLAUDE_CODE, MS_PLAZO_REDACCION_CLAUDE_CODE } from '../../dominio/comun/unidades.ts';
-import { ESQUEMA_DEL_CONTENIDO } from './esquema-del-contenido.ts';
+import { ESQUEMA_DE_LOS_NOMBRES, ESQUEMA_DEL_CONTENIDO } from './esquema-del-contenido.ts';
 
 // Claude Code instalado en el PC: el inicio de sesión (MATE-8), su estado y el redactor de borradores
 // (PANT, «Adaptadores»; MATE, «Mecanismo» 2).
@@ -320,7 +321,7 @@ export function opcionesDeLaCli({ modelo, esfuerzo }: OpcionesClaudeCode): reado
 
 async function redactarEnCarpetaTemporal(
   contexto: ContextoDeRedaccion,
-  peticion: PeticionDeRedaccion,
+  peticion: PeticionDeRedaccion | PeticionDeNombres,
 ): Promise<unknown> {
   const temporal = await mkdtemp(path.join(tmpdir(), 'claude-code-'));
   try {
@@ -331,14 +332,45 @@ async function redactarEnCarpetaTemporal(
   }
 }
 
-/** Escribe el documento en `temporal`, lanza Claude Code ahí y devuelve su `structured_output`. */
-async function redactarEnCarpeta(
-  contexto: ContextoDeRedaccion,
-  peticion: PeticionDeRedaccion,
+/** Lo que cambia entre una redacción y un nombrado: el bloque JSON de la entrada y el esquema de la respuesta. */
+interface EntregaPedida {
+  readonly bloque: Readonly<Record<string, unknown>>;
+  readonly esquema: object;
+}
+
+/**
+ * Prepara lo que pide la petición. Una redacción escribe el documento en `temporal` (MATE-2); una `PeticionDeNombres`
+ * no tiene documento y no escribe nada: la carpeta queda vacía (MATE-10.7). En las dos, el bloque lleva el catálogo
+ * de iconos (MATE-10.3).
+ */
+async function prepararEntrega(
+  peticion: PeticionDeRedaccion | PeticionDeNombres,
   temporal: string,
-): Promise<unknown> {
+): Promise<EntregaPedida> {
+  const { catalogoDeIconos } = peticion;
+  // `in` distingue las dos formas sin `as`: solo la de nombres trae `nombresDe`.
+  if ('nombresDe' in peticion) {
+    return { bloque: { nombresDe: peticion.nombresDe, catalogoDeIconos }, esquema: ESQUEMA_DE_LOS_NOMBRES };
+  }
   const fichero = peticion.pdf === undefined ? `${NOMBRE_DEL_DOCUMENTO}.txt` : `${NOMBRE_DEL_DOCUMENTO}.pdf`;
   await writeFile(path.join(temporal, fichero), peticion.pdf ?? peticion.texto);
+  const bloque = {
+    documento: peticion.documento,
+    fichero,
+    aprobado: peticion.aprobado,
+    reservadosDe: peticion.reservadosDe,
+    catalogoDeIconos,
+  };
+  return { bloque, esquema: ESQUEMA_DEL_CONTENIDO };
+}
+
+/** Prepara la entrega en `temporal`, lanza Claude Code ahí y devuelve su `structured_output`. */
+async function redactarEnCarpeta(
+  contexto: ContextoDeRedaccion,
+  peticion: PeticionDeRedaccion | PeticionDeNombres,
+  temporal: string,
+): Promise<unknown> {
+  const { bloque, esquema } = await prepararEntrega(peticion, temporal);
   const textoDeLaPeticion = await readFile(contexto.rutaPeticion, 'utf8');
   return entregaDeClaudeCode({
     ejecutable: contexto.ejecutable,
@@ -353,11 +385,11 @@ async function redactarEnCarpeta(
       '--output-format',
       'json',
       '--json-schema',
-      JSON.stringify(ESQUEMA_DEL_CONTENIDO),
+      JSON.stringify(esquema),
     ],
     plazoMs: contexto.plazoMs,
     cwd: temporal,
-    entrada: componerEntrada(textoDeLaPeticion, peticion, fichero),
+    entrada: componerEntrada(textoDeLaPeticion, bloque),
   });
 }
 
@@ -396,15 +428,9 @@ function esLimiteDeUso(salida: string): boolean {
 }
 
 /** El texto de la petición, una línea en blanco y el bloque JSON con lo que cambia en cada petición. */
-function componerEntrada(textoDeLaPeticion: string, peticion: PeticionDeRedaccion, fichero: string): string {
-  const bloque = JSON.stringify({
-    documento: peticion.documento,
-    fichero,
-    aprobado: peticion.aprobado,
-    reservadosDe: peticion.reservadosDe,
-  });
+function componerEntrada(textoDeLaPeticion: string, bloque: Readonly<Record<string, unknown>>): string {
   const cierre = textoDeLaPeticion.endsWith('\n') ? '\n' : '\n\n';
-  return `${textoDeLaPeticion}${cierre}${bloque}`;
+  return `${textoDeLaPeticion}${cierre}${JSON.stringify(bloque)}`;
 }
 
 /** El `structured_output` del JSON que escribe el programa; rechaza si no lo hay o si el programa avisa de un error. */
