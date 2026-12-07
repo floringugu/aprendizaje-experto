@@ -1,3 +1,4 @@
+import type { CriterioCorregido } from '../../dominio/tare/correccion-abierta.ts';
 import {
   aciertoDelExamen,
   corregirEntrega,
@@ -105,9 +106,13 @@ export function preguntasDe(visto: Visto): {
     : { preguntas: visto.entregado.preguntas, corrigiendo: false };
 }
 
-/** La corrección de una pregunta, tal como la ve la persona. Una pregunta sin `criterios` no tiene nada que enseñar. */
-export function correccionDe(pregunta: PreguntaVista): CorreccionDePregunta {
-  const criterios = (pregunta.criterios ?? []).map((criterio) => ({
+/**
+ * Los criterios de una corrección, tal como los ve la persona: la mediana de las pasadas como `nivel`, con su
+ * descriptor, el del nivel más alto y la justificación. La comparten el examen y las preguntas abiertas de la
+ * práctica (RECU-7.9).
+ */
+export function criteriosMostrados(criterios: readonly CriterioCorregido[]): CorreccionDePregunta['criterios'] {
+  return criterios.map((criterio) => ({
     criterio: criterio.criterio,
     nivel: criterio.mediana,
     descriptorNivel: criterio.descriptorDeLaMediana,
@@ -115,9 +120,13 @@ export function correccionDe(pregunta: PreguntaVista): CorreccionDePregunta {
     justificacion: criterio.justificacion,
     notas: criterio.notas,
   }));
+}
+
+/** La corrección de una pregunta, tal como la ve la persona. Una pregunta sin `criterios` no tiene nada que enseñar. */
+export function correccionDe(pregunta: PreguntaVista): CorreccionDePregunta {
   return {
     pregunta: pregunta.id,
-    criterios,
+    criterios: criteriosMostrados(pregunta.criterios ?? []),
     resultado: pregunta.resultado,
     avisos: ['la_nota_de_la_ia_puede_tener_errores'],
     notaDudosa: pregunta.resultado === 'dudosa',
