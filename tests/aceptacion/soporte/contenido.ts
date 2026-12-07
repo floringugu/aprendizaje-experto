@@ -109,12 +109,19 @@ export class BorradorContenido {
     this.fijarObjetivos(OBJETIVOS_POR_DEFECTO);
   }
 
+  /** Los objetivos pasan a ser `ids`, cada uno con lo de prueba; el que ya tenía nombre e icono (MATE-10) los conserva. */
   fijarObjetivos(ids: readonly string[]): void {
-    this.objetivos = ids.map((id) => ({
-      id,
-      instruccion: `Instrucción de ${id}`,
-      ejemplos_resueltos: [ejemploPorDefecto()],
-    }));
+    const anteriores = this.objetivos as readonly { id: string; nombre?: string; icono?: string }[];
+    this.objetivos = ids.map((id) => {
+      const { nombre, icono } = anteriores.find((anterior) => anterior.id === id) ?? {};
+      return {
+        id,
+        instruccion: `Instrucción de ${id}`,
+        ejemplos_resueltos: [ejemploPorDefecto()],
+        ...(nombre === undefined ? {} : { nombre }),
+        ...(icono === undefined ? {} : { icono }),
+      };
+    });
   }
 
   fijarEjemplo(objetivo: string, ejemplo: EjemploResueltoContenido): void {
