@@ -3,7 +3,7 @@ fase: specs
 area: MAST
 depende: [specs-examen-final, bucl-cierre]
 toca: [features/dominio.feature, features/pantallas.feature, features/bucle.feature, config/parametros/, config/en-rojo/MAST-*, config/en-rojo/PANT-*, config/en-rojo/BUCL-*, docs/cobertura-investigacion.md, docs/tickets/specs-rangos.md, docs/tickets/pant-maqueta-rangos.md, docs/tickets/*-pasos-rangos.md, docs/tickets/*-rangos.md, docs/tickets/specs-investigar-rachas-grupo.md]
-estado: abierto
+estado: hecho
 ---
 # Cada objetivo tiene un rango, de Bronce a Diamante, y cada dominio el color de su fase
 
@@ -48,3 +48,17 @@ Añade `pant-rangos` al `depende` de `docs/tickets/specs-investigar-rachas-grupo
 ## Nota
 
 `specs-grafo-prerrequisitos` (MATE, abierto) quiere que los objetivos lleven prerrequisitos. Si se hace, el camino de Progreso tendrá que seguir el grafo; eso va en aquel ticket, no en este.
+
+## Dudas
+
+**¿Un tema personal cambia los colores de los rangos y de las fases?** Respuesta: pendiente.
+
+- **Hallazgo.** Un tema personal cambia el fondo, el acento y los bloques de color, y el acierto y el fallo salen del tema base (`features/pantallas.feature`, PANT-5.2). Hoy pinta cada dominio con el color de su fase (PANT-10): si esos colores fueran «bloques» de un tema personal, la persona podría pintar Bronce del color de Oro, y el rango dejaría de decir la verdad.
+- **Propuesta (recomendada).** Los colores de rango y de fase salen siempre del tema base del que parte el tema personal, como el acierto y el fallo, y el editor no los cambia. Así PANT-13.1 se cumple sin añadir comprobaciones al editor. `pant-rangos` lo escribiría en PANT-5.2 con un ticket specs.
+- **Alternativa.** Que el editor los deje cambiar y PANT-6 los compruebe con la regla de PANT-13.1: más libertad, más reglas y más avisos en el editor.
+
+**¿La tarjeta de los rangos la ve también una instalación que ya existía?** Respuesta: pendiente.
+
+- **Hallazgo.** PANT-12 la saca en la primera apertura de una instalación nueva, justo después del aviso de títulos (PANT-9), que es solo de instalaciones nuevas. La instalación del dueño y cualquier otra con datos anteriores a los rangos no la verían nunca por sí solas.
+- **Propuesta (recomendada).** No la ven sola: encuentran la tarjeta con el «?» de «Progreso» (PANT-12.6, también si nunca la han visto). Es lo que dice la decisión 9 («al empezar, una sola vez») sin interrumpir a quien ya usa la aplicación.
+- **Alternativa.** Que la vean una vez, la primera vez que abren la aplicación tras la actualización. Hace falta un escenario más en PANT-12 y guardar si la vieron también en las instalaciones antiguas.

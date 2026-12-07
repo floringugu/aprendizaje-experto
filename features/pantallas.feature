@@ -517,3 +517,230 @@ Característica: Servidor y pantallas
       Dado que la persona abrió la aplicación por primera vez y vio el aviso
       Cuando la persona abre la pantalla «Ajustes»
       Entonces ve el apartado «Qué es esta aplicación» con el mismo texto del aviso
+
+  @PANT-10 @evidencia-2.2 @evidencia-2.4 @extrapolacion
+  Regla: Hoy pinta cada dominio con el color de su fase, y al tocarlo se abre «Progreso»
+    El rango de un dominio es su fase (MAST-12): Novato, Intermedio, Avanzado o Experto, cada una con
+    su color. Hoy lo enseña con su nombre escrito, porque el color no es nunca lo único que lo
+    distingue (plan §17.1). Un dominio en el diagnóstico no tiene rango y va en gris. Todo lo de aquí
+    es decisión del autor, tomada por el dueño el 06-12-2026 (`docs/tickets/specs-rangos.md`).
+
+    @PANT-10.1 @extrapolacion
+    Esquema del escenario: Hoy enseña cada dominio con el nombre y el color de su fase
+      Dado que el dominio «ficticio» está en la fase «<fase>» y la persona <nivel> el nivel experto
+      Cuando la persona abre la pantalla «Hoy»
+      Entonces Hoy enseña el dominio «ficticio» con el nombre «<rango>» escrito
+      Y con el color de la fase «<rango>»
+
+      Ejemplos:
+        | fase             | nivel            | rango      |
+        | novato           | no ha alcanzado  | Novato     |
+        | intermedio       | no ha alcanzado  | Intermedio |
+        | avanzado_experto | no ha alcanzado  | Avanzado   |
+        | avanzado_experto | ha alcanzado     | Experto    |
+
+    @PANT-10.2 @extrapolacion
+    Escenario: Un dominio en el diagnóstico va en gris y sin rango
+      Dado que el dominio «ficticio» está en la fase «diagnostico»
+      Cuando la persona abre la pantalla «Hoy»
+      Entonces Hoy enseña el dominio «ficticio» en gris
+      Y sin ningún nombre de rango
+
+    @PANT-10.3 @extrapolacion
+    Escenario: Tocar un dominio abre su pantalla «Progreso»
+      Cuando la persona abre la pantalla «Hoy»
+      Y toca el dominio «ficticio»
+      Entonces ve la pantalla «Progreso» del dominio «ficticio»
+
+  @PANT-11 @evidencia-2.2 @evidencia-2.4 @extrapolacion
+  Regla: «Progreso» enseña el dominio como un camino en orden, con la lista de sus objetivos debajo
+    Cada objetivo es una parada del camino, con el color de su rango (MAST-9), en el orden del
+    dominio (MAST-2). Un objetivo sin practicar va en gris, y uno cerrado (MAST-2.1), en gris con un
+    candado. Debajo, la lista dice el rango de cada objetivo con su nombre escrito; en Bronce, la
+    barra hacia el umbral de dominio con el porcentaje (MAST-10), y en Plata y en Oro, la fecha de la
+    próxima prueba de retención (MAST-7). Es información sobre la tarea, una vez por pantalla y sin
+    premiar la actividad (`docs/investigacion.md:111` y `:162`). Sin clasificaciones, sin comparar con
+    otras personas y sin comunidad: una persona por instalación, sin cuentas ni perfiles (plan §0).
+    Todo lo de aquí es decisión del autor (`docs/tickets/specs-rangos.md`).
+
+    Antecedentes:
+      Dado que el umbral de dominio configurado es del 85 %
+      Y que las semanas de retención diferida configuradas son 1 y 4
+
+    @PANT-11.1 @extrapolacion
+    Escenario: El camino tiene una parada por objetivo, en el orden del dominio
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces ve un camino con tres paradas: O1, O2 y O3, en ese orden
+
+    @PANT-11.2 @extrapolacion
+    Esquema del escenario: Cada parada va del color del rango de su objetivo
+      Dado que O1 está <estado>
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la parada de O1 va <parada>
+
+      Ejemplos:
+        | estado                      | parada                    |
+        | sin practicar y abierto     | en gris, sin candado      |
+        | cerrado                     | en gris, con un candado   |
+        | en «Bronce II»              | del color de Bronce       |
+        | en «Plata»                  | del color de Plata        |
+        | en «Oro»                    | del color de Oro          |
+        | en «Diamante»               | del color de Diamante     |
+
+    @PANT-11.3 @extrapolacion
+    Esquema del escenario: La lista dice el rango de cada objetivo con su nombre
+      Dado que O1 está <estado>
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la lista dice «<texto>» en la fila de O1
+
+      Ejemplos:
+        | estado                      | texto          |
+        | sin practicar y abierto     | Sin practicar  |
+        | cerrado                     | Cerrado        |
+        | en «Bronce I»               | Bronce I       |
+        | en «Bronce III»             | Bronce III     |
+        | en «Plata»                  | Plata          |
+        | en «Oro»                    | Oro            |
+        | en «Diamante»               | Diamante       |
+
+    @PANT-11.4 @extrapolacion
+    Esquema del escenario: En Bronce, la fila enseña la barra hacia el umbral con el porcentaje
+      Dado que el acierto sin ayuda de O1 es del <acierto>
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la fila de O1 enseña una barra llena hasta el <acierto>
+      Y con la marca del umbral en el 85 %
+      Y con el texto «<acierto>»
+
+      Ejemplos:
+        | acierto |
+        | 45 %    |
+        | 70 %    |
+
+    @PANT-11.5 @extrapolacion
+    Esquema del escenario: En Plata y en Oro, la fila enseña la fecha de la próxima prueba de retención
+      Dado que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 85 %
+      Y que la persona ha hecho <pruebas> de retención de O1 y O1 sigue dominado
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la fila de O1 dice «<rango>» y «Próxima prueba: <fecha>»
+
+      Ejemplos:
+        | pruebas           | rango | fecha      |
+        | ninguna prueba    | Plata | 2026-03-09 |
+        | la del 2026-03-09 | Oro   | 2026-03-30 |
+
+    @PANT-11.6 @extrapolacion
+    Esquema del escenario: Fuera de Bronce, Plata y Oro, la fila no enseña ni barra ni fecha
+      Dado que O1 está <estado>
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la fila de O1 no enseña ninguna barra ni ninguna fecha de prueba
+
+      Ejemplos:
+        | estado                      |
+        | sin practicar y abierto     |
+        | cerrado                     |
+        | en «Diamante»               |
+
+    @PANT-11.7 @extrapolacion
+    Esquema del escenario: Ni Hoy ni Progreso clasifican, comparan ni enseñan racha o puntos
+      Cuando la persona abre la pantalla «<pantalla>»
+      Entonces no ve ninguna clasificación, ninguna comparación con otras personas ni ninguna comunidad
+      Y no ve ninguna racha ni ningún punto
+
+      Ejemplos:
+        | pantalla  |
+        | Hoy       |
+        | Progreso  |
+
+  @PANT-12 @evidencia-2.2 @evidencia-2.4 @extrapolacion
+  Regla: Una tarjeta breve explica los rangos al empezar, una sola vez, y se puede volver a ver desde «Progreso»
+    Sale en la primera apertura de una instalación nueva, justo después del aviso de que no da títulos
+    (PANT-9), y no bloquea ninguna pantalla. Se da por vista al enseñarse. Desde «Progreso», un «?»
+    la vuelve a abrir siempre. Su texto dice las semanas de las pruebas de retención que haya
+    configuradas (MAST-7). Todo lo de aquí es decisión del autor (`docs/tickets/specs-rangos.md`).
+
+    @PANT-12.1 @extrapolacion
+    Escenario: La primera vez, la tarjeta sale después del aviso de títulos
+      Dado que la instalación es nueva y la persona nunca ha abierto la aplicación
+      Cuando la persona abre la aplicación
+      Entonces ve el aviso de que no da títulos (PANT-9.1)
+      Y justo después ve la tarjeta de los rangos
+
+    @PANT-12.2 @extrapolacion
+    Esquema del escenario: La persona va a cualquier pantalla sin hacer nada con la tarjeta
+      Dado que la instalación es nueva y la persona nunca ha abierto la aplicación
+      Y que la persona abre la aplicación y ve la tarjeta de los rangos
+      Cuando la persona, sin hacer nada con la tarjeta, abre la pantalla «<pantalla>»
+      Entonces ve la pantalla «<pantalla>»
+
+      Ejemplos:
+        | pantalla           |
+        | Hoy                |
+        | Sesión de práctica |
+        | Ajustes            |
+        | Progreso           |
+
+    @PANT-12.3 @extrapolacion
+    Escenario: La tarjeta no vuelve a salir al abrir la aplicación otra vez
+      Dado que la persona abrió la aplicación por primera vez y vio la tarjeta de los rangos
+      Cuando la persona abre la aplicación otra vez
+      Entonces no ve la tarjeta de los rangos
+
+    @PANT-12.4 @extrapolacion
+    Escenario: La tarjeta no vuelve a salir tras un reinicio del servidor
+      Dado que la persona abrió la aplicación por primera vez y vio la tarjeta de los rangos
+      Cuando se reinicia el servidor
+      Y la persona abre la aplicación
+      Entonces no ve la tarjeta de los rangos
+
+    @PANT-12.5 @extrapolacion
+    Esquema del escenario: La tarjeta dice los rangos con las semanas de retención configuradas
+      Dado que las semanas de retención diferida configuradas son <semanas>
+      Cuando la persona ve la tarjeta de los rangos
+      Entonces la tarjeta dice «Cada objetivo tiene un rango que dice cómo lo dominas hoy. Bronce: lo estás practicando, con tres niveles según tu acierto. Plata: lo dominas. Oro: lo sigues dominando en la prueba de <primera>. Diamante: lo sigues dominando en la prueba de <ultima>. Si dejas de dominarlo, vuelve a Bronce. Cada dominio tiene su fase: Novato, Intermedio, Avanzado y Experto. Los rangos son solo tuyos: no se comparan con nadie.»
+
+      Ejemplos:
+        | semanas | primera   | ultima    |
+        | 1 y 4   | 1 semana  | 4 semanas |
+        | 2 y 8   | 2 semanas | 8 semanas |
+
+    @PANT-12.6 @extrapolacion
+    Esquema del escenario: «Progreso» vuelve a abrir la tarjeta con su «?», la haya visto o no
+      Dado que la persona <vista> la tarjeta de los rangos
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Y toca el «?»
+      Entonces ve la tarjeta de los rangos con el mismo texto
+
+      Ejemplos:
+        | vista          |
+        | ya vio         |
+        | nunca ha visto |
+
+  @PANT-13 @evidencia-2.2 @extrapolacion
+  Regla: Los rangos y las fases tienen cada uno su color, y se leen en los cuatro temas, en claro y en oscuro
+    Los cuatro rangos (Bronce, Plata, Oro y Diamante), el gris de «sin rango» y las cuatro fases
+    (Novato, Intermedio, Avanzado y Experto) llevan un color cada uno. Cada texto sobre ellos llega
+    al contraste mínimo, y los colores de un grupo se distinguen entre sí con visión normal,
+    deuteranopia y protanopia, con la distancia de la comprobación de PANT-6. Es decisión del autor:
+    el plan §17.1 pide esa accesibilidad a todo color con significado.
+
+    Antecedentes:
+      Dado que el contraste mínimo del texto configurado es 4,5:1
+      Y que la distancia mínima de color por daltonismo configurada es 8
+
+    @PANT-13.1 @extrapolacion
+    Esquema del escenario: Los colores de los rangos y de las fases se leen y se distinguen en cada tema y modo
+      Cuando la aplicación pinta el tema «<tema>» en modo «<modo>»
+      Entonces el texto sobre cada color de rango y de fase llega al contraste mínimo
+      Y los cuatro colores de rango y el gris de «sin rango» están separados entre sí por la distancia mínima de daltonismo
+      Y los cuatro colores de fase están separados entre sí por la distancia mínima de daltonismo
+
+      Ejemplos:
+        | tema    | modo    |
+        | Base    | claro   |
+        | Base    | oscuro  |
+        | Mar     | claro   |
+        | Mar     | oscuro  |
+        | Arcilla | claro   |
+        | Arcilla | oscuro  |
+        | Prado   | claro   |
+        | Prado   | oscuro  |
