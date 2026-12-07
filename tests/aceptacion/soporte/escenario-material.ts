@@ -20,6 +20,7 @@ import type { Revision } from '../../../src/aplicacion/mate/revision.ts';
 import { BorradorContenido, criterioPorDefecto, ejemploPorDefecto } from './contenido.ts';
 import type { ItemDePrueba } from './contenido.ts';
 import type { Descarga } from './descarga.ts';
+import type { PropuestaDeNombreDelBorrador } from './escenario-nombres-iconos.ts';
 import type { Externos } from './externos.ts';
 
 // Estado y utilidades de los escenarios de MATE: el borrador que ya estaba en el disco, el PDF de los
@@ -67,6 +68,8 @@ export class EscenarioMaterial {
   readonly borrador: BorradorContenido;
   /** Los ejemplos resueltos del borrador para objetivos ya aprobados, que van aparte. */
   ejemplosSueltos: readonly EjemploDeObjetivoAprobado[] = [];
+  /** Las propuestas de nombre y de icono para objetivos ya aprobados, que van aparte de las piezas (MATE-10.9). */
+  propuestasDeNombre: readonly PropuestaDeNombreDelBorrador[] = [];
   /** La frase que decía la página web cuando la persona la añadió (MATE-1.5). */
   fraseWeb = '';
   /** El último material que intentó añadir la persona, aceptado o no. */
@@ -101,8 +104,9 @@ export class EscenarioMaterial {
 
   /** El borrador del «Dado», con el formato de contenido/borradores/<dominio>.json. */
   borradorInicial(): BorradorDominio {
-    const contenido = this.borrador.toContenido();
-    return this.ejemplosSueltos.length === 0 ? contenido : { ...contenido, ejemplos_resueltos: this.ejemplosSueltos };
+    const sueltos = this.ejemplosSueltos.length === 0 ? {} : { ejemplos_resueltos: this.ejemplosSueltos };
+    const propuestas = this.propuestasDeNombre.length === 0 ? {} : { propuestas_de_nombre: this.propuestasDeNombre };
+    return { ...this.borrador.toContenido(), ...sueltos, ...propuestas };
   }
 
   /** Añade un ítem pendiente al borrador del «Dado» y lo deja en el disco antes de que la persona haga nada. */

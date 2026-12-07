@@ -14,6 +14,7 @@ import { EscenarioInstrumentacion } from './escenario-instrumentacion.ts';
 import { EscenarioIntercalado } from './escenario-intercalado.ts';
 import { EscenarioMaestria } from './escenario-maestria.ts';
 import { EscenarioMaterial } from './escenario-material.ts';
+import { EscenarioNombresEIconos } from './escenario-nombres-iconos.ts';
 import { DIRECCION_DE_PRUEBA, EscenarioPantallas } from './escenario-pantallas.ts';
 import { EscenarioPlanificador } from './escenario-planificador.ts';
 import { EscenarioRecuperacion } from './escenario-recuperacion.ts';
@@ -90,6 +91,7 @@ export class Mundo {
   readonly intercalado = new EscenarioIntercalado();
   readonly maestria = new EscenarioMaestria();
   readonly material = new EscenarioMaterial(DOMINIO_POR_DEFECTO);
+  readonly nombresEIconos = new EscenarioNombresEIconos();
   readonly pantallas = new EscenarioPantallas();
   readonly planificador = new EscenarioPlanificador();
   readonly recuperacion = new EscenarioRecuperacion();
