@@ -141,6 +141,26 @@ describe('POST /material/subir con el servidor de verdad', () => {
     expect(html).toContain('<li><span>apuntes.pdf</span><span class="marca">PDF</span></li>');
   });
 
+  it('lo que lleva la hoja de «Añadir archivos» (fichero y dominio) basta: dominio nuevo escrito a mano y varios ficheros', async () => {
+    const { servidor, subir, seguir, cookie } = await conMovil();
+    // Material sin dominio ofrece la hoja con esos mismos nombres de campo.
+    const material = await (await fetch(`${servidor.url}/material`, { headers: { Cookie: cookie } })).text();
+    expect(material).toContain('name="fichero" type="file" accept=".pdf,.pptx,.docx" multiple required');
+    expect(material).toContain('name="dominio" type="text" list="dominios-de-la-hoja"');
+    const formulario = new FormData();
+    formulario.append('fichero', pdf('uno.pdf', 'Texto de uno'));
+    formulario.append('fichero', pdf('dos.pdf', 'Texto de dos'));
+    formulario.append('dominio', 'desde-la-hoja');
+    const respuesta = await subir(formulario);
+    expect(respuesta.headers.get('location')).toBe('/material?dominio=desde-la-hoja#anadido-ficheros');
+    const html = await seguir(respuesta);
+    expect(html).toContain('<p>Se han añadido los 2 ficheros.</p>');
+    expect(servidor.aplicacion.listarMaterial({ dominio: 'desde-la-hoja' })).toEqual({
+      ok: true,
+      valor: ['uno.pdf', 'dos.pdf'],
+    });
+  });
+
   it('un dominio que no vale no añade nada y Material lo dice, con su motivo', async () => {
     const { servidor, subir, seguir } = await conMovil();
     const nombres = espiarLosNombres(servidor);
