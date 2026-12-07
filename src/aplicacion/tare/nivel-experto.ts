@@ -22,11 +22,11 @@ const AVISOS: readonly CodigoAviso[] = [
 ];
 
 /** Las cifras de la regla que citan los textos, leídas de la configuración en cada llamada (TARE-3.5). */
-function reglaDelNivel(parametros: ParametrosJson): ReglaDelNivel {
+function reglaDelNivel(parametros: ParametrosJson, aciertoMinimo: number): ReglaDelNivel {
   return {
     examenesRequeridos: parametroNumerico(parametros, 'examenes_finales_requeridos'),
     // El parámetro es una proporción (0,85); las pantallas citan el porcentaje entero (85 %).
-    aciertoParaAprobar: enPorcentaje(parametroNumerico(parametros, 'acierto_examen_final')),
+    aciertoParaAprobar: enPorcentaje(aciertoMinimo),
     separacionMinimaMeses: parametroNumerico(parametros, 'separacion_minima_examenes_finales_meses'),
   };
 }
@@ -64,8 +64,8 @@ export function evaluarNivelExperto(entorno: Entorno, peticion: PeticionDominio)
   return alDia(entorno, peticion.dominio, ({ estado }) => {
     // Las cifras se leen en cada evaluación, no al arrancar: un cambio en la configuración cuenta enseguida (TARE-3.5).
     const parametros = entorno.dependencias.leerParametros();
-    const regla = reglaDelNivel(parametros);
     const aciertoMinimo = parametroNumerico(parametros, 'acierto_examen_final');
+    const regla = reglaDelNivel(parametros, aciertoMinimo);
     const examenes = estado.examen.entregados.map((entregado) => conAcierto(entregado, aciertoMinimo));
     const nivel = nivelSegunExamenes(examenes, {
       requeridos: regla.examenesRequeridos,
