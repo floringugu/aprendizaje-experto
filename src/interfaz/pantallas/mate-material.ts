@@ -9,6 +9,7 @@ import { gastarElAvisoDeSubida, gastarLosAnadidos } from './material/anadidos.ts
 import { dominiosDeHoy } from './material/dominios-de-hoy.ts';
 import { cuerpoDeElegirDominio } from './material/elegir-dominio.ts';
 import {
+  PISTA_DE_SUBIDA,
   RUTA_DE_LA_URL,
   RUTA_DE_MATERIAL,
   RUTA_DE_REDACTAR,
@@ -136,7 +137,7 @@ function formularioDeSubir(dominio: string): string {
     `<form class="campo" method="post" action="${RUTA_DE_SUBIR}" enctype="multipart/form-data">${campoOcultoDelDominio(dominio)}` +
     '<label for="fichero">Subir ficheros</label>' +
     '<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" multiple required aria-describedby="pista-fichero">' +
-    '<p class="texto-suave" id="pista-fichero">PDF, PPTX o DOCX. Hasta 50 MB cada uno y 200 MB en total.</p>' +
+    `<p class="texto-suave" id="pista-fichero">${PISTA_DE_SUBIDA}</p>` +
     '<button class="boton boton--ancho" type="submit">Subir los ficheros</button></form>'
   );
 }

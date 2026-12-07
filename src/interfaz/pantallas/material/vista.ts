@@ -9,6 +9,9 @@ export const RUTA_DE_MATERIAL = '/material';
 
 /** Las rutas `POST` de esta pantalla; los formularios las llevan en su `action`. */
 export const RUTA_DE_SUBIR = '/material/subir';
+
+/** La pista del campo de ficheros (el de Material con dominio y el de la hoja): tipos que admite y topes. */
+export const PISTA_DE_SUBIDA = 'PDF, PPTX o DOCX. Hasta 50 MB cada uno y 200 MB en total.';
 export const RUTA_DE_LA_URL = '/material/url';
 export const RUTA_DE_REDACTAR = '/material/redactar';
 

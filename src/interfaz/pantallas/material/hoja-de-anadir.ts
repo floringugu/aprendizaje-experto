@@ -1,5 +1,5 @@
 import { escapar } from '../../render/documento.ts';
-import { RUTA_DE_SUBIR } from './vista.ts';
+import { PISTA_DE_SUBIDA, RUTA_DE_SUBIR } from './vista.ts';
 
 // El botón «Añadir archivos» de Material sin dominio y la hoja `<dialog>` que abre (PANT, `pant-anadir-archivos`). Imita la
 // hoja de «Ver fuente» (`hoja-de-fuente.ts`): sin JS, con `closedby="any"`, `command` y `commandfor`.
@@ -21,7 +21,7 @@ function campoDeArchivos(): string {
     '<div class="campo"><label for="archivos-de-la-hoja">Archivos</label>' +
     '<input id="archivos-de-la-hoja" name="fichero" type="file" accept=".pdf,.pptx,.docx" multiple required ' +
     'aria-describedby="pista-de-la-hoja">' +
-    '<p class="texto-suave" id="pista-de-la-hoja">PDF, PPTX o DOCX. Hasta 50 MB cada uno y 200 MB en total.</p></div>'
+    `<p class="texto-suave" id="pista-de-la-hoja">${PISTA_DE_SUBIDA}</p></div>`
   );
 }
 

@@ -76,6 +76,8 @@ async function subirLosFicheros({ aplicacion, archivos }: PeticionDePantalla, do
   return fragmentoDe(resultados);
 }
 
+const subirAlDominio = accionSobreElDominio(subirLosFicheros);
+
 /**
  * `RUTA_DE_SUBIR`. Una subida que pasó del tope del servidor no trae dominio ni ficheros (no se leyó el cuerpo): se
  * apunta el aviso y se redirige a la página de elegir dominio, sin llamar a la aplicación. Si no, `subirLosFicheros`.
@@ -85,7 +87,7 @@ export const accionDeSubir: AccionDePantalla = (peticion) => {
     apuntarElAvisoDeSubida(AVISO_SUBIDA_GRANDE);
     return Promise.resolve(AVISO_DE_SUBIDA);
   }
-  return accionSobreElDominio(subirLosFicheros)(peticion);
+  return subirAlDominio(peticion);
 };
 
 async function anadirLaPagina({ aplicacion, parametros }: PeticionDePantalla, dominio: string): Promise<string> {
