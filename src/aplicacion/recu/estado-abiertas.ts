@@ -1,7 +1,7 @@
 import type { AbiertaCorregida } from '../../dominio/tare/correccion-abierta.ts';
 
 /** La última corrección de una pregunta abierta: lo que juntó la IA, o `undefined` si no pudo corregirla (RECU-7.8). */
-export interface UltimaCorreccion {
+interface UltimaCorreccion {
   readonly corregida: AbiertaCorregida | undefined;
 }
 

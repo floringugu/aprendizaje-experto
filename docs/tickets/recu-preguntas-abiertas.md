@@ -2,8 +2,8 @@
 fase: impl
 area: RECU
 depende: [recu-pasos-preguntas-abiertas, tare-examen-correccion]
-toca: [src/dominio/recu/, src/aplicacion/recu/preguntas-abiertas.ts, src/aplicacion/recu/casos-de-sesiones.ts, src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/sesion-en-curso.ts, src/aplicacion/comun/contenido.ts, src/aplicacion/comun/parametros.ts, tests/unidad/dominio/recu/, tests/unidad/aplicacion/recu/, config/en-rojo/RECU-7.*, docs/areas/RECU.md, docs/deuda-diseno.md, docs/tickets/recu-preguntas-abiertas.md]
-estado: abierto
+toca: [src/dominio/recu/, src/aplicacion/recu/preguntas-abiertas.ts, src/aplicacion/recu/casos-de-sesiones.ts, src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/sesion-en-curso.ts, src/aplicacion/comun/contenido.ts, src/aplicacion/comun/parametros.ts, src/aplicacion/comun/formato-contenido.ts, src/aplicacion/comun/estado-partes.ts, src/aplicacion/recu/estado-abiertas.ts, src/aplicacion/recu/presentacion.ts, src/aplicacion/recu/practica.ts, src/aplicacion/recu/primera-sesion.ts, src/aplicacion/diag/estado-respuestas.ts, src/aplicacion/diag/diagnostico.ts, src/aplicacion/tare/corregir-examen.ts, src/aplicacion/tare/resultado-examen.ts, src/aplicacion/bucl/calibracion.ts, src/aplicacion/mate/mesa.ts, src/aplicacion/mate/mesa-guardada.ts, src/aplicacion/mate/revision-del-material.ts, src/aplicacion/mate/descarga-de-contenido.ts, tests/unidad/aplicacion/comun/, tests/unidad/dominio/recu/, tests/unidad/aplicacion/recu/, config/en-rojo/RECU-7.*, docs/areas/RECU.md, docs/deuda-diseno.md, docs/tickets/recu-preguntas-abiertas.md]
+estado: hecho
 ---
 # RECU: las preguntas abiertas de la práctica (RECU-7.1 a 7.11)
 
@@ -35,6 +35,7 @@ La decisión 4 de `specs-preguntas-abiertas`: la pregunta abierta de práctica c
 ## Notas
 
 - Ticket specs pendiente (decisión del dueño del 07-12-2026): lo demás de MATE-4 con preguntas abiertas, es decir, que la IA proponga preguntas abiertas en el borrador del material y cómo se revisan. El formato del contenido ya valida la forma del ítem abierto (este ticket).
+- RECU-7.1 y RECU-7.2 siguen en `config/en-rojo/` (decisión del dueño del 07-12-2026): los cierra el ticket de aceptación `recu-pasos-abiertas-argumentos`, que crea el orquestador, al añadir los argumentos de `{falta}` a los dos pasos de `tests/aceptacion/pasos/preguntas-abiertas.ts`. Este ticket se da por hecho con los otros nueve escenarios fuera del rojo.
 
 ## Dudas
 
@@ -43,7 +44,7 @@ La decisión 4 de `specs-preguntas-abiertas`: la pregunta abierta de práctica c
 - **Propuesta (recomendada).** Validar en el formato solo la forma del ítem abierto: `rubrica` lista no vacía de criterios con `criterio`, `niveles` y `nivel_que_basta`; `referencia` texto no vacío; `ejemplos` lista de `{criterio, nivel, ejemplo}`; y sin `opciones`, `aceptadas` ni `valor`. Lo demás de MATE-4 (que la IA proponga abiertas en el borrador, cómo se revisan) queda para un ticket specs. El carril sigue con esta propuesta.
 - **Alternativa.** Un validador aparte para el contenido de la práctica y dejar el del borrador sin abiertas: duplica la validación de todo lo demás del ítem y hace que un borrador aprobado con abiertas no se pueda leer luego como contenido.
 
-**¿Quién arregla los dos pasos de RECU-7.1 y RECU-7.2 que cucumber no puede llamar?** Respuesta: pendiente.
+**¿Quién arregla los dos pasos de RECU-7.1 y RECU-7.2 que cucumber no puede llamar?** Respuesta (dueño, 07-12-2026): Ticket de aceptación aparte, la propuesta.
 - **Hallazgo.** Con la implementación, 13 de los 16 escenarios de `@RECU-7` pasan. Los otros 3 (RECU-7.1 y los dos Examples de RECU-7.2) caen antes de llegar a la aplicación: `tests/aceptacion/pasos/preguntas-abiertas.ts:73` (`'no ve {falta}, ni {falta} de referencia, ni la corrección…'`) y `:94` (`'la aplicación no acepta {falta}'`) declaran el callback sin argumentos, y el tipo `{falta}` (`tests/aceptacion/soporte/tipos-de-parametro.ts:193`) le pasa 2 y 1: cucumber da «function has 0 arguments, should have 2». impl no toca `tests/aceptacion/`.
 - **Propuesta (recomendada).** Un ticket `aceptacion` de RECU que añada los parámetros (`_falta: string`, ignorados) a esos dos callbacks y saque `config/en-rojo/RECU-7.1` y `RECU-7.2`. Este carril deja esos dos ficheros en rojo y saca los demás de RECU-7.
 - **Alternativa.** Esperar aquí a que se arreglen y sacar los once a la vez: el carril queda parado por dos líneas de otra fase.

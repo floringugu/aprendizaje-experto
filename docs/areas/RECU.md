@@ -94,3 +94,29 @@ Mini área con RECU ya cerrada. Sin pantalla: `src/interfaz` aún no existe.
 - RECU-6.4, 6.7 y 6.10 ya pasan: el ticket `recu-pasos-reintentos-aridad` dio a tres pasos de `tests/aceptacion/pasos/reintentos.ts` el `{item}` que declaran, y `escenarios_en_rojo.RECU` queda vacía.
 - `make cerrar-area A=RECU` da verde desde ese ticket (15-11-2026). RECU-6 se hizo de noche en `lote/1`, que no tenía el ítem numérico; el carril `traer-lote-recu` lo trajo a `main` el 15-11-2026 con cherry-pick. En la unión, `corregirYRegistrar` corrige con `corregir`: un reintento de un ítem numérico usa el margen y su feedback dice qué parte falla (`tests/unidad/aplicacion/recu/reintento-numerico.test.ts`).
 - Los ejemplos de la sesión siguen delante en `consultarSesion` hasta que la persona pueda estudiarlos (`estudiarEjemplo`, AYUD).
+
+## Preguntas abiertas (RECU-7, ticket `recu-preguntas-abiertas`, 07-12-2026)
+
+### Cómo funciona
+
+- **El ítem abierto, en el contenido** (`src/aplicacion/comun/contenido.ts`): `ContenidoDominio<Item>` es genérico; `ItemValidado` es `ItemCerrado | ItemAbierto`, y `esAbierto` los distingue. `ItemAbierto.respuesta` lleva `rubrica` (criterios con `niveles` y `nivel_que_basta`), `referencia` y `ejemplos`, sin `opciones`, `aceptadas` ni `valor`. `validarContenido` comprueba su forma con `REGLAS_DE_LA_ABIERTA` (`formato-contenido.ts`), también al aprobar el material de MATE (respuesta del dueño del 07-12-2026 en el ticket).
+- **Tres casos de uso** (`src/aplicacion/recu/preguntas-abiertas.ts`, cableados en `casos-de-sesiones.ts`): `responderPreguntaAbierta` rechaza la respuesta en blanco (`estaEnBlanco`, RECU-7.2) y la guarda a la espera de la confianza, o en un reintento la corrige ya (RECU-7.10); `declararConfianzaEnPreguntaAbierta` corrige y registra; `consultarCorreccionDePreguntaAbierta` enseña la última corrección, y nada antes de la confianza (RECU-7.4). `responderItem` y `declararConfianza` rechazan las abiertas.
+- **La IA, entre dos `enDominio`:** `enDominio` es síncrono y la IA no. La fase 1 valida y lee; la IA corrige fuera, con `corregirPregunta` de `src/aplicacion/tare/corregir-examen.ts` (las pasadas y la mediana por criterio de TARE, sin duplicarlas), `correcciones_por_pregunta_abierta` veces y leyendo las cifras en cada uso (RECU-7.11); la fase 2 anota el resultado.
+- **Qué cuenta** (`aciertoDeLaAbierta`, `src/dominio/recu/abiertas.ts`): una acertada o una fallada se registran con `registrarIntento`, como un cerrado, y la fallada vuelve en la sesión (RECU-6). Una nota dudosa o una pregunta que la IA no pudo corregir no dejan intento: `soltarRespuesta` suelta la respuesta y `sesionTrasNoContar` (`colaTrasNoContar` en `src/dominio/recu/reintentos.ts`) saca el ítem de la cola sin que vuelva.
+- **La última corrección, en `estado.abiertas`** (`src/aplicacion/recu/estado-abiertas.ts`, línea `abiertas` de `comun/estado-partes.ts`): guarda `{ corregida }` por ítem, y una respuesta nueva la olvida. Guarda lo que calculó el dominio de TARE y no la corrección que se enseña, que se arma al consultarla con el ítem; así el estado no depende de `preguntas-abiertas.ts`, que depende de él. No se guarda en disco, como la sesión en curso.
+
+### Interfaces descartadas y por qué
+
+- **Elegida:** tipar el contenido validado con `ItemValidado`, aparte del ítem del borrador de MATE, y convertir el aprobado al entrar en la mesa (`aprobadoEnLaMesa`, D-RECU-1).
+- **Descartada:** añadir el ítem abierto al tipo del borrador (`BorradorDominio`). Motivo: el soporte de aceptación (`tests/aceptacion/`, protegido) construye borradores con ese tipo y dejaba de compilar.
+- **Descartada:** un validador aparte para el contenido de la práctica. Motivo: duplica la validación de todo lo demás del ítem, y un borrador aprobado con abiertas no se podría leer luego como contenido.
+
+### Deuda
+
+- No paga ninguna: es comportamiento nuevo con el área cerrada.
+- Anotada (`docs/deuda-diseno.md`): D-RECU-1 (la conversión del aprobado en la mesa de MATE) y D-RECU-2 (la corrección que llega cuando ya hay otra respuesta). D2 crece: `CriterioDeAbierta` repite `CriterioDelExamen` de TARE.
+
+### Pendiente del área
+
+- RECU-7.1 y RECU-7.2 siguen en `config/en-rojo/`: sus pasos (`tests/aceptacion/pasos/preguntas-abiertas.ts:73` y `:94`) no declaran los argumentos de `{falta}`, y cucumber no los llama. Los cierra el ticket de aceptación `recu-pasos-abiertas-argumentos` (decisión del dueño del 07-12-2026).
+- Lo demás de MATE-4 con preguntas abiertas (que la IA las proponga en el borrador y cómo se revisan) espera un ticket specs; con él se paga D-RECU-1.
