@@ -704,6 +704,7 @@ Característica: Criterio de dominio
     @MAST-12.3 @extrapolacion
     Escenario: Perder el dominio de un objetivo no baja el rango del dominio
       Dado que la persona está en la fase «intermedio» con O1, O2 y O3 dominados
+      Y que O1 está dominado con un acierto sin ayuda del 85 %
       Cuando la persona falla un repaso de un ítem de O1 que había acertado
       Entonces O1 deja de estar dominado
       Y el rango del dominio sigue siendo «Intermedio»
