@@ -404,3 +404,15 @@ Cambio de specs de MATE ya cerrada, para que el área se reabra una vez antes de
 
 - **Elegida:** texto con tabuladores y las cabeceras `#separator:tab`, `#html:true` y `#tags column:3`. Los campos son HTML, así que se escapan; un tabulador pasa a `&#9;`, un salto de línea a `<br>` y un `#` inicial a `&#35;`, para que ni una cabecera ni un campo partan la línea.
 - **Descartada:** un paquete `.apkg`, que pide una dependencia (SQLite y un ZIP) para dar lo mismo que importa el texto.
+
+## Los pasos del nombre y el icono de los objetivos (MATE-10, ticket `mate-pasos-iconos`, 07-12-2026)
+
+Los 20 escenarios MATE-10.1 a 10.20 tienen pasos y fallan en rojo, por una comprobación o por «Sin implementar». Los pasos están en `tests/aceptacion/pasos/material-nombres-iconos.ts` (IA, aprobado, abrir pantallas y lo que se pide), `material-nombres-iconos-borrador.ts` («Dado» y propuestas de la IA) y `material-nombres-iconos-revision.ts` (revisión, rejilla, «Ver todos», «Progreso» y Material); el estado y los ayudantes, en `tests/aceptacion/soporte/escenario-nombres-iconos.ts` y `nombres-iconos.ts`. Los formatos son provisionales: `mate-iconos-datos` y `mate-iconos-revision` los fijan, y si cambian, cambian en el soporte y no en los pasos.
+
+- **Antecedentes:** la longitud máxima y el catálogo son los parámetros `longitud_maxima_nombre_objetivo` y `catalogo_iconos_objetivo`; el catálogo de la tabla da a cada icono el tema «Tema de <id>».
+- **Contenido:** el objetivo lleva `nombre`, `icono` e `iconos_sugeridos`; el borrador lleva `propuestas_de_nombre`, una lista de `{objetivo, nombre, icono, iconos_sugeridos?}` para los objetivos ya aprobados. Los objetivos que no son los del «Dado» llevan un nombre, para que la aplicación no los pida.
+- **La IA:** la petición de O3 lleva `nombresDe` (`{objetivo, instruccion}` de cada uno) y `catalogoDeIconos`, y ni `documento`, ni `pdf`, ni `texto`; la respuesta es `{objetivos: [{id, nombre, icono, iconos_sugeridos}]}`. La petición de redactar (O2) también lleva `catalogoDeIconos`.
+- **Lo que aparta la aplicación:** cada pieza apartada lleva un `motivo` («le falta el nombre», «su nombre pasa de 30 caracteres», «su icono no está en el catálogo»…); un rechazo al corregir con un nombre que no vale lleva `campo: 'nombre'` y, si pasa del máximo, un `motivo` con el máximo.
+- **Casos de uso:** `CasosDeNombresEIconos`, en `src/aplicacion/comun/aplicacion.ts`, con siete métodos que lanzan «Sin implementar». `PropuestaDeNombre` lleva el `objetivo` (el id, que no se enseña), la `instruccion` con la que la persona reconoce el objetivo sin nombre, la `marca` «Propuesto por la IA», el nombre, el icono y la rejilla de 12.
+- **Un paso por ahora lleva el catálogo:** «tiene ese objetivo con el icono … y los iconos sugeridos …, en ese orden» comprueba también que la petición a la IA llevó el catálogo, porque MATE-10.15 pasaba sola (la aplicación ya guarda lo que entrega la IA) y la etapa 3 pide que cada escenario en rojo falle.
+- **Pasos con más de 3 parámetros:** `soporte/aridad.ts` da a un paso con resto de parámetros la aridad de su frase, que Cucumber compara y la regla `max-params` no deja declarar.
