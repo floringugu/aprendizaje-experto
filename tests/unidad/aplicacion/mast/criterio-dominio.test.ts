@@ -105,6 +105,15 @@ function conExamenEntregado(acertadasDeO2: number): Preparado {
   return preparado;
 }
 
+/** Un dominio con O2: J1 y J2 acertados antes del tope y, después, J1 fallado y J3 acertado. */
+function conIntentosAntesYDespues(): Preparado {
+  const preparado = preparar();
+  responderO2(preparado, { items: ['J1', 'J2'], aciertos: 2, fecha: ANTES });
+  responder(preparado, { item: 'J1', objetivo: 'O2', fecha: DESPUES, correcta: false });
+  responder(preparado, { item: 'J3', objetivo: 'O2', fecha: DESPUES, correcta: true });
+  return preparado;
+}
+
 const dominados = ({ estado }: Preparado): string[] => [...estado.avance.dominados];
 const ofrecido = ({ casos }: Preparado): boolean | undefined => {
   const oferta = casos.consultarOfertaExamenFinal({ dominio: DOMINIO });
@@ -215,10 +224,7 @@ describe('el criterio de dominio hasta una fecha', () => {
   });
 
   it('@BUCL-4 itemsEIntentosDelObjetivo con `hasta` solo da el último intento de esa fecha o anterior', () => {
-    const preparado = preparar();
-    responderO2(preparado, { items: ['J1', 'J2'], aciertos: 2, fecha: ANTES });
-    responder(preparado, { item: 'J1', objetivo: 'O2', fecha: DESPUES, correcta: false });
-    responder(preparado, { item: 'J3', objetivo: 'O2', fecha: DESPUES, correcta: true });
+    const preparado = conIntentosAntesYDespues();
     const intentosHasta = (hasta?: Date) =>
       conSituacion(preparado, (situacion) =>
         itemsEIntentosDelObjetivo(situacion, 'O2', { cuentanDesde: new Map(), hasta }),
@@ -235,10 +241,7 @@ describe('el criterio de dominio hasta una fecha', () => {
   });
 
   it('@BUCL-4 itemsEIntentosDelObjetivo sin `hasta` da todos los intentos, también los posteriores', () => {
-    const preparado = preparar();
-    responderO2(preparado, { items: ['J1', 'J2'], aciertos: 2, fecha: ANTES });
-    responder(preparado, { item: 'J1', objetivo: 'O2', fecha: DESPUES, correcta: false });
-    responder(preparado, { item: 'J3', objetivo: 'O2', fecha: DESPUES, correcta: true });
+    const preparado = conIntentosAntesYDespues();
     const { ultimoIntento } = conSituacion(preparado, (situacion) =>
       itemsEIntentosDelObjetivo(situacion, 'O2', { cuentanDesde: new Map() }),
     );
