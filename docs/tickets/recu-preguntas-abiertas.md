@@ -31,3 +31,10 @@ La decisión 4 de `specs-preguntas-abiertas`: la pregunta abierta de práctica c
 **Descartado 2: corregir la práctica envolviendo la pregunta en un `ExamenComprobado` de una pregunta y llamando a `corregirAbiertas`.** No toca `tare`, pero obliga a inventar modelos y duración y ata la práctica al formato del examen.
 
 **Descartado 3: que `responderItem`/`declararConfianza` sirvan también a las abiertas.** Su retorno es síncrono y la IA es asíncrona; las firmas separadas ya están fijadas por los pasos.
+
+## Dudas
+
+**¿El validador del contenido acepta el ítem abierto, aunque lo comparte el borrador de MATE?** Respuesta: pendiente.
+- **Hallazgo.** `validarContenido` (`src/aplicacion/comun/formato-contenido.ts`, `GRUPOS_DE_LA_RESPUESTA`) es el mismo para `contenido/<dominio>.json` y para el borrador de MATE. Sin un grupo nuevo, un ítem con `rubrica`, `referencia` y `ejemplos` falla en «respuesta», y por eso caen los 16 escenarios de RECU-7. `specs-preguntas-abiertas` deja fuera la validación del borrador de MATE (MATE-4), y este ticket lo repite en «Detalle».
+- **Propuesta (recomendada).** Validar en el formato solo la forma del ítem abierto: `rubrica` lista no vacía de criterios con `criterio`, `niveles` y `nivel_que_basta`; `referencia` texto no vacío; `ejemplos` lista de `{criterio, nivel, ejemplo}`; y sin `opciones`, `aceptadas` ni `valor`. Lo demás de MATE-4 (que la IA proponga abiertas en el borrador, cómo se revisan) queda para un ticket specs. El carril sigue con esta propuesta.
+- **Alternativa.** Un validador aparte para el contenido de la práctica y dejar el del borrador sin abiertas: duplica la validación de todo lo demás del ítem y hace que un borrador aprobado con abiertas no se pueda leer luego como contenido.
