@@ -9,6 +9,7 @@ import {
 } from '../comun/contenido.ts';
 import type { BorradorDominio, EjemploDeObjetivoAprobado, Mesa, TareaDelBorrador } from './mesa.ts';
 import type { AprobadoParaLaIa, ReservadosDe } from '../comun/puertos.ts';
+import type { ReglasDeNombre } from '../../dominio/mate/nombre-e-icono.ts';
 import { revisarEntrega, type EntregaRevisada, type TareaDeLaIa } from './redaccion-formato.ts';
 import { crearAsignador, type Asignador } from './redaccion-ids.ts';
 
@@ -19,6 +20,8 @@ import { crearAsignador, type Asignador } from './redaccion-ids.ts';
 /** Una pieza que no entra en el borrador: la propiedad del formato que no cumple (MATE-2.3). */
 export interface Apartada {
   readonly falta: string;
+  /** Solo si `falta` es `nombre` o `icono` y la IA lo dio pero no vale: por qué, para la persona (MATE-10.2, 10.10). */
+  readonly motivo?: string;
 }
 
 /** El borrador con lo que entregó la IA, y lo que no entró. */
@@ -58,6 +61,12 @@ export function peticionDeReservados(mesa: Mesa, objetivo: string): ReservadosDe
   return { objetivo, enunciados: items.map(({ enunciado }) => enunciado) };
 }
 
+/** Lo que `incorporarEntrega` necesita además de la mesa y la entrega: las reglas del nombre y, si se piden reservados, de qué objetivo. */
+export interface OpcionesDeEntrega {
+  readonly reglas: ReglasDeNombre;
+  readonly reservadosDe?: string;
+}
+
 /**
  * Añade al borrador de la mesa las piezas válidas de `entrega`, el JSON tal como lo dio la IA, y aparta las
  * demás. No toca el aprobado. La mesa de entrada no repite ids, y el borrador que devuelve tampoco.
@@ -65,6 +74,10 @@ export function peticionDeReservados(mesa: Mesa, objetivo: string): ReservadosDe
  * **Qué se lee.** Las listas `objetivos`, `ejemplos_resueltos` (los ejemplos que van aparte), `items`,
  * `categorias` y `tareas` de la entrega, y se recorren en ese orden. Una lista que falta, o que no es una
  * lista, no aporta nada; si la entrega no es un objeto, no aporta nada. El resto, como su `dominio`, se ignora.
+ *
+ * **Nombre e icono** (MATE-10). Un objetivo tiene además que traer un `nombre` y un `icono` que valgan según `opciones.reglas`
+ * (largo máximo y catálogo); si no, se aparta con `falta: 'nombre'` o `'icono'` y, si estaba pero no valía, con el
+ * `motivo`. Los que entran llevan el nombre limpio y 11 `iconos_sugeridos` (ver `revisarEntrega`).
  *
  * **Formato.** Cada pieza se valida con `falloDeLaPiezaSuelta` de su tipo; un objetivo, con los ejemplos que
  * lleva dentro. La que falla se aparta con `{ falta }`, solo eso (@MATE-2.3, @MATE-2.5, @MATE-2.7, @MATE-2.9).
@@ -98,18 +111,18 @@ export function peticionDeReservados(mesa: Mesa, objetivo: string): ReservadosDe
  * ejemplos de su objetivo, ya sin `objetivo`, si ese objetivo es uno válido de la misma entrega; si no, va
  * a los `ejemplos_resueltos` de la raíz del borrador, con su `objetivo` («Mecanismo» 4).
  *
- * **Con `reservadosDe`** (al pedir más reservados de ese objetivo, @MATE-2.11). Solo cuentan los ítems: las
+ * **Con `opciones.reservadosDe`** (al pedir más reservados de ese objetivo, @MATE-2.11). Solo cuentan los ítems: las
  * demás listas se ignoran, sin entradas en `apartadas`, porque no se pidieron. Cada ítem se aparta, por este
  * orden, si no cumple el formato; con `falta: 'objetivo'` si su `objetivo` no es `reservadosDe`; y con
  * `falta: 'reservado'` si su `reservado` no es `true` (regla que la feature no cubre, «Reservados» de MATE).
  */
-export function incorporarEntrega(mesa: Mesa, entrega: unknown, reservadosDe?: string): EntregaIncorporada {
-  const revisada = revisarEntrega(entrega, reservadosDe);
+export function incorporarEntrega(mesa: Mesa, entrega: unknown, opciones: OpcionesDeEntrega): EntregaIncorporada {
+  const revisada = revisarEntrega(entrega, opciones.reglas, opciones.reservadosDe);
   const nuevas = piezasNuevas(mesa, revisada);
   return {
     borrador: conLasPiezas(mesa.borrador, nuevas),
-    // Una apartada es solo su `falta`: el resto del fallo (qué pieza es) lo da el comentario de `Apartada`.
-    apartadas: revisada.fallos.map(({ falta }) => ({ falta })),
+    // Una apartada es su `falta` y, si lo hay, su `motivo`: el resto del fallo (qué pieza es) lo da `Apartada`.
+    apartadas: revisada.fallos.map(({ falta, motivo }) => sinIndefinidos({ falta, motivo })),
   };
 }
 

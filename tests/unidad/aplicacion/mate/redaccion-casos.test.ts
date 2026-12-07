@@ -11,12 +11,14 @@ import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
 import {
   BYTES_DEL_PDF,
+  CATALOGO_DE_PRUEBA,
   conPdfEnElMaterial,
   DOCUMENTO,
   DOMINIO,
   entregaCon,
   ficherosQueApuntan,
   itemReservado,
+  PARAMETROS_DE_NOMBRE,
   RUTA_DEL_APROBADO,
   RUTA_DEL_BORRADOR,
   URL_TEMA3,
@@ -26,7 +28,7 @@ import { categoria, escribirMesa, ids, item, mesaDe, objetivo, tarea } from '../
 // Los casos `redactarBorrador` y `pedirMasReservados`, que comparten cuerpo: el orden de sus rechazos, lo que
 // recibe la IA y lo que se escribe con lo que entrega.
 
-type Externos = Pick<Dependencias, 'ficheros' | 'leerIa'>;
+type Externos = Pick<Dependencias, 'ficheros' | 'leerIa' | 'leerParametros'>;
 type Lanzar = (
   externos: Externos,
   peticion: { dominio: string; documento: string },
@@ -59,6 +61,8 @@ function iaQueEntrega(entrega: unknown, alRedactar: () => void = () => undefined
   const peticiones: PeticionDeRedaccion[] = [];
   const ia: RedactorIa = {
     redactar: (peticion) => {
+      // Estos casos solo redactan: una petición de nombres (sin `documento`) no es de ellos.
+      if (!('documento' in peticion)) return Promise.reject(new Error('Solo se atienden peticiones de redacción'));
       peticiones.push(peticion);
       alRedactar();
       return Promise.resolve(entrega);
@@ -75,7 +79,11 @@ function entorno(entrega: unknown = {}, alRedactar?: (base: ReturnType<typeof fi
   const { ia, peticiones } = iaQueEntrega(entrega, () => alRedactar?.(memoria));
   const leerIa = vi.fn((): RedactorIa | undefined => ia);
   const apuntados = ficherosQueApuntan(memoria.ficheros);
-  const externos: Externos = { ficheros: apuntados.ficheros, leerIa };
+  const externos: Externos = {
+    ficheros: apuntados.ficheros,
+    leerIa,
+    leerParametros: () => PARAMETROS_DE_NOMBRE,
+  };
   // `base` guarda sin apuntar (con él se prepara el material y actúa la IA); `externos` es lo que recibe el caso.
   return { base: memoria, contenidos: memoria.contenidos, ...apuntados, peticiones, externos, leerIa };
 }
@@ -228,7 +236,9 @@ describe('lo que recibe la IA', () => {
     await redactarBorrador(externos, PETICION);
 
     expect(leerIa).toHaveBeenCalledTimes(1);
-    expect(peticiones).toStrictEqual([{ documento: DOCUMENTO, pdf: BYTES_DEL_PDF, aprobado: APROBADO_PARA_LA_IA }]);
+    expect(peticiones).toStrictEqual([
+      { documento: DOCUMENTO, pdf: BYTES_DEL_PDF, aprobado: APROBADO_PARA_LA_IA, catalogoDeIconos: CATALOGO_DE_PRUEBA },
+    ]);
     expect(peticiones[0]).not.toHaveProperty('reservadosDe');
   });
 
@@ -242,6 +252,7 @@ describe('lo que recibe la IA', () => {
         documento: DOCUMENTO,
         pdf: BYTES_DEL_PDF,
         aprobado: APROBADO_PARA_LA_IA,
+        catalogoDeIconos: CATALOGO_DE_PRUEBA,
         reservadosDe: { objetivo: 'O1', enunciados: ['Enunciado de I1', 'Enunciado de I2'] },
       },
     ]);
@@ -263,6 +274,7 @@ describe('lo que recibe la IA', () => {
         documento: URL_TEMA3,
         texto: FRASE_DE_LA_PAGINA,
         aprobado: APROBADO_PARA_LA_IA,
+        catalogoDeIconos: CATALOGO_DE_PRUEBA,
         reservadosDe: { objetivo: 'O1', enunciados: ['Enunciado de I1', 'Enunciado de I2'] },
       },
     ]);

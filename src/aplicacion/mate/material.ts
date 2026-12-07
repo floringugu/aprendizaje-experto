@@ -3,6 +3,7 @@ import type { Dependencias } from '../comun/dependencias.ts';
 import { dominioValido } from '../comun/dominio-valido.ts';
 import { documentosDelMaterial, guardarDocumento, lecturaDelDocumento } from './material-guardado.ts';
 import type { Mesa } from './mesa.ts';
+import { catalogoDeIconos, reglasDeNombre } from './nombres-de-objetivos.ts';
 import { escribirBorrador, leerMesa } from './mesa-guardada.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Ficheros, LibreOffice, PaginaDescargada, PeticionDeRedaccion, ReservadosDe } from '../comun/puertos.ts';
@@ -48,7 +49,7 @@ interface DocumentoParaRedactar {
 /** Al pedir más reservados: el documento y el objetivo del que se piden (MATE-2.10). */
 type PeticionReservados = DocumentoParaRedactar & { readonly objetivo: string };
 
-type ExternosDeRedaccion = Pick<Dependencias, 'ficheros' | 'leerIa'>;
+type ExternosDeRedaccion = Pick<Dependencias, 'ficheros' | 'leerIa' | 'leerParametros'>;
 
 /** Los casos de la revisión están en revision-del-material.ts, con su hueco de deshacer. */
 export interface CasosDeMaterial extends CasosDeRevision {
@@ -321,12 +322,12 @@ const MOTIVO_SIN_IA = 'Para redactar borradores hay que configurar una IA en Aju
  *    con `causa` `objetivo_no_encontrado` y el objetivo en el motivo.
  * 5. **Documento.** `lecturaDelDocumento`, que rechaza con `documento_no_encontrado`: da el PDF o, de una
  *    página web, su texto (@MATE-2.15 a 2.17).
- * 6. **Redacción.** `await ia.redactar({ documento, pdf o texto, aprobado: aprobadoParaLaIa(mesa.aprobado) })`, con
- *    `reservadosDe` si hay objetivo. Si la IA rechaza la promesa, el rechazo se propaga sin capturarlo: qué
+ * 6. **Redacción.** `await ia.redactar({ documento, pdf o texto, aprobado: aprobadoParaLaIa(mesa.aprobado), catalogoDeIconos })`,
+ *    con `reservadosDe` si hay objetivo. Si la IA rechaza la promesa, el rechazo se propaga sin capturarlo: qué
  *    ve la persona lo decide PANT (`docs/areas/PANT.md`, «Qué devuelve `leerIa` sin sesión»).
  * 7. **Incorporación.** Vuelve a leer la mesa con `leerMesa`, que rechaza igual que en el paso 3: la IA tarda,
  *    y si la persona aprueba una pieza mientras tanto, incorporar en la mesa de antes la devolvería al
- *    borrador con el mismo id que en el aprobado. `incorporarEntrega(mesa, entrega, objetivo)` y
+ *    borrador con el mismo id que en el aprobado. `incorporarEntrega(mesa, entrega, { reglas, reservadosDe })`, con `reglas` de `reglasDeNombre(leerParametros())` (MATE-10), y
  *    `escribirBorrador` con lo que devuelve; el aprobado no se escribe (@MATE-2.1).
  *
  * Acepta con las `apartadas` de `incorporarEntrega`. Ningún rechazo escribe nada.
@@ -344,7 +345,7 @@ async function redactarConLaIa(
   if (ia === undefined) {
     return rechazarPorCausa('sin_ia', MOTIVO_SIN_IA);
   }
-  const paraLaIa = peticionParaLaIa(externos.ficheros, peticion, objetivo);
+  const paraLaIa = peticionParaLaIa(externos, peticion, objetivo);
   if (!paraLaIa.ok) {
     return paraLaIa;
   }
@@ -356,7 +357,10 @@ async function redactarConLaIa(
   if (!lectura.ok) {
     return lectura;
   }
-  const { borrador, apartadas } = incorporarEntrega(lectura.valor.mesa, entrega, objetivo);
+  const { borrador, apartadas } = incorporarEntrega(lectura.valor.mesa, entrega, {
+    reglas: reglasDeNombre(externos.leerParametros()),
+    ...sinIndefinidos({ reservadosDe: objetivo }),
+  });
   escribirBorrador(externos.ficheros, peticion.dominio, borrador);
   return aceptar({ apartadas });
 }
@@ -366,10 +370,11 @@ async function redactarConLaIa(
  * lo hay) y el PDF o el texto del documento. Un rechazo en cualquiera de ellos no llega a la IA.
  */
 function peticionParaLaIa(
-  ficheros: Ficheros,
+  externos: ExternosDeRedaccion,
   peticion: DocumentoParaRedactar,
   objetivo: string | undefined,
 ): Resultado<PeticionDeRedaccion> {
+  const { ficheros } = externos;
   const lectura = leerMesa(ficheros, peticion.dominio);
   if (!lectura.ok) {
     return lectura;
@@ -387,6 +392,8 @@ function peticionParaLaIa(
     documento: peticion.documento,
     ...documento.valor,
     aprobado: aprobadoParaLaIa(mesa.aprobado),
+    // La IA elige el icono de cada objetivo de este catálogo (MATE-10.3).
+    catalogoDeIconos: catalogoDeIconos(externos.leerParametros()),
     ...sinIndefinidos({ reservadosDe: reservadosDe.valor }),
   });
 }
