@@ -27,12 +27,12 @@ La maqueta aprobada enseña cosas que las consultas de TARE no daban. Se añadie
 
 ## Deuda pagada
 
-Se completa al cerrar el área.
+Ninguna. El ticket solo añade campos a los tipos de las consultas. La revisión de código anotó `D-TARE-3` a `D-TARE-10`.
 
 ## Mutación
 
-Se completa al cerrar el área.
+La mutación entera no se pasó en local; la CI pasa la incremental (ticket `tare-datos-pantallas`, 07-12-2026). Los datos nuevos tienen test unitario cada uno, con valores concretos.
 
 ## Bloqueos de los hooks
 
-Se completa al cerrar el área.
+`make bloqueos A=TARE` (07-12-2026): el registro no tiene anotaciones con esta área en curso.

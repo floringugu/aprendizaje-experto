@@ -3,7 +3,7 @@ fase: impl
 area: TARE
 depende: []
 toca: [src/aplicacion/tare/, src/dominio/tare/, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, src/aplicacion/comun/persistencia-examen.ts, tests/unidad/aplicacion/comun/persistencia-examen-correccion.test.ts, tests/unidad/aplicacion/recu/preguntas-abiertas.test.ts, docs/areas/TARE.md, docs/deuda-diseno.md, docs/tickets/tare-datos-pantallas.md]
-estado: abierto
+estado: hecho
 ---
 # TARE: las consultas del examen final dan los datos que enseña la maqueta aprobada
 
