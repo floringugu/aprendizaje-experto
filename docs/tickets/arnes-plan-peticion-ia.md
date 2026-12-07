@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [specs-ayud-evidencia]
 toca: [docs/plan.md, docs/tickets/arnes-plan-peticion-ia.md]
-estado: abierto
+estado: hecho
 ---
 # La tabla «Lo que se pide a la IA» del plan, al día con `config/peticion-ia.md`
 
