@@ -6,6 +6,8 @@ import type { PropuestaDeNombreDelBorrador } from '../soporte/escenario-nombres-
 import { mundo } from '../soporte/mundo.ts';
 import {
   comprobarNombreEIcono,
+  ICONO,
+  NOMBRE,
   dejarObjetivoPendiente,
   dejarPropuesta,
   dejarSinNombre,
@@ -67,7 +69,7 @@ Given(
 Given(
   'que contenido\\/borradores\\/ficticio.json tiene una propuesta de nombre y de icono de {objetivo}, pendiente',
   (objetivo: string) => {
-    dejarPropuesta(mundo(), { objetivo, nombre: 'Derivadas', icono: 'derivadas' });
+    dejarPropuesta(mundo(), { objetivo, nombre: NOMBRE, icono: ICONO });
   },
 );
 
