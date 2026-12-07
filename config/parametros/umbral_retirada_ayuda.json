@@ -4,5 +4,5 @@
   "seccion": ["4", "2.3"],
   "nivel_evidencia": "bien establecido",
   "extrapolacion": true,
-  "nota": "El efecto de inversión de la pericia está bien establecido, sobre todo en laboratorio (sección 2.3 y tabla de la sección 3). La Fase 2 dice «reducción de la guía cuando el rendimiento sin ayuda supera el umbral» sin dar cifra, y el bucle semanal dice «si cae, reintroducirla». Usar el mismo umbral que el de dominio para retirar y para reintroducir la ayuda es una decisión aprobada del autor, sin evidencia propia."
+  "nota": "El efecto de inversión de la pericia está bien establecido en laboratorio (sección 2.3 y tabla de la sección 3); el nivel de este parámetro es el del efecto, no el del valor. El umbral 0,85 es decisión del autor, extrapolación sin evidencia propia (sección 4, «Qué es extrapolación del autor»: los umbrales de transición). La Fase 2 dice «reducción de la guía cuando el rendimiento sin ayuda supera el umbral» sin dar cifra, y el bucle semanal dice «si cae, reintroducirla». Usar el mismo umbral que el de dominio para retirar y para reintroducir la ayuda es también una decisión aprobada del autor."
 }

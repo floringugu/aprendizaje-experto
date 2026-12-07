@@ -1,8 +1,8 @@
 {
   "descripcion": "Si por defecto se piden autoexplicaciones mientras se estudian ejemplos resueltos.",
   "valor": false,
-  "seccion": ["2.2", "4"],
-  "nivel_evidencia": "bien establecido",
+  "seccion": ["2.2", "4", "6"],
+  "nivel_evidencia": "prometedor",
   "extrapolacion": true,
-  "nota": "Barbieri et al. (2023), dentro de la evidencia sobre ejemplos resueltos (bien establecido para novatos): añadir instrucciones de autoexplicación redujo el beneficio. Los 55 estudios son de matemáticas; aplicarlo a otros dominios es extrapolación (sección 4: «la aplicación a dominios no estudiados»). El informe no clasifica esta interacción por separado."
+  "nota": "Barbieri et al. (2023), dentro de la evidencia sobre ejemplos resueltos (bien establecido para novatos): añadir instrucciones de autoexplicación redujo el beneficio. De esa interacción el informe solo da indicios (secciones 2.2 y 6, «hay indicios de interacciones negativas»), no un efecto bien establecido: por eso el nivel es «prometedor». Los 55 estudios son de matemáticas; aplicarlo a otros dominios es extrapolación (sección 4: «la aplicación a dominios no estudiados»). El informe no clasifica esta interacción por separado."
 }
