@@ -110,6 +110,16 @@ export class RespuestasDelDominio {
   }
 
   /**
+   * La respuesta no cuenta: una pregunta abierta con la nota dudosa, o que la IA no pudo corregir (@RECU-7.6,
+   * @RECU-7.8). Deja de estar pendiente, y el ítem, en curso, sin registrar ningún intento: así su fuente se abre
+   * como tras un feedback (@MATE-7.1).
+   */
+  soltarRespuesta(item: string): void {
+    this.pendientes.delete(item);
+    this.itemsEnCurso.delete(item);
+  }
+
+  /**
    * Olvida las respuestas pendientes y los ítems en curso, y conserva los intentos. Lo pide el cierre del
    * diagnóstico: una respuesta suya sin confianza ya no cuenta, y un ítem que presentó y la persona no
    * respondió tendría, si siguiera en curso, la fuente cerrada para siempre.
