@@ -58,18 +58,17 @@ export function intentosQueCuentanDesde(
 
 /**
  * Los ítems no reservados del objetivo y el último intento de cada uno, solo con los que cuentan desde
- * `cuentanDesde` (@MAST-1.2, @MAST-1.8, @MAST-4.2, TARE-5) y, si se da `hasta`, hasta esa fecha incluida. Es la misma
+ * `corte.cuentanDesde` (@MAST-1.2, @MAST-1.8, @MAST-4.2, TARE-5) y, si se da `corte.hasta`, hasta esa fecha incluida. Es la misma
  * selección para decidir el dominio y para calcular el rango (MAST-9, MAST-10), hoy o en otra fecha (BUCL-4).
  */
 export function itemsEIntentosDelObjetivo(
   { contenido, estado }: Situacion,
   objetivo: string,
-  cuentanDesde: ReadonlyMap<string, Date>,
-  hasta?: Date,
+  corte: { readonly cuentanDesde: ReadonlyMap<string, Date>; readonly hasta?: Date | undefined },
 ): { readonly items: readonly string[]; readonly ultimoIntento: ReadonlyMap<string, boolean> } {
   return {
     items: itemsDelObjetivo(sinReservados(contenido.items), objetivo).map((item) => item.id),
-    ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(undefined, cuentanDesde.get(objetivo), hasta),
+    ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(undefined, corte.cuentanDesde.get(objetivo), corte.hasta),
   };
 }
 
@@ -97,7 +96,7 @@ function leerUmbralYMomento(entorno: Entorno, situacion: Situacion): UmbralYMome
 function reevaluarObjetivo(situacion: Situacion, objetivo: string, momento: UmbralYMomento): EvaluacionDominio {
   const { contenido, estado } = situacion;
   const evaluacion = evaluarDominio({
-    ...itemsEIntentosDelObjetivo(situacion, objetivo, momento.cuentanDesde),
+    ...itemsEIntentosDelObjetivo(situacion, objetivo, { cuentanDesde: momento.cuentanDesde }),
     umbral: momento.umbral,
     dominadoAntes: estado.avance.dominados.has(objetivo),
   });
