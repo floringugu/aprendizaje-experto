@@ -2,7 +2,7 @@ import { Given } from '@cucumber/cucumber';
 import type { DataTable } from '@cucumber/cucumber';
 import type { CategoriaContenido } from '../../../src/aplicacion/comun/contenido.ts';
 import { aFase, llegarAFase } from '../soporte/acciones.ts';
-import { mundo } from '../soporte/mundo.ts';
+import { aceptado, mundo } from '../soporte/mundo.ts';
 import { instanteUtc } from '../soporte/reloj.ts';
 
 // Pasos que montan el dominio de prueba: su contenido, la persona y el reloj.
@@ -63,6 +63,14 @@ Given('que hoy es {fecha}', (fecha: string) => {
 function ponerEnFase(textoFase: string): void {
   const actual = mundo();
   const fase = aFase(textoFase);
+  if (fase === 'diagnostico') {
+    // Todavía en el diagnóstico (MAST-12.2): la persona abre el dominio y no lo termina.
+    actual.diagnosticoPrevio = false;
+    actual.preparar(() => {
+      aceptado(actual.aplicacion().abrirDominio({ dominio: actual.dominio }));
+    });
+    return;
+  }
   actual.preparar(() => {
     llegarAFase(actual, fase);
   });

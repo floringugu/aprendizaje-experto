@@ -21,6 +21,8 @@ const PARAMETROS_DE_UN_VALOR: readonly (readonly [string, string])[] = [
     'separacion_minima_examenes_finales_meses',
   ],
   ['que las semanas de retención diferida configuradas son {numeros}', 'retencion_diferida_semanas'],
+  ['que el corte de Bronce II configurado es del {fraccion}', 'corte_bronce_ii'],
+  ['que el corte de Bronce III configurado es del {fraccion}', 'corte_bronce_iii'],
   ['que el número de prepreguntas configurado es {int}', 'numero_prepreguntas'],
   ['que la fase de intercalado configurada es {texto}', 'fase_intercalado'],
   ['que el mínimo de ítems de las pantallas de calibración configurado es {int}', 'minimo_items_calibracion_visual'],

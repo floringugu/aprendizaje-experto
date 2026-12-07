@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import type { RangoDeObjetivo } from '../../../src/aplicacion/mast/dominio.ts';
+import { dominarObjetivo, llevarAcierto, progresoDe, responder } from './acciones.ts';
+import { aceptado } from './mundo.ts';
+import type { Mundo } from './mundo.ts';
+import { instanteUtc } from './reloj.ts';
+import { itemsDe } from './sesion.ts';
+
+// Soporte de los pasos de los rangos de MAST (MAST-9 a MAST-12): dejar un objetivo dominado en una
+// fecha con unas pruebas de retención hechas, y calcular y describir el rango tal como lo escribe el feature.
+
+const HORA_DE_LOS_ESCENARIOS = '09:00:00';
+const FECHA = /\d{4}-\d{2}-\d{2}/g;
+
+/** El reloj salta a esa fecha a las 9:00. Puede retroceder: es el día en que la persona hace lo que sigue. */
+export function irAlDia(mundo: Mundo, fecha: string): void {
+  mundo.reloj.fijar(instanteUtc(fecha, HORA_DE_LOS_ESCENARIOS));
+}
+
+/** «ninguna prueba», «la del 2026-03-09» o «las del 2026-03-09 y 2026-03-30» → sus fechas. */
+export function fechasDeLasPruebas(texto: string): readonly string[] {
+  return [...texto.matchAll(FECHA)].map((fecha) => fecha[0]);
+}
+
+/**
+ * La persona hace la prueba de retención del objetivo ese día: empieza la sesión y responde cada ítem como
+ * lo había respondido en su último intento, para que la prueba no cambie el acierto sin ayuda.
+ */
+export function hacerPruebaDeRetencion(mundo: Mundo, peticion: { objetivo: string; fecha: string }): void {
+  irAlDia(mundo, peticion.fecha);
+  const app = mundo.listo();
+  mundo.sesion = aceptado(app.iniciarSesion({ dominio: mundo.dominio, tipo: 'retencion', objetivo: peticion.objetivo }));
+  itemsDe(mundo.sesion).forEach((item) => {
+    responder(mundo, { item: item.id, correcta: mundo.intentos.get(item.id) ?? true, contexto: 'retencion' });
+  });
+  mundo.maestria.pruebasHechas.push(peticion.fecha);
+}
+
+/** El objetivo queda dominado ese día con ese acierto sin ayuda; si no lo estuviera, falla aquí y no al calcular el rango. */
+export function dominarEl(mundo: Mundo, peticion: { objetivo: string; fecha: string; acierto: number }): void {
+  irAlDia(mundo, peticion.fecha);
+  llevarAcierto(mundo, peticion.objetivo, peticion.acierto);
+  comprobarDominado(mundo, peticion.objetivo, true);
+}
+
+/** El objetivo queda dominado ese día acertando todos sus ítems. */
+export function dominarTodoEl(mundo: Mundo, peticion: { objetivo: string; fecha: string }): void {
+  irAlDia(mundo, peticion.fecha);
+  dominarObjetivo(mundo, peticion.objetivo);
+  comprobarDominado(mundo, peticion.objetivo, true);
+}
+
+export function comprobarDominado(mundo: Mundo, objetivo: string, dominado: boolean): void {
+  const estado = progresoDe(mundo, objetivo).estado;
+  assert.equal(estado === 'dominado', dominado, `${objetivo} está «${estado}»`);
+}
+
+/** El rango de un objetivo calculado ahora por la aplicación (con el reloj donde esté). */
+export function calcularRango(mundo: Mundo, objetivo: string): RangoDeObjetivo {
+  const rango = aceptado(mundo.listo().consultarRangoDeObjetivo({ dominio: mundo.dominio, objetivo }));
+  mundo.maestria.rangoDeObjetivo = rango;
+  return rango;
+}
+
+/** El rango del dominio calculado ahora por la aplicación. */
+export function calcularRangoDelDominio(mundo: Mundo): string | undefined {
+  const rango = aceptado(mundo.listo().consultarRangoDeDominio({ dominio: mundo.dominio }));
+  mundo.maestria.rangoDeDominio = rango;
+  return rango.rango;
+}
+
+/** «Bronce I», «Plata»… como lo escribe el feature; «sin rango» si la persona aún no tiene ninguno. */
+export function describirRango(rango: RangoDeObjetivo): string {
+  if (rango.rango === undefined) {
+    return 'sin rango';
+  }
+  return rango.nivel === undefined ? rango.rango : `${rango.rango} ${rango.nivel}`;
+}
+
+/** Todos los ficheros que ha escrito la aplicación, con lo que tienen ahora, para ver si algo cambia (MAST-9.7). */
+export function fotoDeLosFicheros(mundo: Mundo): string {
+  const ficheros = mundo.externos.ficheros;
+  const rutas = [...new Set(ficheros.escritos.map((escrito) => escrito.ruta))].sort();
+  return JSON.stringify(rutas.map((ruta) => [ruta, Buffer.from(ficheros.leer(ruta) ?? []).toString('base64')]));
+}
