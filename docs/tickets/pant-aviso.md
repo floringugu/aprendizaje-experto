@@ -19,17 +19,17 @@ El dueño lo pidió el 06-12-2026 (`specs-aviso-titulos`, «## Por qué»): hoy 
 
 ## Dudas
 
-**¿Dejamos constancia de que «técnicas que respalda la investigación» se refiere a cada técnica y no al conjunto?** Respuesta: pendiente.
+**¿Dejamos constancia de que «técnicas que respalda la investigación» se refiere a cada técnica y no al conjunto?** Respuesta (dueño, 07-12-2026): dejarlo tal cual; no se apunta nada.
 - **Hallazgo.** `revisor-evidencia` (06-12-2026) no ve nada que impida cerrar, pero la frase del aviso (`src/aplicacion/pant/aviso.ts:9`) puede leerse como «el sistema está respaldado». El informe respalda técnica a técnica (`docs/investigacion.md` §1); la secuencia de fases, el uso combinado y la aditividad son extrapolación (§4, §6), y la IA generativa como tutor no se revisó (§6).
 - **Propuesta (recomendada).** No cambiar el texto, que es decisión 1 del dueño; apuntar en «Decisiones del dueño» de `specs-aviso-titulos` que la frase habla de cada técnica y no promete eficacia del conjunto ni tiempo hasta la pericia.
 - **Alternativa.** Dejarlo como está: la frase dice «te ayuda», más débil que lo que dice el informe.
 
-**¿Hace falta una frase junto a la marca «Fase: avanzado y experto» de Hoy?** Respuesta: pendiente.
+**¿Hace falta una frase junto a la marca «Fase: avanzado y experto» de Hoy?** Respuesta (dueño, 07-12-2026): nada ahora; se revisa en `specs-rangos` / `pant-rangos`, cuando «Experto» se pinte como rango.
 - **Hallazgo.** `src/interfaz/pantallas/pant-hoy.ts:19` pinta esa marca al dominar todos los objetivos, sin examen. Es el nombre de la fase del informe, pero puede leerse como nivel alcanzado, y el aviso de Hoy sale una sola vez. Lo contienen MAST-6.5 y el apartado fijo de Ajustes.
 - **Propuesta (recomendada).** Nada ahora: el apartado de Ajustes es permanente y MAST-6.5 ya dice que dominar los objetivos no da el nivel experto. Revisarlo en `specs-rangos` / `pant-rangos`, cuando «Experto» se pinte como rango y deba llevar el aviso al lado (`specs-rangos.md:27`).
 - **Alternativa.** Un ticket de specs para una frase corta bajo la marca.
 
-**¿Se da el aviso por visto al calcular el modelo de Hoy o al entregar la página?** Respuesta: pendiente.
+**¿Se da el aviso por visto al calcular el modelo de Hoy o al entregar la página?** Respuesta (dueño, 07-12-2026): dejarlo así, al calcular el modelo de Hoy; Ajustes cubre el caso de una página que no llega a pintarse.
 - **Hallazgo.** `src/aplicacion/pant/pantalla-hoy.ts` lo marca al calcular el modelo (PANT-9: «se da por visto al enseñarse»). Si la página no llegara a pintarse, la persona solo lo vería en Ajustes.
 - **Propuesta (recomendada).** Dejarlo así: el apartado de Ajustes cubre ese caso y un acuse de recibo al entregar añadiría una ruta sin un dato que lo pida.
 - **Alternativa.** Marcarlo desde una petición aparte al pintar la página.
