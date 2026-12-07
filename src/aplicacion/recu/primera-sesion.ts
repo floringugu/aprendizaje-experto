@@ -32,7 +32,7 @@ function esPrimeraSesion(situacion: Situacion, objetivo: ObjetivoContenido): boo
 }
 
 /** La instrucción tal como se presenta, con su diagrama y su fuente si el contenido los lleva (AYUD-7.1). */
-function instruccionPresentada(objetivo: ObjetivoContenido): InstruccionPresentada {
+export function instruccionPresentada(objetivo: ObjetivoContenido): InstruccionPresentada {
   return {
     objetivo: objetivo.id,
     texto: objetivo.instruccion,

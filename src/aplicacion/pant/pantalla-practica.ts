@@ -2,7 +2,7 @@ import type { Entorno } from '../comun/estado.ts';
 import { enDominio } from '../comun/estado.ts';
 import type { RespuestaPendiente } from '../diag/estado-respuestas.ts';
 import type { Resultado } from '../comun/resultado.ts';
-import { aceptar } from '../comun/resultado.ts';
+import { aceptar, rechazar } from '../comun/resultado.ts';
 import type {
   CasosDeSesiones,
   ContextoRespuesta,
@@ -10,6 +10,7 @@ import type {
   InstruccionPresentada,
   Sesion,
 } from '../comun/sesiones.ts';
+import { instruccionPresentada } from '../recu/primera-sesion.ts';
 import { presentarItem } from '../recu/respuestas.ts';
 import { consultarSesion } from '../recu/sesion-en-curso.ts';
 import type { ModeloDePractica, PasoDePractica } from './pantallas.ts';
@@ -21,30 +22,38 @@ type ElementoItem = Extract<ElementoSesion, { readonly tipo: 'item' }>;
 type ElementoSinItem = Exclude<ElementoSesion, ElementoItem>;
 
 /**
- * El paso que da un elemento que no es un ítem, o `undefined` si la pantalla lo salta: la instrucción con
- * `instruccionVista`, y la autoexplicación cuando la sesión no trae la instrucción de su objetivo, que no tendría
- * nada que explicar. La autoexplicación enseña esa instrucción aunque se haya saltado: sigue en la lista.
+ * El paso que da un elemento que no es un ítem, o `undefined` si la pantalla lo salta: la autoexplicación cuando el
+ * contenido no tiene el objetivo, que no tendría nada que explicar. La instrucción que enseña la autoexplicación sale del
+ * contenido, no de la sesión: al estudiarla (`estudiarInstruccion`) ya no está en lo que queda por presentar.
  */
-function pasoSinItem(sesion: Sesion, elemento: ElementoSinItem, instruccionVista: boolean): PasoDePractica | undefined {
+function pasoSinItem(
+  elemento: ElementoSinItem,
+  instruccionDe: (objetivo: string) => InstruccionPresentada | undefined,
+): PasoDePractica | undefined {
   switch (elemento.tipo) {
     case 'ejemplo':
       return { paso: 'ejemplo', ejemplo: elemento.ejemplo };
     case 'instruccion':
-      return instruccionVista ? undefined : { paso: 'instruccion', instruccion: elemento.instruccion };
+      return { paso: 'instruccion', instruccion: elemento.instruccion };
     case 'autoexplicacion': {
-      const instruccion = instruccionDe(sesion, elemento.objetivo);
+      const instruccion = instruccionDe(elemento.objetivo);
       return instruccion && { paso: 'autoexplicacion', instruccion };
     }
   }
 }
 
-function instruccionDe(sesion: Sesion, objetivo: string): InstruccionPresentada | undefined {
-  for (const elemento of sesion.elementos) {
-    if (elemento.tipo === 'instruccion' && elemento.instruccion.objetivo === objetivo) {
-      return elemento.instruccion;
-    }
-  }
-  return undefined;
+/** La instrucción del objetivo tal como se presentó al iniciar la sesión, leída del contenido del dominio. */
+function instruccionDelContenido(
+  entorno: Entorno,
+  dominio: string,
+): (objetivo: string) => InstruccionPresentada | undefined {
+  return (objetivo) => {
+    const leida = enDominio(entorno, dominio, ({ contenido }) => {
+      const encontrado = contenido.objetivos.find((candidato) => candidato.id === objetivo);
+      return encontrado === undefined ? rechazar('No existe el objetivo.') : aceptar(instruccionPresentada(encontrado));
+    });
+    return leida.ok ? leida.valor : undefined;
+  };
 }
 
 const SIN_ITEMS: PasoDePractica = { paso: 'sin_items' };
@@ -56,9 +65,9 @@ const SIN_ITEMS: PasoDePractica = { paso: 'sin_items' };
  *   curso, el paso es `sin_items` con `sesion: 'practica'`; si rechaza por otra cosa (el dominio no se puede
  *   abrir), rechaza con su motivo.
  * - El paso sale del primer elemento de la sesión que la pantalla no salta: un `ejemplo` da el paso `ejemplo`, con el
- *   `EjemploPresentado` tal como está en la sesión; una `instruccion` da el paso `instruccion`, salvo con
- *   `instruccionVista`, que se salta las instrucciones; una `autoexplicacion` da el paso `autoexplicacion`, con la
- *   instrucción de su objetivo (la misma que está antes en la sesión, vista o no), y se salta si no la hay; un `item`
+ *   `EjemploPresentado` tal como está en la sesión; una `instruccion` da el paso `instruccion`, y se
+ *   da por estudiada con `estudiarInstruccion`, que la saca de la sesión; una `autoexplicacion` da el paso `autoexplicacion`, con la
+ *   instrucción de su objetivo, leída del contenido (esté o no ya estudiada), y se salta si el contenido no tiene el objetivo; un `item`
  *   da `pregunta` o `confianza`, abajo. Sin ninguno, `sin_items`.
  * - Si el ítem ya tiene una respuesta que espera la confianza (`respuestaPendiente` del estado del dominio),
  *   el paso es `confianza`, con esa respuesta y el ítem presentado; si no, `pregunta`. En los dos, el ítem
@@ -69,18 +78,15 @@ const SIN_ITEMS: PasoDePractica = { paso: 'sin_items' };
  *   si no, el tipo de la sesión (`practica`, `repaso`, `retencion`). Un reservado lo registra
  *   `responderItem` como `transferencia` por su cuenta (MAST-8.4).
  */
-export function modeloDePractica(
-  entorno: Entorno,
-  dominio: string,
-  instruccionVista = false,
-): Resultado<ModeloDePractica> {
+export function modeloDePractica(entorno: Entorno, dominio: string): Resultado<ModeloDePractica> {
   const consulta = consultarSesion(entorno, { dominio });
   if (!consulta.ok) {
     return sinSesionOMotivo(entorno, dominio, consulta);
   }
   const sesion = consulta.valor;
+  const instruccionDe = instruccionDelContenido(entorno, dominio);
   const elemento = sesion.elementos
-    .map((candidato) => (candidato.tipo === 'item' ? candidato : pasoSinItem(sesion, candidato, instruccionVista)))
+    .map((candidato) => (candidato.tipo === 'item' ? candidato : pasoSinItem(candidato, instruccionDe)))
     .find((candidato) => candidato !== undefined);
   if (elemento === undefined) {
     return aceptar(modelo(entorno, { dominio, sesion: sesion.tipo, paso: SIN_ITEMS }));

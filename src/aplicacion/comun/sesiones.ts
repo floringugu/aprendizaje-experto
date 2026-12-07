@@ -203,6 +203,15 @@ export interface CasosDeSesiones {
     readonly ejemplo: string;
   }): Resultado<EjemploPresentado>;
   /**
+   * La persona ha estudiado la instrucción de un objetivo (AYUD-4): si está en la cola de la sesión en curso, la
+   * saca de ella y la sesión sigue por lo que viene detrás (la autoexplicación, AYUD-6.7, o el ejemplo). Sin sesión en
+   * curso, o con la instrucción ya fuera de la cola, se acepta y no cambia nada: así, volver a entrar no la repite.
+   * Rechaza, por este orden y sin tocar la sesión: un dominio que no se abre o el diagnóstico pendiente (la regla del
+   * diagnóstico, como `estudiarEjemplo`) y un objetivo que no existe en el dominio (`campo` `objetivo`).
+   * No devuelve nada: la persona ya tiene la instrucción delante, y no escribe ninguna respuesta.
+   */
+  estudiarInstruccion(peticion: { readonly dominio: string; readonly objetivo: string }): Resultado<null>;
+  /**
    * Lo que queda por presentar de la sesión en curso, en el orden en que se presenta: lo que la persona
    * aún no ha respondido y, en su sitio, los ítems que vuelven (RECU-6), marcados con `reintento`. La
    * sesión en curso es la última que se inició, o el diagnóstico mientras esté pendiente. Sin ítems por

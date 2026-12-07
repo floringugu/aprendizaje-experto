@@ -68,20 +68,14 @@ function escenaDePractica(): Escena {
   return escena;
 }
 
-/** Con `instruccionVista`, como la pantalla con `?instruccion=vista`, la sesión no se detiene en la instrucción. */
-function abrir(escena: Escena, dominio = DOMINIO, vista = true) {
+function abrir(escena: Escena, dominio = DOMINIO) {
   const { dispositivo, casos } = escena;
-  return casos.abrirPantalla({
-    dispositivo,
-    pantalla: 'practica',
-    dominio,
-    instruccionVista: vista ? true : undefined,
-  });
+  return casos.abrirPantalla({ dispositivo, pantalla: 'practica', dominio });
 }
 
 /** El modelo de la Sesión de práctica; si `abrirPantalla` rechaza o da otra pantalla, el test falla con un error. */
-function modeloAbierto(escena: Escena, instruccionVista = true): ModeloDePractica {
-  const resultado = abrir(escena, DOMINIO, instruccionVista);
+function modeloAbierto(escena: Escena): ModeloDePractica {
+  const resultado = abrir(escena);
   if (!resultado.ok) throw new Error(`Se esperaba el modelo y fue un rechazo: ${resultado.motivo}`);
   if (resultado.valor.pantalla !== 'practica')
     throw new Error(`Se esperaba la práctica y fue ${resultado.valor.pantalla}`);
@@ -114,10 +108,16 @@ const sinItems = (sesion: Sesion['tipo']): ModeloDePractica => ({
 const practicar = (escena: Escena) =>
   escena.casos.iniciarSesion({ dominio: DOMINIO, tipo: 'practica', objetivo: 'O1' });
 
-/** Inicia la práctica y estudia su ejemplo (E1 de O1, que va delante del primer ítem): lo siguiente es el ítem. */
+/** Inicia la práctica y estudia su instrucción y su ejemplo (E1 de O1, que va delante del primer ítem): lo siguiente es el ítem. */
 function practicarTrasElEjemplo(escena: Escena): void {
   practicar(escena);
+  estudiarLaInstruccion(escena);
   estudiarElEjemplo(escena);
+}
+
+/** La persona estudia la instrucción de O1: sale de la cola y la sesión sigue por lo que viene detrás (AYUD-4). */
+function estudiarLaInstruccion(escena: Escena): void {
+  escena.casos.estudiarInstruccion({ dominio: DOMINIO, objetivo: 'O1' });
 }
 
 /** La persona estudia el ejemplo E1: sale el primero que queda en la cola (la sesión lo repite delante de cada ítem). */
@@ -222,7 +222,8 @@ describe('abrirPantalla de la práctica: una sesión iniciada (@RECU-6.1)', () =
     const escena = escenaDePractica();
     const iniciada = practicar(escena);
     expect(iniciada.ok && iniciada.valor.elementos[0]?.tipo).toBe('instruccion');
-    expect(modeloAbierto(escena, false).paso).toMatchObject({ paso: 'instruccion' });
+    expect(modeloAbierto(escena).paso).toMatchObject({ paso: 'instruccion', instruccion: { objetivo: 'O1' } });
+    estudiarLaInstruccion(escena);
     expect(modeloAbierto(escena).paso).toMatchObject({ paso: 'ejemplo', ejemplo: { id: 'E1', objetivo: 'O1' } });
     estudiarElEjemplo(escena);
     expect(modeloAbierto(escena)).toMatchObject({
@@ -300,11 +301,21 @@ describe('abrirPantalla de la práctica: el contexto de la pregunta', () => {
     expect(modeloAbierto(escena)).toMatchObject({ sesion: 'repaso', paso: { paso: 'sin_items' } });
   });
 
-  it('una autoexplicación cuya instrucción la sesión no trae se salta: sin ella, la sesión no tiene ítems', () => {
+  it('@AYUD-6.2 una autoexplicación de un objetivo que no está en el contenido se salta: sin ella, no hay ítems', () => {
+    const escena = escenaDePractica();
+    const elementos: readonly ElementoSesion[] = [{ tipo: 'autoexplicacion', objetivo: 'O9' }];
+    ponerSesion(escena, { ...PRACTICA, elementos });
+    expect(modeloAbierto(escena).paso).toStrictEqual({ paso: 'sin_items' });
+  });
+
+  it('@AYUD-6.2 una autoexplicación de un objetivo del contenido es el paso, con la instrucción del contenido', () => {
     const escena = escenaDePractica();
     const elementos: readonly ElementoSesion[] = [{ tipo: 'autoexplicacion', objetivo: 'O1' }];
     ponerSesion(escena, { ...PRACTICA, elementos });
-    expect(modeloAbierto(escena).paso).toStrictEqual({ paso: 'sin_items' });
+    expect(modeloAbierto(escena).paso).toStrictEqual({
+      paso: 'autoexplicacion',
+      instruccion: { objetivo: 'O1', texto: 'Instrucción de O1' },
+    });
   });
 });
 
