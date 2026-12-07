@@ -3,7 +3,7 @@ fase: specs
 area: MAST
 depende: []
 toca: [features/dominio.feature, docs/tickets/specs-dominio-perdido.md, docs/tickets/mast-pasos-rangos.md]
-estado: abierto
+estado: hecho
 ---
 # MAST-12.3 deja a O1 justo en el umbral, para que un solo fallo le quite el dominio
 
@@ -20,3 +20,8 @@ estado: abierto
 ## Decisiones del dueño (07-12-2026)
 
 1. **Un ticket specs que cambie el «Dado» de MAST-12.3** («Ticket specs (recomendado)»), en vez de un paso de aceptación solo para este escenario: el paso también pediría cambiar la frase de la spec.
+
+## Notas
+
+- No hace falta ningún paso nuevo: el «Dado» usa `que la persona está en la fase {texto} con O1, O2 y O3 dominados` (`tests/aceptacion/pasos/reservados-mast.ts:51`) y `que {objetivo} está dominado con un acierto sin ayuda del {fraccion}` (`tests/aceptacion/pasos/dominio.ts:184`). El segundo vuelve a responder los ítems de O1 y deja su último acierto en el 85 %, así que O1 sigue dominado y un solo fallo lo baja del umbral.
+- Ensayo del 07-12-2026 (`npx cucumber-js --profile area --name "Perder el dominio de un objetivo no baja el rango"`): sin pasos sin definir ni ambiguos; pasan el «Dado», el «Cuando» y «O1 deja de estar dominado»; cae en «el rango del dominio sigue siendo «Intermedio»» por «Sin implementar».

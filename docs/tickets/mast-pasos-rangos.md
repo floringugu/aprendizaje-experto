@@ -31,7 +31,7 @@ Para `pant-pasos-rangos` y `bucl-pasos-rangos`, que comparten `mundo.ts`, `confi
 
 ## Dudas
 
-**¿Cambia `specs` el «Dado» de MAST-12.3 para que un solo fallo quite el dominio de O1?** Respuesta: pendiente.
+**¿Cambia `specs` el «Dado» de MAST-12.3 para que un solo fallo quite el dominio de O1?** Respuesta (dueño, 07-12-2026): Ticket specs (recomendado): `specs-dominio-perdido` cambia el «Dado» de MAST-12.3 para que O1 empiece dominado con un acierto sin ayuda del 85 %.
 - **Hallazgo.** `features/dominio.feature:705-709`: «Dado que la persona está en la fase «intermedio» con O1, O2 y O3 dominados» deja a O1 con el 100 % (`llegarAFase` → `dominarObjetivo`, `tests/aceptacion/soporte/acciones.ts:126`). «Falla un repaso de un ítem de O1 que había acertado» baja a O1 al 95 % (19 de 20), que sigue sobre el umbral, así que «O1 deja de estar dominado» no se cumple y no se cumplirá aunque impl lo implemente todo. Hoy cae en ese paso con `O1 está «dominado»`, no por «Sin implementar».
 - **Propuesta (recomendada).** Un ticket `specs` que cambie el «Dado» de 12.3 a «con O1 dominado con un acierto sin ayuda del 85 %» (como MAST-4.1, `features/dominio.feature:156`) más «y O2 y O3 dominados». Después, este carril o uno de aceptación revisa el paso. Mientras tanto MAST-12.3 sigue en `config/en-rojo/` y falla, que es lo que pide `estado-aceptacion`.
 - **Alternativa.** Un paso nuevo en `pasos/` que, para este escenario, deje a O1 al 85 %: haría falta una frase distinta en el «Dado», es decir, tocar la spec igualmente.
