@@ -2,7 +2,7 @@ import type { Aplicacion } from '../../aplicacion/comun/aplicacion.ts';
 import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { textoDeLaFalta } from '../../aplicacion/pant/pantalla-examen.ts';
-import type { EstadoDelExamen, ResultadoDeEmpezar } from '../../aplicacion/tare/examen-final.ts';
+import type { EstadoDelExamen, ExamenPresentado, ResultadoDeEmpezar } from '../../aplicacion/tare/examen-final.ts';
 import type { AccionDePantalla, Pagina, PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
 import { cuerpoDeEmpezar, cuerpoDeNoCumple } from './tare/empezar.ts';
 import type { VistaDeNoCumple } from './tare/empezar.ts';
@@ -63,17 +63,39 @@ function paginaDelExamenFinal(cuerpo: string): Resultado<Pagina> {
   return aceptar({ titulo: TITULO_DEL_EXAMEN, cuerpo });
 }
 
-/** La vista de un examen en curso: la pregunta `n` si es una de las del examen; si no, el resumen que lleva a la primera. */
+/**
+ * La pregunta (de 1 en adelante) a la que lleva un examen cuando la petición no dice una pregunta válida: la primera sin
+ * responder y, si todas tienen respuesta, la última. Sin ninguna respondida no hay pregunta: `undefined` (toca el resumen).
+ */
+function preguntaPorDefecto(preguntas: ExamenPresentado['preguntas']): number | undefined {
+  if (preguntas.every((pregunta) => pregunta.respuesta === undefined)) {
+    return undefined;
+  }
+  const sinResponder = preguntas.findIndex((pregunta) => pregunta.respuesta === undefined);
+  // `findIndex` da -1 si todas tienen respuesta: entonces se vuelve a la última.
+  return sinResponder === -1 ? preguntas.length : sinResponder + 1;
+}
+
+/**
+ * La vista de un examen en curso: la pregunta `n` si es una de las del examen, con su respuesta guardada. Si no, la primera
+ * sin responder (o la última, si todas lo están); sin ninguna respondida, el resumen que lleva a la primera.
+ */
 function paginaEnCurso(
   estado: Extract<EstadoDelExamen, { entregado: false }>,
   dominio: string,
   n: number | undefined,
 ): Resultado<Pagina> {
   const { examen } = estado;
-  if (n !== undefined && n >= 1 && n <= examen.preguntas.length) {
-    return paginaDelExamenFinal(cuerpoEnCurso({ dominio, examen, n, ahora: new Date() }));
+  const total = examen.preguntas.length;
+  const enRango = n !== undefined && n >= 1 && n <= total;
+  const elegida = enRango ? n : preguntaPorDefecto(examen.preguntas);
+  if (elegida === undefined) {
+    return paginaDelExamenFinal(cuerpoDeEmpezar(dominio, examen));
   }
-  return paginaDelExamenFinal(cuerpoDeEmpezar(dominio, examen));
+  // Con `exactOptionalPropertyTypes`, `respuesta` no puede ir como `undefined`: solo se añade si la pregunta la tiene.
+  const respuesta = examen.preguntas[elegida - 1]?.respuesta;
+  const vista = { dominio, examen, n: elegida, ahora: new Date(), ...(respuesta === undefined ? {} : { respuesta }) };
+  return paginaDelExamenFinal(cuerpoEnCurso(vista));
 }
 
 /**
