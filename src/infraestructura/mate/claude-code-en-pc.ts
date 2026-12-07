@@ -70,6 +70,11 @@ export interface ClaudeCodeEnPc extends ClaudeCode {
  *   reglas que un esquema no dice (opciones repetidas, `correcta` entre las `opciones`, SVG) las sigue decidiendo
  *   la aplicación (MATE-2.3). Añade siempre `--model` y `--effort` a la orden: los de `modelo` y `esfuerzo` o, sin ellos,
  *   `opus` y `low` (decisión 9 de `pant-cierre`, 06-12-2026: la más rápida y barata de las medidas).
+ *   El bloque JSON de la entrada lleva además el `catalogoDeIconos` de la petición (MATE-10.3, O2).
+ *   **Con una `PeticionDeNombres`** (la que tiene `nombresDe`, MATE-10.7, O3) no hay documento: no se escribe ningún
+ *   fichero (la carpeta temporal queda vacía y se borra igual), el bloque JSON lleva `nombresDe` y `catalogoDeIconos` y
+ *   nada más, y el esquema es `ESQUEMA_DE_LOS_NOMBRES` (`{ objetivos: [{ id, nombre, icono, iconos_sugeridos }] }`). El
+ *   resto (orden, modelo, plazo, errores) es igual.
  */
 export function crearClaudeCodeEnPc(opciones: OpcionesClaudeCode): ClaudeCodeEnPc {
   const ejecutable = opciones.ejecutable ?? EJECUTABLE_POR_DEFECTO;
