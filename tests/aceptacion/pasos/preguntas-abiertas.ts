@@ -234,6 +234,11 @@ Then('la sesión sigue con el ítem siguiente', () => {
 
 Then('ve {falta} de referencia {texto}', (_falta: unknown, referencia: string) => {
   const actual = mundo();
+  // La corrección de una tarea (TARE-1.9) ya está consultada: la de una abierta se consulta aquí.
+  if (actual.tareas.correccionDeTarea !== undefined) {
+    assert.equal(actual.tareas.correccionDeTarea.respuestaDeReferencia, referencia);
+    return;
+  }
   correccionDeAbierta(actual, ultimaAbierta(actual));
   assert.equal(
     presente(actual.recuperacion.ultimaCorreccion, 'la corrección consultada').respuestaDeReferencia,

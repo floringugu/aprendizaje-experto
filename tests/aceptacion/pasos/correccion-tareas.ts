@@ -77,13 +77,6 @@ Then('la persona ve {texto} en {texto}, sin ningún nivel', (texto: string, crit
   assert.equal(visto.descriptorNivel, undefined);
 });
 
-// --- TARE-1.9: la respuesta de referencia -------------------------------------------------------------------------
-
-Then('ve la respuesta de referencia {texto}', (referencia: string) => {
-  const correccion = presente(mundo().tareas.correccionDeTarea, 'la corrección de la tarea consultada');
-  assert.equal(correccion.respuestaDeReferencia, referencia);
-});
-
 // --- TARE-1.10: la corrección no cuenta para el dominio, la ayuda ni la fase --------------------------------------
 
 When(
