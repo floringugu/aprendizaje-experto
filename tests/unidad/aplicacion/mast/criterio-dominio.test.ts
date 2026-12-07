@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { Entorno } from '../../../../src/aplicacion/comun/estado.ts';
+import type { Entorno, Situacion } from '../../../../src/aplicacion/comun/estado.ts';
 import { enDominio, EstadoPersona } from '../../../../src/aplicacion/comun/estado.ts';
 import type { ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
 import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
-import { evaluarObjetivo, registrarIntentoYReevaluar } from '../../../../src/aplicacion/mast/criterio-dominio.ts';
+import {
+  evaluarObjetivo,
+  intentosQueCuentanDesde,
+  itemsEIntentosDelObjetivo,
+  registrarIntentoYReevaluar,
+} from '../../../../src/aplicacion/mast/criterio-dominio.ts';
 import { crearCasosDeExamenFinal } from '../../../../src/aplicacion/tare/examen-final.ts';
 import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
@@ -21,6 +26,7 @@ const DESPUES = new Date('2026-03-03T10:00:00Z');
 const ITEMS_DE_O2 = Array.from({ length: 20 }, (_, posicion) => `J${String(posicion + 1)}`);
 
 const PARAMETROS: ParametrosJson = { umbral_dominio: { valor: 0.85 }, acierto_examen_final: { valor: 0.85 } };
+const SOLO_EL_UMBRAL: ParametrosJson = { umbral_dominio: { valor: 0.85 } };
 
 interface Preparado {
   readonly entorno: Entorno;
@@ -172,9 +178,97 @@ describe('el criterio de dominio tras un examen final suspendido', () => {
   });
 });
 
-describe('la configuración del criterio de dominio con los exámenes finales', () => {
-  const SOLO_EL_UMBRAL: ParametrosJson = { umbral_dominio: { valor: 0.85 } };
+describe('el criterio de dominio hasta una fecha', () => {
+  const ANTES_DEL_TODO = new Date(ANTES.getTime() - 1);
 
+  /** Lo que `uso` calcula con la situación del dominio de la prueba. */
+  function conSituacion<T>({ entorno }: Preparado, uso: (situacion: Situacion) => T): T {
+    const resultado = enDominio(entorno, DOMINIO, (situacion) => aceptar(uso(situacion)));
+    if (!resultado.ok) {
+      throw new Error(resultado.motivo);
+    }
+    return resultado.valor;
+  }
+
+  it('@BUCL-4 intentosQueCuentanDesde con `hasta` ignora los exámenes entregados después', () => {
+    const preparado = conExamenEntregado(1);
+    const cuentanDesde = (hasta?: Date) =>
+      conSituacion(preparado, (situacion) => intentosQueCuentanDesde(PARAMETROS, situacion, hasta));
+    expect(cuentanDesde()).toStrictEqual(new Map([['O2', EXAMEN]]));
+    expect(cuentanDesde(DESPUES)).toStrictEqual(new Map([['O2', EXAMEN]]));
+    expect(cuentanDesde(ANTES)).toStrictEqual(new Map());
+  });
+
+  it('@BUCL-4 intentosQueCuentanDesde con `hasta` cuenta el examen entregado en esa misma fecha', () => {
+    const preparado = conExamenEntregado(1);
+    const cuentanDesde = conSituacion(preparado, (situacion) => intentosQueCuentanDesde(PARAMETROS, situacion, EXAMEN));
+    expect(cuentanDesde).toStrictEqual(new Map([['O2', EXAMEN]]));
+  });
+
+  it('@BUCL-4 intentosQueCuentanDesde con `hasta` anterior a todo examen no lee `acierto_examen_final`', () => {
+    const preparado = preparar(SOLO_EL_UMBRAL);
+    preparado.estado.examen.registrar({ entregadoEn: ANTES, preguntas: [] });
+    const cuentanDesde = conSituacion(preparado, (situacion) =>
+      intentosQueCuentanDesde(SOLO_EL_UMBRAL, situacion, ANTES_DEL_TODO),
+    );
+    expect(cuentanDesde).toStrictEqual(new Map());
+  });
+
+  it('@BUCL-4 itemsEIntentosDelObjetivo con `hasta` solo da el último intento de esa fecha o anterior', () => {
+    const preparado = preparar();
+    responderO2(preparado, { items: ['J1', 'J2'], aciertos: 2, fecha: ANTES });
+    responder(preparado, { item: 'J1', objetivo: 'O2', fecha: DESPUES, correcta: false });
+    responder(preparado, { item: 'J3', objetivo: 'O2', fecha: DESPUES, correcta: true });
+    const intentosHasta = (hasta?: Date) =>
+      conSituacion(preparado, (situacion) =>
+        itemsEIntentosDelObjetivo(situacion, 'O2', { cuentanDesde: new Map(), hasta }),
+      );
+    // Los ítems son siempre los del objetivo; los intentos, los de la fecha: el de la misma fecha (ANTES) sí cuenta.
+    expect(intentosHasta(ANTES).items).toStrictEqual(ITEMS_DE_O2);
+    expect(intentosHasta(ANTES).ultimoIntento).toStrictEqual(
+      new Map([
+        ['J1', true],
+        ['J2', true],
+      ]),
+    );
+    expect(intentosHasta(ANTES_DEL_TODO).ultimoIntento).toStrictEqual(new Map());
+  });
+
+  it('@BUCL-4 itemsEIntentosDelObjetivo sin `hasta` da todos los intentos, también los posteriores', () => {
+    const preparado = preparar();
+    responderO2(preparado, { items: ['J1', 'J2'], aciertos: 2, fecha: ANTES });
+    responder(preparado, { item: 'J1', objetivo: 'O2', fecha: DESPUES, correcta: false });
+    responder(preparado, { item: 'J3', objetivo: 'O2', fecha: DESPUES, correcta: true });
+    const { ultimoIntento } = conSituacion(preparado, (situacion) =>
+      itemsEIntentosDelObjetivo(situacion, 'O2', { cuentanDesde: new Map() }),
+    );
+    expect(ultimoIntento).toStrictEqual(
+      new Map([
+        ['J1', false],
+        ['J2', true],
+        ['J3', true],
+      ]),
+    );
+  });
+
+  it('@BUCL-4 itemsEIntentosDelObjetivo combina `cuentanDesde` (la misma fecha no cuenta) con `hasta` (la misma fecha sí)', () => {
+    const preparado = preparar();
+    responderO2(preparado, { items: ['J1'], aciertos: 1, fecha: ANTES });
+    responderO2(preparado, { items: ['J2'], aciertos: 1, fecha: EXAMEN });
+    responderO2(preparado, { items: ['J3'], aciertos: 1, fecha: DESPUES });
+    const { ultimoIntento } = conSituacion(preparado, (situacion) =>
+      itemsEIntentosDelObjetivo(situacion, 'O2', { cuentanDesde: new Map([['O2', ANTES]]), hasta: DESPUES }),
+    );
+    expect(ultimoIntento).toStrictEqual(
+      new Map([
+        ['J2', true],
+        ['J3', true],
+      ]),
+    );
+  });
+});
+
+describe('la configuración del criterio de dominio con los exámenes finales', () => {
   it('@TARE-5.2 sin exámenes entregados no se lee `acierto_examen_final`: evaluar no falla sin él', () => {
     const preparado = preparar(SOLO_EL_UMBRAL);
     responderO2(preparado, { items: ITEMS_DE_O2, aciertos: 18, fecha: ANTES });
