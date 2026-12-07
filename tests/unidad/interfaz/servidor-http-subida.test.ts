@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BYTES_MAXIMOS_DESCARGA_WEB } from '../../../src/dominio/comun/unidades.ts';
 import { BYTES_MAXIMOS_DE_UNA_SUBIDA } from '../../../src/interfaz/render/pantalla-web.ts';
 import type { AccionDePantalla, PeticionDePantalla } from '../../../src/interfaz/render/pantalla-web.ts';
-import { pantallaConAccion, servidorPorTest } from './servidor-de-prueba.ts';
+import { pantallaConAccion, publicarUnFicheroEnFlujo, servidorPorTest, UN_MEBIBYTE } from './servidor-de-prueba.ts';
 import type { ServidorDePrueba } from './servidor-de-prueba.ts';
 
 // Los `POST` con ficheros del servidor real (`multipart/form-data`) y las acciones asíncronas (ticket
@@ -30,48 +30,6 @@ function publicar(movil: ServidorDePrueba, cuerpo: string | FormData, cabeceras:
     redirect: 'manual',
     headers: { Origin: movil.url, Cookie: `dispositivo=${movil.emparejarMovil()}`, ...cabeceras },
     body: cuerpo,
-  });
-}
-
-/** Un mebibyte, como texto: ESLint no admite números sueltos. */
-const UN_MEBIBYTE = Number('1048576');
-
-/**
- * Publica un multipart de un solo fichero de `mebibytes` MiB sin armarlo entero en memoria: el cuerpo sale a trozos de
- * 1 MiB entre las cabeceras de la parte y el cierre del `boundary`.
- */
-function publicarUnFicheroEnFlujo(movil: ServidorDePrueba, mebibytes: number) {
-  const codificador = new TextEncoder();
-  const cabecera = codificador.encode(
-    '--limite\r\nContent-Disposition: form-data; name="fichero"; filename="enorme.bin"\r\n' +
-      'Content-Type: application/octet-stream\r\n\r\n',
-  );
-  const cierre = codificador.encode('\r\n--limite--\r\n');
-  let enviados = 0;
-  const cuerpo = new ReadableStream<Uint8Array>({
-    pull(controlador) {
-      if (enviados === 0) {
-        controlador.enqueue(cabecera);
-      }
-      if (enviados < mebibytes) {
-        controlador.enqueue(new Uint8Array(UN_MEBIBYTE));
-      } else {
-        controlador.enqueue(cierre);
-        controlador.close();
-      }
-      enviados += 1;
-    },
-  });
-  return fetch(`${movil.url}/subir`, {
-    method: 'POST',
-    redirect: 'manual',
-    headers: {
-      Origin: movil.url,
-      Cookie: `dispositivo=${movil.emparejarMovil()}`,
-      'Content-Type': 'multipart/form-data; boundary=limite',
-    },
-    body: cuerpo,
-    duplex: 'half',
   });
 }
 
@@ -195,7 +153,7 @@ describe('POST multipart', () => {
 
   it('una subida que pasa del tope no da 404: la acción se ejecuta una vez, sin archivos, con la marca', async () => {
     const { movil, recibidas } = await conAccionQueGuarda('/material?subida=grande');
-    const respuesta = await publicarUnFicheroEnFlujo(movil, MEBIBYTES_QUE_SE_PASAN);
+    const respuesta = await publicarUnFicheroEnFlujo(movil, '/subir', MEBIBYTES_QUE_SE_PASAN);
     expect(respuesta.status).toBe(303);
     expect(respuesta.headers.get('location')).toBe('/material?subida=grande');
     expect(recibidas).toHaveLength(1);

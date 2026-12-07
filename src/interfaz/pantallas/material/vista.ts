@@ -26,7 +26,11 @@ export type EstadoDelBorrador =
   | { readonly estado: 'redactando' }
   | { readonly estado: 'fallo'; readonly texto: string };
 
-/** El resultado de añadir material a un dominio por un origen: la página lo enseña una vez y no vuelve a salir. */
+/**
+ * El resultado de añadir un fichero o una página a un dominio: la página lo enseña una vez y no vuelve a salir. De un
+ * rechazo de origen `fichero`, `nombre` es el del fichero rechazado (sin él, no se eligió ninguno) y, de origen `url`, `url`
+ * es la dirección que se intentó.
+ */
 export type ResultadoDeAnadir =
   | {
       readonly origen: 'fichero' | 'url';
@@ -34,7 +38,13 @@ export type ResultadoDeAnadir =
       readonly nombre: string;
       readonly paginasSinTexto: readonly number[];
     }
-  | { readonly origen: 'fichero' | 'url'; readonly ok: false; readonly motivo: string; readonly url?: string };
+  | {
+      readonly origen: 'fichero' | 'url';
+      readonly ok: false;
+      readonly motivo: string;
+      readonly url?: string;
+      readonly nombre?: string;
+    };
 
 /** Todo lo que hace falta para pintar Material: el modelo ya reunido, sin la aplicación. */
 export interface VistaDeMaterial {
@@ -52,6 +62,14 @@ export interface VistaDeMaterial {
   /** El material del dominio, tal como se añadió (`listarMaterial`). */
   readonly documentos: readonly string[];
   readonly borrador: EstadoDelBorrador;
-  /** Lo añadido desde la última vez que se abrió la página, como mucho uno por origen (el último de cada uno). */
+  /**
+   * Lo añadido desde la última vez que se abrió la página: un resultado por cada fichero de la última subida, en el orden
+   * en que llegaron, y como mucho uno de la URL (el último).
+   */
   readonly anadidos?: readonly ResultadoDeAnadir[];
+  /**
+   * Lo que dice la página de elegir dominio cuando una subida no ha añadido nada y no hay dominio al que volver (la
+   * subida pasa de 200 MB o el dominio escrito no vale): el texto, sin escapar. Se enseña una vez.
+   */
+  readonly avisoDeSubida?: string;
 }

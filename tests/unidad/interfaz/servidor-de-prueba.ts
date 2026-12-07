@@ -105,3 +105,46 @@ export function servidorPorTest(): (ajustes?: AjustesDelServidor) => Promise<Ser
     return servidor;
   };
 }
+
+/** Un mebibyte, como texto: ESLint no admite números sueltos. */
+export const UN_MEBIBYTE = Number('1048576');
+
+/**
+ * Publica en `ruta` un multipart de un solo fichero (campo `fichero`) de `mebibytes` MiB sin armarlo entero en memoria: el
+ * cuerpo sale a trozos de 1 MiB entre las cabeceras de la parte y el cierre del `boundary`. Sirve para probar el tope de la
+ * subida entera, que ningún `FormData` razonable alcanzaría sin gastar la memoria de la prueba.
+ */
+export function publicarUnFicheroEnFlujo(movil: ServidorDePrueba, ruta: string, mebibytes: number): Promise<Response> {
+  const codificador = new TextEncoder();
+  const cabecera = codificador.encode(
+    '--limite\r\nContent-Disposition: form-data; name="fichero"; filename="enorme.bin"\r\n' +
+      'Content-Type: application/octet-stream\r\n\r\n',
+  );
+  const cierre = codificador.encode('\r\n--limite--\r\n');
+  let enviados = 0;
+  const cuerpo = new ReadableStream<Uint8Array>({
+    pull(controlador) {
+      if (enviados === 0) {
+        controlador.enqueue(cabecera);
+      }
+      if (enviados < mebibytes) {
+        controlador.enqueue(new Uint8Array(UN_MEBIBYTE));
+      } else {
+        controlador.enqueue(cierre);
+        controlador.close();
+      }
+      enviados += 1;
+    },
+  });
+  return fetch(`${movil.url}${ruta}`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: {
+      Origin: movil.url,
+      Cookie: `dispositivo=${movil.emparejarMovil()}`,
+      'Content-Type': 'multipart/form-data; boundary=limite',
+    },
+    body: cuerpo,
+    duplex: 'half',
+  });
+}
