@@ -12,6 +12,7 @@ import type {
   PeticionDeExamen,
 } from '../../../../src/aplicacion/comun/puertos.ts';
 import { guardarDocumento } from '../../../../src/aplicacion/mate/material-guardado.ts';
+import type { ExamenEntregado } from '../../../../src/aplicacion/tare/estado-examen.ts';
 import { crearCasosDeExamenFinal } from '../../../../src/aplicacion/tare/examen-final.ts';
 import type { CasosDeExamenFinal } from '../../../../src/aplicacion/tare/examen-final.ts';
 import type { ExamenComprobado } from '../../../../src/dominio/tare/examen-final.ts';
@@ -164,3 +165,17 @@ export const EXAMEN_COMPROBADO: ExamenComprobado = examenComprobado(
 
 /** El instante en que se acaba el tiempo de `EXAMEN_COMPROBADO` si se empezó en `INICIO`: las 11:30. */
 export const FIN_DEL_EXAMEN = new Date(INICIO.getTime() + 90 * UN_MINUTO);
+
+/** Cada pregunta del examen entregado con su respuesta, `[id, respuesta]`, en el orden del examen. */
+export const respuestasDelEntregado = (
+  entregado: ExamenEntregado | undefined,
+): (readonly [string, string | undefined])[] =>
+  (entregado?.preguntas ?? []).map(({ id, respuesta }) => [id, respuesta]);
+
+/** Lo que dice un `EXAMEN_COMPROBADO` entregado cuando la persona solo respondió la C1, con «b». */
+export const SOLO_C1_RESPONDIDA = [
+  ['C1', 'b'],
+  ['C2', undefined],
+  ['C3', undefined],
+  ['A1', undefined],
+];

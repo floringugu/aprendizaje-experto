@@ -8,10 +8,12 @@ import {
   EXAMEN_COMPROBADO,
   FIN_DEL_EXAMEN,
   INICIO,
+  SOLO_C1_RESPONDIDA,
   UN_MILISEGUNDO,
   UN_MINUTO,
   dominarTodos,
   prepararExamen,
+  respuestasDelEntregado,
   type Preparado,
 } from './preparacion-examen.ts';
 
@@ -67,12 +69,7 @@ describe('el examen en curso se entrega solo cuando se acaba el tiempo', () => {
       await invocar(preparado);
       const [entregado] = preparado.estado.examen.entregados;
       expect(entregado?.entregadoEn).toStrictEqual(FIN_DEL_EXAMEN);
-      expect(entregado?.preguntas.map(({ id, respuesta }) => [id, respuesta])).toStrictEqual([
-        ['C1', 'b'],
-        ['C2', undefined],
-        ['C3', undefined],
-        ['A1', undefined],
-      ]);
+      expect(respuestasDelEntregado(entregado)).toStrictEqual(SOLO_C1_RESPONDIDA);
     },
   );
 
