@@ -6,14 +6,18 @@ import { iniciarSesion } from './practica.ts';
 import { consultarRepasos } from '../plan/repasos.ts';
 import { declararConfianza, presentarItem, responderItem } from './respuestas.ts';
 import { consultarSesion, terminarSesion } from './sesion-en-curso.ts';
-import { sinImplementar } from '../comun/sin-implementar.ts';
 import type { CasosDeSesiones } from '../comun/sesiones.ts';
 import type { CasosDePreguntasAbiertas } from './preguntas-abiertas.ts';
+import {
+  consultarCorreccionDePreguntaAbierta,
+  declararConfianzaEnPreguntaAbierta,
+  responderPreguntaAbierta,
+} from './preguntas-abiertas.ts';
 
 /**
  * Los casos de las sesiones de práctica: iniciarlas, presentar y responder los ítems, la sesión en curso
- * con los ítems que vuelven (RECU), los ejemplos resueltos (AYUD), los repasos y los horizontes (PLAN). Las
- * preguntas abiertas (RECU-7) aún no tienen cuerpo.
+ * con los ítems que vuelven (RECU), las preguntas abiertas (RECU-7), los ejemplos resueltos (AYUD), los repasos
+ * y los horizontes (PLAN).
  */
 export function crearCasosDeSesiones(entorno: Entorno): CasosDeSesiones & CasosDePreguntasAbiertas {
   return {
@@ -28,8 +32,8 @@ export function crearCasosDeSesiones(entorno: Entorno): CasosDeSesiones & CasosD
     consultarRepasos: (peticion) => consultarRepasos(entorno, peticion),
     consultarHorizontes: (peticion) => consultarHorizontes(entorno, peticion),
     elegirHorizonte: (peticion) => elegirHorizonte(entorno, peticion),
-    responderPreguntaAbierta: sinImplementar,
-    declararConfianzaEnPreguntaAbierta: sinImplementar,
-    consultarCorreccionDePreguntaAbierta: sinImplementar,
+    responderPreguntaAbierta: (peticion) => responderPreguntaAbierta(entorno, peticion),
+    declararConfianzaEnPreguntaAbierta: (peticion) => declararConfianzaEnPreguntaAbierta(entorno, peticion),
+    consultarCorreccionDePreguntaAbierta: (peticion) => consultarCorreccionDePreguntaAbierta(entorno, peticion),
   };
 }
