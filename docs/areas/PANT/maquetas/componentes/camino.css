@@ -1,0 +1,148 @@
+/* Capa «componentes»: «Progreso» (PANT-11): el camino de paradas, la lista de objetivos con su barra o su fecha y la tarjeta de los rangos. */
+
+@layer componentes {
+  .cabecera__ayuda {
+    flex: none;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+
+  /* El camino: una parada por objetivo, en el orden del dominio, en zigzag; el nombre del rango va escrito al lado. */
+  .camino {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    & > li {
+      --x: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 56px;
+      padding-inline-start: calc(var(--x) * 56px);
+    }
+
+    & > li:nth-child(4n + 2),
+    & > li:nth-child(4n) {
+      --x: 1;
+    }
+
+    & > li:nth-child(4n + 3) {
+      --x: 2;
+    }
+  }
+
+  .parada {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border: var(--borde) solid var(--linea);
+    border-radius: 50%;
+    background: var(--color-rango, var(--rango-sin));
+    color: var(--rango-tinta);
+    font-weight: 800;
+
+    &:not(.rango--bronce, .rango--plata, .rango--oro, .rango--diamante) {
+      border-style: dashed;
+    }
+
+    & .parada__candado {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border: var(--borde) solid var(--linea);
+      border-radius: 50%;
+      background: var(--superficie);
+      color: var(--tinta);
+
+      & svg {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    }
+  }
+
+  /* La lista de objetivos: el nombre y el rango arriba, y debajo la barra con su porcentaje o la fecha de la próxima prueba. */
+  .objetivos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+
+    & > li {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 0;
+      border-top: var(--borde) solid var(--linea-suave);
+    }
+
+    & > li:first-child {
+      border-top: 0;
+    }
+  }
+
+  .objetivos__linea {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    min-height: 32px;
+  }
+
+  /* La barra hacia el umbral de dominio: la marca del umbral en su sitio y el porcentaje al lado. */
+  .umbral {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    & .bucle__barra {
+      flex: 1;
+    }
+
+    & .umbral__marca {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      left: calc((100% - 3.5rem) * 0.85);
+      width: 3px;
+      border-radius: 2px;
+      background: var(--tinta);
+    }
+
+    & .umbral__valor {
+      flex: none;
+      width: 3.5rem;
+      text-align: end;
+      font-weight: 800;
+    }
+  }
+
+  /* La tarjeta de los rangos: el texto y, debajo, las marcas de los cuatro rangos y de las cuatro fases. */
+  .tarjeta__lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
