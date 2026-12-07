@@ -3,7 +3,7 @@ fase: impl
 area: BUCL
 depende: [bucl-pasos-rangos, mast-rangos]
 toca: [src/aplicacion/bucl/, src/dominio/bucl/, src/aplicacion/mast/rangos.ts, src/aplicacion/mast/criterio-dominio.ts, src/aplicacion/mast/estado-avance.ts, src/aplicacion/diag/estado-respuestas.ts, src/aplicacion/comun/persistencia.ts, src/aplicacion/comun/aplicacion.ts, tests/unidad/aplicacion/bucl/, tests/unidad/aplicacion/mast/, tests/unidad/aplicacion/diag/, tests/unidad/aplicacion/comun/, tests/unidad/dominio/bucl/, config/en-rojo/BUCL-*, config/cerradas/BUCL, docs/areas/BUCL.md, docs/deuda-diseno.md, docs/tickets/bucl-rangos.md]
-estado: abierto
+estado: hecho
 ---
 # BUCL: el paso 1 dice los cambios de rango y de nivel desde el bucle anterior
 
@@ -47,17 +47,17 @@ cambiosDeRango(entorno, situacion, entonces: Date): Readonly<Record<string, stri
 ## Notas
 
 - Este PR deja el cálculo (`hasta` hasta el rango, `anterior` en el bucle guardado, `cambioDeRango` y `cambiosDeRango`) y sus tests. BUCL-2.1 sale de `config/en-rojo/`; BUCL-4.1 a 4.6 siguen en rojo.
-- `make cerrar-area A=BUCL` se niega mientras BUCL-4.x esté en rojo: no se fuerza. El ticket sigue `abierto` hasta que se responda la duda de «## Dudas».
+- `make cerrar-area A=BUCL` se niega mientras BUCL-4.x esté en rojo: no se fuerza. El ticket pasa a `hecho` con este PR (el trabajo del ticket es el cálculo; el cierre del área lo hace `bucl-nombres-rangos`, ver «## Dudas»).
 - `cambiosDeRangoPorObjetivo` sigue opcional en `ResultadoBucle`: dos dobles de prueba de otros carriles (`tests/unidad/aplicacion/pant/pantalla-bucle.test.ts`, `tests/unidad/interfaz/pantallas/bucl-bucle-de-prueba.ts`) no lo llevan.
 
 ## Dudas
 
-**¿Cómo se cierra BUCL si BUCL-4.1 a 4.6 no pueden pasar todavía?** Respuesta: pendiente.
-- **Hallazgo.** Los seis escenarios tienen en sus Antecedentes «que los objetivos O1 y O2 se llaman «Límites» y «Derivadas», con los iconos…» (`features/bucle.feature:154`), y ese paso no existe: lo escribe el ticket `acep-icono-objetivo-pant` de `specs-icono-objetivo`, que no está creado (`docs/tickets/specs-icono-objetivo.md`, «Tickets que hacen falta después», punto 2). Además `ObjetivoContenido` no tiene `nombre` (punto 3, `impl-icono-objetivo-mate`). Impl no toca `tests/aceptacion/`, así que este carril no puede definir el paso, y sin el nombre el texto no sería «Límites sube a Oro».
-- **Propuesta (recomendada).** Este PR deja la función, el cálculo y los tests unitarios (un test por fila de BUCL-4.1), y BUCL-2.1 pasa y sale de `config/en-rojo/`. BUCL-4.1 a 4.6 siguen en rojo, `make cerrar-area A=BUCL` se niega y el ticket sigue `abierto`. Cuando existan el paso y el nombre, un ticket impl BUCL (`bucl-nombres-rangos`, depende de este, de `acep-icono-objetivo-pant` y de `impl-icono-objetivo-mate`) cambia el id por el nombre en `cambiosDeRango`, borra los seis ficheros y cierra el área.
+**¿Cómo se cierra BUCL si BUCL-4.1 a 4.6 no pueden pasar todavía?** Respuesta (dueño, 07-12-2026): la propuesta. Este PR fusiona el cálculo y sus tests; BUCL-4.1 a 4.6 siguen en rojo y BUCL no se cierra todavía. Cuando existan los pasos de los nombres (`pant-pasos-iconos`) y el nombre del objetivo (`mate-iconos-datos`), el ticket impl BUCL `bucl-nombres-rangos` (ya en `main`) cambia el id por el nombre en `cambiosDeRango`, saca los seis escenarios de `config/en-rojo/` y cierra el área.
+- **Hallazgo.** Los seis escenarios tienen en sus Antecedentes «que los objetivos O1 y O2 se llaman «Límites» y «Derivadas», con los iconos…» (`features/bucle.feature:154`), y ese paso no existe: lo escribe el ticket `pant-pasos-iconos` (los pasos). Además `ObjetivoContenido` no tiene `nombre`: lo añade `mate-iconos-datos` (el nombre del objetivo). Impl no toca `tests/aceptacion/`, así que este carril no puede definir el paso, y sin el nombre el texto no sería «Límites sube a Oro».
+- **Propuesta (recomendada).** Este PR deja la función, el cálculo y los tests unitarios (un test por fila de BUCL-4.1), y BUCL-2.1 pasa y sale de `config/en-rojo/`. BUCL-4.1 a 4.6 siguen en rojo, `make cerrar-area A=BUCL` se niega y el ticket sigue `abierto`. Cuando existan el paso y el nombre, un ticket impl BUCL (`bucl-nombres-rangos`, depende de este, de `pant-pasos-iconos` y de `mate-iconos-datos`) cambia el id por el nombre en `cambiosDeRango`, borra los seis ficheros y cierra el área.
 - **Alternativa.** Esperar a los dos tickets y hacer todo `bucl-rangos` después: el código no depende de ellos y quedaría sin fusionar semanas.
 
-**¿El rango «de ahora» del paso 1 se cierra en el inicio del bucle o cuenta hasta hoy?** Respuesta: pendiente.
+**¿El rango «de ahora» del paso 1 se cierra en el inicio del bucle o cuenta hasta hoy?** Respuesta (dueño, 07-12-2026): hasta hoy, la propuesta implementada.
 - **Hallazgo.** `revisor-codigo` (07-12-2026): el acierto del paso 1 está congelado a la semana del bucle (`slice(bucle.desde, bucle.hasta)`), pero el rango de «ahora» se calcula con todos los intentos hasta el reloj (`src/aplicacion/bucl/ejecucion.ts:236-238`). Un bucle que se retoma después de practicar más enseñaría un acierto de la semana y un cambio de rango que ya cuenta intentos posteriores.
 - **Propuesta (la implementada).** Hasta hoy: BUCL-4.1 dice «el 2026-03-09 O1 está <ahora>» y ejecuta el bucle ese día. Es el caso normal; retomar un bucle a medias es raro.
 - **Alternativa.** `hasta: bucle.inicio` en el rango de ahora: el paso 1 se ve igual al retomarlo, a costa de no reflejar lo practicado desde que empezó el bucle.
