@@ -2,7 +2,7 @@
 fase: impl
 area: MATE
 depende: [mate-pasos-iconos, pant-iconos-dibujos]
-toca: [src/aplicacion/comun/contenido.ts, src/aplicacion/comun/aplicacion.ts, src/aplicacion/mate/, src/dominio/mate/, src/infraestructura/mate/, tests/unidad/aplicacion/, tests/unidad/dominio/mate/, tests/unidad/infraestructura/mate/, config/en-rojo/MATE-10.*, docs/areas/MATE.md, docs/deuda-diseno.md, docs/tickets/mate-iconos-datos.md]
+toca: [src/aplicacion/comun/contenido.ts, src/aplicacion/comun/aplicacion.ts, src/aplicacion/mate/, src/dominio/mate/, src/infraestructura/mate/, tests/unidad/aplicacion/, tests/unidad/dominio/mate/, tests/unidad/infraestructura/mate/, src/aplicacion/comun/puertos.ts, config/en-rojo/MATE-10.*, docs/areas/MATE.md, docs/deuda-diseno.md, docs/tickets/mate-iconos-datos.md]
 estado: abierto
 ---
 # MATE: el nombre y el icono de cada objetivo, en los datos y en la petición a la IA
@@ -30,4 +30,4 @@ MATE-10.1 a 10.20 están en `config/en-rojo/` desde `specs-icono-objetivo` (07-1
 
 ## Dudas
 
-1. **¿Dónde vive el 11 de los iconos sugeridos?** MATE-10.15 y 10.16 piden 11 sugeridos (12 con el elegido) y no hay un parámetro en `config/parametros/` que lo diga; el lint no deja un número suelto en `src/` (`no-restricted-syntax`). Opciones: (a) un parámetro nuevo `iconos_sugeridos_por_objetivo` con su sección y evidencia «decisión del dueño», que es de un ticket specs, porque este carril no toca `config/parametros/`; (b) una constante en `src/dominio/comun/unidades.ts` (no es técnica, pero es lo que el lint permite). Propuesta: (b) ahora, anotada en `docs/deuda-diseno.md`, y (a) en un ticket specs. Respuesta: pendiente.
+1. **¿Dónde vive el 11 de los iconos sugeridos?** MATE-10.15 y 10.16 piden 11 sugeridos (12 con el elegido) y no hay un parámetro en `config/parametros/` que lo diga; el lint no deja un número suelto en `src/` (`no-restricted-syntax`). Opciones: (a) un parámetro nuevo `iconos_sugeridos_por_objetivo` con su sección y evidencia «decisión del dueño», que es de un ticket specs, porque este carril no toca `config/parametros/`; (b) una constante en `src/dominio/comun/unidades.ts` (no es técnica, pero es lo que el lint permite). Propuesta: (b) ahora, anotada en `docs/deuda-diseno.md`, y (a) en un ticket specs. Respuesta (dueño, 08-12-2026): una constante fija con nombre en el código, que cite la decisión de los 12 iconos de `specs-icono-objetivo`. Es un número de diseño de la pantalla, no un umbral que se ajuste con datos: sin parámetro en `config/parametros/`, sin partida de deuda y sin ticket specs («Constante fija (recomendado)»).
