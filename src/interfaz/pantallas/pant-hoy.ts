@@ -105,7 +105,10 @@ function seccionDelDominio(dominio: DominioDeHoy, posicion: number): string {
  *   diagnóstico»;
  * - `en_curso`: la marca «Fase: novato», «Fase: intermedio» o «Fase: avanzado y experto»; la lista de
  *   objetivos con «Dominado» (`marca--hecho`), «En práctica» (`abierto`) o «Sin empezar» (`cerrado`); «Tiene
- *   repasos para hoy.» si los hay; y el botón «Empezar la práctica»;
+ *   repasos para hoy.» si los hay; con `examenFinal` `al_dominar_todos`, `<p>El examen final aparece al dominar todos los
+ *   objetivos.</p>`; con `ofrecido`, `<p>Has dominado todos los objetivos.</p>` y el enlace `<a class="boton boton--ancho"
+ *   href="/examen?dominio=<dominio>">Examen final</a>` (como `docs/areas/TARE/maquetas/dominio-listo.html`; el dominio con
+ *   `encodeURIComponent` y escapado), los dos antes del botón; sin `examenFinal`, nada de esto; y el botón «Empezar la práctica»;
  * - `no_se_puede_abrir`: el motivo, sin botón.
  * «Empezar el diagnóstico» es un enlace `boton boton--ancho` a `/practica?dominio=<dominio>`; «Empezar la práctica»,
  * un formulario `POST /practica/empezar` con `dominio` oculto, porque empieza una sesión. Sin dominios, «Aún no hay
