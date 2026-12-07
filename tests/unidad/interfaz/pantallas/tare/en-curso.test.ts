@@ -51,7 +51,7 @@ describe('cuerpoEnCurso: cabecera, reloj y progreso', () => {
   });
 
   it('el reloj trae el valor del momento y el instante final para el navegador (TARE-2.10)', () => {
-    expect(html).toContain('<p class="tiempo" role="timer"><span class="tiempo__nombre">Tiempo que queda</span>');
+    expect(html).toContain('<p class="tiempo" role="timer" aria-label="Tiempo que queda"><span class="tiempo__nombre">Tiempo que queda</span>');
     expect(html).toContain('<time class="tiempo__valor" data-termina="2026-12-07T11:30:00.000Z">1:12:40</time>');
   });
 

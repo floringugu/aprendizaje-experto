@@ -42,7 +42,7 @@ export function terminaEn(examen: ExamenPresentado): string {
 function bloqueDelTiempo(vista: VistaEnCurso): string {
   const segundos = segundosQueQuedan(vista.examen.empezadoEn, vista.examen.duracion.minutos, vista.ahora);
   return (
-    '<p class="tiempo" role="timer"><span class="tiempo__nombre">Tiempo que queda</span>' +
+    '<p class="tiempo" role="timer" aria-label="Tiempo que queda"><span class="tiempo__nombre">Tiempo que queda</span>' +
     `<time class="tiempo__valor" data-termina="${escapar(terminaEn(vista.examen))}">${textoDelTiempo(segundos)}</time></p>`
   );
 }
@@ -122,7 +122,7 @@ function nEnRango(n: number, total: number): number {
  * La vista, dentro de `marcoDelExamen('Examen final', …)` con la «×» a Hoy (`href` «/») y `etiqueta` «Salir del examen: el tiempo
  * sigue contando» (la persona sale a Hoy; el examen sigue en curso). Contenido, como `en-curso-cerrada.html` y
  * `en-curso-abierta.html`:
- * 1. `<p class="tiempo" role="timer"><span class="tiempo__nombre">Tiempo que queda</span><time class="tiempo__valor"
+ * 1. `<p class="tiempo" role="timer" aria-label="Tiempo que queda"><span class="tiempo__nombre">Tiempo que queda</span><time class="tiempo__valor"
  *    data-termina="<terminaEn>">H:MM:SS</time></p>`, con `segundosQueQuedan` y `textoDelTiempo` (`pantalla-examen.ts`) con `ahora`;
  * 2. `<ol class="fichas__progreso" aria-hidden="true">` con un `<li class="fichas__segmento">` por pregunta, con
  *    `fichas__segmento--lleno` las `n` primeras (la que se ve incluida);
