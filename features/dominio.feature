@@ -495,15 +495,24 @@ Característica: Criterio de dominio
   @MAST-9 @evidencia-2.2 @evidencia-2.4 @extrapolacion
   Regla: El rango de un objetivo sale de su dominio y de su retención
     El dueño decidió el 06-12-2026 que cada objetivo tenga un rango, de Bronce a Diamante, para que
-    el progreso real se vea. Lo apoya el informe: la información rica sobre la tarea funciona mejor
-    que los elogios o las notas, también para la motivación (`docs/investigacion.md:111`, d = 0,33;
-    fuente secundaria), y la regulación introyectada se asocia con peor rendimiento
-    (`docs/investigacion.md:162`). Por eso el rango informa del dominio real: premia recordar, no
-    practicar ni esperar, y no compara con nadie. Ningún intento, ningún rango; con intentos y sin
+    el progreso real se vea. El informe respalda en parte esa decisión: la información rica sobre la
+    tarea funciona mejor que los elogios o las notas, y el feedback tiene un efecto sobre la
+    motivación de d = 0,33, según fuente secundaria (`docs/investigacion.md:111`); la regulación
+    introyectada se asocia de forma negativa y modesta con el rendimiento (r = −0,06, una
+    correlación; `docs/investigacion.md:162`). El informe no trata los rangos: que el rango informe
+    del dominio real, premie recordar y no practicar ni esperar, y no compare con nadie es decisión
+    del autor. Ningún intento, ningún rango; con intentos y sin
     dominar, Bronce (MAST-10); dominado, Plata; dominado tras la primera prueba de retención
     configurada (MAST-7), Oro; y dominado tras la última, Diamante. Los nombres son genéricos. El
     rango se calcula con lo que ya se registra (MAST-1, MAST-7): no se guarda y no hay ningún CSV
     nuevo. Aplicar ese respaldo a los rangos es extrapolación del autor.
+
+    Tres casos que las pruebas de retención y los intentos dejan abiertos, y que se deciden así
+    (decisión del dueño, 07-12-2026). Una prueba cuenta desde la ventana en que cae su fecha, y
+    cualquier intento de contexto «retencion» vale, completo o no: una prueba hecha tarde, saltándose
+    la primera, o con una sola semana configurada, ya da Diamante, como en el paso 2 del bucle
+    (MAST-8.6). Y tras suspender un examen final (TARE-5), un objetivo no dominado cuyos intentos
+    son todos anteriores se queda sin rango, porque esos intentos ya no cuentan (MAST-4).
 
     Antecedentes:
       Dado que el umbral de dominio configurado es del 85 %
@@ -570,15 +579,55 @@ Característica: Criterio de dominio
       Entonces el rango de O1 es «Oro»
       Y calcular el rango no cambia ningún fichero de datos de la persona
 
+    @MAST-9.8 @extrapolacion
+    Escenario: Saltándose la primera prueba, la de la última semana ya da Diamante
+      Dado que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 85 %
+      Y que la persona ha hecho la del 2026-03-30 de retención de O1 y O1 sigue dominado
+      Cuando la aplicación calcula el rango de O1 el 2026-04-06
+      Entonces el rango de O1 es «Diamante»
+
+    @MAST-9.9 @extrapolacion
+    Escenario: Una prueba hecha tarde, después de la última fecha, también da Diamante
+      Dado que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 85 %
+      Y que la persona ha hecho la del 2026-04-13 de retención de O1 y O1 sigue dominado
+      Cuando la aplicación calcula el rango de O1 el 2026-04-20
+      Entonces el rango de O1 es «Diamante»
+
+    @MAST-9.10 @extrapolacion
+    Escenario: Con una sola semana configurada, su prueba ya da Diamante
+      Dado que las semanas de retención diferida configuradas son 2
+      Y que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 85 %
+      Y que la persona ha hecho la del 2026-03-16 de retención de O1 y O1 sigue dominado
+      Cuando la aplicación calcula el rango de O1 el 2026-03-20
+      Entonces el rango de O1 es «Diamante»
+
+    @MAST-9.11 @extrapolacion
+    Escenario: Cualquier intento de retención cuenta, aunque la prueba no esté completa
+      Dado que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 85 %
+      Y que la persona respondió solo un ítem de O1 en la prueba de retención del 2026-03-30 y O1 sigue dominado
+      Cuando la aplicación calcula el rango de O1 el 2026-04-06
+      Entonces el rango de O1 es «Diamante»
+
+    @MAST-9.12 @extrapolacion
+    Escenario: Tras suspender un examen final, un objetivo con todos los intentos anteriores se queda sin rango
+      Dado que el dominio «ficticio» tiene además los objetivos O1, O2 y O3, en ese orden, con 20 ítems cada uno
+      Y que la persona está en la fase «avanzado_experto», con O1, O2 y O3 dominados
+      Y que, antes del examen, el último intento de 18 de los 20 ítems de O2 fue correcto
+      Y que la persona suspendió un examen final de «ficticio» en el que falló O2
+      Cuando la aplicación calcula el rango de O2
+      Entonces O2 no tiene rango
+
   @MAST-10 @evidencia-2.2 @evidencia-2.4 @extrapolacion
   Regla: Bronce tiene tres niveles según el acierto sin ayuda
     Bronce es el tramo más largo, y los niveles dejan ver el avance: Bronce I por debajo del corte de
     Bronce II (50 %), Bronce II desde ese corte y Bronce III desde el de Bronce III (70 %); con el
     umbral de dominio (85 %), Plata. Los niveles se dan por el acierto, no por los días ni por el
-    número de intentos, que premiarían esperar o practicar y no aprender (`docs/investigacion.md:162`).
-    Plata, Oro y Diamante no tienen niveles. Los cortes están en `config/parametros/` y son
-    extrapolación del autor, sin evidencia propia. El acierto es el de MAST-1: no cuentan los
-    reintentos ni los reservados.
+    número de intentos: es decisión del autor. El informe solo trae que la regulación introyectada
+    se asocia de forma negativa y modesta con el rendimiento (r = −0,06, una correlación y no una
+    causa; `docs/investigacion.md:162`). Plata, Oro y Diamante no tienen niveles. Los cortes están en
+    `config/parametros/` y son extrapolación del autor, sin evidencia propia. El acierto es el de
+    MAST-1: no cuentan los reintentos ni los reservados. Con intentos pero sin acierto medido
+    (faltan ítems por responder), el nivel es el más bajo, Bronce I.
 
     Antecedentes:
       Dado que el umbral de dominio configurado es del 85 %
@@ -631,12 +680,26 @@ Característica: Criterio de dominio
         | la del 2026-03-09                | Oro      |
         | las del 2026-03-09 y 2026-03-30  | Diamante |
 
+    @MAST-10.4 @extrapolacion
+    Escenario: Sin acierto medido, el rango es Bronce I aunque lo respondido esté acertado
+      Dado que la persona ha acertado 19 ítems de O1
+      Y que nunca ha respondido el ítem I20 de O1
+      Cuando la aplicación calcula el rango de O1
+      Entonces el rango de O1 es «Bronce I»
+
   @MAST-11 @evidencia-2.2 @evidencia-2.4 @extrapolacion
   Regla: Un objetivo que deja de estar dominado vuelve a Bronce
-    El rango dice siempre la verdad de hoy y señala qué repasar (`docs/investigacion.md:111`). Si el
-    objetivo deja de estar dominado (MAST-4), sea cual sea su rango, vuelve a Bronce con el nivel que
-    dé su acierto (MAST-10). Al dominarlo otra vez, vuelve a Plata y sus pruebas de retención se
-    programan de nuevo (MAST-7.1): las pruebas hechas antes no cuentan. Es extrapolación del autor.
+    El rango dice siempre la verdad de hoy. El informe trae que el feedback rico en información sobre
+    la tarea funciona mejor que los elogios o las notas (`docs/investigacion.md:111`); que el rango
+    sirva para saber qué repasar es extrapolación del autor. El informe también advierte de que más
+    de un tercio de las intervenciones de feedback empeoraron el rendimiento, sobre todo cuando
+    desplaza la atención hacia el yo (Kluger y DeNisi, 1996; `docs/investigacion.md:113`). El autor
+    considera que un rango puede ser ese feedback, sobre todo al volver a Bronce; por eso dice solo
+    el estado de cada objetivo, sin juzgar a la persona. Esta advertencia vale para todos los rangos
+    (MAST-9), y ningún escenario la comprueba. Si el objetivo deja de estar dominado (MAST-4), sea cual sea
+    su rango, vuelve a Bronce con el nivel que dé su acierto (MAST-10). Al dominarlo otra vez,
+    vuelve a Plata y sus pruebas de retención se programan de nuevo (MAST-7.1): las pruebas hechas
+    antes no cuentan. Es extrapolación del autor.
 
     Antecedentes:
       Dado que el umbral de dominio configurado es del 85 %
