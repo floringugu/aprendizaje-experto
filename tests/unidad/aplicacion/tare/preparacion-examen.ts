@@ -28,10 +28,10 @@ export const UN_MINUTO = 60_000;
 export const UN_MILISEGUNDO = 1;
 
 /** El acierto mínimo del examen, distinto del 0,85 de `config/parametros/` para ver que se lee de la configuración. */
-export const PARAMETROS_DEL_EXAMEN: ParametrosJson = { acierto_examen_final: { valor: 0.7 } };
+const PARAMETROS_DEL_EXAMEN: ParametrosJson = { acierto_examen_final: { valor: 0.7 } };
 
 /** Los objetivos del contenido, en este orden. */
-export const OBJETIVOS = ['O1', 'O2', 'O3'];
+const OBJETIVOS = ['O1', 'O2', 'O3'];
 
 /**
  * El contenido: tres objetivos, O1 con los ítems I1 y I2, O2 con I3 y O3 con I4, cada uno con el enunciado
@@ -49,7 +49,7 @@ export type DocumentoLeido = LecturaDelDocumento & { readonly documento: string 
  * La IA del «Examen final» de las pruebas: reconoce lo que le dejó el test en `reconocidos`, escribe lo que le dejó
  * en `respuestaExamen` y anota cada petición. Con `rechazoAlReconocer` o `rechazoAlEscribir` rechaza esa promesa.
  */
-export class IaDeExamenesFalsa implements IaDeExamenes {
+class IaDeExamenesFalsa implements IaDeExamenes {
   reconocidos: readonly ModeloReconocido[] = [];
   respuestaExamen: unknown = null;
   rechazoAlReconocer: Error | undefined = undefined;
