@@ -95,6 +95,28 @@ describe('cuerpoDeHoy', () => {
       expect(hoyCon({ ...EN_CURSO, repasosPendientes: false })).not.toContain('repasos');
     });
 
+    it('sin `examenFinal` no dice nada del examen final', () => {
+      expect(html).not.toContain('examen final');
+      expect(html).not.toContain('Examen final');
+      expect(html).not.toContain('Has dominado');
+    });
+
+    it('con `al_dominar_todos` avisa de cuándo aparece, sin enlace al examen, antes del botón de la práctica (@TARE-2.2)', () => {
+      const conAviso = hoyCon({ ...EN_CURSO, examenFinal: 'al_dominar_todos' });
+      const aviso = '<p>El examen final aparece al dominar todos los objetivos.</p>';
+      expect(conAviso).toContain(aviso);
+      expect(conAviso).not.toContain('href="/examen');
+      expect(conAviso.indexOf(aviso)).toBeLessThan(conAviso.indexOf('Empezar la práctica'));
+    });
+
+    it('con `ofrecido` dice que están dominados y enlaza al examen, antes del botón de la práctica (@TARE-2.1)', () => {
+      const ofrecido = hoyCon({ ...EN_CURSO, examenFinal: 'ofrecido' });
+      const enlace = '<a class="boton boton--ancho" href="/examen?dominio=ficticio">Examen final</a>';
+      expect(ofrecido).toContain(`<p>Has dominado todos los objetivos.</p>${enlace}`);
+      expect(ofrecido).not.toContain('aparece al dominar todos');
+      expect(ofrecido.indexOf(enlace)).toBeLessThan(ofrecido.indexOf('Empezar la práctica'));
+    });
+
     it.each([
       ['diagnostico', 'Fase: diagnóstico'],
       ['novato', 'Fase: novato'],
@@ -149,7 +171,12 @@ describe('cuerpoDeHoy', () => {
     const RARO = `a<"&'>b`;
     const html = hoyCon(
       { dominio: RARO, estado: 'diagnostico_pendiente' },
-      { ...EN_CURSO, dominio: RARO, objetivos: [{ objetivo: RARO, estado: 'abierto' }] },
+      {
+        ...EN_CURSO,
+        dominio: RARO,
+        objetivos: [{ objetivo: RARO, estado: 'abierto' }],
+        examenFinal: 'ofrecido',
+      },
       { dominio: RARO, estado: 'no_se_puede_abrir', motivo: RARO },
     );
 
@@ -163,6 +190,10 @@ describe('cuerpoDeHoy', () => {
     it('el dominio del enlace va con encodeURIComponent y, además, escapado', () => {
       // encodeURIComponent deja el apóstrofo sin tocar: el escapado de HTML lo cierra.
       expect(html).toContain('href="/practica?dominio=a%3C%22%26&#39;%3Eb"');
+    });
+
+    it('el dominio del enlace del examen final va con encodeURIComponent y, además, escapado', () => {
+      expect(html).toContain('href="/examen?dominio=a%3C%22%26&#39;%3Eb"');
     });
 
     it('el dominio del botón de la práctica va escapado en su campo oculto', () => {

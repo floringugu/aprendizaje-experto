@@ -35,6 +35,22 @@ function enlaceDelDiagnostico(dominio: string, texto: string): string {
 }
 
 /**
+ * Lo que Hoy dice del examen final de un dominio en curso (TARE-2.1, TARE-2.2): el aviso de que aparece al dominar todos
+ * los objetivos, o el enlace al examen cuando se ofrece. Sin `examenFinal`, nada. El enlace es un `GET` porque `/examen`
+ * solo enseña la pantalla: el examen empieza con un `POST` desde ahí.
+ */
+function bloqueDelExamenFinal(dominio: string, examenFinal: 'ofrecido' | 'al_dominar_todos' | undefined): string {
+  if (examenFinal === undefined) {
+    return '';
+  }
+  if (examenFinal === 'al_dominar_todos') {
+    return '<p>El examen final aparece al dominar todos los objetivos.</p>';
+  }
+  const enlace = `/examen?dominio=${escapar(encodeURIComponent(dominio))}`;
+  return `<p>Has dominado todos los objetivos.</p><a class="boton boton--ancho" href="${enlace}">Examen final</a>`;
+}
+
+/**
  * El botón «Empezar la práctica»: un formulario `POST` a `/practica/empezar`, no un enlace, porque empezar una sesión
  * cambia el estado y un `GET` no debe hacerlo. El dominio va en un campo oculto, escapado como atributo.
  */
@@ -65,6 +81,7 @@ function detalleDelDominio(dominio: DominioDeHoy): string {
       return (
         listaDeObjetivos(dominio.objetivos) +
         (dominio.repasosPendientes ? '<p>Tiene repasos para hoy.</p>' : '') +
+        bloqueDelExamenFinal(dominio.dominio, dominio.examenFinal) +
         botonDeLaPractica(dominio.dominio, 'Empezar la práctica')
       );
     case 'no_se_puede_abrir':
