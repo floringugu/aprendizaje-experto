@@ -17,14 +17,14 @@ export interface TareaListada {
 }
 
 /** Lo que la persona entrega de una tarea que ya se le presentó: su trabajo, escrito (TARE-1.2). */
-export interface PeticionDeTrabajo {
+interface PeticionDeTrabajo {
   readonly dominio: string;
   readonly tarea: string;
   readonly trabajo: string;
 }
 
 /** Un criterio de la rúbrica de la tarea, tal como lo ve la persona tras la corrección de la IA (TARE-1.7 a TARE-1.9). */
-export interface CriterioDeTareaCorregido {
+interface CriterioDeTareaCorregido {
   readonly criterio: string;
   /** La mediana de las correcciones de la IA; `undefined` si el criterio es «nota dudosa»: no se enseña ningún nivel (TARE-1.8). */
   readonly nivel: number | undefined;
