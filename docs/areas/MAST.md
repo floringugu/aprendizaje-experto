@@ -189,3 +189,27 @@ MAST: 119 anotaciones en 34 conversaciones, desde 2026-10-22T23:38:54.780Z.
 El registro de la carpeta principal aún no recoge este carril. En esta conversación, ningún bloqueo: el cambio se hizo sin el implementador, porque son dos líneas.
 
 **Pendiente, para aceptación (cuando un ticket toque esos ficheros):** con `'reintento'` ya en `ContextoRespuesta` (desde `recu-reintentos`), sobra el molde `REINTENTO` de `tests/aceptacion/soporte/acciones.ts:24`, y su comentario, que dice que el tipo aún no lo tiene. Es lo mismo que la nota de `exploracion.ts` y `prepreguntas.ts` de «Transferencia y exploración».
+
+## Rangos (ticket `mast-rangos`, 07-12-2026)
+
+MAST-9 a MAST-12 de `specs-rangos` (decisiones 1 a 13 del dueño del 06-12-2026): el rango de cada objetivo (Bronce I, II y III, Plata, Oro y Diamante), el de cada dominio (Novato, Intermedio, Avanzado y Experto) y que ninguno se guarde. «Mecanismo» sigue siendo «Dominio puro»: el rango es una función de lo que ya se registra.
+
+**Interfaz elegida: dos funciones puras en `src/dominio/mast/rangos.ts` y un módulo fino en `src/aplicacion/mast/rangos.ts` que les da lo ya registrado.**
+
+- `rangoDeObjetivo(entrada)`: sin estado, sin reloj y sin ficheros. Dominado (`dominadoDesde`) → Plata, Oro o Diamante según la ventana de cada prueba de retención, con `fechasDeRetencion` y `pruebaDeRetencionEnCurso`, las mismas funciones que MAST-7 y MAST-8; no dominado con intentos (`hayIntentos`) → Bronce I, II o III según `cortes` y el acierto sin ayuda; sin intentos → sin rango. Las pruebas de antes de `dominadoDesde` caen antes de la primera fecha y no cuentan (MAST-7.1, MAST-11.3).
+- `rangoDeDominio(fase, nivelExperto)`: la fase del dominio, con Experto si está en `avanzado_experto` y alcanzó el nivel experto (TARE-3). Sin rango en el diagnóstico (MAST-12.2).
+- La aplicación lee en cada llamada las semanas y los cortes de la configuración, `dominadoDesde`, los intentos con la misma selección que `reevaluarObjetivo` (`intentosQueCuentanDesde` e `itemsEIntentosDelObjetivo`, extraídos de `criterio-dominio.ts`: ítems sin reservados, sin reintentos y solo los posteriores a un examen final suspendido, TARE-5) y el nivel experto de `evaluarNivelExperto`. No guarda nada: MAST-9.7 se cumple por construcción. Un cambio de `retencion_diferida_semanas` o de los cortes cuenta enseguida.
+- Los tipos de rango pasan a `src/dominio/mast/rangos.ts`, de quien dependen; `src/aplicacion/mast/dominio.ts` los importa y expone `consultarRangoDeObjetivo` y `consultarRangoDeDominio`, cableadas en `casos-de-dominio.ts`.
+
+**Descartadas:**
+
+- **Guardar el rango y moverlo con cada evento** (una máquina de estados en `AvanceDelDominio` y su historial en el CSV de cambios). Motivo: MAST-9.7 pide que no se guarde ni haya CSV nuevo; el rango se movería por el paso del tiempo (las ventanas de Oro y Diamante se abren con el reloj) y no por un evento; y el dominio y el rango, dos escritores del mismo hecho, acabarían contradiciéndose tras un cambio de configuración. Lo que cuesta la elegida: `bucl-rangos`, que quiere «qué cambió desde el bucle anterior», tendrá que calcular el rango en dos fechas y ampliar la firma, que hoy usa la fecha del reloj.
+- **Que el dominio reciba el estado entero.** Ataría el dominio a las clases de estado, haría los bordes (49 %, 50 %, 69 %, 70 %, 84 %, 85 %) imposibles de probar sin montar un estado y repetiría la lectura de intentos de `reevaluarObjetivo`.
+
+**Decisiones de los pasos que la spec no dice** (ticket, «## Notas» y «## Dudas»; ninguna reabre las decisiones 1 a 13): una prueba hecha antes de la primera semana configurada no cuenta; una prueba tardía vale para la ventana que ya toca, y la de la semana mayor da Diamante aunque se saltara la primera, como en MAST-8.6; con una sola semana configurada su prueba ya da Diamante; sin acierto medido, Bronce I; tras suspender un examen final, un objetivo con todos sus intentos anteriores queda sin rango; y `consultarRangoDeDominio` puede entregar un examen cuyo tiempo se acabó, porque `evaluarNivelExperto` lo hace (TARE-2.10). Las cuatro dudas que quedan abiertas están en el ticket.
+
+**Mutación:** no se pasó en local. La CI pasa la incremental; `src/dominio/mast/rangos.ts` entra en Stryker, y tras añadir tests conviene `npx stryker run --force`.
+
+**Deuda:** no paga ninguna: es comportamiento nuevo en módulos nuevos. Anota D-MAST-2 a D-MAST-8 (ventana de una prueba y semana mayor escritas tres veces; «prueba de retención» decidido dos veces; estados imposibles en `EntradaDeRango`; «no existe el objetivo» tres veces en MAST; «el nivel experto solo cuenta en `avanzado_experto`» en dominio y aplicación; nombres de `criterio-dominio.ts`; tests de reglas sin spec) y agrava D4 y D8.
+
+**MAST-12.2 sigue en `config/en-rojo/`.** Falla el paso de aceptación, no la aplicación: el paso «la persona está en la fase «diagnostico»» no deshace el «novato» de los Antecedentes. Lo arregla el ticket `mast-paso-diagnostico` (aceptación), que depende de este y borra el fichero. Con él en rojo, `make cerrar-area A=MAST` puede negarse; en ese caso queda anotado en el ticket y no se fuerza.
