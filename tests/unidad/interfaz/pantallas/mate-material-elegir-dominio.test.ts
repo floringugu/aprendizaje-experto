@@ -137,3 +137,27 @@ describe('cuerpoDeElegirDominio: las descargas de cada dominio (MATE-9)', () => 
     expect(cuerpo).toContain('<li><a href="/material?dominio=tres">tres</a></li>');
   });
 });
+
+describe('cuerpoDeElegirDominio: el aviso de una subida que no añadió nada', () => {
+  it('va tras el título y antes del bloque del dominio, con role status y tabindex -1', () => {
+    const cuerpo = cuerpoDeElegirDominio(vistaDe({ avisoDeSubida: 'No se ha añadido nada.' }));
+    expect(cuerpo).toBe(
+      '<main class="pantalla"><h1>Material</h1>' +
+        '<div class="bloque bloque--limon" id="aviso-de-subida" role="status" tabindex="-1"><p>No se ha añadido nada.</p></div>' +
+        ABRIR.slice('<main class="pantalla"><h1>Material</h1>'.length) +
+        SIN_DOMINIOS +
+        FORMULARIO +
+        '</section></main>',
+    );
+  });
+
+  it('escapa el texto', () => {
+    const cuerpo = cuerpoDeElegirDominio(vistaDe({ avisoDeSubida: 'Mal <b>"x"</b> & más' }));
+    expect(cuerpo).toContain('<p>Mal &lt;b&gt;&quot;x&quot;&lt;/b&gt; &amp; más</p></div>');
+    expect(cuerpo).not.toContain('<b>');
+  });
+
+  it('sin aviso no hay bloque', () => {
+    expect(cuerpoDeElegirDominio(vistaDe())).not.toContain('aviso-de-subida');
+  });
+});

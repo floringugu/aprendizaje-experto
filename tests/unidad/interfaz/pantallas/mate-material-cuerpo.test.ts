@@ -21,10 +21,10 @@ const CAMBIAR_DE_DOMINIO =
 
 const FORMULARIO_DE_SUBIR =
   `<form class="campo" method="post" action="/material/subir" enctype="multipart/form-data">${OCULTO}` +
-  '<label for="fichero">Subir un fichero</label>' +
-  '<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" required aria-describedby="pista-fichero">' +
-  '<p class="texto-suave" id="pista-fichero">PDF, PPTX o DOCX.</p>' +
-  '<button class="boton boton--ancho" type="submit">Subir el fichero</button></form>';
+  '<label for="fichero">Subir ficheros</label>' +
+  '<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" multiple required aria-describedby="pista-fichero">' +
+  '<p class="texto-suave" id="pista-fichero">PDF, PPTX o DOCX. Hasta 50 MB cada uno y 200 MB en total.</p>' +
+  '<button class="boton boton--ancho" type="submit">Subir los ficheros</button></form>';
 const FORMULARIO_DE_LA_URL =
   `<form class="campo" method="post" action="/material/url">${OCULTO}` +
   '<label for="direccion">Dirección de una página</label>' +
@@ -179,15 +179,15 @@ describe('cuerpoDeMaterial: añadir material', () => {
     (cuerpoDeMaterial(vistaDe({ anadidos: [anadido] })).split(ABRIR_ANADIR)[1] ?? '').split('<form')[0] ?? '';
 
   // @MATE-1.7
-  it('un fichero añadido dice su nombre, escapado, y nada más si todas las páginas tienen texto', () => {
-    expect(aviso({ origen: 'fichero', ok: true, nombre: '<a>.pdf', paginasSinTexto: [] })).toBe(
+  it('una URL añadida dice su nombre, escapado, y nada más si todas las páginas tienen texto', () => {
+    expect(aviso({ origen: 'url', ok: true, nombre: '<a>.pdf', paginasSinTexto: [] })).toBe(
       '<p role="status" id="anadido" tabindex="-1">Se ha añadido «&lt;a&gt;.pdf».</p>',
     );
   });
 
   // @MATE-1.7
   it('con una página sin texto la nombra en singular', () => {
-    expect(aviso({ origen: 'fichero', ok: true, nombre: 'a.pdf', paginasSinTexto: [2] })).toBe(
+    expect(aviso({ origen: 'url', ok: true, nombre: 'a.pdf', paginasSinTexto: [2] })).toBe(
       '<p role="status" id="anadido" tabindex="-1">Se ha añadido «a.pdf».</p><p>La página 2 no tiene texto.</p>',
     );
   });
@@ -200,23 +200,50 @@ describe('cuerpoDeMaterial: añadir material', () => {
     expect(aviso({ origen: 'url', ok: true, nombre: 'a.pdf', paginasSinTexto })).toContain(`<p>${texto}.</p>`);
   });
 
-  it('el éxito no marca ningún campo como erróneo', () => {
+  it('el éxito de la URL no marca ningún campo como erróneo', () => {
     const cuerpo = cuerpoDeMaterial(
       vistaDe({ anadidos: [{ origen: 'url', ok: true, nombre: 'https://e.org', paginasSinTexto: [] }] }),
     );
     expect(cuerpo).toContain(FORMULARIO_DE_SUBIR + FORMULARIO_DE_LA_URL);
   });
 
-  it('un fichero rechazado marca el campo del fichero, con el motivo escapado y sin valor', () => {
-    const cuerpo = cuerpoDeMaterial(vistaDe({ anadidos: [{ origen: 'fichero', ok: false, motivo: 'Mal <b> "x"' }] }));
-    expect(cuerpo).toContain(
-      `<form class="campo campo--error" method="post" action="/material/subir" enctype="multipart/form-data">${OCULTO}` +
-        '<label for="fichero">Subir un fichero</label>' +
-        '<input id="fichero" name="fichero" type="file" accept=".pdf,.pptx,.docx" required aria-invalid="true" aria-describedby="pista-fichero error-fichero">' +
-        '<p class="campo__error" id="error-fichero" tabindex="-1">Mal &lt;b&gt; &quot;x&quot;</p>' +
-        '<p class="texto-suave" id="pista-fichero">PDF, PPTX o DOCX.</p>',
+  it('un fichero añadido no pinta el aviso de la URL: sale en el resumen, antes de los formularios', () => {
+    const cuerpo = cuerpoDeMaterial(
+      vistaDe({ anadidos: [{ origen: 'fichero', ok: true, nombre: 'a.pdf', paginasSinTexto: [] }] }),
     );
-    expect(cuerpo).toContain(FORMULARIO_DE_LA_URL);
+    expect(cuerpo).not.toContain('id="anadido"');
+    expect(cuerpo).toContain(
+      ABRIR_ANADIR +
+        '<div id="anadido-ficheros" role="status" tabindex="-1"><p>Se ha añadido el fichero.</p>' +
+        '<ul class="lista"><li><span>«a.pdf»</span><span class="marca">Añadido</span></li></ul></div>' +
+        FORMULARIO_DE_SUBIR,
+    );
+  });
+
+  it('un fichero rechazado no marca el campo del fichero: su motivo sale en el resumen, escapado', () => {
+    const cuerpo = cuerpoDeMaterial(
+      vistaDe({ anadidos: [{ origen: 'fichero', ok: false, motivo: 'Mal <b> "x"', nombre: 'a.pdf' }] }),
+    );
+    expect(cuerpo).toContain(
+      '<li><span>«a.pdf»</span><span class="marca">No añadido</span>' +
+        '<p class="texto-suave">Mal &lt;b&gt; &quot;x&quot;</p></li>',
+    );
+    expect(cuerpo).toContain(FORMULARIO_DE_SUBIR + FORMULARIO_DE_LA_URL);
+    expect(cuerpo).not.toContain('aria-invalid');
+    expect(cuerpo).not.toContain('campo--error');
+  });
+
+  it('el resumen y el éxito de la URL salen a la vez, el resumen primero', () => {
+    const cuerpo = cuerpoDeMaterial(
+      vistaDe({
+        anadidos: [
+          { origen: 'fichero', ok: true, nombre: 'a.pdf', paginasSinTexto: [] },
+          { origen: 'url', ok: true, nombre: 'https://e.org', paginasSinTexto: [] },
+        ],
+      }),
+    );
+    expect(cuerpo.indexOf('id="anadido-ficheros"')).toBeGreaterThan(-1);
+    expect(cuerpo.indexOf('id="anadido-ficheros"')).toBeLessThan(cuerpo.indexOf('id="anadido"'));
   });
 
   it('una URL rechazada marca el campo de la URL, que conserva lo escrito, escapado', () => {
@@ -230,6 +257,7 @@ describe('cuerpoDeMaterial: añadir material', () => {
         '<p class="campo__error" id="error-direccion" tabindex="-1">No &lt;hay&gt;</p>',
     );
     expect(cuerpo).toContain(FORMULARIO_DE_SUBIR);
+    expect(cuerpo).not.toContain('anadido-ficheros');
   });
 
   it('una URL rechazada sin url no pone valor', () => {
@@ -239,10 +267,14 @@ describe('cuerpoDeMaterial: añadir material', () => {
     );
   });
 
-  it('el campo del fichero sin error se describe con su pista, y el de la URL no autocompleta ni corrige', () => {
+  it('el campo de ficheros admite varios y se describe con su pista; el de la URL no autocompleta ni corrige', () => {
     const cuerpo = cuerpoDeMaterial(vistaDe());
-    expect(cuerpo).toContain('type="file" accept=".pdf,.pptx,.docx" required aria-describedby="pista-fichero">');
-    expect(cuerpo).toContain('<p class="texto-suave" id="pista-fichero">PDF, PPTX o DOCX.</p>');
+    expect(cuerpo).toContain(
+      'type="file" accept=".pdf,.pptx,.docx" multiple required aria-describedby="pista-fichero">',
+    );
+    expect(cuerpo).toContain(
+      '<p class="texto-suave" id="pista-fichero">PDF, PPTX o DOCX. Hasta 50 MB cada uno y 200 MB en total.</p>',
+    );
     expect(cuerpo).toContain('type="url" inputmode="url" autocomplete="off" spellcheck="false"');
   });
 

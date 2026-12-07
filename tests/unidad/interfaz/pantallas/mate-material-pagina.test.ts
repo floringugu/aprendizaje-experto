@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { aceptar, rechazar, rechazarElCampo } from '../../../../src/aplicacion/comun/resultado.ts';
 import { apuntarDominio } from '../../../../src/aplicacion/mate/indice-de-dominios.ts';
 import { cuerpoDeMaterial, pantalla } from '../../../../src/interfaz/pantallas/mate-material.ts';
+import { apuntarElAvisoDeSubida, gastarElAvisoDeSubida } from '../../../../src/interfaz/pantallas/material/anadidos.ts';
 import type { VistaDeMaterial } from '../../../../src/interfaz/pantallas/material/vista.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
@@ -146,5 +147,45 @@ describe('GET /material sin un dominio que valga', () => {
     const pagina = pedir(peticionSinEmparejar(), '');
     expect(pagina).toEqual(paginaDeElegir({ dominios: [] }));
     expect(pagina.ok && pagina.valor.cuerpo).toContain('<p>Aún no hay ningún dominio con contenido aprobado.</p>');
+  });
+});
+
+describe('el aviso de una subida que no añadió nada', () => {
+  const AVISO = 'No se ha añadido nada: la subida pasa de 200 MB. Sube menos ficheros cada vez.';
+
+  // El aviso es de todo el módulo: lo que una prueba deje sin gastar saldría en la siguiente.
+  afterEach(() => {
+    gastarElAvisoDeSubida();
+  });
+
+  it('GET /material sin dominio lo enseña, y una sola vez', () => {
+    apuntarElAvisoDeSubida(AVISO);
+    const peticion = peticionReal(['ficticio']);
+    expect(pedir(peticion, '')).toEqual(paginaDeElegir({ dominios: ['ficticio'], avisoDeSubida: AVISO }));
+    const primera = pedir(peticion, '');
+    expect(primera.ok && primera.valor.cuerpo).not.toContain('aviso-de-subida');
+  });
+
+  it('con el aviso, la página lo dice en un bloque con su id', () => {
+    apuntarElAvisoDeSubida(AVISO);
+    const pagina = pedir(peticionReal(), '');
+    expect(pagina.ok && pagina.valor.cuerpo).toContain(
+      `<div class="bloque bloque--limon" id="aviso-de-subida" role="status" tabindex="-1"><p>${AVISO}</p></div>`,
+    );
+  });
+
+  it('GET /material con dominio no lo toca: sigue ahí para la página sin dominio', () => {
+    apuntarElAvisoDeSubida(AVISO);
+    const peticion = peticionReal();
+    const delDominio = pedir(peticion, `dominio=${DOMINIO_DE_PRUEBA}`);
+    expect(delDominio.ok && delDominio.valor.cuerpo).not.toContain('aviso-de-subida');
+    const sinDominio = pedir(peticion, '');
+    expect(sinDominio.ok && sinDominio.valor.cuerpo).toContain('aviso-de-subida');
+  });
+
+  it('con un dominio que no vale tampoco lo gasta', () => {
+    apuntarElAvisoDeSubida(AVISO);
+    pedir(peticionReal(), 'dominio=../x');
+    expect(gastarElAvisoDeSubida()).toBe(AVISO);
   });
 });
