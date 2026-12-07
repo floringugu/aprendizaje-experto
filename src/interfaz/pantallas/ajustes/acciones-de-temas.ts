@@ -76,7 +76,7 @@ function motivoDeLosAvisos(motivo: string, avisos: readonly AvisoDeTema[]): stri
  */
 export function importarElTema(peticion: PeticionDePantalla): string {
   const { aplicacion, archivos } = peticion;
-  const bytes = archivos?.get(CAMPO_DEL_FICHERO_DE_TEMA)?.bytes ?? new Uint8Array();
+  const bytes = archivos?.get(CAMPO_DEL_FICHERO_DE_TEMA)?.at(0)?.bytes ?? new Uint8Array();
   const lectura = aplicacion.leerFicheroDeTema({ bytes });
   if (lectura.ok) {
     const { borrador, nombre } = lectura.valor;
