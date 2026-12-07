@@ -1,0 +1,676 @@
+{
+  "descripcion": "Catálogo fijo de iconos de los objetivos: la lista de ámbitos en su orden, cada uno con sus iconos en su orden. Cada icono lleva su id, el que la IA elige y la aplicación guarda, y su tema, la frase corta con los temas que representa y que la petición pasa a la IA para elegir. Un id que no está aquí no vale (MATE-10). El último ámbito, «Tema general», es el de respaldo. Cada id tiene su dibujo en docs/areas/PANT/maquetas/catalogo-iconos.html.",
+  "valor": [
+    {
+      "ambito": "Matemáticas",
+      "iconos": [
+        {
+          "id": "limites",
+          "tema": "límites, continuidad, convergencia y comportamiento asintótico"
+        },
+        {
+          "id": "derivadas",
+          "tema": "derivadas, tasa de cambio, recta tangente y reglas de derivación"
+        },
+        {
+          "id": "cadena",
+          "tema": "regla de la cadena, composición de funciones y funciones encadenadas"
+        },
+        {
+          "id": "integral",
+          "tema": "integrales, primitivas, área bajo la curva y técnicas de integración"
+        },
+        {
+          "id": "serie",
+          "tema": "series, sucesiones, convergencia y series de potencias"
+        },
+        {
+          "id": "extremo",
+          "tema": "máximos, mínimos, optimización y puntos críticos"
+        },
+        {
+          "id": "superficie",
+          "tema": "funciones de varias variables, derivadas parciales y superficies"
+        },
+        {
+          "id": "onda",
+          "tema": "ecuaciones diferenciales, modelos de cambio y oscilaciones"
+        },
+        {
+          "id": "vector",
+          "tema": "vectores, espacios vectoriales, geometría analítica y producto escalar"
+        },
+        {
+          "id": "matriz",
+          "tema": "matrices, determinantes, sistemas lineales y álgebra lineal"
+        },
+        {
+          "id": "dado",
+          "tema": "probabilidad, azar, variables aleatorias y combinatoria"
+        },
+        {
+          "id": "barras",
+          "tema": "estadística, datos, distribuciones, inferencia y regresión"
+        }
+      ]
+    },
+    {
+      "ambito": "Física",
+      "iconos": [
+        {
+          "id": "pendulo",
+          "tema": "mecánica, cinemática, dinámica, fuerzas y energía"
+        },
+        {
+          "id": "rayo",
+          "tema": "electricidad, carga, corriente, circuitos y campo eléctrico"
+        },
+        {
+          "id": "prisma",
+          "tema": "óptica, luz, lentes, refracción y espectro"
+        },
+        {
+          "id": "atomo",
+          "tema": "átomos, física atómica y nuclear, y partículas"
+        },
+        {
+          "id": "magnetismo",
+          "tema": "imanes, campos magnéticos, inducción y electromagnetismo"
+        },
+        {
+          "id": "ondas-fisicas",
+          "tema": "ondas mecánicas, sonido, vibraciones y fenómenos ondulatorios"
+        },
+        {
+          "id": "termodinamica",
+          "tema": "calor, temperatura, entropía y máquinas térmicas"
+        },
+        {
+          "id": "relatividad",
+          "tema": "relatividad especial y general, espacio-tiempo y cosmología"
+        },
+        {
+          "id": "astronomia",
+          "tema": "planetas, estrellas, sistema solar y astrofísica"
+        },
+        {
+          "id": "fluidos",
+          "tema": "hidrostática, hidrodinámica, presión y viscosidad"
+        }
+      ]
+    },
+    {
+      "ambito": "Química",
+      "iconos": [
+        {
+          "id": "matraz",
+          "tema": "reacciones químicas, estequiometría, cinética y equilibrio"
+        },
+        {
+          "id": "molecula",
+          "tema": "moléculas, estructura molecular, geometría y fórmulas"
+        },
+        {
+          "id": "tubo",
+          "tema": "laboratorio, técnicas experimentales, material e instrumentos"
+        },
+        {
+          "id": "benceno",
+          "tema": "química orgánica, compuestos del carbono y grupos funcionales"
+        },
+        {
+          "id": "tabla-periodica",
+          "tema": "elementos, periodicidad, grupos y propiedades periódicas"
+        },
+        {
+          "id": "enlaces",
+          "tema": "enlace iónico, covalente y metálico, y fuerzas intermoleculares"
+        },
+        {
+          "id": "acidos-bases",
+          "tema": "pH, ácidos, bases, neutralización y equilibrio ácido-base"
+        },
+        {
+          "id": "disoluciones",
+          "tema": "disolventes, concentración, solubilidad y mezclas"
+        },
+        {
+          "id": "electroquimica",
+          "tema": "pilas, electrólisis, reacciones redox y baterías"
+        },
+        {
+          "id": "cristal",
+          "tema": "cristales, redes cristalinas, sólidos y materiales"
+        }
+      ]
+    },
+    {
+      "ambito": "Biología",
+      "iconos": [
+        {
+          "id": "celula",
+          "tema": "células, biología celular, orgánulos y membrana"
+        },
+        {
+          "id": "adn",
+          "tema": "genética, ADN, herencia y expresión génica"
+        },
+        {
+          "id": "hoja",
+          "tema": "botánica, plantas, fotosíntesis y fisiología vegetal"
+        },
+        {
+          "id": "pez",
+          "tema": "zoología, animales, clasificación y fisiología animal"
+        },
+        {
+          "id": "ecosistema",
+          "tema": "ecosistemas, cadenas tróficas, biodiversidad y medio ambiente"
+        },
+        {
+          "id": "evolucion",
+          "tema": "evolución, selección natural, filogenia y origen de las especies"
+        },
+        {
+          "id": "microbiologia",
+          "tema": "bacterias, virus, hongos y cultivos microbianos"
+        },
+        {
+          "id": "bioquimica",
+          "tema": "proteínas, enzimas, metabolismo y biomoléculas"
+        },
+        {
+          "id": "anatomia",
+          "tema": "órganos, aparatos y sistemas del cuerpo, y su estructura"
+        },
+        {
+          "id": "microscopia",
+          "tema": "microscopio, observación, técnicas de tinción y ampliación"
+        }
+      ]
+    },
+    {
+      "ambito": "Medicina",
+      "iconos": [
+        {
+          "id": "corazon",
+          "tema": "cardiología, corazón, circulación y sistema cardiovascular"
+        },
+        {
+          "id": "pulso",
+          "tema": "fisiología humana, constantes vitales y funcionamiento del cuerpo"
+        },
+        {
+          "id": "capsula",
+          "tema": "farmacología, fármacos, dosis y mecanismos de acción"
+        },
+        {
+          "id": "cruz",
+          "tema": "medicina clínica, diagnóstico, síntomas y tratamiento"
+        },
+        {
+          "id": "huesos",
+          "tema": "huesos, articulaciones, traumatología y sistema musculoesquelético"
+        },
+        {
+          "id": "enfermeria",
+          "tema": "cuidados, enfermería, curas y atención al paciente"
+        },
+        {
+          "id": "nutricion",
+          "tema": "alimentación, dietética, nutrientes y hábitos de comida"
+        },
+        {
+          "id": "salud-publica",
+          "tema": "epidemiología, prevención, vacunas y salud de la población"
+        },
+        {
+          "id": "odontologia",
+          "tema": "dientes, salud bucodental y odontología"
+        },
+        {
+          "id": "veterinaria",
+          "tema": "animales, veterinaria, zootecnia y salud animal"
+        }
+      ]
+    },
+    {
+      "ambito": "Ingeniería",
+      "iconos": [
+        {
+          "id": "engranaje",
+          "tema": "máquinas, mecanismos, transmisiones y diseño mecánico"
+        },
+        {
+          "id": "puente",
+          "tema": "estructuras, cálculo de estructuras, cargas y puentes"
+        },
+        {
+          "id": "escuadra",
+          "tema": "dibujo técnico, planos, acotación y geometría descriptiva"
+        },
+        {
+          "id": "casco",
+          "tema": "obra civil, construcción, geotecnia y hormigón"
+        },
+        {
+          "id": "red-electrica",
+          "tema": "redes eléctricas, transporte de energía, instalaciones y alta tensión"
+        },
+        {
+          "id": "energia",
+          "tema": "energías renovables, generación, eólica y eficiencia energética"
+        },
+        {
+          "id": "resistencia",
+          "tema": "resistencia de materiales, esfuerzos, vigas y deformación"
+        },
+        {
+          "id": "robotica",
+          "tema": "robots, actuadores, sensores y mecatrónica"
+        },
+        {
+          "id": "aeronautica",
+          "tema": "aviones, aerodinámica, vuelo y propulsión"
+        },
+        {
+          "id": "automatica",
+          "tema": "control automático, realimentación, sistemas y regulación"
+        }
+      ]
+    },
+    {
+      "ambito": "Informática",
+      "iconos": [
+        {
+          "id": "codigo",
+          "tema": "programación, lenguajes, código y paradigmas"
+        },
+        {
+          "id": "chip",
+          "tema": "electrónica, circuitos digitales, microprocesadores y sensores"
+        },
+        {
+          "id": "red",
+          "tema": "redes de ordenadores, protocolos, grafos y teoría de grafos"
+        },
+        {
+          "id": "datos",
+          "tema": "bases de datos, SQL, modelado y almacenamiento de datos"
+        },
+        {
+          "id": "algoritmos",
+          "tema": "algoritmos, complejidad, estructuras de datos y diagramas de flujo"
+        },
+        {
+          "id": "sistemas-operativos",
+          "tema": "sistemas operativos, procesos, memoria y terminal"
+        },
+        {
+          "id": "seguridad",
+          "tema": "ciberseguridad, criptografía, contraseñas y protección de datos"
+        },
+        {
+          "id": "inteligencia-artificial",
+          "tema": "inteligencia artificial, aprendizaje automático y redes neuronales"
+        },
+        {
+          "id": "web",
+          "tema": "desarrollo web, navegadores, páginas e internet"
+        },
+        {
+          "id": "hardware",
+          "tema": "ordenadores, componentes, arquitectura y dispositivos"
+        }
+      ]
+    },
+    {
+      "ambito": "Economía y empresa",
+      "iconos": [
+        {
+          "id": "moneda",
+          "tema": "finanzas, dinero, inversión, interés y valoración"
+        },
+        {
+          "id": "crecimiento",
+          "tema": "macroeconomía, crecimiento, inflación, PIB y empleo"
+        },
+        {
+          "id": "maletin",
+          "tema": "empresa, gestión, organización y dirección"
+        },
+        {
+          "id": "etiqueta",
+          "tema": "mercados, oferta y demanda, precios y competencia"
+        },
+        {
+          "id": "contabilidad",
+          "tema": "contabilidad, balances, cuentas y auditoría"
+        },
+        {
+          "id": "marketing",
+          "tema": "marketing, publicidad, marca y comunicación comercial"
+        },
+        {
+          "id": "comercio",
+          "tema": "comercio, ventas, distribución y consumo"
+        },
+        {
+          "id": "banca",
+          "tema": "banca, bancos, ahorro, crédito y sistema financiero"
+        },
+        {
+          "id": "estadistica-economica",
+          "tema": "estadística económica, series de precios, indicadores y bolsa"
+        },
+        {
+          "id": "emprendimiento",
+          "tema": "emprendimiento, startups, innovación y creación de empresas"
+        }
+      ]
+    },
+    {
+      "ambito": "Derecho",
+      "iconos": [
+        {
+          "id": "balanza",
+          "tema": "justicia, equidad, teoría del derecho y sentencias"
+        },
+        {
+          "id": "mazo",
+          "tema": "derecho procesal, juicios, tribunales y recursos"
+        },
+        {
+          "id": "contrato",
+          "tema": "contratos, obligaciones, cláusulas y documentos legales"
+        },
+        {
+          "id": "columnas",
+          "tema": "derecho público, administrativo, instituciones y Estado"
+        },
+        {
+          "id": "penal",
+          "tema": "derecho penal, delitos, penas y criminología"
+        },
+        {
+          "id": "civil",
+          "tema": "derecho civil, familia, personas, sucesiones y obligaciones"
+        },
+        {
+          "id": "laboral",
+          "tema": "derecho laboral, trabajo, empleo, salarios y sindicatos"
+        },
+        {
+          "id": "internacional",
+          "tema": "derecho internacional, tratados, relaciones entre países y organismos"
+        },
+        {
+          "id": "propiedad",
+          "tema": "propiedad, posesión, derechos reales, registro e hipotecas"
+        },
+        {
+          "id": "constitucion",
+          "tema": "constitución, derechos fundamentales, estado y leyes"
+        }
+      ]
+    },
+    {
+      "ambito": "Filosofía",
+      "iconos": [
+        {
+          "id": "pregunta",
+          "tema": "metafísica, ontología, ser, existencia y grandes preguntas"
+        },
+        {
+          "id": "argumento",
+          "tema": "lógica, argumentos, razonamiento y falacias"
+        },
+        {
+          "id": "idea",
+          "tema": "epistemología, conocimiento, verdad y teoría del conocimiento"
+        },
+        {
+          "id": "dualidad",
+          "tema": "ética, moral, valores, dilemas y deber"
+        },
+        {
+          "id": "politica",
+          "tema": "filosofía política, estado, democracia, justicia y poder"
+        },
+        {
+          "id": "estetica",
+          "tema": "estética, belleza, arte, gusto y juicio estético"
+        },
+        {
+          "id": "mente",
+          "tema": "filosofía de la mente, conciencia, pensamiento y cuerpo-mente"
+        },
+        {
+          "id": "filosofia-antigua",
+          "tema": "filosofía griega y romana, presocráticos, Platón, Aristóteles y estoicismo"
+        },
+        {
+          "id": "existencialismo",
+          "tema": "existencialismo, libertad, elección, angustia y sentido de la vida"
+        },
+        {
+          "id": "religion",
+          "tema": "religión, mitos, espiritualidad, creencias y filosofía de la religión"
+        }
+      ]
+    },
+    {
+      "ambito": "Historia y geografía",
+      "iconos": [
+        {
+          "id": "arena",
+          "tema": "historia, cronología, tiempo histórico y periodos"
+        },
+        {
+          "id": "globo",
+          "tema": "geografía, Tierra, países, continentes y población"
+        },
+        {
+          "id": "brujula",
+          "tema": "exploración, viajes, orientación y descubrimientos"
+        },
+        {
+          "id": "castillo",
+          "tema": "edad media, feudalismo, castillos y mundo medieval"
+        },
+        {
+          "id": "antiguedad",
+          "tema": "historia antigua, Egipto, Grecia, Roma y primeras civilizaciones"
+        },
+        {
+          "id": "edad-moderna",
+          "tema": "edad moderna, descubrimientos, imperios, renacimiento y navegación"
+        },
+        {
+          "id": "siglo-xx",
+          "tema": "siglo XX, guerras mundiales, guerra fría y mundo contemporáneo"
+        },
+        {
+          "id": "cartografia",
+          "tema": "mapas, cartografía, escalas, coordenadas y orientación"
+        },
+        {
+          "id": "clima",
+          "tema": "clima, tiempo atmosférico, precipitaciones y cambio climático"
+        },
+        {
+          "id": "arqueologia",
+          "tema": "arqueología, yacimientos, fósiles, prehistoria y patrimonio"
+        }
+      ]
+    },
+    {
+      "ambito": "Lenguas y literatura",
+      "iconos": [
+        {
+          "id": "libro",
+          "tema": "literatura, novela, obras, autores y lectura"
+        },
+        {
+          "id": "dialogo",
+          "tema": "idiomas, lenguas extranjeras, conversación y vocabulario"
+        },
+        {
+          "id": "pluma",
+          "tema": "escritura, redacción, composición y estilo"
+        },
+        {
+          "id": "letras",
+          "tema": "gramática, ortografía, letras y reglas de la lengua"
+        },
+        {
+          "id": "filologia-inglesa",
+          "tema": "filología inglesa, lengua y literatura en inglés, Reino Unido y Shakespeare"
+        },
+        {
+          "id": "poesia",
+          "tema": "poesía, versos, métrica, lírica y recursos poéticos"
+        },
+        {
+          "id": "teatro",
+          "tema": "teatro, dramaturgia, obras dramáticas y representación"
+        },
+        {
+          "id": "linguistica",
+          "tema": "lingüística, sintaxis, fonética, morfología y semántica"
+        },
+        {
+          "id": "traduccion",
+          "tema": "traducción, interpretación, lenguas en contacto y equivalencias"
+        },
+        {
+          "id": "retorica",
+          "tema": "retórica, oratoria, discurso y argumentación oral"
+        }
+      ]
+    },
+    {
+      "ambito": "Arte y música",
+      "iconos": [
+        {
+          "id": "nota",
+          "tema": "música, notas, armonía, solfeo e instrumentos"
+        },
+        {
+          "id": "paleta",
+          "tema": "pintura, color, técnicas pictóricas y artistas"
+        },
+        {
+          "id": "lapiz",
+          "tema": "dibujo, boceto, perspectiva y arte gráfico"
+        },
+        {
+          "id": "camara",
+          "tema": "fotografía, imagen, luz y composición"
+        },
+        {
+          "id": "escultura",
+          "tema": "escultura, volumen, modelado y bustos"
+        },
+        {
+          "id": "arquitectura",
+          "tema": "arquitectura, edificios, urbanismo y estilos arquitectónicos"
+        },
+        {
+          "id": "cine",
+          "tema": "cine, películas, audiovisual y guion"
+        },
+        {
+          "id": "danza",
+          "tema": "danza, ballet, coreografía y movimiento"
+        },
+        {
+          "id": "diseno",
+          "tema": "diseño gráfico e industrial, formas, tipografía y color"
+        },
+        {
+          "id": "historia-del-arte",
+          "tema": "historia del arte, estilos, movimientos artísticos y museos"
+        }
+      ]
+    },
+    {
+      "ambito": "Psicología y educación",
+      "iconos": [
+        {
+          "id": "cerebro",
+          "tema": "psicología, mente, conducta, emociones y cognición"
+        },
+        {
+          "id": "birrete",
+          "tema": "educación, enseñanza, universidad y sistema educativo"
+        },
+        {
+          "id": "pizarra",
+          "tema": "didáctica, aula, clases y recursos docentes"
+        },
+        {
+          "id": "personas",
+          "tema": "sociología, sociedad, grupos, relaciones y cultura"
+        },
+        {
+          "id": "aprendizaje",
+          "tema": "aprendizaje, memoria, adquisición de conocimiento y crecimiento"
+        },
+        {
+          "id": "desarrollo-infantil",
+          "tema": "desarrollo infantil, infancia, crecimiento y etapas evolutivas"
+        },
+        {
+          "id": "orientacion",
+          "tema": "orientación educativa y profesional, decisiones y itinerarios"
+        },
+        {
+          "id": "neuropsicologia",
+          "tema": "neuropsicología, neuronas, cognición y funciones cerebrales"
+        },
+        {
+          "id": "comunicacion",
+          "tema": "comunicación, mensajes, habilidades sociales y medios"
+        },
+        {
+          "id": "pedagogia",
+          "tema": "pedagogía, metodología docente, currículo y diseño de la enseñanza"
+        }
+      ]
+    },
+    {
+      "ambito": "Tema general",
+      "iconos": [
+        {
+          "id": "tema-general",
+          "tema": "tema general, cualquier tema que no encaja en otro ámbito"
+        },
+        {
+          "id": "lupa",
+          "tema": "investigación, búsqueda, método científico y análisis"
+        },
+        {
+          "id": "nota-adhesiva",
+          "tema": "apuntes, notas, anotaciones y esquemas"
+        },
+        {
+          "id": "lista",
+          "tema": "listas, enumeraciones, pasos y comprobaciones"
+        },
+        {
+          "id": "ejercicios",
+          "tema": "ejercicios, problemas, práctica y autoevaluación"
+        },
+        {
+          "id": "resumen",
+          "tema": "resúmenes, síntesis, ideas principales y repaso"
+        }
+      ]
+    }
+  ],
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El informe no trata de qué iconos ofrece una aplicación para identificar un objetivo. Decisión del dueño (07-12-2026, ticket specs-icono-objetivo, decisiones 3, 6 y 7): un catálogo fijo de unos 150 iconos en 15 ámbitos, del que la IA elige por id y la persona cambia en la revisión; los ámbitos y su orden son del dueño, y los ids, los temas y los dibujos son del autor, sin evidencia propia. Los ids que ya usan las features son «limites», «derivadas», «cadena» y «tema-general». La petición a la IA (config/peticion-ia.md) pasa el id y el tema de cada icono."
+}

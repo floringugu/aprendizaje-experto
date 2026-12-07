@@ -250,7 +250,7 @@ El círculo de un objetivo lleva el icono de su tema y, en una esquina, la insig
 - **Psicología y educación:** psicología, educación, didáctica, sociología, aprendizaje, desarrollo infantil, orientación, neuropsicología, comunicación, pedagogía.
 - **Tema general** (respaldo, para lo que no encaja en ninguno): tema general, investigación, apuntes, listas, ejercicios, resumen.
 
-**Dibujados en las maquetas:** 68. Son los 12 de matemáticas que usan las pantallas de cálculo y 4 de cada uno de los otros 14 ámbitos (`catalogo-iconos.html`); los demás se dibujan al implementar, con las mismas reglas. Cada icono se reconoce a 20 px, el tamaño de las listas.
+**Dibujados en las maquetas:** los 148 del catálogo (`config/parametros/catalogo_iconos_objetivo.json`): 12 de matemáticas, que son los que usan las pantallas de cálculo, 10 de cada uno de los otros 13 ámbitos con tema propio y 6 de «Tema general». Cada dibujo lleva su id en `data-icono` (`catalogo-iconos.html`); los ids son únicos y sin tildes. Cada icono se reconoce a 20 px, el tamaño de las listas.
 
 **Doce sugeridos y «Ver todos».** En la revisión «Nombres e iconos» la rejilla enseña 12 iconos, los que la IA sugiere para ese objetivo: casi siempre de su ámbito, con algún otro de un ámbito cercano. Debajo, el botón «Ver todos» abre una página con el catálogo entero, ordenado por ámbitos, con el ámbito del dominio primero (`revision-icono-todos.html`); el icono elegido vuelve a la revisión.
 
