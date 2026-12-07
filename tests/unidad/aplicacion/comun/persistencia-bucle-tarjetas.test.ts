@@ -8,6 +8,8 @@ import { DOMINIO_VACIO, LUNES, guardada, recargada } from './persistencia-fabric
 
 const revisa = (lugar: string): string => `progreso.json no cumple el formato: revisa ${lugar}.`;
 const ULTIMO = 'dominios.ficticio.bucle.ultimo';
+/** El `inicio` del primer bucle, que el segundo guarda como `anterior`. */
+const ULTIMO_INICIO = '2026-03-02T09:00:00.000Z';
 
 /** Una persona con un bucle que enseñó las tarjetas de O2 después de las de O1. */
 function personaConTarjetas(): EstadoPersona {
@@ -50,7 +52,13 @@ describe('persistencia del bucle: tarjetas de calibración', () => {
         ficticio: {
           ...DOMINIO_VACIO,
           bucle: {
-            ultimo: ultimo({ desde: 3, hasta: 6, tarjetas: 'O2', tarjetasEnsenadas: ['O1', 'O2'] }),
+            ultimo: ultimo({
+              anterior: ULTIMO_INICIO,
+              desde: 3,
+              hasta: 6,
+              tarjetas: 'O2',
+              tarjetasEnsenadas: ['O1', 'O2'],
+            }),
             intencion: 'si X, entonces Y',
           },
         },
@@ -64,7 +72,9 @@ describe('persistencia del bucle: tarjetas de calibración', () => {
     bucle.empezar({ inicio: LUNES, desde: 6, hasta: 9, ajustes: [] });
     const escrito = guardada(persona);
     const bucleEscrito = (escrito as { dominios: { ficticio: { bucle: { ultimo: object } } } }).dominios.ficticio.bucle;
-    expect(bucleEscrito.ultimo).toStrictEqual(ultimo({ desde: 6, hasta: 9, tarjetasEnsenadas: ['O1', 'O2'] }));
+    expect(bucleEscrito.ultimo).toStrictEqual(
+      ultimo({ anterior: ULTIMO_INICIO, desde: 6, hasta: 9, tarjetasEnsenadas: ['O1', 'O2'] }),
+    );
   });
 
   it('@CALI-5.9 ida y vuelta: se recarga el objetivo de las tarjetas y la lista de enseñadas', () => {
