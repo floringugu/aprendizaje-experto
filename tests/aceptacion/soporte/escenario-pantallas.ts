@@ -1,3 +1,4 @@
+import type { ModoDeColor, TemaVisible } from '../../../src/aplicacion/pant/temas.ts';
 import type { DispositivoEmparejado } from '../../../src/aplicacion/pant/emparejamiento.ts';
 import type { ModeloDePantalla } from '../../../src/aplicacion/pant/pantallas.ts';
 import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
@@ -17,4 +18,9 @@ export class EscenarioPantallas {
   emparejamiento: Resultado<DispositivoEmparejado> | undefined;
   /** Lo último que respondió el servidor al pedir una pantalla. */
   pantalla: Resultado<ModeloDePantalla> | undefined;
+  /** El texto de la tarjeta de los rangos que enseñó la aplicación la última vez (PANT-12). */
+  tarjeta: string | undefined;
+  /** El tema y el modo con que la aplicación pintó lo último que se comprobó (PANT-13). */
+  temaPintado: TemaVisible | undefined;
+  modoPintado: ModoDeColor | undefined;
 }

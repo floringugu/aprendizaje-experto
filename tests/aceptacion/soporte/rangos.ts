@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import type { RangoDeObjetivo } from '../../../src/aplicacion/mast/dominio.ts';
-import { dominarObjetivo, llevarAcierto, progresoDe, responder } from './acciones.ts';
+import { dominarObjetivo, llevarAcierto, progresoCompleto, progresoDe, responder } from './acciones.ts';
 import { presente } from './comprobar.ts';
+import { sembrarPorAcierto } from './examen-final.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 import { instanteUtc } from './reloj.ts';
@@ -11,6 +12,10 @@ import { itemsDe } from './sesion.ts';
 // fecha con unas pruebas de retención hechas, y calcular y describir el rango tal como lo escribe el feature.
 
 const HORA_DE_LOS_ESCENARIOS = '09:00:00';
+const PRIMER_EXAMEN = '2026-01-15';
+const SEGUNDO_EXAMEN = '2026-04-15';
+const ACIERTO_DEL_EXAMEN = 0.9;
+const FASE_DE_LA_PERSONA_EXPERTA = 'avanzado_experto';
 const FECHA = /\d{4}-\d{2}-\d{2}/g;
 
 /** El reloj salta a esa fecha a las 9:00. Puede retroceder: es el día en que la persona hace lo que sigue. */
@@ -98,4 +103,11 @@ export function fallarUnAcertado(mundo: Mundo, peticion: { objetivo: string; con
     correcta: false,
     contexto: peticion.contexto,
   });
+}
+
+/** Dos exámenes finales aprobados con más de 3 meses de separación (TARE-3.1): la persona está en la fase experta. */
+export function alcanzarElNivelExperto(mundo: Mundo): void {
+  assert.equal(progresoCompleto(mundo).fase, FASE_DE_LA_PERSONA_EXPERTA, 'Solo se alcanza en la fase avanzada');
+  sembrarPorAcierto(mundo, PRIMER_EXAMEN, ACIERTO_DEL_EXAMEN);
+  sembrarPorAcierto(mundo, SEGUNDO_EXAMEN, ACIERTO_DEL_EXAMEN);
 }
