@@ -232,18 +232,29 @@ El círculo de un objetivo lleva el icono de su tema y, en una esquina, la insig
 - Sin practicar no lleva insignia (círculo gris con borde discontinuo); un objetivo cerrado lleva un candado en su lugar.
 - Todos los dibujos llevan `aria-hidden="true"`: el nombre del objetivo y el del rango van siempre escritos al lado.
 
-**El catálogo** es fijo: la IA elige un icono de la lista, no dibuja ninguno. Son unos 40 temas, y el formato de los datos lo fija `specs-icono-objetivo`:
+**El catálogo** es fijo: la IA elige un icono de la lista, no dibuja ninguno. Son unos 150 iconos, repartidos en 15 ámbitos de unos 10 temas cada uno (el usuario puede subir cualquier PDF, de modo que el catálogo cubre todas las áreas de estudio con el mismo estilo de línea minimalista). El formato de los datos lo fija `specs-icono-objetivo`. Los ámbitos y los temas que tendrá cada uno:
 
-- Matemáticas: números, álgebra, geometría, trigonometría, funciones, límites, derivadas, integrales, series, ecuaciones diferenciales, vectores, matrices, probabilidad, estadística, lógica, conjuntos, grafos.
-- Ciencias: mecánica, electricidad, ondas, calor, óptica, átomos, reacciones, química orgánica, células, genética, ecología, cuerpo humano.
-- Lengua e idiomas: gramática, vocabulario, escritura, lectura.
-- Sociales: historia, geografía, economía, derecho.
-- Arte y técnica: música, programación, datos, redes.
-- De respaldo: «tema general», para lo que no encaja en ninguno.
+- **Matemáticas:** números, álgebra, geometría, funciones, límites, derivadas, integrales, series, vectores, matrices, probabilidad, estadística.
+- **Física:** mecánica, electricidad, magnetismo, ondas, óptica, termodinámica, átomos, relatividad, astronomía, fluidos.
+- **Química:** reacciones, moléculas, laboratorio, química orgánica, tabla periódica, enlaces, ácidos y bases, disoluciones, electroquímica, materiales.
+- **Biología:** células, genética, botánica, zoología, ecología, evolución, microbiología, bioquímica, anatomía, microscopía.
+- **Medicina:** cardiología, fisiología, farmacología, clínica, huesos, enfermería, nutrición, salud pública, odontología, veterinaria.
+- **Ingeniería:** máquinas, estructuras, dibujo técnico, obra civil, electricidad industrial, energía, materiales, robótica, aeronáutica, automática.
+- **Informática:** programación, electrónica, redes y grafos, bases de datos, algoritmos, sistemas operativos, seguridad, inteligencia artificial, web, hardware.
+- **Economía y empresa:** finanzas, macroeconomía, empresa, mercados, contabilidad, marketing, comercio, banca, estadística económica, emprendimiento.
+- **Derecho:** justicia, procesos, contratos, derecho público, derecho penal, derecho civil, derecho laboral, derecho internacional, propiedad, constitución.
+- **Filosofía:** metafísica, lógica, epistemología, ética, política, estética, filosofía de la mente, filosofía antigua, existencialismo, religión.
+- **Historia y geografía:** historia, geografía, exploración, edad media, antigüedad, edad moderna, siglo XX, cartografía, clima, arqueología.
+- **Lenguas y literatura** (con filología inglesa): literatura, idiomas, escritura, gramática, filología inglesa, poesía, teatro, lingüística, traducción, retórica.
+- **Arte y música:** música, pintura, dibujo, fotografía, escultura, arquitectura, cine, danza, diseño, historia del arte.
+- **Psicología y educación:** psicología, educación, didáctica, sociología, aprendizaje, desarrollo infantil, orientación, neuropsicología, comunicación, pedagogía.
+- **Tema general** (respaldo, para lo que no encaja en ninguno): tema general, investigación, apuntes, listas, ejercicios, resumen.
 
-En las maquetas solo están dibujados 12 (los del dominio ficticio de cálculo); los demás se dibujan al implementar con las mismas reglas.
+**Dibujados en las maquetas:** 68. Son los 12 de matemáticas que usan las pantallas de cálculo y 4 de cada uno de los otros 14 ámbitos (`catalogo-iconos.html`); los demás se dibujan al implementar, con las mismas reglas. Cada icono se reconoce a 20 px, el tamaño de las listas.
 
-**Revisión y aviso.** El material ya aprobado pide solo el nombre y el icono a la IA. Mientras la persona no los aprueba, Progreso enseña la propuesta de la IA. En Material, una fila discreta («Nombres e iconos de los objetivos») y la marca «Por revisar» en la lista avisan de que hay una propuesta; Hoy no cambia (`revision-icono.html`, `material-aviso-iconos.html`).
+**Doce sugeridos y «Ver todos».** En la revisión «Nombres e iconos» la rejilla enseña 12 iconos, los que la IA sugiere para ese objetivo: casi siempre de su ámbito, con algún otro de un ámbito cercano. Debajo, el botón «Ver todos» abre una página con el catálogo entero, ordenado por ámbitos, con el ámbito del dominio primero (`revision-icono-todos.html`); el icono elegido vuelve a la revisión.
+
+**Revisión y aviso.** El material ya aprobado pide solo el nombre y el icono a la IA. Mientras la persona no los aprueba, Progreso enseña la propuesta de la IA. En Material, una fila discreta («Nombres e iconos de los objetivos») y la marca «Por revisar» en la lista avisan de que hay una propuesta; Hoy no cambia (`revision-icono.html`, `material-aviso-iconos.html`). Progreso se ve igual con un dominio de cualquier ámbito (`progreso-biologia.html`).
 
 ## Profundidad
 
@@ -304,4 +315,5 @@ Todos los móviles, sin diseño de escritorio (decisión 13 del ticket y §17.1 
 | `componentes/rangos.css` | `componentes` | Los colores de los rangos y de las fases con sus dos modos, la tinta, la marca de rango, el punto y la cabecera de un dominio en Hoy. |
 | `componentes/camino.css` | `componentes` | «Progreso»: el camino en zigzag con un círculo por objetivo, la lista de objetivos con su barra, su umbral y su fecha, y la tarjeta de los rangos. |
 | `componentes/iconos.css` | `componentes` | El círculo del tema con su icono, la insignia del rango, el candado, el nombre corto con su icono pequeño y la ficha del paso 1 del bucle. |
-| `componentes/revision-iconos.css` | `componentes` | La revisión de nombres e iconos: el campo del nombre y la rejilla del catálogo. |
+| `componentes/revision-iconos.css` | `componentes` | La revisión de nombres e iconos: el campo del nombre y la rejilla de iconos. |
+| `componentes/catalogo.css` | `componentes` | La muestra del catálogo: un bloque por ámbito, con la rejilla de iconos y su nombre debajo. |
