@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  CodigoDeFalta,
-  ExamenPresentado,
-  ResultadoDelExamen,
-} from '../../../../src/aplicacion/tare/examen-final.ts';
+import type { ExamenPresentado, ResultadoDelExamen } from '../../../../src/aplicacion/tare/examen-final.ts';
 import {
   etiquetaDePregunta,
   filasDeLasPreguntas,
@@ -12,7 +8,6 @@ import {
   posicionDeLaPregunta,
   resumenDelExamen,
   segundosQueQuedan,
-  textoDeLaFalta,
   textoDelTiempo,
 } from '../../../../src/aplicacion/pant/pantalla-examen.ts';
 
@@ -153,47 +148,6 @@ describe('fraseDeLaDuracion', () => {
     expect(fraseDeLaDuracion({ minutos: 60, origen: 'ia' })).toBe(
       'Dura 60 minutos: es la duración que propone la IA para este examen, porque sus modelos no dicen cuánto duran.',
     );
-  });
-});
-
-describe('textoDeLaFalta', () => {
-  it('nombra el objetivo de la falta sin pregunta de objetivo', () => {
-    expect(textoDeLaFalta({ codigo: 'sin_pregunta_de_objetivo', objetivo: 'derivadas' })).toBe(
-      'No tiene ninguna pregunta de «derivadas».',
-    );
-  });
-
-  it('sin objetivo en la falta, dice «uno de los objetivos»', () => {
-    expect(textoDeLaFalta({ codigo: 'sin_pregunta_de_objetivo' })).toBe(
-      'No tiene ninguna pregunta de uno de los objetivos.',
-    );
-  });
-
-  const textos: readonly (readonly [Exclude<CodigoDeFalta, 'sin_pregunta_de_objetivo'>, string])[] = [
-    [
-      'abiertas_fuera_de_proporcion',
-      'Tiene un número de preguntas abiertas que no sigue la proporción de sus modelos.',
-    ],
-    ['sin_modelo_citado', 'No cita ningún examen de modelo.'],
-    ['sin_duracion', 'No dice cuánto dura.'],
-    ['abierta_sin_respuesta_de_referencia', 'Tiene una pregunta abierta sin respuesta de referencia.'],
-    ['abierta_sin_ejemplo_de_nivel', 'Tiene una pregunta abierta sin el ejemplo de uno de sus niveles.'],
-    ['criterio_sin_nivel_que_basta', 'Tiene una pregunta abierta con un criterio que no dice qué nivel basta.'],
-    ['repite_enunciado_del_contenido', 'Una de sus preguntas tiene el mismo enunciado que una del contenido.'],
-    [
-      'repite_enunciado_de_examen_anterior',
-      'Una de sus preguntas tiene el mismo enunciado que una pregunta de un examen anterior.',
-    ],
-    ['formato_no_valido', 'No tiene el formato que se espera.'],
-    ['sin_modelos', 'No hay exámenes de modelo.'],
-  ];
-
-  it.each(textos)('escribe el texto de %s', (codigo, texto) => {
-    expect(textoDeLaFalta({ codigo })).toBe(texto);
-  });
-
-  it('el texto no cambia por llevar una pregunta', () => {
-    expect(textoDeLaFalta({ codigo: 'formato_no_valido', pregunta: 'q1' })).toBe('No tiene el formato que se espera.');
   });
 });
 

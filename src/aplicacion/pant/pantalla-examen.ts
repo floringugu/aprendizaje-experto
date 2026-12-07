@@ -1,4 +1,5 @@
-import type { CodigoDeFalta, ExamenPresentado, ResultadoDelExamen } from '../tare/examen-final.ts';
+import type { CodigoDeFalta, ExamenPresentado, FaltaPresentada, ResultadoDelExamen } from '../tare/examen-final.ts';
+import { fechaEnEspanol } from './pantalla-examen-fechas.ts';
 
 // El modelo de las pantallas del examen final (TARE, ticket `tare-examen-pantallas`): lo que presentan los casos de
 // `src/aplicacion/tare/examen-final.ts`, con las cuentas y los textos que no son HTML ya hechos. Datos, no HTML: el HTML
@@ -71,7 +72,11 @@ const MARCAS: Readonly<Record<ResultadoDelExamen['preguntas'][number]['resultado
 /** La marca de una pregunta que no se respondió (TARE-2.10): cuenta como fallada, pero se distingue de una respondida mal. */
 const MARCA_SIN_RESPONDER: MarcaDePregunta = { texto: 'Sin responder', clase: 'fallo' };
 
-/** El texto de cada falta que no lleva nada de la falta dentro (`sin_pregunta_de_objetivo` lleva el objetivo y va aparte). */
+/**
+ * El texto de cada falta que no lleva nada de la falta dentro (`sin_pregunta_de_objetivo` lleva el objetivo y va aparte).
+ * Las de `abiertas_fuera_de_proporcion` y `repite_enunciado_de_examen_anterior` son el texto sin cifras ni fecha, para
+ * cuando la falta no los trae.
+ */
 const TEXTOS_DE_FALTA: Readonly<Record<Exclude<CodigoDeFalta, 'sin_pregunta_de_objetivo'>, string>> = {
   abiertas_fuera_de_proporcion: 'Tiene un número de preguntas abiertas que no sigue la proporción de sus modelos.',
   sin_modelo_citado: 'No cita ningún examen de modelo.',
@@ -168,28 +173,46 @@ export function fraseDeLaDuracion(duracion: ExamenPresentado['duracion']): strin
 }
 
 /**
- * Una línea de «Lo que le falta» por cada falta de `empezarExamenFinal` (sin números ni fechas, que la falta no trae:
- * duda 4 del ticket). Con el `objetivo` o la `pregunta` de la falta si los tiene:
+ * La línea de `abiertas_fuera_de_proporcion`: con las cifras de la falta, «Tiene 6 preguntas abiertas, y con la proporción de
+ * sus modelos debería tener entre 3 y 5.» (con 1, «Tiene 1 pregunta abierta,»); si falta alguna, el texto sin cifras.
+ */
+function textoDeLasAbiertas(falta: FaltaPresentada): string {
+  const { abiertas, minimo, maximo } = falta;
+  if (abiertas === undefined || minimo === undefined || maximo === undefined) {
+    return TEXTOS_DE_FALTA.abiertas_fuera_de_proporcion;
+  }
+  // En singular («1 pregunta abierta») solo cuando es exactamente una.
+  const cuantas = abiertas === 1 ? '1 pregunta abierta' : `${String(abiertas)} preguntas abiertas`;
+  return `Tiene ${cuantas}, y con la proporción de sus modelos debería tener entre ${String(minimo)} y ${String(maximo)}.`;
+}
+
+/**
+ * Una línea de «Lo que le falta» por cada falta de `empezarExamenFinal`, con el `objetivo` y los números y la fecha de la
+ * falta (`FaltaPresentada`) cuando los trae. Como `empezar-no-cumple-causas.html`:
  * - `sin_pregunta_de_objetivo`: «No tiene ninguna pregunta de «<objetivo>».»;
- * - `abiertas_fuera_de_proporcion`: «Tiene un número de preguntas abiertas que no sigue la proporción de sus modelos.»;
+ * - `abiertas_fuera_de_proporcion`: «Tiene <abiertas> preguntas abiertas, y con la proporción de sus modelos debería tener
+ *   entre <minimo> y <maximo>.» (con `abiertas` 1, «Tiene 1 pregunta abierta,»; sin esos tres números, el texto sin cifras de hoy);
  * - `sin_modelo_citado`: «No cita ningún examen de modelo.»;  `sin_duracion`: «No dice cuánto dura.»;
  * - `abierta_sin_respuesta_de_referencia`: «Tiene una pregunta abierta sin respuesta de referencia.»;
  * - `abierta_sin_ejemplo_de_nivel`: «Tiene una pregunta abierta sin el ejemplo de uno de sus niveles.»;
  * - `criterio_sin_nivel_que_basta`: «Tiene una pregunta abierta con un criterio que no dice qué nivel basta.»;
  * - `repite_enunciado_del_contenido`: «Una de sus preguntas tiene el mismo enunciado que una del contenido.»;
- * - `repite_enunciado_de_examen_anterior`: «Una de sus preguntas tiene el mismo enunciado que una pregunta de un examen
- *   anterior.»;
+ * - `repite_enunciado_de_examen_anterior`: con `examenDel` (AAAA-MM-DD), «Una de sus preguntas tiene el mismo enunciado que una
+ *   del examen del <fecha en español, como `fechaEnEspanol`>.»; sin él, «…que una pregunta de un examen anterior.»;
  * - `formato_no_valido`: «No tiene el formato que se espera.»;  `sin_modelos`: «No hay exámenes de modelo.».
+ * La fecha en español sale de `fechaEnEspanol` (`pantalla-examen-fechas.ts`), que comparte con la vista «Nivel experto».
  */
-export function textoDeLaFalta(falta: {
-  readonly codigo: CodigoDeFalta;
-  readonly objetivo?: string;
-  readonly pregunta?: string;
-}): string {
+export function textoDeLaFalta(falta: FaltaPresentada): string {
   if (falta.codigo === 'sin_pregunta_de_objetivo') {
     // Sin el objetivo en la falta no se puede nombrar: se dice «uno de los objetivos».
     const cual = falta.objetivo === undefined ? 'uno de los objetivos' : `«${falta.objetivo}»`;
     return `No tiene ninguna pregunta de ${cual}.`;
+  }
+  if (falta.codigo === 'abiertas_fuera_de_proporcion') {
+    return textoDeLasAbiertas(falta);
+  }
+  if (falta.codigo === 'repite_enunciado_de_examen_anterior' && falta.examenDel !== undefined) {
+    return `Una de sus preguntas tiene el mismo enunciado que una del examen del ${fechaEnEspanol(falta.examenDel)}.`;
   }
   return TEXTOS_DE_FALTA[falta.codigo];
 }

@@ -1,4 +1,5 @@
 import { TEXTO_DEL_AVISO } from '../../../aplicacion/pant/aviso.ts';
+import { fechaEnEspanol } from '../../../aplicacion/pant/pantalla-examen-fechas.ts';
 import type { ExamenAprobado, NivelExperto } from '../../../aplicacion/tare/tareas.ts';
 import { escapar } from '../../render/documento.ts';
 import { marcoDelExamen } from './marco.ts';
@@ -8,24 +9,6 @@ import { marcoDelExamen } from './marco.ts';
 
 const SALIDA_A_HOY = { href: '/', etiqueta: 'Volver al dominio' };
 
-const MESES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-] as const;
-
-/** AAAA-MM-DD: cuatro cifras de año, dos de mes y dos de día. */
-const FECHA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/u;
-
 /** El espacio que no se parte: separa la cifra del «%» sin que el porcentaje quede a dos líneas. */
 const ESPACIO_DURO = '\u00a0';
 
@@ -33,28 +16,6 @@ const ESPACIO_DURO = '\u00a0';
 export interface VistaDelNivelExperto {
   readonly dominio: string;
   readonly nivel: NivelExperto;
-}
-
-/** Los días de un mes (`mes` de 1 a 12): el día 0 del mes siguiente es el último de este, y en UTC no hay horario de verano. */
-function diasDelMes(anio: number, mes: number): number {
-  return new Date(Date.UTC(anio, mes, 0)).getUTCDate();
-}
-
-/** «15 de enero de 2026» a partir de «2026-01-15» (AAAA-MM-DD, sin hora local: la fecha es la UTC que da el dominio). */
-export function fechaEnEspanol(fecha: string): string {
-  const partes = FECHA_ISO.exec(fecha);
-  if (partes === null) {
-    return fecha;
-  }
-  // El patrón tiene tres grupos, pero el tipo de TypeScript no lo sabe: los valores por defecto no se usan.
-  const [, anio = '', mes = '', dia = ''] = partes;
-  const nombreDelMes = MESES[Number(mes) - 1] as string | undefined;
-  const numeroDeDia = Number(dia);
-  // Un mes o un día que no existen (2026-13-01, 2026-02-30) no son una fecha: vuelve la cadena tal cual.
-  if (nombreDelMes === undefined || numeroDeDia < 1 || numeroDeDia > diasDelMes(Number(anio), Number(mes))) {
-    return fecha;
-  }
-  return `${String(numeroDeDia)} de ${nombreDelMes} de ${anio}`;
 }
 
 /** Un examen aprobado: su fecha en español y la marca con el porcentaje (TARE-3.7). */
