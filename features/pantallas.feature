@@ -557,52 +557,60 @@ Característica: Servidor y pantallas
   Regla: «Progreso» enseña el dominio como un camino en orden, con la lista de sus objetivos debajo
     Cada objetivo es una parada del camino, con el color de su rango (MAST-9), en el orden del
     dominio (MAST-2). Un objetivo sin practicar va en gris, y uno cerrado (MAST-2.1), en gris con un
-    candado. Debajo, la lista dice el rango de cada objetivo con su nombre escrito; en Bronce, la
-    barra hacia el umbral de dominio con el porcentaje (MAST-10), y en Plata y en Oro, la fecha de la
-    próxima prueba de retención (MAST-7). Es información sobre la tarea, una vez por pantalla y sin
+    candado. Dentro del círculo de cada parada va el icono del tema del objetivo, y en una esquina, la
+    insignia de su rango: una medalla de Bronce con I, II o III, una de Plata, una de Oro o una gema
+    para Diamante; sin practicar no lleva insignia, y cerrado lleva el candado en su lugar. Al lado
+    van escritos el nombre del objetivo y su rango, porque el color y la insignia no son nunca lo
+    único que lo distingue (plan §17.1). El nombre y el icono son los del objetivo (MATE-10), y nunca
+    sale su id (PANT-14). Debajo, la lista dice el rango de cada objetivo con su nombre escrito,
+    delante del icono pequeño y el nombre del objetivo; en Bronce, la barra hacia el umbral de dominio
+    con el porcentaje (MAST-10), y en Plata y en Oro, la fecha de la próxima prueba de retención
+    (MAST-7). Es información sobre la tarea, una vez por pantalla y sin
     premiar la actividad (`docs/investigacion.md:111` y `:162`). Sin clasificaciones, sin comparar con
     otras personas y sin comunidad: una persona por instalación, sin cuentas ni perfiles (plan §0).
-    Todo lo de aquí es decisión del autor (`docs/tickets/specs-rangos.md`).
+    Todo lo de aquí es decisión del autor (`docs/tickets/specs-rangos.md`); el icono, la insignia y
+    el nombre, decisión del dueño (07-12-2026, `docs/tickets/specs-icono-objetivo.md`).
 
     Antecedentes:
       Dado que el umbral de dominio configurado es del 85 %
       Y que las semanas de retención diferida configuradas son 1 y 4
+      Y que los objetivos O1, O2 y O3 se llaman «Límites», «Derivadas» y «Regla de la cadena», con los iconos «limites», «derivadas» y «cadena»
 
     @PANT-11.1 @extrapolacion
     Escenario: El camino tiene una parada por objetivo, en el orden del dominio
       Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
-      Entonces ve un camino con tres paradas: O1, O2 y O3, en ese orden
+      Entonces ve un camino con tres paradas: «Límites», «Derivadas» y «Regla de la cadena», en ese orden
 
     @PANT-11.2 @extrapolacion
     Esquema del escenario: Cada parada va del color del rango de su objetivo
-      Dado que O1 está <estado>
+      Dado que <objetivo> está <estado>
       Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
-      Entonces la parada de O1 va <parada>
+      Entonces la parada de <objetivo> va <parada>
 
       Ejemplos:
-        | estado                      | parada                    |
-        | sin practicar y abierto     | en gris, sin candado      |
-        | cerrado                     | en gris, con un candado   |
-        | en «Bronce II»              | del color de Bronce       |
-        | en «Plata»                  | del color de Plata        |
-        | en «Oro»                    | del color de Oro          |
-        | en «Diamante»               | del color de Diamante     |
+        | objetivo | estado                      | parada                    |
+        | O1       | sin practicar y abierto     | en gris, sin candado      |
+        | O3       | cerrado                     | en gris, con un candado   |
+        | O1       | en «Bronce II»              | del color de Bronce       |
+        | O1       | en «Plata»                  | del color de Plata        |
+        | O1       | en «Oro»                    | del color de Oro          |
+        | O1       | en «Diamante»               | del color de Diamante     |
 
     @PANT-11.3 @extrapolacion
     Esquema del escenario: La lista dice el rango de cada objetivo con su nombre
-      Dado que O1 está <estado>
+      Dado que <objetivo> está <estado>
       Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
-      Entonces la lista dice «<texto>» en la fila de O1
+      Entonces la lista dice «<texto>» en la fila de <objetivo>
 
       Ejemplos:
-        | estado                      | texto          |
-        | sin practicar y abierto     | Sin practicar  |
-        | cerrado                     | Cerrado        |
-        | en «Bronce I»               | Bronce I       |
-        | en «Bronce III»             | Bronce III     |
-        | en «Plata»                  | Plata          |
-        | en «Oro»                    | Oro            |
-        | en «Diamante»               | Diamante       |
+        | objetivo | estado                      | texto          |
+        | O1       | sin practicar y abierto     | Sin practicar  |
+        | O3       | cerrado                     | Cerrado        |
+        | O1       | en «Bronce I»               | Bronce I       |
+        | O1       | en «Bronce III»             | Bronce III     |
+        | O1       | en «Plata»                  | Plata          |
+        | O1       | en «Oro»                    | Oro            |
+        | O1       | en «Diamante»               | Diamante       |
 
     @PANT-11.4 @extrapolacion
     Esquema del escenario: En Bronce, la fila enseña la barra hacia el umbral con el porcentaje
@@ -631,15 +639,15 @@ Característica: Servidor y pantallas
 
     @PANT-11.6 @extrapolacion
     Esquema del escenario: Fuera de Bronce, Plata y Oro, la fila no enseña ni barra ni fecha
-      Dado que O1 está <estado>
+      Dado que <objetivo> está <estado>
       Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
-      Entonces la fila de O1 no enseña ninguna barra ni ninguna fecha de prueba
+      Entonces la fila de <objetivo> no enseña ninguna barra ni ninguna fecha de prueba
 
       Ejemplos:
-        | estado                      |
-        | sin practicar y abierto     |
-        | cerrado                     |
-        | en «Diamante»               |
+        | objetivo | estado                      |
+        | O1       | sin practicar y abierto     |
+        | O3       | cerrado                     |
+        | O1       | en «Diamante»               |
 
     @PANT-11.7 @extrapolacion
     Esquema del escenario: Ni Hoy ni Progreso clasifican, comparan ni enseñan racha o puntos
@@ -651,6 +659,31 @@ Característica: Servidor y pantallas
         | pantalla  |
         | Hoy       |
         | Progreso  |
+
+    @PANT-11.8 @extrapolacion
+    Esquema del escenario: Cada parada lleva el icono de su tema, la insignia de su rango y, al lado, el nombre y el rango escritos
+      Dado que <objetivo> está <estado>
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la parada de <objetivo> lleva el icono «<icono>» dentro del círculo y <insignia>
+      Y al lado dice «<nombre>» y «<texto>»
+
+      Ejemplos:
+        | objetivo | estado                  | icono     | insignia                                  | nombre             | texto         |
+        | O1       | en «Bronce I»           | limites   | la insignia de Bronce con «I»             | Límites            | Bronce I      |
+        | O1       | en «Bronce II»          | limites   | la insignia de Bronce con «II»            | Límites            | Bronce II     |
+        | O1       | en «Bronce III»         | limites   | la insignia de Bronce con «III»           | Límites            | Bronce III    |
+        | O1       | en «Plata»              | limites   | la insignia de Plata                      | Límites            | Plata         |
+        | O1       | en «Oro»                | limites   | la insignia de Oro                        | Límites            | Oro           |
+        | O1       | en «Diamante»           | limites   | la insignia de Diamante                   | Límites            | Diamante      |
+        | O1       | sin practicar y abierto | limites   | ninguna insignia                          | Límites            | Sin practicar |
+        | O3       | cerrado                 | cadena    | un candado en lugar de la insignia        | Regla de la cadena | Cerrado       |
+
+    @PANT-11.9 @extrapolacion
+    Escenario: La lista enseña cada objetivo con su icono pequeño delante del nombre
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la lista tiene tres filas: «Límites», «Derivadas» y «Regla de la cadena», en ese orden
+      Y cada fila lleva el icono de su objetivo delante del nombre: «limites», «derivadas» y «cadena»
+      Y la pantalla no dice «O1», «O2» ni «O3»
 
   @PANT-12 @evidencia-2.2 @evidencia-2.4 @extrapolacion
   Regla: Una tarjeta breve explica los rangos al empezar, una sola vez, y se puede volver a ver desde «Progreso»
@@ -745,3 +778,46 @@ Característica: Servidor y pantallas
         | Arcilla | oscuro  |
         | Prado   | claro   |
         | Prado   | oscuro  |
+
+  @PANT-14 @extrapolacion
+  Regla: Un objetivo se nombra en todas las pantallas por su nombre corto, nunca por su id
+    Un id como «O1» es un dato interno: no le dice nada a la persona. Toda pantalla que nombra un
+    objetivo, también los textos para lectores de pantalla y el documento que se descarga para leer
+    (MATE-9), dice su nombre corto (MATE-10), con el icono de su tema donde la pantalla lleva iconos.
+    Mientras un objetivo no tiene nombre ni propuesta (MATE-10.14, o antes de que llegue la de la IA),
+    se nombra por su lugar en el dominio, «Objetivo 2», con el icono «tema-general». Los ficheros de
+    datos no son pantallas y siguen con el id: los CSV de la instrumentación (INST), contenido/ y las
+    etiquetas de Anki (MATE-9), que no admiten espacios. Todo es decisión del dueño (07-12-2026,
+    `docs/tickets/specs-icono-objetivo.md`) y extrapolación del autor.
+
+    Antecedentes:
+      Dado que los objetivos O1, O2 y O3 se llaman «Límites», «Derivadas» y «Regla de la cadena», con los iconos «limites», «derivadas» y «cadena»
+
+    @PANT-14.1 @extrapolacion
+    Esquema del escenario: Cada pantalla nombra el objetivo por su nombre y no por su id
+      Dado que <situación>
+      Cuando la persona <acción>
+      Entonces <dónde> dice «<texto>»
+      Y no dice «O2»
+
+      Ejemplos:
+        | situación                                                    | acción                                                  | dónde                                    | texto                                   |
+        | O2 es el objetivo actual y la persona no ha visto su instrucción | empieza una sesión de práctica de «ficticio»        | el título de la instrucción              | Derivadas                               |
+        | la instrucción de O2 tiene diagrama                          | ve la instrucción de O2 en una sesión de práctica       | la descripción del diagrama              | Diagrama de la instrucción de Derivadas |
+        | O2 tiene un ejemplo resuelto                                 | ve el ejemplo resuelto de O2 en una sesión de práctica  | el título del ejemplo resuelto           | Derivadas                               |
+        | O2 tiene un ejemplo resuelto con autoexplicación             | llega a la autoexplicación de O2                        | el título de la autoexplicación          | Derivadas                               |
+        | contenido/borradores/ficticio.json tiene el ítem I7 de O2, pendiente | abre la revisión del material de «ficticio»     | el título del grupo de I7                | Derivadas                               |
+        | el último bucle semanal midió el acierto de O2               | ve el paso 1 del bucle semanal                          | la fila del acierto de O2                | Derivadas                               |
+        | contenido/ficticio.json tiene aprobado O2                    | descarga «ficticio» para leer                           | el título de la sección de O2            | Derivadas                               |
+
+    @PANT-14.2 @extrapolacion
+    Esquema del escenario: Un objetivo sin nombre ni propuesta se nombra por su lugar, con el icono de tema general
+      Dado que O2 no tiene nombre, ni icono, ni ninguna propuesta de nombre y de icono
+      Cuando la persona abre <pantalla>
+      Entonces <dónde> dice «Objetivo 2», con el icono «tema-general»
+      Y no dice «O2»
+
+      Ejemplos:
+        | pantalla                                      | dónde                         |
+        | la pantalla «Progreso» del dominio «ficticio» | la parada y la fila de O2     |
+        | la instrucción de O2 en una sesión de práctica | el título de la instrucción  |
