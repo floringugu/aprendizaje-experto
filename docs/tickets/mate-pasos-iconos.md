@@ -2,8 +2,8 @@
 fase: aceptacion
 area: MATE
 depende: [specs-icono-objetivo]
-toca: [tests/aceptacion/pasos/material-nombres-iconos.ts, tests/aceptacion/soporte/, src/aplicacion/comun/aplicacion.ts, config/en-rojo/MATE-10.*, docs/areas/MATE.md, docs/tickets/mate-pasos-iconos.md]
-estado: abierto
+toca: [tests/aceptacion/pasos/material-nombres-iconos.ts, tests/aceptacion/pasos/material-nombres-iconos-borrador.ts, tests/aceptacion/pasos/material-nombres-iconos-revision.ts, tests/aceptacion/soporte/, src/aplicacion/comun/aplicacion.ts, config/en-rojo/MATE-10.*, docs/areas/MATE.md, docs/tickets/mate-pasos-iconos.md]
+estado: hecho
 ---
 # Los escenarios del nombre y el icono de los objetivos (MATE-10) tienen pasos y fallan en rojo
 
