@@ -9,14 +9,13 @@ import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import { aceptar, rechazar, rechazarElCampo } from '../comun/resultado.ts';
 import { abrirTarjeta } from './calibracion.ts';
-import { ejecutarBucle, empezarBucle } from './ejecucion.ts';
+import { ejecutarBucle, empezarBucle, finDelDiagnostico } from './ejecucion.ts';
 
 const SIN_BUCLE_EN_CURSO = 'No hay un bucle semanal en curso.';
 
 /** Desde cuándo se cuenta la periodicidad: el inicio del último bucle o, si no hay, el fin del diagnóstico. */
-function baseDeLaCuenta({ estado }: Situacion): Date | undefined {
-  const finDelDiagnostico = estado.avance.cambiosFase.find((cambio) => cambio.anterior === 'diagnostico')?.fecha;
-  return estado.bucle.ultimo?.inicio ?? finDelDiagnostico;
+function baseDeLaCuenta(situacion: Situacion): Date | undefined {
+  return situacion.estado.bucle.ultimo?.inicio ?? finDelDiagnostico(situacion);
 }
 
 /**

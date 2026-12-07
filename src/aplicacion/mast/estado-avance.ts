@@ -53,9 +53,16 @@ export class AvanceDelDominio {
     return this.historialFase;
   }
 
-  /** Desde cuándo está dominado el objetivo; `undefined` si ahora no lo está. */
-  dominadoDesde(objetivo: string): Date | undefined {
-    const ultimo = this.ultimoCambioDeCadaObjetivo().get(objetivo);
+  /**
+   * Desde cuándo está dominado el objetivo; `undefined` si ahora no lo está. Con `hasta`, lo mismo con solo los
+   * cambios de esa fecha o anteriores (la misma sí cuenta): cómo estaba entonces (BUCL-4).
+   */
+  dominadoDesde(objetivo: string, hasta?: Date): Date | undefined {
+    const ultimo = this.historialDominado
+      .filter(
+        (cambio) => cambio.objetivo === objetivo && (hasta === undefined || cambio.fecha.getTime() <= hasta.getTime()),
+      )
+      .at(-1);
     return ultimo?.dominado === true ? ultimo.fecha : undefined;
   }
 

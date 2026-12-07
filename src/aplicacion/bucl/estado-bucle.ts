@@ -1,10 +1,16 @@
 import type { AjusteAyuda } from './bucle.ts';
 import type { ClavePaso } from '../../dominio/bucl/pasos.ts';
+import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 
 /** Un bucle semanal tal como se guarda en `progreso.json`. */
 export interface BucleGuardado {
   /** Cuándo empezó: de aquí cuenta la periodicidad hasta el siguiente. */
   readonly inicio: Date;
+  /**
+   * Cuándo empezó el bucle al que sustituyó; `undefined` en el primero. De aquí cuenta «el rango de entonces» del
+   * paso 1 (BUCL-4), también si el bucle se retoma a medias. Es una fecha: el rango no se guarda.
+   */
+  readonly anterior?: Date;
   /** Su semana son los intentos de `respuestas.intentos` desde el índice `desde` (incluido) hasta `hasta` (excluido). */
   readonly desde: number;
   readonly hasta: number;
@@ -19,7 +25,7 @@ export interface BucleGuardado {
 }
 
 /** Lo que decide quien empieza un bucle: `tarjetasEnsenadas` lo acumula `empezar`. */
-export type BucleNuevo = Omit<BucleGuardado, 'paso' | 'tarjetasEnsenadas'>;
+export type BucleNuevo = Omit<BucleGuardado, 'paso' | 'tarjetasEnsenadas' | 'anterior'>;
 
 /** Un bucle sin terminar: tiene paso. */
 export type BucleEnCurso = BucleGuardado & { readonly paso: ClavePaso };
@@ -61,6 +67,7 @@ export class BucleDelDominio {
   /**
    * Empieza un bucle en el primer paso, que sustituye al anterior, terminado o no, y lo devuelve. La intención se
    * conserva, y también lo ya enseñado: `tarjetasEnsenadas` es el del bucle anterior más `bucle.tarjetas`, si lo hay.
+   * `anterior` es el `inicio` del bucle que sustituye; el primer bucle no lo lleva.
    */
   empezar(bucle: BucleNuevo): BucleEnCurso {
     const previas = this.ultimoBucle?.tarjetasEnsenadas ?? [];
@@ -70,6 +77,7 @@ export class BucleDelDominio {
       ajustes: [...bucle.ajustes],
       tarjetasEnsenadas: bucle.tarjetas === undefined ? [...previas] : [...previas, bucle.tarjetas],
       paso: 'resultados',
+      ...sinIndefinidos({ anterior: this.ultimoBucle?.inicio }),
     };
     this.ultimoBucle = empezado;
     this.guardados += 1;

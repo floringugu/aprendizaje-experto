@@ -49,7 +49,7 @@ import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 //       "autoexplicaciones"?: [ { "fecha", "objetivo", "texto" }, … ], autoexplicaciones.todas (AYUD)
 //       "repasos": { "horizonte"?: <texto>,
 //                    "items": [ { "item", "fecha", "fsrs"?, "sm2"? }, … ] },  repasos.horizonte y repasos.todos
-//       "bucle"?: { "ultimo"?: { "inicio", "desde", "hasta", "paso"?: <ClavePaso>,
+//       "bucle"?: { "ultimo"?: { "inicio", "anterior"?, "desde", "hasta", "paso"?: <ClavePaso>,
 //                                "ajustes": [ { "objetivo", "pasosRetiradosAntes", "pasosRetiradosDespues" }, … ],
 //                                "tarjetas"?: <objetivo>, "tarjetasEnsenadas": [ <objetivo>, … ] },
 //                   "intencion"?: <texto> },      bucle.ultimo y bucle.intencion (BUCL)
@@ -59,7 +59,7 @@ import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 // Tampoco las respuestas pendientes, los ítems en curso ni la sesión en curso: un reinicio los pierde, y por
 // eso una respuesta sin confianza no sobrevive (@PANT-2.3). Los repasos van en una lista y no en un objeto
 // por ítem para que conserven el orden en que se programaron. Un bucle vacío no se escribe. Un fichero anterior sin `autoexplicaciones` carga sin ninguna. Un `paso` ausente en el bucle es un bucle
-// terminado, y un fichero anterior sin `bucle` carga con el bucle vacío; sin `tarjetasEnsenadas`, con la lista vacía. La tarjeta `fsrs` se guarda tal cual la dio el
+// terminado, y un fichero anterior sin `bucle` carga con el bucle vacío; sin `tarjetasEnsenadas`, con la lista vacía; sin `anterior` (el primer bucle, o un fichero anterior a BUCL-4), sin fecha anterior. La tarjeta `fsrs` se guarda tal cual la dio el
 // puerto, sin mirarla: solo el adaptador de `ts-fsrs` conoce su forma, y la valida al usarla.
 
 const VERSION = 1;
@@ -236,6 +236,7 @@ function cargarBucle(bucle: BucleDelDominio, dominio: Registro, prefijo: string)
 function bucleGuardadoDe(campos: Registro, prefijo: string): BucleGuardado {
   return {
     inicio: fecha(campos, 'inicio', prefijo),
+    ...(ausente(campos, 'anterior') ? {} : { anterior: fecha(campos, 'anterior', prefijo) }),
     desde: cifra(campos, 'desde', prefijo),
     hasta: cifra(campos, 'hasta', prefijo),
     // Sin `paso` el bucle está terminado: no se inventa uno.
@@ -309,7 +310,16 @@ function bucleAJson(bucle: BucleDelDominio): { readonly bucle?: unknown } {
   if (ultimo === undefined && intencion === undefined) {
     return {};
   }
-  return { bucle: { ultimo: ultimo && { ...ultimo, inicio: ultimo.inicio.toISOString() }, intencion } };
+  return {
+    bucle: {
+      ultimo: ultimo && {
+        ...ultimo,
+        inicio: ultimo.inicio.toISOString(),
+        ...(ultimo.anterior === undefined ? {} : { anterior: ultimo.anterior.toISOString() }),
+      },
+      intencion,
+    },
+  };
 }
 
 /**
