@@ -112,6 +112,16 @@ describe('BucleDelDominio', () => {
     expect(bucle.cambios).toBe(3);
   });
 
+  it('@BUCL-3.2 `anterior` es el inicio del bucle que se sustituye, no el de los anteriores a ese', () => {
+    const bucle = new BucleDelDominio();
+    const segundoInicio = new Date('2026-03-09T09:00:00Z');
+    const terceroInicio = new Date('2026-03-16T09:00:00Z');
+    expect(bucle.empezar(nuevo())).not.toHaveProperty('anterior');
+    expect(bucle.empezar({ ...nuevo(), inicio: segundoInicio }).anterior).toStrictEqual(INICIO);
+    // El segundo no se terminó: el tercero lo sustituye igual y apunta al inicio del segundo.
+    expect(bucle.empezar({ ...nuevo(), inicio: terceroInicio }).anterior).toStrictEqual(segundoInicio);
+  });
+
   it('@BUCL-3.2 un bucle sin terminar se sustituye por uno nuevo desde el primer paso', () => {
     const bucle = new BucleDelDominio();
     bucle.empezar(nuevo());
@@ -138,6 +148,18 @@ describe('BucleDelDominio', () => {
     expect(bucle.intencion).toBe('si X, entonces Y');
     expect(bucle.enCurso).toBeDefined();
     expect(bucle.cambios).toBe(0);
+  });
+
+  it('@BUCL-3.2 restaurar conserva `anterior`, y el bucle siguiente apunta al restaurado', () => {
+    const anterior = new Date('2026-02-23T09:00:00Z');
+    const bucle = new BucleDelDominio();
+    bucle.restaurar(
+      { inicio: INICIO, anterior, desde: 2, hasta: 7, paso: undefined, ajustes: [], tarjetasEnsenadas: [] },
+      undefined,
+    );
+    expect(bucle.ultimo?.anterior).toStrictEqual(anterior);
+    const siguiente = bucle.empezar({ ...nuevo(), inicio: new Date('2026-03-09T09:00:00Z') });
+    expect(siguiente.anterior).toStrictEqual(INICIO);
   });
 
   it('@PANT-2 restaurar un bucle terminado no lo deja en curso, y restaurar sin nada lo vacía', () => {
