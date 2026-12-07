@@ -29,6 +29,7 @@ import {
 } from './persistencia-lectura.ts';
 import type { Registro } from './persistencia-lectura.ts';
 import { autoexplicacionesAJson, cargarAutoexplicaciones } from './persistencia-autoexplicaciones.ts';
+import { cambiosDeAyudaAJson, cargarCambiosDeAyuda } from './persistencia-cambios-ayuda.ts';
 import { cargarExamen, examenAJson } from './persistencia-examen.ts';
 import type { Ficheros } from './puertos.ts';
 import { aceptar, rechazar } from './resultado.ts';
@@ -44,6 +45,7 @@ import { QUE_HACE_CADA_CONTEXTO } from './sesiones.ts';
 //       "cambiosDominado": [ <CambioDominado>, … ], avance.cambiosDominado
 //       "cambiosFase": [ <CambioFase>, … ],          avance.cambiosFase
 //       "pasosRetirados": { "<objetivo>": <número>, … }, ayuda.todos
+//       "cambiosAyuda"?: [ { "fecha", "objetivo", "pasosRetiradosAntes", "pasosRetiradosDespues", "aciertoSemana" }, … ], ayuda.cambiosDeAyuda (AYUD)
 //       "autoexplicaciones"?: [ { "fecha", "objetivo", "texto" }, … ], autoexplicaciones.todas (AYUD)
 //       "repasos": { "horizonte"?: <texto>,
 //                    "items": [ { "item", "fecha", "fsrs"?, "sm2"? }, … ] },  repasos.horizonte y repasos.todos
@@ -133,6 +135,7 @@ function cargarDominio(estado: EstadoDominio, dominio: Registro, prefijo: string
   cargarRespuestas(estado.respuestas, dominio, prefijo);
   cargarAvance(estado.avance, dominio, prefijo);
   cargarAyuda(estado.ayuda, dominio, prefijo);
+  cargarCambiosDeAyuda(estado.ayuda, dominio, prefijo);
   cargarAutoexplicaciones(estado.autoexplicaciones, dominio, prefijo);
   cargarRepasos(estado.repasos, dominio, prefijo);
   cargarBucle(estado.bucle, dominio, prefijo);
@@ -286,6 +289,7 @@ function dominioAJson(estado: EstadoDominio): unknown {
     cambiosDominado: estado.avance.cambiosDominado.map(conFechaEnTexto),
     cambiosFase: estado.avance.cambiosFase.map(conFechaEnTexto),
     pasosRetirados: Object.fromEntries(estado.ayuda.todos),
+    ...cambiosDeAyudaAJson(estado.ayuda),
     ...autoexplicacionesAJson(estado.autoexplicaciones),
     repasos: {
       horizonte: estado.repasos.horizonte,

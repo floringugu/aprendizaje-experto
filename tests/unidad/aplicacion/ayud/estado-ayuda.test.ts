@@ -82,3 +82,45 @@ describe('PasosRetirados: lo que se guarda en progreso.json', () => {
     expect([...ayuda.todos]).toStrictEqual([['O1', 2]]);
   });
 });
+
+describe('PasosRetirados: los cambios del bucle semanal', () => {
+  const CAMBIO_1 = {
+    fecha: new Date('2026-03-02T10:00:00Z'),
+    objetivo: 'O1',
+    pasosRetiradosAntes: 0,
+    pasosRetiradosDespues: 2,
+    aciertoSemana: 0.85,
+  };
+  const CAMBIO_2 = {
+    ...CAMBIO_1,
+    objetivo: 'O2',
+    pasosRetiradosAntes: 3,
+    pasosRetiradosDespues: 1,
+    aciertoSemana: 0.5,
+  };
+
+  it('@AYUD-2.1 sin ningún ajuste no hay cambios de ayuda', () => {
+    expect(new PasosRetirados().cambiosDeAyuda).toStrictEqual([]);
+  });
+
+  it('@AYUD-2.1 registrarCambios los añade al final, en el orden en que se registran', () => {
+    const ayuda = new PasosRetirados();
+    ayuda.registrarCambios([CAMBIO_2]);
+    ayuda.registrarCambios([CAMBIO_1, CAMBIO_2]);
+    expect(ayuda.cambiosDeAyuda).toStrictEqual([CAMBIO_2, CAMBIO_1, CAMBIO_2]);
+  });
+
+  it('@AYUD-2.1 registrar una lista vacía no añade nada', () => {
+    const ayuda = new PasosRetirados();
+    ayuda.registrarCambios([CAMBIO_1]);
+    ayuda.registrarCambios([]);
+    expect(ayuda.cambiosDeAyuda).toStrictEqual([CAMBIO_1]);
+  });
+
+  it('@AYUD-2.1 registrarCambios no toca los pasos fijados ni el contador de cambios (lo hace fijar)', () => {
+    const ayuda = new PasosRetirados();
+    ayuda.registrarCambios([CAMBIO_1]);
+    expect(ayuda.cambios).toBe(0);
+    expect([...ayuda.todos]).toStrictEqual([]);
+  });
+});

@@ -1,6 +1,6 @@
 import { proximoBucle } from '../../dominio/bucl/calendario.ts';
 import { aciertoPorObjetivo } from '../../dominio/bucl/semana.ts';
-import { ajustarPasosRetirados } from '../../dominio/ayud/ajuste.ts';
+import { aciertoEnProblemas, ajustarPasosRetirados } from '../../dominio/ayud/ajuste.ts';
 import type { OrigenDeRespuesta, RespuestaDeLaSemana } from '../../dominio/ayud/ajuste.ts';
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import { PASOS_DEL_BUCLE } from '../../dominio/bucl/pasos.ts';
@@ -51,30 +51,47 @@ function respuestasDelObjetivo(
     });
 }
 
+/** Un ajuste del paso 3 con el acierto en problemas de la semana que lo decidió. */
+type AjusteConAcierto = AjusteAyuda & { readonly aciertoSemana: number };
+
 /** Paso 3: los pasos retirados que cambian de cada objetivo con las respuestas de la semana. */
-function ajustesDeLaSemana(entorno: Entorno, situacion: Situacion, semana: readonly Intento[]): readonly AjusteAyuda[] {
+function ajustesDeLaSemana(
+  entorno: Entorno,
+  situacion: Situacion,
+  semana: readonly Intento[],
+): readonly AjusteConAcierto[] {
   const parametros = entorno.dependencias.leerParametros();
   const umbralRetiradaAyuda = parametroNumerico(parametros, 'umbral_retirada_ayuda');
   const pasosRetiradosPorAjuste = parametroNumerico(parametros, 'pasos_retirados_por_ajuste');
-  const ajustes = situacion.contenido.objetivos.map((objetivo): AjusteAyuda => {
+  return situacion.contenido.objetivos.flatMap((objetivo): AjusteConAcierto[] => {
     const antes = situacion.estado.ayuda.pasosRetiradosDe(objetivo.id);
+    const respuestas = respuestasDelObjetivo(situacion, objetivo.id, semana);
     const despues = ajustarPasosRetirados({
       pasosRetirados: antes,
       // El mayor número de pasos de sus ejemplos; sin ejemplos, 0 (no hay nada que retirar).
       pasosTotales: Math.max(0, ...objetivo.ejemplos_resueltos.map((ejemplo) => ejemplo.pasos.length)),
-      respuestas: respuestasDelObjetivo(situacion, objetivo.id, semana),
+      respuestas,
       umbralRetiradaAyuda,
       pasosRetiradosPorAjuste,
     });
-    return { objetivo: objetivo.id, pasosRetiradosAntes: antes, pasosRetiradosDespues: despues };
+    const aciertoSemana = aciertoEnProblemas(respuestas);
+    // Sin problemas no cambia nada, así que si los pasos cambian `aciertoSemana` no es `undefined`.
+    return despues === antes || aciertoSemana === undefined
+      ? []
+      : [{ objetivo: objetivo.id, pasosRetiradosAntes: antes, pasosRetiradosDespues: despues, aciertoSemana }];
   });
-  return ajustes.filter((ajuste) => ajuste.pasosRetiradosDespues !== ajuste.pasosRetiradosAntes);
 }
 
-/** Guarda los pasos que cambian con una sola llamada; si no cambia ninguno, no llama. */
-function guardarAjustes(situacion: Situacion, ajustes: readonly AjusteAyuda[]): void {
+/**
+ * Guarda los pasos que cambian con una sola llamada a `fijar` y apunta cada cambio, con la fecha del bucle y el
+ * acierto de la semana, para `cambios_ayuda.csv`; si no cambia ninguno, no hace nada.
+ */
+function guardarAjustes(entorno: Entorno, situacion: Situacion, ajustes: readonly AjusteConAcierto[]): void {
   if (ajustes.length === 0) return;
-  situacion.estado.ayuda.fijar(new Map(ajustes.map((ajuste) => [ajuste.objetivo, ajuste.pasosRetiradosDespues])));
+  const { ayuda } = situacion.estado;
+  ayuda.fijar(new Map(ajustes.map((ajuste) => [ajuste.objetivo, ajuste.pasosRetiradosDespues])));
+  const fecha = entorno.dependencias.reloj.ahora();
+  ayuda.registrarCambios(ajustes.map((ajuste) => ({ fecha, ...ajuste })));
 }
 
 /**
@@ -96,13 +113,18 @@ export function empezarBucle(entorno: Entorno, situacion: Situacion): BucleEnCur
   const desde = bucle.ultimo?.hasta ?? primerIntentoTrasElDiagnostico(respuestas.intentos);
   const hasta = respuestas.intentos.length;
   const ajustes = ajustesDeLaSemana(entorno, situacion, respuestas.intentos.slice(desde, hasta));
-  guardarAjustes(situacion, ajustes);
+  guardarAjustes(entorno, situacion, ajustes);
   const tarjetas = objetivoDeLasTarjetas(entorno, situacion);
   return bucle.empezar({
     inicio: entorno.dependencias.reloj.ahora(),
     desde,
     hasta,
-    ajustes,
+    // El bucle guarda el antes y el después; el acierto de la semana ya está en `estado.ayuda`.
+    ajustes: ajustes.map(({ objetivo, pasosRetiradosAntes, pasosRetiradosDespues }) => ({
+      objetivo,
+      pasosRetiradosAntes,
+      pasosRetiradosDespues,
+    })),
     ...sinIndefinidos({ tarjetas }),
   });
 }

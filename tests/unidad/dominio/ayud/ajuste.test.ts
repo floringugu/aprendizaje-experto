@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aciertoEnProblemas,
   ajustarPasosRetirados,
   type EntradaDeAjuste,
   type OrigenDeRespuesta,
@@ -165,5 +166,32 @@ describe('ajustarPasosRetirados', () => {
     ] satisfies RespuestaDeLaSemana[];
     // Problemas: 1 de 2 = 0,5, por debajo del umbral 0,85.
     expect(ajustarPasosRetirados(entrada({ pasosRetirados: 2, respuestas: mezcladas }))).toBe(1);
+  });
+});
+
+describe('aciertoEnProblemas', () => {
+  it('@AYUD-2.5 sin ninguna respuesta no hay acierto que medir', () => {
+    expect(aciertoEnProblemas([])).toBeUndefined();
+  });
+
+  it.each<OrigenDeRespuesta>(['exploracion', 'prepregunta'])(
+    '@AYUD-5.6 @AYUD-8.12 si solo hay respuestas de %s no hay acierto que medir',
+    (origen) => {
+      expect(aciertoEnProblemas(respuestas(3, 3, origen))).toBeUndefined();
+    },
+  );
+
+  it('@AYUD-5.6 @AYUD-8.12 la exploración y las prepreguntas no cuentan, ni aciertos ni fallos', () => {
+    const mezcla = [...respuestas(1, 2), ...respuestas(0, 5, 'exploracion'), ...respuestas(5, 5, 'prepregunta')];
+    expect(aciertoEnProblemas(mezcla)).toBe(0.5);
+  });
+
+  it.each([
+    { correctas: 0, total: 4, acierto: 0 },
+    { correctas: 3, total: 4, acierto: 0.75 },
+    { correctas: 17, total: 20, acierto: 0.85 },
+    { correctas: 4, total: 4, acierto: 1 },
+  ])('@AYUD-2.1 $correctas de $total problemas correctos dan $acierto', ({ correctas, total, acierto }) => {
+    expect(aciertoEnProblemas(respuestas(correctas, total))).toBe(acierto);
   });
 });
