@@ -154,6 +154,28 @@ export function colaTrasAutoexplicar(cola: ColaDeSesion, objetivo: string): Cola
   return posicion === -1 ? cola : { ...cola, pendientes: cola.pendientes.toSpliced(posicion, 1) };
 }
 
+/**
+ * Dónde está la entrada que responde una respuesta al ítem: la del ítem que vuelve si `esReintento`, y la de su
+ * primer intento si no. -1 si no está. Es la búsqueda que comparten `colaTrasResponder` y `colaTrasNoContar`.
+ */
+function posicionDeLaEntrada(pendientes: readonly Pendiente[], item: string, esReintento: boolean): number {
+  return pendientes.findIndex(
+    (pendiente) => esItemPendiente(pendiente) && pendiente.item === item && pendiente.reintento === esReintento,
+  );
+}
+
+/**
+ * La cola cuando una respuesta no cuenta: una pregunta abierta con la nota dudosa, o que la IA no pudo corregir
+ * (@RECU-7.6, @RECU-7.8). Sale la misma entrada que quitaría `colaTrasResponder` (la del ítem que vuelve si
+ * `esReintento`, la de su primer intento si no), el ítem no vuelve y sus aciertos no cambian. Si esa entrada no
+ * está, la cola no cambia. La búsqueda de la entrada es la de `colaTrasResponder`, sin duplicarla.
+ */
+export function colaTrasNoContar(cola: ColaDeSesion, item: string, esReintento: boolean): ColaDeSesion {
+  const posicion = posicionDeLaEntrada(cola.pendientes, item, esReintento);
+  // `...cola` conserva el mismo mapa de aciertos: una respuesta que no cuenta no suma ni resta ninguno.
+  return posicion === -1 ? cola : { ...cola, pendientes: cola.pendientes.toSpliced(posicion, 1) };
+}
+
 /** Si el ítem tiene que volver tras esta respuesta: la que enseña y falla, o un reintento que no cierra. */
 function tieneQueVolver(respuesta: RespuestaEnSesion, aciertos: number, reglas: ReglasDeReintento): boolean {
   const abierto = respuesta.clase === 'reintento' || (respuesta.clase === 'ensena' && !respuesta.correcta);
@@ -176,9 +198,7 @@ export function colaTrasResponder(
 ): ColaDeSesion {
   const { item, clase } = respuesta;
   const esReintento = clase === 'reintento';
-  const posicion = cola.pendientes.findIndex(
-    (pendiente) => esItemPendiente(pendiente) && pendiente.item === item && pendiente.reintento === esReintento,
-  );
+  const posicion = posicionDeLaEntrada(cola.pendientes, item, esReintento);
   if (posicion === -1) {
     return cola;
   }
