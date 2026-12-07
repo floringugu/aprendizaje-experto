@@ -4,6 +4,7 @@
 // cual en `progreso.json` y se vuelve a leer con `leerExamen`.
 
 import { sinIndefinidos } from '../comun/sin-indefinidos.ts';
+import type { AbiertaCorregida, CriterioCorregido } from './correccion-abierta.ts';
 import { falta, leerExamen, si } from './lectura-del-examen.ts';
 import type {
   CodigoDeFalta,
@@ -129,6 +130,8 @@ export interface PreguntaCorregida {
   /** `undefined` si la persona no la respondió. */
   readonly respuesta: string | undefined;
   readonly resultado: ResultadoDePregunta;
+  /** Solo una abierta que corrigió la IA: cada criterio de su rúbrica, con sus notas y su mediana (TARE-4.5, INST-1.4). */
+  readonly criterios?: readonly CriterioCorregido[];
 }
 
 function resultadoDeLaPregunta(pregunta: PreguntaDelExamen, respuesta: string | undefined): ResultadoDePregunta {
@@ -143,17 +146,31 @@ function resultadoDeLaPregunta(pregunta: PreguntaDelExamen, respuesta: string | 
 
 /**
  * Las preguntas del examen, en su orden, con la respuesta de `respuestas` (id → texto) y su resultado: sin
- * responder, `fallada` (TARE-2.10); una cerrada, `acertada` si la respuesta es su `correcta` y si no `fallada`; una
- * abierta respondida, `dudosa`, que no cuenta hasta que la corrija la IA (`tare-examen-correccion`).
+ * responder, `fallada` (TARE-2.10); una cerrada, `acertada` si la respuesta es su `correcta` y si no `fallada`
+ * (TARE-4.1); una abierta respondida, el resultado y los `criterios` de su corrección en `abiertas` (id →
+ * `juntarPasadas`) o, si no está, `dudosa` y sin `criterios`: la IA no la pudo corregir, o el examen se entregó solo
+ * al acabarse el tiempo, y no cuenta.
  */
 export function corregirEntrega(
   examen: ExamenComprobado,
   respuestas: ReadonlyMap<string, string>,
+  abiertas: ReadonlyMap<string, AbiertaCorregida>,
 ): readonly PreguntaCorregida[] {
   return examen.preguntas.map((pregunta) => {
     const respuesta = respuestas.get(pregunta.id);
     const { id, objetivo, tipo, enunciado } = pregunta;
-    return { id, objetivo, tipo, enunciado, respuesta, resultado: resultadoDeLaPregunta(pregunta, respuesta) };
+    // Solo una abierta respondida mira `abiertas`: una cerrada no lo necesita y una sin responder ya está fallada.
+    const corregida = respuesta !== undefined && tipo === 'abierta' ? abiertas.get(id) : undefined;
+    return {
+      id,
+      objetivo,
+      tipo,
+      enunciado,
+      respuesta,
+      resultado: corregida?.resultado ?? resultadoDeLaPregunta(pregunta, respuesta),
+      // Sin corrección, la clave `criterios` no está (con `exactOptionalPropertyTypes` no puede valer `undefined`).
+      ...sinIndefinidos({ criterios: corregida?.criterios }),
+    };
   });
 }
 
@@ -196,4 +213,29 @@ export function aciertoDelExamen(
       estaPorDebajo(contarAciertos(preguntas.filter((pregunta) => pregunta.objetivo === objetivo)), aciertoMinimo),
     ),
   };
+}
+
+/** Un examen entregado, con lo que mira `intentosCuentanDesde`. */
+interface EntregadoConResultados {
+  readonly entregadoEn: Date;
+  readonly preguntas: readonly PreguntaConResultado[];
+}
+
+/**
+ * Por objetivo, desde qué instante cuentan sus intentos para el dominio (TARE-5): la entrega del último examen
+ * suspendido (`aciertoDelExamen` con `aciertoMinimo`) entre sus `objetivosFallados`. Cuentan los intentos
+ * posteriores a ese instante, no los del mismo. Un objetivo que no falló en ningún examen suspendido no está.
+ */
+export function intentosCuentanDesde(
+  entregados: readonly EntregadoConResultados[],
+  aciertoMinimo: number,
+): ReadonlyMap<string, Date> {
+  // Del más antiguo al más reciente: en un `Map`, la última pareja de una clave es la que queda.
+  const porFecha = entregados.toSorted((uno, otro) => uno.entregadoEn.getTime() - otro.entregadoEn.getTime());
+  const fallados = porFecha.flatMap(({ entregadoEn, preguntas }) => {
+    const { aprobado, objetivosFallados } = aciertoDelExamen(preguntas, aciertoMinimo);
+    // Un examen aprobado no cuenta, aunque un objetivo tenga poco acierto.
+    return aprobado ? [] : objetivosFallados.map((objetivo): [string, Date] => [objetivo, entregadoEn]);
+  });
+  return new Map(fallados);
 }
