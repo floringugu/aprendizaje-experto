@@ -2,7 +2,7 @@
 fase: specs
 area: MATE
 depende: []
-toca: [features/material.feature, features/pantallas.feature, config/peticion-ia.md, config/parametros/, config/en-rojo/MATE-*, config/en-rojo/PANT-*, docs/cobertura-investigacion.md, docs/tickets/specs-icono-objetivo.md]
+toca: [features/material.feature, features/pantallas.feature, features/bucle.feature, features/calibracion.feature, config/peticion-ia.md, config/parametros/, config/en-rojo/MATE-*, config/en-rojo/PANT-*, config/en-rojo/BUCL-*, config/en-rojo/CALI-*, docs/cobertura-investigacion.md, docs/tickets/specs-icono-objetivo.md]
 estado: abierto
 ---
 # Cada objetivo tiene un nombre corto y un icono de su tema, y Progreso los enseña en vez de «O1»
@@ -24,3 +24,9 @@ El dueño vio la maqueta de Progreso (PR #231) y la aprobó con un cambio: «Usa
 3. **Catálogo fijo** («Catálogo fijo (recomendado)»): la app trae unos 40 iconos dibujados con su estilo. La IA elige uno por objetivo, por su id del catálogo, y la persona puede cambiarlo en la revisión. No se aceptan SVG de la IA para esto.
 4. **El material ya aprobado se completa solo** («Completarlos solos»): la próxima vez que se abre el dominio, la app pide a la IA el nombre y el icono de los objetivos que no los tienen, y entran en la revisión.
 5. **Mientras no se aprueban, Progreso enseña la propuesta de la IA** («La propuesta de la IA»): el nombre y el icono propuestos salen ya en el camino y en la lista, aunque la revisión aún no los haya aprobado. Si la persona los cambia, Progreso enseña los suyos.
+
+Después de ver la segunda versión de la maqueta («Está muy guay. Necesitamos de todos los ámbitos: biología, química, economía, filosofía, filología inglesa, ingenierías, informática, etc., porque el usuario va a poder usar cualquier PDF. El estilo así minimalista me gusta mucho, si lo puedes abstraer a más ámbitos»):
+
+6. **Unos 150 iconos, por ámbitos.** Sustituye al catálogo de unos 40 temas de la decisión 3; lo demás de la 3 sigue (catálogo fijo, la IA elige por id, la persona lo cambia en la revisión, sin SVG de la IA). Unos 10 iconos por ámbito en unos 15 ámbitos: matemáticas, física, química, biología, medicina, ingeniería, informática, economía y empresa, derecho, filosofía, historia y geografía, lenguas y literatura (con filología inglesa), arte y música, psicología y educación, y uno de respaldo («tema general»). Todos con el mismo estilo de línea minimalista.
+7. **12 sugeridos y «Ver todos».** En la revisión «Nombres e iconos», la rejilla enseña 12 iconos que la IA sugiere para ese objetivo, casi siempre de su ámbito. Un botón «Ver todos» abre el catálogo entero, ordenado por ámbitos.
+8. **Muestra en la maqueta.** Una página nueva con unos 4 iconos dibujados de cada ámbito, y Progreso con un segundo dominio ficticio de otro ámbito (por ejemplo, biología celular), en claro y en oscuro. Es trabajo de la maqueta (`pant-maqueta-rangos` o un ticket de PANT), no de este carril.

@@ -932,3 +932,180 @@ Característica: Material del dominio y borradores
       Dado que I1 cita «apuntes.pdf», página 12, «La regla R1 también se aplica a los casos límite.»
       Cuando la persona descarga «ficticio» para Anki
       Entonces la tarjeta de I1 no dice «apuntes.pdf» ni la página 12
+
+  @MATE-10 @extrapolacion
+  Regla: Cada objetivo lleva un nombre corto y un icono del catálogo, que propone la IA y revisa la persona
+    El informe no trata de cómo se nombra un objetivo en la interfaz: todo lo de aquí es decisión del
+    dueño (07-12-2026, `docs/tickets/specs-icono-objetivo.md`) y extrapolación del autor. Un id como
+    «O1» no le dice nada a la persona, así que cada objetivo lleva un `nombre` corto y un `icono` de
+    su tema, que las pantallas enseñan en vez del id (PANT-11 y PANT-14). El nombre tiene como mucho
+    los caracteres que fija config/parametros/longitud_maxima_nombre_objetivo.json, contados sin los
+    espacios del principio y del final. El icono es el id de uno del catálogo fijo de la aplicación
+    (config/parametros/catalogo_iconos_objetivo.json), que la aplicación dibuja con su estilo: la IA
+    no dibuja iconos, elige uno del catálogo, y la petición le pasa el catálogo con el tema de cada
+    icono. Un icono que no es un id del catálogo, también un SVG, no vale.
+
+    La IA propone el nombre y el icono al redactar un objetivo (O2 de config/peticion-ia.md), y la
+    persona los ve, los corrige y los aprueba con el objetivo, como el resto de la pieza (MATE-4).
+
+    Un objetivo ya aprobado que no los tiene, como uno escrito a mano o uno aprobado antes de esta
+    regla, se completa solo. La próxima vez que la persona abre una pantalla del dominio, la
+    aplicación pide a la IA solo el nombre y el icono de esos objetivos (O3 de config/peticion-ia.md),
+    con la instrucción de cada uno y sin ningún documento. No pide los de un objetivo que ya tiene una
+    propuesta pendiente o una petición en curso. La propuesta va a contenido/borradores/<dominio>.json
+    y a la revisión «Nombres e iconos», aparte de las piezas: allí la persona ve todos los propuestos,
+    cambia los que quiera y los aprueba de una vez. Ahí no entra nada en la práctica, así que no es una
+    pieza que haya que aprobar una a una (MATE-5). Mientras no los aprueba, las pantallas enseñan la
+    propuesta de la IA o, si la persona la ha cambiado, la suya. Una propuesta con un nombre o un icono
+    que no valen se aparta, y ese objetivo se vuelve a pedir la próxima vez. Sin IA configurada no se
+    pide nada: la persona puede escribirlos ella en la misma revisión.
+
+    Antecedentes:
+      Dado que la longitud máxima configurada del nombre de un objetivo es de 30 caracteres
+      Y que el catálogo de iconos configurado tiene «limites», «derivadas», «cadena» y «tema-general»
+
+    @MATE-10.1 @extrapolacion
+    Esquema del escenario: Un objetivo redactado entra en el borrador con su nombre y su icono
+      Cuando la IA configurada entrega un borrador con un objetivo con el nombre <nombre> y el icono «derivadas»
+      Entonces contenido/borradores/ficticio.json tiene ese objetivo con el nombre «<guardado>» y el icono «derivadas»
+      Y la aplicación no indica que haya apartado ninguna pieza
+
+      Ejemplos:
+        | nombre                            | guardado                        |
+        | «Derivadas»                       | Derivadas                       |
+        | «Optimización y puntos críticos»  | Optimización y puntos críticos  |
+        | «  Derivadas  »                   | Derivadas                       |
+
+    @MATE-10.2 @extrapolacion
+    Esquema del escenario: Un objetivo con un nombre o un icono que no valen no entra en el borrador
+      Cuando la IA configurada entrega un borrador con un ítem de O1 completo y <objetivo>
+      Entonces contenido/borradores/ficticio.json tiene ese ítem de O1 y ninguna otra pieza
+      Y la aplicación indica que ha apartado 1 pieza porque <motivo>
+
+      Ejemplos:
+        | objetivo                                                  | motivo                            |
+        | un objetivo sin nombre                                    | le falta el nombre                |
+        | un objetivo con el nombre «   »                           | le falta el nombre                |
+        | un objetivo con un nombre de 31 caracteres                | su nombre pasa de 30 caracteres   |
+        | un objetivo sin icono                                     | le falta el icono                 |
+        | un objetivo con el icono «cohete»                         | su icono no está en el catálogo   |
+        | un objetivo con un icono que es un SVG                    | su icono no está en el catálogo   |
+
+    @MATE-10.3 @extrapolacion
+    Escenario: La petición de un borrador lleva el catálogo de iconos con el tema de cada uno
+      Cuando la persona pide un borrador a partir de «apuntes.pdf»
+      Entonces la petición a la IA lleva el catálogo de iconos configurado, con el id y el tema de cada icono
+
+    @MATE-10.4 @extrapolacion
+    Escenario: Al revisar un objetivo del borrador, su nombre y su icono se ven y se corrigen
+      Dado que contenido/borradores/ficticio.json tiene el objetivo O4, pendiente, con el nombre «Derivadas» y el icono «derivadas»
+      Cuando la persona abre la revisión del material de «ficticio»
+      Entonces ve O4 con el nombre «Derivadas» y el icono «derivadas»
+      Cuando la persona cambia el nombre de O4 a «Reglas de derivación» y el icono a «tema-general», y guarda la corrección
+      Entonces O4 sigue pendiente en contenido/borradores/ficticio.json, con el nombre «Reglas de derivación» y el icono «tema-general»
+
+    @MATE-10.5 @extrapolacion
+    Esquema del escenario: Una corrección con un nombre o un icono que no valen no se guarda
+      Dado que contenido/borradores/ficticio.json tiene el objetivo O4, pendiente, con el nombre «Derivadas» y el icono «derivadas»
+      Cuando la persona <cambio> y guarda la corrección
+      Entonces la aplicación no guarda la corrección e indica que <motivo>
+      Y O4 sigue en contenido/borradores/ficticio.json sin cambios
+
+      Ejemplos:
+        | cambio                                          | motivo                            |
+        | borra el nombre de O4                           | falta el nombre                   |
+        | cambia el nombre de O4 por uno de 31 caracteres | el nombre pasa de 30 caracteres   |
+
+    @MATE-10.6 @extrapolacion
+    Escenario: Al aprobar un objetivo, su nombre y su icono pasan con él al contenido aprobado
+      Dado que contenido/borradores/ficticio.json tiene el objetivo O4, pendiente, con el nombre «Derivadas» y el icono «derivadas»
+      Cuando la persona aprueba O4
+      Entonces contenido/ficticio.json tiene O4 con el nombre «Derivadas» y el icono «derivadas»
+
+    @MATE-10.7 @extrapolacion
+    Esquema del escenario: Al abrir una pantalla del dominio se piden el nombre y el icono de los objetivos aprobados que no los tienen
+      Dado que contenido/ficticio.json tiene O1 con el nombre «Límites» y el icono «limites», y O2 y O3 sin nombre ni icono
+      Cuando la persona abre <pantalla>
+      Entonces la aplicación pide a la IA configurada el nombre y el icono de O2 y O3, y de ningún otro objetivo
+      Y la petición lleva la instrucción de O2 y la de O3, y el catálogo de iconos configurado
+      Y la petición no lleva ningún documento del material
+
+      Ejemplos:
+        | pantalla                                     |
+        | la pantalla «Progreso» del dominio «ficticio» |
+        | la pantalla «Material»                       |
+        | una sesión de práctica de «ficticio»         |
+
+    @MATE-10.8 @extrapolacion
+    Esquema del escenario: No se vuelven a pedir el nombre y el icono de un objetivo que ya tiene propuesta o petición
+      Dado que contenido/ficticio.json tiene O2 sin nombre ni icono
+      Y que <situación>
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la aplicación no pide a la IA el nombre ni el icono de O2
+
+      Ejemplos:
+        | situación                                                                                    |
+        | contenido/borradores/ficticio.json tiene una propuesta de nombre y de icono de O2, pendiente |
+        | la aplicación ya ha pedido a la IA el nombre y el icono de O2 y aún no tiene la respuesta     |
+
+    @MATE-10.9 @extrapolacion
+    Escenario: La propuesta para un objetivo aprobado va al borrador y Material avisa de ella
+      Dado que contenido/ficticio.json tiene O2 sin nombre ni icono
+      Cuando la IA configurada propone para O2 el nombre «Derivadas» y el icono «derivadas»
+      Entonces contenido/borradores/ficticio.json tiene una propuesta de nombre y de icono de O2, con el nombre «Derivadas» y el icono «derivadas»
+      Y contenido/ficticio.json no cambia
+      Y la pantalla «Material» enseña «Nombres e iconos de los objetivos» con la marca «Por revisar»
+
+    @MATE-10.10 @extrapolacion
+    Esquema del escenario: Una propuesta con un nombre o un icono que no valen se aparta, y el objetivo se vuelve a pedir
+      Dado que contenido/ficticio.json tiene O2 sin nombre ni icono
+      Cuando la IA configurada propone para O2 <propuesta>
+      Entonces contenido/borradores/ficticio.json no tiene ninguna propuesta de nombre y de icono de O2
+      Y la aplicación indica que ha apartado la propuesta de O2 porque <motivo>
+      Cuando la persona vuelve a abrir la pantalla «Progreso» del dominio «ficticio»
+      Entonces la aplicación pide a la IA configurada el nombre y el icono de O2
+
+      Ejemplos:
+        | propuesta                                         | motivo                            |
+        | un nombre de 31 caracteres y el icono «derivadas» | su nombre pasa de 30 caracteres   |
+        | el nombre «Derivadas» y el icono «cohete»         | su icono no está en el catálogo   |
+
+    @MATE-10.11 @extrapolacion
+    Escenario: La revisión «Nombres e iconos» enseña cada propuesta con la marca «Propuesto por la IA»
+      Dado que contenido/borradores/ficticio.json tiene una propuesta de nombre y de icono de O2, con el nombre «Derivadas» y el icono «derivadas», y otra de O3, con el nombre «Regla de la cadena» y el icono «cadena»
+      Cuando la persona abre la revisión «Nombres e iconos» de «ficticio»
+      Entonces ve O2 con el nombre «Derivadas», el icono «derivadas» y la marca «Propuesto por la IA»
+      Y ve O3 con el nombre «Regla de la cadena», el icono «cadena» y la marca «Propuesto por la IA»
+      Y la revisión no enseña «O2» ni «O3»
+
+    @MATE-10.12 @extrapolacion
+    Esquema del escenario: Mientras no se aprueba, «Progreso» enseña la propuesta de la IA o el cambio de la persona
+      Dado que contenido/borradores/ficticio.json tiene una propuesta de nombre y de icono de O2, con el nombre «Derivadas» y el icono «derivadas»
+      Y que la persona <cambio>
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la parada y la fila de O2 llevan el nombre «<nombre>» y el icono «<icono>»
+
+      Ejemplos:
+        | cambio                                                                                   | nombre               | icono        |
+        | no ha cambiado la propuesta                                                              | Derivadas            | derivadas    |
+        | ha cambiado en «Nombres e iconos» el nombre de O2 a «Reglas de derivación» y lo ha guardado | Reglas de derivación | derivadas    |
+        | ha cambiado en «Nombres e iconos» el icono de O2 a «tema-general» y lo ha guardado        | Derivadas            | tema-general |
+
+    @MATE-10.13 @extrapolacion
+    Escenario: Aprobar los nombres y los iconos los pasa al contenido aprobado, sin tocar el resto del objetivo
+      Dado que contenido/borradores/ficticio.json tiene una propuesta de nombre y de icono de O2, con el nombre «Derivadas» y el icono «derivadas», y otra de O3, con el nombre «Regla de la cadena» y el icono «cadena»
+      Cuando la persona pulsa «Aprobar los nombres y los iconos» en la revisión «Nombres e iconos» de «ficticio»
+      Entonces contenido/ficticio.json tiene O2 con el nombre «Derivadas» y el icono «derivadas», y O3 con el nombre «Regla de la cadena» y el icono «cadena»
+      Y la instrucción, los ejemplos resueltos y los ítems de O2 y de O3 no cambian
+      Y contenido/borradores/ficticio.json no tiene ninguna propuesta de nombre y de icono
+      Y la pantalla «Material» ya no enseña «Nombres e iconos de los objetivos»
+
+    @MATE-10.14 @extrapolacion
+    Escenario: Sin una IA configurada no se pide nada, y la persona escribe el nombre y el icono en la revisión
+      Dado que no hay ninguna IA configurada
+      Y que contenido/ficticio.json tiene O2 sin nombre ni icono
+      Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
+      Entonces la aplicación no pide nada a ninguna IA
+      Cuando la persona escribe para O2 el nombre «Derivadas» y el icono «derivadas» en la revisión «Nombres e iconos» de «ficticio»
+      Y pulsa «Aprobar los nombres y los iconos»
+      Entonces contenido/ficticio.json tiene O2 con el nombre «Derivadas» y el icono «derivadas»
