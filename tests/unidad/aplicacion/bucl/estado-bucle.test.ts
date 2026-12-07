@@ -101,6 +101,7 @@ describe('BucleDelDominio', () => {
     expect(bucle.intencion).toBe('intención de la semana 1');
     expect(bucle.ultimo).toStrictEqual({
       inicio: siguiente,
+      anterior: nuevo().inicio,
       desde: 9,
       hasta: 15,
       paso: 'resultados',

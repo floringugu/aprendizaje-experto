@@ -33,6 +33,8 @@ export const PARAMETROS_DEL_BUCLE: ParametrosJson = {
   pasos_retirados_por_ajuste: { valor: 2 },
   retencion_objetivo_fsrs: { valor: 0.85 },
   retencion_diferida_semanas: { valor: [2, 5] },
+  corte_bronce_ii: { valor: 0.5 },
+  corte_bronce_iii: { valor: 0.7 },
   confianza_alta_minima: { valor: 70 },
   minimo_items_calibracion_visual: { valor: 3 },
   planificador_algoritmo: { valor: { principal: 'sm2', alternativa: 'fsrs' } },
@@ -117,8 +119,9 @@ export function prepararBucle(
   };
 }
 
-/** Un intento registrado: sin `contexto` es de práctica y sin `correcta`, acertado. */
+/** Un intento registrado: sin `contexto` es de práctica, sin `correcta`, acertado y sin `fecha`, del `INICIO`. */
 export interface DatosDeIntento {
+  readonly fecha?: Date;
   readonly item: string;
   readonly objetivo: string;
   readonly correcta?: boolean;
@@ -129,7 +132,7 @@ export interface DatosDeIntento {
 export function registrar(estado: EstadoDominio, datos: DatosDeIntento): void {
   const { confianza } = datos;
   estado.respuestas.registrarIntento({
-    fecha: INICIO,
+    fecha: datos.fecha ?? INICIO,
     contexto: datos.contexto ?? 'practica',
     item: datos.item,
     objetivo: datos.objetivo,
