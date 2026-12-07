@@ -9,7 +9,7 @@ import type { ExamenEntregado } from '../../../../src/aplicacion/tare/estado-exa
 import type { ContextoRespuesta } from '../../../../src/aplicacion/comun/sesiones.ts';
 import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
-import { escribirMesa, item, mesaDe, objetivo } from '../comun/revision-fabricas.ts';
+import { escribirMesa, item, mesaDe, objetivo, reservado } from '../comun/revision-fabricas.ts';
 import { DOMINIO, prepararExamen } from '../tare/preparacion-examen.ts';
 
 // Los rangos de MAST aplicados a la persona (MAST-9 a MAST-12): que se le den a la regla del dominio los ítems, los
@@ -38,10 +38,18 @@ interface Preparado {
   readonly fijarAhora: (ahora: Date) => void;
 }
 
-/** O1 con 20 ítems, O2 con uno que nunca se responde (así O1 dominado no cambia la fase) y O4 con uno de exploración. */
+/**
+ * O1 con 20 ítems, O2 con uno que nunca se responde (así O1 dominado no cambia la fase) y otro reservado, y O4 con uno
+ * de exploración.
+ */
 function preparar(parametros: ParametrosJson = PARAMETROS): Preparado {
   const { ficheros, contenidos } = ficherosEnMemoria();
-  const items = [...ITEMS_DE_O1.map((id) => item(id)), item('J1', undefined, 'O2'), item('K1', undefined, 'O4')];
+  const items = [
+    ...ITEMS_DE_O1.map((id) => item(id)),
+    item('J1', undefined, 'O2'),
+    reservado(item('R1', undefined, 'O2')),
+    item('K1', undefined, 'O4'),
+  ];
   const aprobado = { objetivos: [objetivo('O1'), objetivo('O2'), objetivo('O4')], items };
   escribirMesa(ficheros, mesaDe({}, aprobado), DOMINIO);
   let reloj = DOMINADO;
@@ -110,6 +118,17 @@ function rangoDeO1(preparado: Preparado, hoy: Date = HOY): unknown {
   return resultado.ok ? resultado.valor : resultado;
 }
 
+/** Lo que una consulta no debe cambiar: el avance, los intentos, los cambios de la persona y los ficheros. */
+function instantanea(preparado: Preparado) {
+  return {
+    dominados: [...preparado.estado.avance.dominados],
+    cambiosFase: preparado.estado.avance.cambiosFase.length,
+    intentos: preparado.estado.respuestas.intentos.length,
+    cambiosDeLaPersona: preparado.entorno.persona.cambios,
+    ficheros: new Map(preparado.contenidos),
+  };
+}
+
 describe('consultarRangoDeObjetivo', () => {
   it('rechaza un objetivo que no existe, como evaluarObjetivo', () => {
     const resultado = consultarRangoDeObjetivo(preparar().entorno, { dominio: DOMINIO, objetivo: 'O9' });
@@ -142,7 +161,7 @@ describe('consultarRangoDeObjetivo', () => {
     expect(rangoDeO1(preparado)).toStrictEqual({ objetivo: 'O1', rango: 'Bronce', nivel });
   });
 
-  it('@MAST-9.3 con intentos pero sin todos los ítems respondidos, no hay acierto medido y es Bronce I', () => {
+  it('regla que la feature no cubre: con intentos pero sin todos los ítems respondidos, no hay acierto medido y es Bronce I', () => {
     const preparado = preparar();
     ITEMS_DE_O1.slice(0, 5).forEach((id) => {
       responder(preparado, { item: id, fecha: DOMINADO, correcta: true });
@@ -205,20 +224,46 @@ describe('consultarRangoDeObjetivo', () => {
   it('@MAST-9.7 consultar el rango no cambia el estado ni escribe ningún fichero', () => {
     const preparado = conO1Dominado();
     pruebaDeRetencion(preparado, SEMANA_1);
-    const antes = {
-      dominados: [...preparado.estado.avance.dominados],
-      cambiosFase: preparado.estado.avance.cambiosFase.length,
-      intentos: preparado.estado.respuestas.intentos.length,
-      ficheros: new Map(preparado.contenidos),
-    };
+    const antes = instantanea(preparado);
     rangoDeO1(preparado);
     consultarRangoDeObjetivo(preparado.entorno, { dominio: DOMINIO, objetivo: 'O2' });
-    expect({
-      dominados: [...preparado.estado.avance.dominados],
-      cambiosFase: preparado.estado.avance.cambiosFase.length,
-      intentos: preparado.estado.respuestas.intentos.length,
-      ficheros: preparado.contenidos,
-    }).toStrictEqual(antes);
+    expect(instantanea(preparado)).toStrictEqual(antes);
+  });
+
+  it('regla que la feature no cubre: un ítem reservado no cuenta, ni siquiera con su intento de transferencia', () => {
+    const preparado = preparar();
+    responder(preparado, { item: 'R1', objetivo: 'O2', fecha: DOMINADO, correcta: true, contexto: 'transferencia' });
+    const resultado = consultarRangoDeObjetivo(preparado.entorno, { dominio: DOMINIO, objetivo: 'O2' });
+    expect(resultado).toStrictEqual(aceptar({ objetivo: 'O2' }));
+  });
+
+  it('regla que la feature no cubre: un reintento no es un intento del ítem y no da rango por sí solo', () => {
+    const preparado = preparar();
+    responder(preparado, { item: 'J1', objetivo: 'O2', fecha: DOMINADO, correcta: true, contexto: 'reintento' });
+    const resultado = consultarRangoDeObjetivo(preparado.entorno, { dominio: DOMINIO, objetivo: 'O2' });
+    expect(resultado).toStrictEqual(aceptar({ objetivo: 'O2' }));
+  });
+
+  it('regla que la feature no cubre: un reintento acertado de un ítem fallado no sube el acierto', () => {
+    const preparado = preparar();
+    responderO1(preparado, 8);
+    // I20 se falló en la práctica; acertarlo en un reintento no cambia su último intento.
+    responder(preparado, { item: 'I20', fecha: SEMANA_1, correcta: true, contexto: 'reintento' });
+    expect(rangoDeO1(preparado)).toStrictEqual({ objetivo: 'O1', rango: 'Bronce', nivel: 'I' });
+  });
+
+  it('regla que la feature no cubre: solo cuentan los intentos posteriores a un examen final suspendido que falló el objetivo (TARE-5)', () => {
+    const preparado = preparar();
+    responderO1(preparado, 8);
+    // Un examen suspendido con las 100 preguntas de O1 falladas, entregado después de esos intentos.
+    preparado.estado.examen.registrar({
+      entregadoEn: new Date('2026-03-20T12:00:00Z'),
+      preguntas: examenAprobadoDel('2026-03-20').preguntas.map((pregunta) => ({ ...pregunta, resultado: 'fallada' })),
+    });
+    expect(rangoDeO1(preparado)).toStrictEqual({ objetivo: 'O1' });
+    // Un intento posterior a la entrega vuelve a dar rango.
+    responder(preparado, { item: 'I1', fecha: new Date('2026-03-25T10:00:00Z'), correcta: true });
+    expect(rangoDeO1(preparado)).toStrictEqual({ objetivo: 'O1', rango: 'Bronce', nivel: 'I' });
   });
 });
 
@@ -284,12 +329,12 @@ describe('consultarRangoDeDominio', () => {
     expect(rangoDelDominio(entorno)).toStrictEqual({ rango: 'Experto' });
   });
 
-  it('@MAST-12.1 dos exámenes aprobados con menos de 3 meses de separación no dan el nivel: Avanzado', () => {
+  it('regla que la feature no cubre (TARE-3): dos exámenes aprobados con menos de 3 meses de separación no dan el nivel: Avanzado', () => {
     const entorno = enLaFase('avanzado_experto', [examenAprobadoDel('2026-01-15'), examenAprobadoDel('2026-04-14')]);
     expect(rangoDelDominio(entorno)).toStrictEqual({ rango: 'Avanzado' });
   });
 
-  it('@MAST-12.1 el nivel experto no cuenta fuera de avanzado_experto', () => {
+  it('regla que la feature no cubre: el nivel experto no cuenta fuera de avanzado_experto', () => {
     const entorno = enLaFase('intermedio', [examenAprobadoDel('2026-01-15'), examenAprobadoDel('2026-04-15')]);
     expect(rangoDelDominio(entorno)).toStrictEqual({ rango: 'Intermedio' });
   });

@@ -52,3 +52,26 @@ rangoDeDominio(fase: Fase, nivelExperto: boolean): NombreDeRangoDeDominio | unde
 - **MAST-12.2 queda en `config/en-rojo/`.** Falla porque el paso «la persona está en la fase «diagnostico»» no deshace el «novato» de los Antecedentes (`tests/aceptacion/soporte/rangos-pant.ts:128`), no por la aplicación: con un parche temporal que vacía la cola de preparación pasa sin tocar `src/`. Impl no toca `tests/aceptacion/`, así que lo arregla el ticket nuevo `mast-paso-diagnostico` (aceptación), que depende de este y borra el fichero. Los otros 15 escenarios de MAST-9 a 12 pasan y sus ficheros están borrados.
 - El rango se calcula con la fecha del reloj, sin parámetro de fecha (`Aplicacion` no cambia): `bucl-rangos`, que necesita el rango «desde el bucle anterior», tendrá que ampliar la firma. Ver el segundo punto de lo descartado en «## Diseño».
 - Una prueba de retención hecha después de dominar y antes de la primera semana configurada no cuenta (cae fuera de toda ventana de `pruebaDeRetencionEnCurso`): el rango sigue en Plata. La spec no lo dice.
+- `make cerrar-area A=MAST` se niega el 07-12-2026 solo por MAST-12.2 (522 de 523 escenarios pasan; falla «el dominio no tiene rango», actual «Novato»), por el paso de aceptación de la nota primera. No se fuerza: lo cierra `mast-paso-diagnostico`. `make check` da verde.
+
+## Dudas
+
+**¿Qué rango da una prueba de retención hecha tarde, saltándose la primera, o con una sola semana configurada?** Respuesta: pendiente.
+- **Hallazgo.** Con la semana 4 ya llegada, una sola prueba da Diamante, y vale cualquier intento de contexto `retencion`, completo o no (`src/aplicacion/mast/rangos.ts:57-59`, `src/dominio/mast/rangos.ts:75-86`). Con una sola semana en `retencion_diferida_semanas`, su prueba ya da Diamante. MAST-9.4 a 9.6 no lo dicen; se decidió como en el paso 2 del bucle (MAST-8.6).
+- **Propuesta (recomendada).** Dejarlo como está y que un ticket specs lo diga en MAST-9, para que la regla quede escrita sin tocar el código.
+- **Alternativa.** Exigir una prueba en cada ventana para llegar a Diamante: cambia la regla y MAST-8.6, y obliga a reabrir las decisiones de `specs-rangos`.
+
+**¿Qué rango tiene un objetivo sin acierto medido, o cuyos intentos son todos anteriores a un examen final suspendido?** Respuesta: pendiente.
+- **Hallazgo.** Con intentos pero sin todos los ítems respondidos no hay acierto medido y sale Bronce I (`src/dominio/mast/rangos.ts:60-68`). Tras suspender un examen final (TARE-5), un objetivo no dominado cuyos intentos son todos anteriores queda sin rango, porque esos intentos ya no cuentan (`criterio-dominio.ts`, `intentosQueCuentanDesde`). La spec no cubre ninguno de los dos casos.
+- **Propuesta (recomendada).** Dejarlo y decirlo en MAST-9 y MAST-10 con un ticket specs.
+- **Alternativa.** Que el objetivo conserve Bronce I tras el examen suspendido: hace falta un criterio aparte para los intentos de antes y se aparta de MAST-1.
+
+**¿Se rebaja la redacción de las citas de MAST-10 y MAST-11 en `investigacion.md`?** Respuesta: pendiente.
+- **Hallazgo.** MAST-10 cita `docs/investigacion.md:162` para «premiarían esperar o practicar», y MAST-11 cita la línea 111 para «señala qué repasar». Lo que dicen esas líneas es menos: la 162 es una correlación (r = −0,06) y la 111 trata del feedback rico. La línea 113 (Kluger y DeNisi) advierte además del feedback centrado en el yo, y un rango lo es.
+- **Propuesta (recomendada).** Un ticket specs que rebaje la redacción de ambas citas a lo que dicen las líneas y recoja la advertencia de la 113.
+- **Alternativa.** Dejarlas: el comportamiento no cambia, pero la spec afirma más de lo que respalda el informe.
+
+**¿Se validan los cortes mal ordenados (`corte_bronce_ii` ≥ `corte_bronce_iii`)?** Respuesta: pendiente.
+- **Hallazgo.** La nota del JSON de los parámetros exige `corte_bronce_ii` < `corte_bronce_iii`, pero nada lo comprueba: con los cortes cruzados, `nivelDeBronce` nunca da II (`src/dominio/mast/rangos.ts:60-68`).
+- **Propuesta (recomendada).** Dejarlo y, si pasa, un ticket aparte que lo valide al leer los parámetros, junto con las demás comprobaciones de cifras.
+- **Alternativa.** Validarlo ya en `parametroNumerico` o al cargar la configuración: toca `src/aplicacion/comun/parametros.ts`, fuera del alcance de este ticket.

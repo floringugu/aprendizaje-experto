@@ -100,6 +100,10 @@ export interface CasosDeDominio {
    * lo domina y, en Bronce, de su acierto sin ayuda (MAST-9 a MAST-11). No cambia ningún fichero de datos.
    */
   consultarRangoDeObjetivo(peticion: PeticionObjetivo): Resultado<RangoDeObjetivo>;
-  /** El rango del dominio: su fase, con Experto si la persona alcanzó el nivel experto de TARE-3 (MAST-12). */
+  /**
+   * El rango del dominio: su fase, con Experto si la persona alcanzó el nivel experto de TARE-3 (MAST-12). En
+   * `avanzado_experto` lo decide `evaluarNivelExperto`, que puede entregar un examen cuyo tiempo se acabó
+   * (TARE-2.10); por eso esta consulta no es de solo lectura en ese caso, aunque no cambie el rango en sí.
+   */
   consultarRangoDeDominio(peticion: PeticionDominio): Resultado<RangoDeDominio>;
 }
