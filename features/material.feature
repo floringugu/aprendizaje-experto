@@ -942,11 +942,22 @@ Característica: Material del dominio y borradores
     los caracteres que fija config/parametros/longitud_maxima_nombre_objetivo.json, contados sin los
     espacios del principio y del final. El icono es el id de uno del catálogo fijo de la aplicación
     (config/parametros/catalogo_iconos_objetivo.json), que la aplicación dibuja con su estilo: la IA
-    no dibuja iconos, elige uno del catálogo, y la petición le pasa el catálogo con el tema de cada
-    icono. Un icono que no es un id del catálogo, también un SVG, no vale.
+    no dibuja iconos, elige uno del catálogo, y la petición le pasa el catálogo con el ámbito y el tema
+    de cada icono. Un icono que no es un id del catálogo, también un SVG, no vale. El catálogo está
+    ordenado por ámbitos (matemáticas, biología, derecho… y uno de respaldo, «Tema general»).
 
     La IA propone el nombre y el icono al redactar un objetivo (O2 de config/peticion-ia.md), y la
     persona los ve, los corrige y los aprueba con el objetivo, como el resto de la pieza (MATE-4).
+
+    Con el icono, la IA sugiere otros 11 del catálogo (`iconos_sugeridos`), casi siempre de su ámbito.
+    Al revisar un objetivo, la persona ve una rejilla con 12 iconos, el elegido primero y después los
+    sugeridos en su orden, y un botón «Ver todos» que abre el catálogo entero, por ámbitos, con el
+    nombre de cada ámbito. Un sugerido que no es un id del catálogo, que se repite o que es el elegido
+    se quita sin apartar la pieza: es una ayuda para elegir, no una parte del objetivo. Si quedan menos
+    de 11, la aplicación completa la lista con los demás iconos del ámbito del elegido y después con
+    los del resto del catálogo, en su orden; si son más, se queda con los 11 primeros. Los sugeridos
+    solo sirven para la revisión y no pasan al contenido aprobado. Sin una propuesta de la IA no hay
+    sugeridos, y la revisión enseña el catálogo entero.
 
     Un objetivo ya aprobado que no los tiene, como uno escrito a mano o uno aprobado antes de esta
     regla, se completa solo. La próxima vez que la persona abre una pantalla del dominio, la
@@ -962,7 +973,11 @@ Característica: Material del dominio y borradores
 
     Antecedentes:
       Dado que la longitud máxima configurada del nombre de un objetivo es de 30 caracteres
-      Y que el catálogo de iconos configurado tiene «limites», «derivadas», «cadena» y «tema-general»
+      Y que el catálogo de iconos configurado tiene estos ámbitos, en este orden:
+        | ámbito       | iconos                                                                              |
+        | Matemáticas  | limites, derivadas, cadena, integrales, funciones, matrices, vectores, probabilidad |
+        | Biología     | celula, adn, evolucion, ecosistema                                                  |
+        | Tema general | tema-general                                                                        |
 
     @MATE-10.1 @extrapolacion
     Esquema del escenario: Un objetivo redactado entra en el borrador con su nombre y su icono
@@ -1019,8 +1034,10 @@ Característica: Material del dominio y borradores
     @MATE-10.6 @extrapolacion
     Escenario: Al aprobar un objetivo, su nombre y su icono pasan con él al contenido aprobado
       Dado que contenido/borradores/ficticio.json tiene el objetivo O4, pendiente, con el nombre «Derivadas» y el icono «derivadas»
+      Y que O4 tiene en el borrador los iconos sugeridos «limites» y «cadena»
       Cuando la persona aprueba O4
       Entonces contenido/ficticio.json tiene O4 con el nombre «Derivadas» y el icono «derivadas»
+      Y O4 no tiene iconos sugeridos en contenido/ficticio.json
 
     @MATE-10.7 @extrapolacion
     Esquema del escenario: Al abrir una pantalla del dominio se piden el nombre y el icono de los objetivos aprobados que no los tienen
@@ -1097,6 +1114,7 @@ Característica: Material del dominio y borradores
       Cuando la persona pulsa «Aprobar los nombres y los iconos» en la revisión «Nombres e iconos» de «ficticio»
       Entonces contenido/ficticio.json tiene O2 con el nombre «Derivadas» y el icono «derivadas», y O3 con el nombre «Regla de la cadena» y el icono «cadena»
       Y la instrucción, los ejemplos resueltos y los ítems de O2 y de O3 no cambian
+      Y O2 y O3 no tienen iconos sugeridos en contenido/ficticio.json
       Y contenido/borradores/ficticio.json no tiene ninguna propuesta de nombre y de icono
       Y la pantalla «Material» ya no enseña «Nombres e iconos de los objetivos»
 
@@ -1106,6 +1124,60 @@ Característica: Material del dominio y borradores
       Y que contenido/ficticio.json tiene O2 sin nombre ni icono
       Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
       Entonces la aplicación no pide nada a ninguna IA
+      Cuando la persona abre la revisión «Nombres e iconos» de «ficticio»
+      Entonces ve para «Objetivo 2» el catálogo entero, por ámbitos, en vez de 12 iconos sugeridos
       Cuando la persona escribe para O2 el nombre «Derivadas» y el icono «derivadas» en la revisión «Nombres e iconos» de «ficticio»
       Y pulsa «Aprobar los nombres y los iconos»
       Entonces contenido/ficticio.json tiene O2 con el nombre «Derivadas» y el icono «derivadas»
+
+    @MATE-10.15 @extrapolacion
+    Escenario: Los iconos sugeridos por la IA entran en el borrador con el objetivo, en su orden
+      Cuando la IA configurada entrega un borrador con un objetivo con el nombre «Derivadas», el icono «derivadas» y los iconos sugeridos «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»
+      Entonces contenido/borradores/ficticio.json tiene ese objetivo con el icono «derivadas» y los iconos sugeridos «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema», en ese orden
+      Y la aplicación no indica que haya apartado ninguna pieza
+
+    @MATE-10.16 @extrapolacion
+    Esquema del escenario: Los sugeridos que no valen se quitan, y la lista se completa con el ámbito del elegido y después con el resto del catálogo
+      Cuando la IA configurada entrega un borrador con un objetivo con el nombre «Derivadas», el icono «derivadas» y <sugeridos>
+      Entonces contenido/borradores/ficticio.json tiene ese objetivo con el icono «derivadas» y los iconos sugeridos <guardados>, en ese orden
+      Y la aplicación no indica que haya apartado ninguna pieza
+
+      Ejemplos:
+        | sugeridos                                                                                                                                                     | guardados                                                                                                                                  |
+        | ningún icono sugerido                                                                                                                                         | «limites», «cadena», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»        |
+        | los iconos sugeridos «cadena», «cohete» y «limites»                                                                                                           | «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»        |
+        | los iconos sugeridos «celula», «celula» y «derivadas»                                                                                                         | «celula», «limites», «cadena», «integrales», «funciones», «matrices», «vectores», «probabilidad», «adn», «evolucion» y «ecosistema»        |
+        | los iconos sugeridos «tema-general», «ecosistema», «evolucion», «adn», «celula», «probabilidad», «vectores», «matrices», «funciones», «integrales», «cadena» y «limites» | «tema-general», «ecosistema», «evolucion», «adn», «celula», «probabilidad», «vectores», «matrices», «funciones», «integrales» y «cadena» |
+
+    @MATE-10.17 @extrapolacion
+    Esquema del escenario: Al revisar un objetivo, la rejilla enseña el icono elegido y sus 11 sugeridos, y el botón «Ver todos»
+      Dado que <origen> con el icono «derivadas» y los iconos sugeridos «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»
+      Cuando la persona abre <revisión>
+      Entonces la rejilla de iconos de «Derivadas» enseña 12 iconos: «derivadas», marcado como elegido, y después «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»
+      Y debajo de la rejilla está el botón «Ver todos»
+
+      Ejemplos:
+        | origen                                                                                              | revisión                                         |
+        | contenido/borradores/ficticio.json tiene el objetivo O2, pendiente, con el nombre «Derivadas»       | la revisión del material de «ficticio»           |
+        | contenido/borradores/ficticio.json tiene una propuesta de nombre y de icono de O2, con el nombre «Derivadas» | la revisión «Nombres e iconos» de «ficticio» |
+
+    @MATE-10.18 @extrapolacion
+    Escenario: «Ver todos» abre el catálogo entero, ordenado por ámbitos y con el nombre de cada uno
+      Dado que contenido/borradores/ficticio.json tiene una propuesta de nombre y de icono de O2, con el nombre «Derivadas» y el icono «derivadas»
+      Cuando la persona pulsa «Ver todos» en la rejilla de «Derivadas» de la revisión «Nombres e iconos» de «ficticio»
+      Entonces ve los ámbitos «Matemáticas», «Biología» y «Tema general», en ese orden, cada uno con su nombre escrito
+      Y cada ámbito enseña sus iconos en el orden del catálogo configurado, con «derivadas» marcado como elegido
+
+    @MATE-10.19 @extrapolacion
+    Escenario: Un icono escogido en «Ver todos» pasa a ser el icono del objetivo
+      Dado que contenido/borradores/ficticio.json tiene el objetivo O4, pendiente, con el nombre «Derivadas» y el icono «derivadas»
+      Cuando la persona pulsa «Ver todos» en la rejilla de «Derivadas» de la revisión del material de «ficticio»
+      Y escoge «celula» y guarda la corrección
+      Entonces O4 sigue pendiente en contenido/borradores/ficticio.json, con el nombre «Derivadas» y el icono «celula»
+
+    @MATE-10.20 @extrapolacion
+    Escenario: La propuesta para un objetivo aprobado también lleva sus iconos sugeridos
+      Dado que contenido/ficticio.json tiene O2 sin nombre ni icono
+      Cuando la IA configurada propone para O2 el nombre «Derivadas», el icono «derivadas» y los iconos sugeridos «cadena» y «cohete»
+      Entonces contenido/borradores/ficticio.json tiene una propuesta de nombre y de icono de O2, con el icono «derivadas» y los iconos sugeridos «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema», en ese orden
+      Y la aplicación no indica que haya apartado la propuesta de O2
