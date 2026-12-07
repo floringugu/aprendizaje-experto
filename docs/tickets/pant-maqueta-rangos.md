@@ -3,7 +3,7 @@ fase: impl
 area: PANT
 depende: [specs-rangos]
 toca: [docs/areas/PANT/maquetas/, src/interfaz/publico/estilo/, docs/areas/PANT/DESIGN.md, tests/unidad/interfaz/maquetas-rangos.test.ts, docs/tickets/pant-maqueta-rangos.md, docs/tickets/pant-rangos.md]
-estado: abierto
+estado: hecho
 ---
 # PANT: la maqueta de los rangos, para que el dueño la apruebe antes de las pantallas
 
@@ -32,6 +32,18 @@ El dueño decidió el 06-12-2026 (decisión 12 de `docs/tickets/specs-rangos.md`
   - **Unos 150 iconos, por ámbitos:** unos 10 por ámbito en unos 15 ámbitos (matemáticas, física, química, biología, medicina, ingeniería, informática, economía y empresa, derecho, filosofía, historia y geografía, lenguas y literatura con filología inglesa, arte y música, psicología y educación, y uno de respaldo, «tema general»), todos con el mismo estilo de línea minimalista. Sustituye al catálogo de unos 40 temas.
   - **12 sugeridos y «Ver todos»:** en la revisión «Nombres e iconos», la rejilla enseña 12 iconos que la IA sugiere para ese objetivo, casi siempre de su ámbito. Un botón «Ver todos» abre el catálogo entero, ordenado por ámbitos.
   - **Muestra en la maqueta:** una página con unos 4 iconos dibujados de cada ámbito, y Progreso con un segundo dominio ficticio de otro ámbito (biología celular), en claro y en oscuro.
+
+## Maqueta aprobada
+
+Aprobada por el dueño el 07-12-2026 («Aprobada»), después de ver las capturas de la tercera parte. Las maquetas están en `docs/areas/PANT/maquetas/` y la entrada es `index.html`. Las páginas nuevas de los cambios del 07-12:
+
+- `revision-icono.html`: la revisión de «Nombres e iconos», con el campo del nombre (30 caracteres como mucho) y 12 iconos sugeridos por la IA, y el botón «Ver todos».
+- `revision-icono-todos.html`: el catálogo entero, por ámbitos, con el ámbito del dominio primero; es lo que abre «Ver todos».
+- `material-aviso-iconos.html`: Material con la fila «Nombres e iconos de los objetivos» y la marca «Por revisar».
+- `catalogo-iconos.html`: la muestra de los 68 iconos dibujados, de 15 ámbitos.
+- `progreso-biologia.html`: «Progreso» con un segundo dominio ficticio, de biología celular, con 8 objetivos y todos los rangos.
+
+`progreso.html`, `tarjeta-rangos.html` y `bucle-paso-1.html` cambiaron: el icono del tema en el círculo, la insignia del rango y el nombre corto en lugar de «O1».
 
 ## Lo hecho
 
