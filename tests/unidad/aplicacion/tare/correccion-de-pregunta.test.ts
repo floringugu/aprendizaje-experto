@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { CorreccionDelExamen } from '../../../../src/aplicacion/tare/examen-final.ts';
 import type { CriterioCorregido } from '../../../../src/dominio/tare/correccion-abierta.ts';
 import { conExamenRespondido, niveles } from './correccion-auxiliar.ts';
 import { DOMINIO, FIN_DEL_EXAMEN, INICIO, prepararExamen } from './preparacion-examen.ts';
@@ -38,7 +39,8 @@ describe('consultarCorreccionDePregunta: el enunciado y la respuesta', () => {
   it('@TARE-4.5 da la respuesta que escribió la persona', async () => {
     const { casos } = await conP4Corregida();
     const correccion = casos.consultarCorreccionDePregunta({ dominio: DOMINIO, pregunta: 'P4' });
-    expect(correccion.ok && correccion.valor.respuesta).toBe('Respuesta a P4');
+    const delExamen: CorreccionDelExamen | undefined = correccion.ok ? correccion.valor : undefined;
+    expect(delExamen?.respuesta).toBe('Respuesta a P4');
   });
 
   it('@TARE-4.5 una pregunta sin responder da su enunciado y no lleva la propiedad `respuesta`', async () => {

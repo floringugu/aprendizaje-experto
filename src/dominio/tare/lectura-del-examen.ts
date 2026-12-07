@@ -57,8 +57,7 @@ const esEnteroNoNegativo = (valor: unknown): valor is number => Number.isInteger
 export const falta = (codigo: CodigoDeFalta, pregunta?: string): Falta => sinIndefinidos({ codigo, pregunta });
 const faltasDe = (lectura: Leido<unknown>): readonly Falta[] => (lectura.ok ? [] : lectura.faltas);
 /** La falta, en una lista, si `hay`; si no, una lista vacía. */
-export const si = (codigo: CodigoDeFalta, hay: boolean, pregunta?: string): Falta[] =>
-  hay ? [falta(codigo, pregunta)] : [];
+const si = (codigo: CodigoDeFalta, hay: boolean, pregunta?: string): Falta[] => (hay ? [falta(codigo, pregunta)] : []);
 
 /** Sin repetidas (una falta por motivo, aunque dos modelos o dos preguntas fallen igual) y en el orden de `ORDEN_DE_LAS_FALTAS`. */
 function ordenadas(faltas: readonly Falta[]): Falta[] {
