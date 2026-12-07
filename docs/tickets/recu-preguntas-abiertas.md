@@ -21,3 +21,13 @@ La decisión 4 de `specs-preguntas-abiertas`: la pregunta abierta de práctica c
 
 - Esperar a `tare-examen-correccion` evita escribir dos veces la mediana y la nota dudosa; si ese ticket se retrasa mucho, dilo en «## Dudas» con la propuesta de mover el cálculo a `src/dominio/comun/`.
 - La validación del borrador de MATE no cambia aquí (ver `specs-preguntas-abiertas`, «Qué no entra»).
+
+## Diseño
+
+**Elegido.** Tres casos de uso en `src/aplicacion/recu/preguntas-abiertas.ts` (las firmas que dejó `recu-pasos-preguntas-abiertas`): `responderPreguntaAbierta`, `declararConfianzaEnPreguntaAbierta` y `consultarCorreccionDePreguntaAbierta`. La corrección de una pregunta (pedir `correcciones_por_pregunta_abierta` pasadas por separado a `IaDeExamenes`, leerlas con `leerPasada` y juntarlas con `juntarPasadas`) se saca de `corregirUna` de `src/aplicacion/tare/corregir-examen.ts` y se exporta con una petición ya armada, así la usan el examen y la práctica y la mediana y la nota dudosa se escriben una sola vez. En `src/dominio/recu/`: si una respuesta está en blanco (RECU-7.2), qué resultado deja intento (acertada true, fallada false, dudosa ninguno; RECU-7.5 a 7.7) y la cola de la sesión sin el ítem que no cuenta (`colaTrasNoContar`, RECU-7.6, 7.8). El intento se registra con el mismo código que los cerrados (`registrarIntento` sacado de `corregirYRegistrar` en `respuestas.ts`). La última corrección de cada pregunta vive en una parte nueva del estado (`recu/estado-abiertas.ts`, en memoria, línea nueva en `estado-partes.ts`); una respuesta nueva borra la anterior, así no se enseña una corrección vieja antes de la confianza (RECU-7.4). `responderItem` y `declararConfianza` rechazan un ítem abierto. En el contenido, `ItemAbierto` (`respuesta` con `rubrica` —con `nivel_que_basta` por criterio—, `referencia` y `ejemplos`) existe solo en `ItemValidado = ItemCerrado | ItemAbierto`; `ItemContenido`, el del borrador de MATE, no cambia.
+
+**Descartado 1: ampliar `ItemContenido.respuesta` con la abierta.** Es lo más directo, pero rompe `respuestaPara` de `tests/aceptacion/soporte/contenido.ts` (`respuesta.correcta` tras descartar `aceptadas`), que impl no puede tocar, y arrastra a MATE y PANT, cuyo borrador aún no lleva abiertas.
+
+**Descartado 2: corregir la práctica envolviendo la pregunta en un `ExamenComprobado` de una pregunta y llamando a `corregirAbiertas`.** No toca `tare`, pero obliga a inventar modelos y duración y ata la práctica al formato del examen.
+
+**Descartado 3: que `responderItem`/`declararConfianza` sirvan también a las abiertas.** Su retorno es síncrono y la IA es asíncrona; las firmas separadas ya están fijadas por los pasos.
