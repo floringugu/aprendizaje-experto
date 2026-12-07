@@ -2,7 +2,9 @@
 // nada: los dos rangos salen de lo registrado, con `rangoDelObjetivo` de MAST (el mismo cálculo, con un tope de
 // fecha), y el texto de cada cambio, de `cambioDeRango`.
 
+import { cambioDeRango } from '../../dominio/bucl/cambio-de-rango.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
+import { rangoDelObjetivo } from '../mast/rangos.ts';
 
 /**
  * Lo que dice el paso 1 de cada objetivo del contenido cuyo rango cambió entre `entonces` y ahora, por id de
@@ -15,8 +17,15 @@ export function cambiosDeRango(
   situacion: Situacion,
   entonces: Date,
 ): Readonly<Record<string, string>> {
-  void entorno;
-  void situacion;
-  void entonces;
-  throw new Error('sin implementar');
+  const cambios: Record<string, string> = {};
+  for (const { id } of situacion.contenido.objetivos) {
+    // Los dos rangos salen del mismo cálculo de MAST; solo cambia el tope de fecha del de entonces (@BUCL-4.3).
+    const antes = rangoDelObjetivo(entorno, situacion, { objetivo: id, hasta: entonces });
+    const ahora = rangoDelObjetivo(entorno, situacion, { objetivo: id });
+    const texto = cambioDeRango(id, antes, ahora);
+    if (texto !== undefined) {
+      cambios[id] = texto;
+    }
+  }
+  return cambios;
 }
