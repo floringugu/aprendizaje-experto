@@ -1,4 +1,5 @@
 import type { Fase } from '../../dominio/mast/fases.ts';
+import type { NombreDeRangoDeDominio, RangoCalculado } from '../../dominio/mast/rangos.ts';
 import type { EstadoEnRuta } from '../../dominio/mast/ruta.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Resultado } from '../comun/resultado.ts';
@@ -72,23 +73,13 @@ export interface EvaluacionFase {
   readonly ofrecePedirMasReservados?: boolean;
 }
 
-/** Los cuatro rangos de un objetivo, de menor a mayor. Los nombres son genéricos (MAST-9). */
-type NombreDeRango = 'Bronce' | 'Plata' | 'Oro' | 'Diamante';
-
-/** Los tres niveles de Bronce, de menor a mayor acierto sin ayuda (MAST-10). */
-type NivelDeBronce = 'I' | 'II' | 'III';
-
-/** El rango de un objetivo hoy, calculado cada vez con lo que se registra y nunca guardado (MAST-9.7). */
-export interface RangoDeObjetivo {
+/**
+ * El rango de un objetivo hoy, calculado cada vez con lo que se registra y nunca guardado (MAST-9.7). Sin `rango`,
+ * la persona no tiene ningún intento que cuente: el de exploración no cuenta (MAST-9.1, 9.2).
+ */
+export interface RangoDeObjetivo extends RangoCalculado {
   readonly objetivo: string;
-  /** `undefined` mientras la persona no tenga ningún intento que cuente: el de exploración no cuenta (MAST-9.1, 9.2). */
-  readonly rango?: NombreDeRango;
-  /** Solo Bronce tiene niveles; Plata, Oro y Diamante no (MAST-10.3). */
-  readonly nivel?: NivelDeBronce;
 }
-
-/** El rango de un dominio es su fase: Novato, Intermedio, Avanzado o Experto (MAST-12). */
-type NombreDeRangoDeDominio = 'Novato' | 'Intermedio' | 'Avanzado' | 'Experto';
 
 export interface RangoDeDominio {
   /** `undefined` mientras la persona está en el diagnóstico (MAST-12.2). */
