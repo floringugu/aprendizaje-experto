@@ -2,7 +2,7 @@
 fase: impl
 area: AYUD
 depende: [PANT, mast-pasos-fase-avanzada, ayud-pasos, ayud, ayud-ajuste, ayud-primera-sesion, ayud-pantallas, ayud-autoexplicacion, ayud-pasos-argumentos, ayud-exploracion-un-problema, ayud-pasos-un-problema, BUCL, ayud-pasos-cierre-argumentos]
-toca: [src/, tests/unidad/, config/cerradas/AYUD, config/en-rojo/AYUD-*, docs/areas/AYUD.md, docs/areas/AYUD/, docs/tickets/ayud-cierre.md, docs/deuda-diseno.md]
+toca: [src/, tests/unidad/, config/cerradas/AYUD, config/en-rojo/AYUD-*, docs/areas/AYUD.md, docs/areas/AYUD/, docs/tickets/ayud-cierre.md, docs/deuda-diseno.md, docs/tickets/ayud-pasos-cierre-argumentos.md, config/en-rojo/AYUD-2.5]
 estado: abierto
 ---
 # AYUD: cerrar el área
@@ -21,3 +21,13 @@ Doce escenarios de AYUD se comprueban con el bucle semanal (`ejecutarBucle`, `te
 
 1. **Los 12 escenarios del bucle salen del rojo aquí**, con BUCL cerrada (decisión 3 de `docs/tickets/ayud.md`).
 2. **`docs/areas/AYUD.md` lo escribe solo este ticket**, juntando el diseño que cada parte dejó en el suyo, para que ningún carril comparta ese fichero.
+
+## Dudas
+
+**¿Quién saca AYUD-2.5 de `config/en-rojo/`, si su último paso falla por código que falta?** Respuesta (dueño, 07-12-2026): «ayud-cierre en su PR (recomendado)». `config/en-rojo/AYUD-2.5` se borra con `git rm` en el PR de cierre de este ticket, porque AYUD-2.5 ya pasa con el código de `cambios_ayuda.csv`.
+- **Hallazgo.** `npx cucumber-js --profile area --tags "@AYUD-2.5"` pasa con el código de este carril (1 escenario, 10 pasos); sin borrar su fichero no se podía crear `config/cerradas/AYUD`.
+- **Propuesta (recomendada).** Borrarlo en este PR, como ya decidió el dueño.
+
+**¿Se cierra AYUD con la instrucción que no se ve en las fases intermedia y avanzada, o se arregla antes?** Respuesta (dueño, 07-12-2026): «Cerrar y arreglarlo ya aparte (recomendado)». AYUD se cierra con el fallo anotado (D-AYUD-19) y el ticket nuevo `ayud-instruccion-estudiada` (PR #228) lo arregla con `estudiarInstruccion`, en paralelo.
+- **Hallazgo.** Las capturas a 412 px (fase `intermedio`, exploración y tres prepreguntas) pasan de la exploración a la autoexplicación sin enseñar la instrucción (`src/interfaz/pantallas/pant-practica.ts:243-247`, D-AYUD-2).
+- **Propuesta (recomendada).** Cerrar el área y arreglarlo aparte, como decidió el dueño.
