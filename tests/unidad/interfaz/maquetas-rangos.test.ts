@@ -14,8 +14,17 @@ const leer = (ruta: string): string => readFileSync(path.join(MAQUETAS, ruta), '
 const CSS = leer('componentes/rangos.css');
 const ICONOS = leer('componentes/iconos.css');
 const TOKENS = leer('tokens.css');
-const PAGINAS_DE_OBJETIVOS = ['progreso.html', 'tarjeta-rangos.html', 'bucle-paso-1.html'];
-const PAGINAS_CON_ICONOS = [...PAGINAS_DE_OBJETIVOS, 'revision-icono.html', 'material-aviso-iconos.html'];
+const PAGINAS_DE_OBJETIVOS = ['progreso.html', 'progreso-biologia.html', 'tarjeta-rangos.html', 'bucle-paso-1.html'];
+const PAGINAS_CON_ICONOS = [
+  ...PAGINAS_DE_OBJETIVOS,
+  'revision-icono.html',
+  'revision-icono-todos.html',
+  'catalogo-iconos.html',
+  'material-aviso-iconos.html',
+];
+const SUGERIDOS = 12;
+const AMBITOS = 15;
+const ICONOS_POR_AMBITO = 4;
 const NOMBRE_MAXIMO = 30;
 const CONTRASTE_DE_FORMA = 3;
 
@@ -148,5 +157,25 @@ describe('el icono, la insignia y el nombre del objetivo', () => {
     for (const [etiqueta = ''] of dibujos) {
       expect(etiqueta, pagina).toContain('aria-hidden="true"');
     }
+  });
+
+  it('la muestra tiene 15 ámbitos con 4 iconos como mínimo; «Ver todos» los repite todos, con uno marcado', () => {
+    const muestra = leer('catalogo-iconos.html');
+    const ambitos = muestra.split('<section').slice(1);
+    expect(ambitos.length).toBe(AMBITOS);
+    for (const ambito of ambitos) {
+      expect(ambito.match(/<li>/gu)?.length ?? 0).toBeGreaterThanOrEqual(ICONOS_POR_AMBITO);
+    }
+    const todos = leer('revision-icono-todos.html');
+    expect(todos.match(/<section/gu)?.length).toBe(AMBITOS);
+    expect(todos.match(/type="radio"/gu)?.length).toBe(muestra.match(/<li>/gu)?.length);
+    expect(todos.match(/ checked>/gu)?.length).toBe(1);
+  });
+
+  it('la revisión sugiere 12 iconos, con «Ver todos» debajo, y «Ver todos» lleva a la página del catálogo', () => {
+    const revision = leer('revision-icono.html');
+    expect(revision.match(/type="radio"/gu)?.length).toBe(SUGERIDOS);
+    expect(revision).toMatch(/<a class="boton[^"]*" href="revision-icono-todos\.html">Ver todos<\/a>/u);
+    expect(revision.indexOf('Ver todos')).toBeGreaterThan(revision.lastIndexOf('type="radio"'));
   });
 });

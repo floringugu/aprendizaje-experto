@@ -1,0 +1,36 @@
+/*
+ * Capa «componentes»: la muestra del catálogo de iconos (PANT-12): cada ámbito es un bloque con su rejilla, y cada icono lleva
+ * su nombre debajo. Los dibujos siguen las reglas de `iconos.css`.
+ */
+
+@layer componentes {
+  .catalogo {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px var(--hueco);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & li {
+      display: grid;
+      justify-items: center;
+      align-content: start;
+      gap: 4px;
+      text-align: center;
+      font-size: var(--texto-mini);
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
+
+    & svg {
+      width: 40px;
+      height: 40px;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+}
