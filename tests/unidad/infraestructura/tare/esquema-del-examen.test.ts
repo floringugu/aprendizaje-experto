@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ExamenDeLaIa } from '../../../../src/aplicacion/tare/examen-final.ts';
 import {
+  ESQUEMA_DE_LA_CORRECCION,
   ESQUEMA_DEL_EXAMEN,
   ESQUEMA_DEL_RECONOCIMIENTO,
 } from '../../../../src/infraestructura/tare/esquema-del-examen.ts';
 
-// Los esquemas de `--json-schema` de la IA del «Examen final» (TARE-2): la forma de lo que entrega, no lo que la
+// Los esquemas de `--json-schema` de la IA del «Examen final» (TARE-2 y TARE-4): la forma de lo que entrega, no lo que la
 // aplicación comprueba después. Se miran sus propiedades y las obligatorias contra un examen de ejemplo en el formato de
 // `ExamenDeLaIa`, para que un campo del formato que el esquema no conozca, o uno obligatorio que el ejemplo no tenga,
 // haga fallar la prueba.
@@ -24,6 +25,7 @@ interface Esquema {
 
 const reconocimiento: Esquema = ESQUEMA_DEL_RECONOCIMIENTO;
 const examen: Esquema = ESQUEMA_DEL_EXAMEN;
+const correccion: Esquema = ESQUEMA_DE_LA_CORRECCION;
 
 const propiedades = (esquema: Esquema | undefined): string[] => Object.keys(esquema?.properties ?? {});
 const obligatorias = (esquema: Esquema | undefined): readonly string[] => esquema?.required ?? [];
@@ -174,6 +176,33 @@ describe('ESQUEMA_DEL_EXAMEN', () => {
   });
 });
 
+describe('ESQUEMA_DE_LA_CORRECCION', () => {
+  const criterios = deLaPropiedad(correccion, 'criterios');
+  const nota = criterios?.items;
+  // Una pasada como la que lee `leerPasada` (`config/peticion-ia.md`, R2): con los campos de la nota, ni más ni menos.
+  const NOTA_DE_EJEMPLO = { criterio: 'Argumento', nivel: 1, justificacion: 'Da un argumento.' };
+
+  it('@TARE-4.2 es un objeto con la lista `criterios`, obligatoria y con al menos una nota', () => {
+    expect(correccion.type).toBe('object');
+    expect(propiedades(correccion)).toEqual(['criterios']);
+    expect(correccion.required).toEqual(['criterios']);
+    expect(criterios?.type).toBe('array');
+    expect(criterios?.minItems).toBe(1);
+    expect(nota?.type).toBe('object');
+  });
+
+  it('@TARE-4.2 cada nota trae el criterio, el nivel y la justificación, todos obligatorios', () => {
+    expect(propiedades(nota)).toEqual(Object.keys(NOTA_DE_EJEMPLO));
+    expect(obligatorias(nota)).toEqual(Object.keys(NOTA_DE_EJEMPLO));
+  });
+
+  it('@TARE-4.2 el criterio y la justificación son textos no vacíos y el nivel, un número', () => {
+    expect(deLaPropiedad(nota, 'criterio')).toEqual({ type: 'string', minLength: 1 });
+    expect(deLaPropiedad(nota, 'justificacion')).toEqual({ type: 'string', minLength: 1 });
+    expect(deLaPropiedad(nota, 'nivel')).toEqual({ type: 'number' });
+  });
+});
+
 /** Todos los trozos del esquema que dicen sus propiedades, con su camino: `anyOf`, `items` y `properties` incluidos. */
 function conPropiedades(esquema: Esquema, camino: string): [string, Esquema][] {
   const hijos: [string, Esquema][] = [
@@ -188,10 +217,11 @@ function conPropiedades(esquema: Esquema, camino: string): [string, Esquema][] {
   return [...propio, ...hijos.flatMap(([caminoHijo, hijo]) => conPropiedades(hijo, caminoHijo))];
 }
 
-describe('los dos esquemas, enteros', () => {
+describe('los tres esquemas, enteros', () => {
   it.each([
     ['reconocimiento', reconocimiento],
     ['examen', examen],
+    ['corrección', correccion],
   ])('cada trozo con propiedades del esquema de %s es de tipo `object`', (_nombre, esquema) => {
     const trozos = conPropiedades(esquema, '$');
     expect(trozos.length).toBeGreaterThan(1);

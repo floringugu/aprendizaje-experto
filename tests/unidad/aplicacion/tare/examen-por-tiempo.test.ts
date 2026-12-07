@@ -24,11 +24,13 @@ const PETICION = { dominio: DOMINIO };
 const ANTES_DEL_FIN = new Date(FIN_DEL_EXAMEN.getTime() - UN_MILISEGUNDO);
 const DESPUES_DEL_FIN = new Date(FIN_DEL_EXAMEN.getTime() + UN_MINUTO);
 
-/** Un examen empezado en `INICIO`, con la C1 acertada, y el reloj en `ahora`. */
-function conExamenEnCurso(ahora: Date): Preparado {
+/** Un examen empezado en `INICIO`, con las cerradas `acertadas` bien respondidas (por defecto, solo la C1), y el reloj en `ahora`. */
+function conExamenEnCurso(ahora: Date, acertadas: readonly string[] = ['C1']): Preparado {
   const preparado = prepararExamen();
   preparado.estado.examen.empezar(EXAMEN_COMPROBADO, INICIO);
-  preparado.estado.examen.responder('C1', 'b');
+  acertadas.forEach((id) => {
+    preparado.estado.examen.responder(id, 'b');
+  });
   preparado.fijarAhora(ahora);
   return preparado;
 }
@@ -94,7 +96,7 @@ describe('lo que dice cada caso al entregarse el examen por tiempo', () => {
   it('@TARE-2.10 consultarExamenFinal da el examen ya entregado, con las respuestas que había', () => {
     const { casos } = conExamenEnCurso(FIN_DEL_EXAMEN);
     expect(casos.consultarExamenFinal(PETICION)).toStrictEqual(
-      aceptar({ entregado: true, respuestas: 1, sinResponder: 3 }),
+      aceptar({ entregado: true, respuestas: 1, sinResponder: 3, corrigiendo: false }),
     );
   });
 
@@ -130,7 +132,9 @@ describe('lo que dice cada caso al entregarse el examen por tiempo', () => {
 
 describe('empezar otro examen cuando el anterior se acaba', () => {
   it('@TARE-2.10 con el tiempo acabado se entrega el anterior y empieza uno nuevo, contado desde ahora', async () => {
-    const preparado = conExamenEnCurso(FIN_DEL_EXAMEN);
+    // Con C1, C2 y C3 acertadas (3 de 4, sobre el 0,7 de la prueba) el examen que se acaba de entregar está aprobado y
+    // los objetivos siguen dominados: si se suspendiera, TARE-5 los quitaría y no se ofrecería otro.
+    const preparado = conExamenEnCurso(FIN_DEL_EXAMEN, ['C1', 'C2', 'C3']);
     dominarTodos(preparado.estado);
     // Con otros enunciados: los del examen que se acaba de entregar no se pueden repetir.
     preparado.ia.respuestaExamen = conPreguntas(

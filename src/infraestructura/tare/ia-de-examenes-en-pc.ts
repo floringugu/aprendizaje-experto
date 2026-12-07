@@ -5,6 +5,7 @@ import type {
   IaDeExamenes,
   LecturaDelDocumento,
   ModeloReconocido,
+  PeticionDeCorreccion,
   PeticionDeExamen,
 } from '../../aplicacion/comun/puertos.ts';
 import { MS_PLAZO_REDACCION_CLAUDE_CODE } from '../../dominio/comun/unidades.ts';
@@ -14,11 +15,12 @@ import {
   opcionesDeLaCli,
   type OpcionesClaudeCode,
 } from '../mate/claude-code-en-pc.ts';
-import { ESQUEMA_DEL_EXAMEN, ESQUEMA_DEL_RECONOCIMIENTO } from './esquema-del-examen.ts';
+import { ESQUEMA_DE_LA_CORRECCION, ESQUEMA_DEL_EXAMEN, ESQUEMA_DEL_RECONOCIMIENTO } from './esquema-del-examen.ts';
 
-// La IA del «Examen final» con Claude Code instalado en el PC (TARE-2): reconoce los exámenes del material y
-// escribe el examen. Lanza el programa como la redacción del material (`entregaDeClaudeCode`), con las mismas
-// opciones, y con la petición de `config/peticion-ia.md` entera, cuya parte «Examen final» (F1-F9) es la que vale.
+// La IA del «Examen final» con Claude Code instalado en el PC (TARE-2, TARE-4): reconoce los exámenes del material,
+// escribe el examen y corrige sus preguntas abiertas. Lanza el programa como la redacción del material (`entregaDeClaudeCode`), con las mismas
+// opciones, y con la petición de `config/peticion-ia.md` entera, cuyas partes «Examen final» (F1-F9) y «Corregir una
+// pregunta abierta» (R1-R4) son las que valen.
 
 /**
  * Cada llamada crea una carpeta temporal, escribe ahí los documentos que recibe (`documento-<n>.pdf` con su `pdf` o
@@ -38,7 +40,11 @@ import { ESQUEMA_DEL_EXAMEN, ESQUEMA_DEL_RECONOCIMIENTO } from './esquema-del-ex
  *   "preguntas_abiertas", "minutos"? }, … ], "puede_buscar_en_internet", "enunciados_vistos" }`. Esquema
  *   `ESQUEMA_DEL_EXAMEN`. Da el `examen` de la entrega tal cual (`null` si la IA no encontró modelos, F9), sin
  *   validarlo: lo comprueba la aplicación.
- * - **`corregirRespuesta`**: rechaza siempre; la corrección es de `tare-examen-correccion`.
+ * - **`corregirRespuesta(peticion)`**: una pasada, una llamada (la aplicación pide las demás por separado, R1). Sin
+ *   documentos. Herramientas: `Read`. Bloque: `{ "tarea": "corregir_respuesta", "pregunta", "rubrica",
+ *   "respuesta_de_referencia", "ejemplos_por_nivel", "respuesta" }`, con los valores de `peticion`. Esquema
+ *   `ESQUEMA_DE_LA_CORRECCION`. Da la entrega tal cual (`{ "criterios": [ { "criterio", "nivel", "justificacion" },
+ *   … ] }`), sin validarla: la lee la aplicación (`leerPasada`).
  */
 export function crearIaDeExamenesEnPc(opciones: OpcionesClaudeCode): IaDeExamenes {
   const contexto: Contexto = {
@@ -68,9 +74,12 @@ export function crearIaDeExamenesEnPc(opciones: OpcionesClaudeCode): IaDeExamene
       // Tal cual: `null` es «no encontré modelos» (F9), y lo demás lo comprueba la aplicación.
       return esObjeto(entrega) ? entrega['examen'] : undefined;
     },
-    // La corrección de las preguntas abiertas es de `tare-examen-correccion`: hasta entonces, no se hace.
-    corregirRespuesta: () =>
-      Promise.reject(new Error('La corrección de las preguntas abiertas aún no está hecha (tare-examen-correccion).')),
+    async corregirRespuesta(peticion) {
+      // No hay documentos que escribir: todo lo que la IA necesita va en el bloque. La entrega va tal cual, sin
+      // validar: la aplicación la lee con `leerPasada` y una pasada que no se lee no cuenta.
+      const tarea = { herramientas: SOLO_LEER, esquema: ESQUEMA_DE_LA_CORRECCION, bloque: bloqueDeCorregir(peticion) };
+      return consultar(contexto, tarea, []);
+    },
   };
 }
 
@@ -89,7 +98,7 @@ interface Contexto {
   readonly opcionesDeLaCli: readonly string[];
 }
 
-/** Lo que cambia entre las dos tareas: qué herramientas se abren, qué forma tiene la entrega y qué se pide. */
+/** Lo que cambia entre las tareas: qué herramientas se abren, qué forma tiene la entrega y qué se pide. */
 interface Tarea {
   readonly herramientas: string;
   readonly esquema: object;
@@ -185,6 +194,22 @@ function bloqueDeEscribir(peticion: PeticionDeExamen, ficheros: readonly Fichero
     })),
     puede_buscar_en_internet: peticion.puedeBuscarEnInternet,
     enunciados_vistos: peticion.enunciadosVistos,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Corregir una respuesta
+// ---------------------------------------------------------------------------------------------------------
+
+/** El bloque de `corregir_respuesta`: lo que pide la aplicación, con los nombres del formato de la IA. */
+function bloqueDeCorregir(peticion: PeticionDeCorreccion): object {
+  return {
+    tarea: 'corregir_respuesta',
+    pregunta: peticion.pregunta,
+    rubrica: peticion.rubrica,
+    respuesta_de_referencia: peticion.respuestaDeReferencia,
+    ejemplos_por_nivel: peticion.ejemplosPorNivel,
+    respuesta: peticion.respuesta,
   };
 }
 

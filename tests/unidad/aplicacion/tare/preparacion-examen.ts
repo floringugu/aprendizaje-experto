@@ -9,6 +9,7 @@ import type {
   LecturaDelDocumento,
   ModeloReconocido,
   ParametrosJson,
+  PeticionDeCorreccion,
   PeticionDeExamen,
 } from '../../../../src/aplicacion/comun/puertos.ts';
 import { guardarDocumento } from '../../../../src/aplicacion/mate/material-guardado.ts';
@@ -27,8 +28,19 @@ export const INICIO = new Date('2026-03-02T10:00:00Z');
 export const UN_MINUTO = 60_000;
 export const UN_MILISEGUNDO = 1;
 
-/** El acierto mínimo del examen, distinto del 0,85 de `config/parametros/` para ver que se lee de la configuración. */
-const PARAMETROS_DEL_EXAMEN: ParametrosJson = { acierto_examen_final: { valor: 0.7 } };
+/** Las pasadas de la IA por pregunta abierta y la diferencia máxima de `PARAMETROS_DEL_EXAMEN`. */
+export const PASADAS_POR_PREGUNTA = 3;
+export const DIFERENCIA_MAXIMA = 1;
+
+/**
+ * El acierto mínimo del examen, distinto del 0,85 de `config/parametros/` para ver que se lee de la configuración, y
+ * las cifras de la corrección de las abiertas (TARE-4).
+ */
+const PARAMETROS_DEL_EXAMEN: ParametrosJson = {
+  acierto_examen_final: { valor: 0.7 },
+  correcciones_por_pregunta_abierta: { valor: PASADAS_POR_PREGUNTA },
+  diferencia_maxima_nota_dudosa: { valor: DIFERENCIA_MAXIMA },
+};
 
 /** Los objetivos del contenido, en este orden. */
 const OBJETIVOS = ['O1', 'O2', 'O3'];
@@ -48,6 +60,7 @@ export type DocumentoLeido = LecturaDelDocumento & { readonly documento: string 
 /**
  * La IA del «Examen final» de las pruebas: reconoce lo que le dejó el test en `reconocidos`, escribe lo que le dejó
  * en `respuestaExamen` y anota cada petición. Con `rechazoAlReconocer` o `rechazoAlEscribir` rechaza esa promesa.
+ * Corrige con `pasadaDe`, que por defecto la rechaza: un test que corrige abiertas la sustituye.
  */
 class IaDeExamenesFalsa implements IaDeExamenes {
   reconocidos: readonly ModeloReconocido[] = [];
@@ -56,8 +69,15 @@ class IaDeExamenesFalsa implements IaDeExamenes {
   rechazoAlEscribir: Error | undefined = undefined;
   /** Se ejecuta mientras la IA «escribe» el examen: así un test mueve el reloj durante la espera. */
   alEscribir: (() => void) | undefined = undefined;
+  /** Se ejecuta cuando la IA recibe una pasada de corrección: así un test mueve el reloj o cambia el estado durante la espera. */
+  alCorregir: (() => void) | undefined = undefined;
+  /** Lo que da la IA en la pasada `numero` (desde 0, contando todas las que le piden). */
+  pasadaDe: (peticion: PeticionDeCorreccion, numero: number) => Promise<unknown> = () =>
+    Promise.reject(new Error('Este test no corrige preguntas'));
   readonly reconocimientos: (readonly DocumentoLeido[])[] = [];
   readonly peticiones: PeticionDeExamen[] = [];
+  /** Las pasadas que le han pedido, en orden. */
+  readonly correcciones: PeticionDeCorreccion[] = [];
 
   reconocerExamenes(documentos: readonly DocumentoLeido[]): Promise<readonly ModeloReconocido[]> {
     this.reconocimientos.push(documentos);
@@ -74,14 +94,17 @@ class IaDeExamenesFalsa implements IaDeExamenes {
       : Promise.reject(this.rechazoAlEscribir);
   }
 
-  corregirRespuesta(): Promise<unknown> {
-    return Promise.reject(new Error('Este test no corrige preguntas'));
+  corregirRespuesta(peticion: PeticionDeCorreccion): Promise<unknown> {
+    const numero = this.correcciones.length;
+    this.correcciones.push(peticion);
+    this.alCorregir?.();
+    return this.pasadaDe(peticion, numero);
   }
 }
 
 export interface Preparado {
   readonly entorno: Entorno;
-  readonly casos: Omit<CasosDeExamenFinal, 'empezarExamenFinal' | 'consultarCorreccionDePregunta'>;
+  readonly casos: Omit<CasosDeExamenFinal, 'empezarExamenFinal'>;
   readonly estado: EstadoDominio;
   readonly ficheros: Ficheros;
   /** Lo que hay escrito, por ruta: un test borra una entrada para dejar un documento ilegible. */
@@ -93,14 +116,17 @@ export interface Preparado {
   readonly quitarLaIa: () => void;
 }
 
-/** Un entorno con el contenido de arriba, el reloj en `ahora` y esa IA, sin ningún objetivo dominado. */
-export function prepararExamen(ahora: Date = INICIO): Preparado {
+/**
+ * Un entorno con el contenido de arriba, el reloj en `ahora` y esa IA, sin ningún objetivo dominado. `parametros`
+ * gana sobre los del examen y se lee en cada uso: un test que lo cambia después lo nota enseguida.
+ */
+export function prepararExamen(ahora: Date = INICIO, parametros: ParametrosJson = {}): Preparado {
   const { ficheros, contenidos } = ficherosEnMemoria();
   escribirContenido(ficheros);
   let reloj = ahora;
   const iaDePrueba = new IaDeExamenesFalsa();
   let ia: IaDeExamenes | undefined = iaDePrueba;
-  const base = dependenciasDePrueba(ficheros, () => PARAMETROS_DEL_EXAMEN);
+  const base = dependenciasDePrueba(ficheros, () => ({ ...PARAMETROS_DEL_EXAMEN, ...parametros }));
   const dependencias = { ...base, reloj: { ahora: () => reloj }, leerIaDeExamenes: () => ia };
   const entorno: Entorno = { dependencias, persona: new EstadoPersona() };
   return {

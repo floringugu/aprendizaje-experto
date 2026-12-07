@@ -27,13 +27,14 @@ import {
   PETICION_CON_MODELOS,
   PETICION_SIN_MODELOS,
   responder,
+  tareasDeLaIa,
   WEB,
 } from './ia-de-examenes-de-prueba.ts';
 
 // La IA del «Examen final» con Claude Code (TARE-2): se prueba con programas de pega, scripts de `sh` reales que imitan a
 // `claude`, sin dobles de `child_process`. Contra la CLI real no hay prueba: se contrasta a mano al cerrar el área.
-// Lo que cada tarea entrega se prueba en `ia-de-examenes-en-pc-reconocer.test.ts`; los esquemas, en
-// `esquema-del-examen.test.ts`.
+// `reconocerExamenes` se prueba en `ia-de-examenes-en-pc-reconocer.test.ts` y `corregirRespuesta`, en
+// `ia-de-examenes-en-pc-corregir.test.ts`; los esquemas, en `esquema-del-examen.test.ts`.
 
 usarCarpetaDePrueba();
 afterEach(() => {
@@ -184,8 +185,9 @@ describe('la petición y los rechazos', () => {
   it('rechaza, y no deja carpeta temporal, si no se puede leer el texto de la petición', async () => {
     const previos = temporalesDelAdaptador();
     const ia = crearIaDeExamenesEnPc({ rutaPeticion: noExiste(), ejecutable: pegaDeExamenes() });
-    await expect(ia.escribirExamen(PETICION_CON_MODELOS)).rejects.toThrow();
-    await expect(ia.reconocerExamenes([PDF])).rejects.toThrow();
+    for (const pedir of tareasDeLaIa(ia)) {
+      await expect(pedir()).rejects.toThrow();
+    }
     expect(temporalesDelAdaptador()).toEqual(previos);
   });
 
@@ -200,7 +202,7 @@ describe('la petición y los rechazos', () => {
     async (_caso, cuerpo, patron) => {
       const previos = temporalesDelAdaptador();
       const ia = crearIa(crearPega(cuerpo));
-      for (const pedir of [() => ia.escribirExamen(PETICION_CON_MODELOS), () => ia.reconocerExamenes([PDF, WEB])]) {
+      for (const pedir of tareasDeLaIa(ia)) {
         const error: unknown = await pedir().catch((causa: unknown) => causa);
         expect(error).toBeInstanceOf(Error);
         expect((error as Error).message).toMatch(patron);
@@ -214,28 +216,27 @@ describe('la petición y los rechazos', () => {
   it('rechaza con `LimiteDeUsoDeLaIa` si la cuenta llegó a su límite', async () => {
     const salida = JSON.stringify({ is_error: true, result: "You've hit your 5-hour limit · resets 10pm" });
     const ia = crearIa(crearPega([`echo '${salida.replaceAll("'", `'\\''`)}'`, 'exit 1']));
-    await expect(ia.escribirExamen(PETICION_CON_MODELOS)).rejects.toBeInstanceOf(LimiteDeUsoDeLaIa);
+    for (const pedir of tareasDeLaIa(ia)) {
+      await expect(pedir()).rejects.toBeInstanceOf(LimiteDeUsoDeLaIa);
+    }
   });
 
   it('rechaza, y no deja carpeta temporal, si el programa no existe', async () => {
     const previos = temporalesDelAdaptador();
     const ia = crearIa(noExiste());
-    await expect(ia.escribirExamen(PETICION_CON_MODELOS)).rejects.toThrow(/lanzar Claude Code/);
+    for (const pedir of tareasDeLaIa(ia)) {
+      await expect(pedir()).rejects.toThrow(/lanzar Claude Code/);
+    }
     expect(temporalesDelAdaptador()).toEqual(previos);
   });
 
   it('al pasar el plazo corta al programa, rechaza y borra la carpeta temporal', async () => {
     const previos = temporalesDelAdaptador();
     const ia = crearIa(crearPega(['sleep 30']), { plazoRedaccionMs: 300 });
-    await expect(ia.escribirExamen(PETICION_CON_MODELOS)).rejects.toThrow(/plazo/);
-    expect(existsSync(leer('cwd.txt').trim())).toBe(false);
+    for (const pedir of tareasDeLaIa(ia)) {
+      await expect(pedir()).rejects.toThrow(/plazo/);
+      expect(existsSync(leer('cwd.txt').trim())).toBe(false);
+    }
     expect(temporalesDelAdaptador()).toEqual(previos);
-  });
-
-  it('`corregirRespuesta` rechaza siempre, sin lanzar el programa: la corrección es de otro ticket', async () => {
-    const ia = crearIa(pegaDeExamenes());
-    const peticion = { pregunta: 'A1', rubrica: [], respuestaDeReferencia: 'r', ejemplosPorNivel: [], respuesta: 'x' };
-    await expect(ia.corregirRespuesta(peticion)).rejects.toThrow(/tare-examen-correccion/);
-    expect(existsSync(enCarpeta('args.txt'))).toBe(false);
   });
 });

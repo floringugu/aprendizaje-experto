@@ -20,7 +20,8 @@ import { entregarSiSeAcabo, presentar, todosDominados, type ResultadoDeEmpezar }
  * En este orden:
  * 1. Rechaza, como `enDominio`, un dominio que no existe; entrega el examen en curso si se acabó su tiempo
  *    (`entregarSiSeAcabo`).
- * 2. Rechaza si no `todosDominados` (el examen aparece al dominarlos) o si hay un examen en curso.
+ * 2. Rechaza si no `todosDominados` (el examen aparece al dominarlos), si hay un examen en curso o si hay uno por
+ *    corregir (`porCorregir`).
  * 3. Rechaza con `causa` `sin_ia` si `leerIaDeExamenes` falta o da `undefined`.
  * 4. Lee los documentos del material (`documentosDelMaterial` y `lecturaDelDocumento`; los que no se pueden leer se
  *    saltan) y, si hay alguno, pide a la IA que reconozca cuáles son exámenes (`reconocerExamenes`).
@@ -46,6 +47,7 @@ export function empezarExamenFinal(
 const MOTIVO_SIN_IA = 'Para escribir el examen final hay que configurar una IA en Ajustes.';
 const MOTIVO_SIN_TODOS_DOMINADOS = 'El examen final aparece al dominar todos los objetivos del dominio.';
 const MOTIVO_YA_EN_CURSO = 'Ya hay un examen final en curso: termínalo antes de empezar otro.';
+const MOTIVO_POR_CORREGIR = 'El examen final anterior aún se está corrigiendo: espera a su resultado.';
 
 /** Sin exámenes de modelo ni en el material ni en internet no hay con qué imitar: se ofrece subir uno (TARE-2.5). */
 const SIN_MODELOS: ResultadoDeEmpezar = {
@@ -73,6 +75,10 @@ function prepararElExamen(entorno: Entorno, dominio: string): Resultado<Preparad
     }
     if (situacion.estado.examen.enCurso !== undefined) {
       return rechazar(MOTIVO_YA_EN_CURSO);
+    }
+    // Hasta que se corrija, el anterior no está entre los entregados: sus enunciados aún no cuentan como vistos.
+    if (situacion.estado.examen.porCorregir !== undefined) {
+      return rechazar(MOTIVO_POR_CORREGIR);
     }
     const ia = entorno.dependencias.leerIaDeExamenes();
     return ia === undefined ? rechazarPorCausa('sin_ia', MOTIVO_SIN_IA) : aceptar({ dominio, situacion, ia });

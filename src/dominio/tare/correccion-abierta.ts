@@ -12,7 +12,7 @@ export interface CriterioACorregir {
 }
 
 /** Lo que da la IA en un criterio en una pasada. */
-export interface NotaDeLaPasada {
+interface NotaDeLaPasada {
   readonly nivel: number;
   readonly justificacion: string;
 }

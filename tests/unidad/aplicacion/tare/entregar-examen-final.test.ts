@@ -7,6 +7,7 @@ import {
   INICIO,
   SOLO_C1_RESPONDIDA,
   UN_MINUTO,
+  dominarTodos,
   prepararExamen,
   respuestasDelEntregado,
 } from './preparacion-examen.ts';
@@ -88,6 +89,7 @@ describe('entregarExamenFinal', () => {
     estado.examen.responder('A1', 'Mi argumento');
     expect(await casos.entregarExamenFinal(PETICION)).toStrictEqual(
       aceptar({
+        corrigiendo: false,
         aprobado: false,
         acierto: { acertadas: 1, cuentan: 3 },
         preguntas: [
@@ -205,6 +207,7 @@ describe('registrarExamenEntregado', () => {
     const { casos } = prepararExamen();
     expect(casos.registrarExamenEntregado({ dominio: DOMINIO, preguntas: SEMBRADAS })).toStrictEqual(
       aceptar({
+        corrigiendo: false,
         aprobado: false,
         acierto: { acertadas: 2, cuentan: 3 },
         preguntas: SEMBRADAS.map(({ id, objetivo, resultado }) => ({ id, objetivo, tipo: 'cerrada', resultado })),
@@ -231,12 +234,25 @@ describe('registrarExamenEntregado', () => {
     expect(estado.examen.entregados[1]?.preguntas.map(({ id }) => id)).toStrictEqual(['S1', 'S2', 'S3', 'S4']);
   });
 
-  it('@TARE-5.1 no aplica TARE-5: los objetivos fallados siguen dominados', () => {
+  it('@TARE-5.1 aplica TARE-5: el objetivo fallado deja de estar dominado y los demás siguen', () => {
     const { casos, estado } = prepararExamen();
-    ['O1', 'O2', 'O3'].forEach((objetivo) => {
-      estado.avance.cambiarDominado({ fecha: INICIO, objetivo, dominado: true, acierto: 0.9 });
-    });
+    dominarTodos(estado);
     casos.registrarExamenEntregado({ dominio: DOMINIO, preguntas: SEMBRADAS });
+    expect([...estado.avance.dominados]).toStrictEqual(['O1', 'O3']);
+  });
+
+  it('@TARE-5.1 un examen aprobado no quita el dominio de ningún objetivo, aunque uno quede por debajo del mínimo', () => {
+    const { casos, estado } = prepararExamen();
+    dominarTodos(estado);
+    // 3 de 4 con el 0,7 de la prueba: aprobado, aunque O2 (su única pregunta, fallada) quede en 0.
+    const resultados = ['acertada', 'acertada', 'fallada', 'acertada'] as const;
+    const preguntas = SEMBRADAS.map((pregunta, posicion) => ({
+      ...pregunta,
+      resultado: resultados[posicion] ?? 'fallada',
+    }));
+    const resultado = casos.registrarExamenEntregado({ dominio: DOMINIO, preguntas });
+    expect(resultado.ok && resultado.valor.objetivosFallados).toStrictEqual(['O2']);
+    expect(resultado.ok && resultado.valor.aprobado).toBe(true);
     expect([...estado.avance.dominados]).toStrictEqual(['O1', 'O2', 'O3']);
   });
 });

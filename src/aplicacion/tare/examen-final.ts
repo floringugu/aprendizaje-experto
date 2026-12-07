@@ -1,26 +1,45 @@
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import { objetivosPendientes } from '../../dominio/mast/ruta.ts';
 import {
-  aciertoDelExamen,
-  corregirEntrega,
-  finDelExamen,
   origenDeLaDuracion,
   type CodigoDeFalta,
   type ExamenComprobado,
   type PreguntaCorregida,
   type PreguntaDelExamen,
+  type ResultadoDePregunta as ResultadoDeLaCorreccion,
 } from '../../dominio/tare/examen-final.ts';
 import type { CriterioRubrica } from '../comun/contenido.ts';
-import { enDominio, type Entorno, type Situacion } from '../comun/estado.ts';
-import { parametroNumerico } from '../comun/parametros.ts';
+import type { Entorno, Situacion } from '../comun/estado.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import { aceptar, rechazar, rechazarElCampo, type Resultado } from '../comun/resultado.ts';
-import type { ExamenDelDominio, ExamenEnCurso, ExamenEntregado } from './estado-examen.ts';
+import {
+  alDia,
+  corregirPendiente,
+  devolverAPractica,
+  entregarExamen,
+  entregarSiSeAcabo,
+  MOTIVO_SIN_EXAMEN_EN_CURSO,
+} from './entregar-examen.ts';
+import {
+  correccionDe,
+  MOTIVO_SIN_ENTREGADOS,
+  preguntasDe,
+  resultadoDe,
+  resultadoDelUltimo,
+  ultimoVisto,
+  type CorreccionDePregunta,
+  type ResultadoDelExamen,
+  type ResultadoDePregunta,
+} from './resultado-examen.ts';
 
 // El «Examen final» (TARE-2 a TARE-5): lo escribe la IA al dominar todos los objetivos, la aplicación
 // comprueba lo que se puede comprobar sin leerlo, y lo corrige: las cerradas solas, las abiertas la IA.
-// Aquí están los tipos, las firmas y los casos que no esperan a la IA; `empezarExamenFinal` está en
-// `escribir-examen.ts`, y la corrección de las abiertas es de `tare-examen-correccion`.
+// Aquí están los tipos del contrato y los casos de consulta; `empezarExamenFinal` está en `escribir-examen.ts`, pedir
+// la corrección de las abiertas a la IA, en `corregir-examen.ts`, entregar y corregir lo pendiente, en
+// `entregar-examen.ts`, y el resultado y la corrección de lo entregado, en `resultado-examen.ts`: este fichero no
+// cabe entero en el límite de líneas. Los tipos y `entregarSiSeAcabo` se siguen importando de aquí.
+export type { CorreccionDePregunta, ResultadoDelExamen, ResultadoDePregunta };
+export { entregarSiSeAcabo };
 
 // --- Lo que devuelve la IA (JSON sin validar; la aplicación lo comprueba) ---------------------------
 
@@ -112,43 +131,18 @@ export type ResultadoDeEmpezar =
       readonly ofrece: 'pedirlo_otra_vez' | 'subir_examen_al_material';
     };
 
-/** El examen en curso, o ya entregado: por tiempo agotado se entrega solo, y se ve al reabrir (TARE-2.10). */
+/**
+ * El examen en curso, o ya entregado: por tiempo agotado se entrega solo, y se ve al reabrir (TARE-2.10). `corrigiendo`:
+ * se entregó por tiempo y sus abiertas respondidas esperan a la IA (`corregirExamenFinalPendiente`).
+ */
 export type EstadoDelExamen =
   | { readonly entregado: false; readonly examen: ExamenPresentado }
-  | { readonly entregado: true; readonly respuestas: number; readonly sinResponder: number };
-
-export type ResultadoDePregunta = 'acertada' | 'fallada' | 'dudosa';
-
-export interface ResultadoDelExamen {
-  readonly aprobado: boolean;
-  /** `cuentan` son las preguntas que no son nota dudosa; sin ninguna, el examen no se aprueba (TARE-4.4). */
-  readonly acierto: { readonly acertadas: number; readonly cuentan: number };
-  readonly preguntas: readonly {
-    readonly id: string;
-    readonly objetivo: string;
-    readonly tipo: 'cerrada' | 'abierta';
-    readonly resultado: ResultadoDePregunta;
-  }[];
-  /** Los objetivos por debajo de `acierto_examen_final` sin las dudosas: dejan de estar dominados (TARE-5). */
-  readonly objetivosFallados: readonly string[];
-}
-
-export interface CorreccionDePregunta {
-  readonly pregunta: string;
-  readonly criterios: readonly {
-    readonly criterio: string;
-    /** La mediana de las correcciones de la IA. */
-    readonly nivel: number;
-    readonly descriptorNivel: string;
-    readonly descriptorNivelMaximo: string;
-    readonly justificacion: string;
-    /** Las notas de cada pasada, en orden. */
-    readonly notas: readonly number[];
-  }[];
-  readonly resultado: ResultadoDePregunta;
-  readonly avisos: readonly 'la_nota_de_la_ia_puede_tener_errores'[];
-  readonly notaDudosa: boolean;
-}
+  | {
+      readonly entregado: true;
+      readonly respuestas: number;
+      readonly sinResponder: number;
+      readonly corrigiendo: boolean;
+    };
 
 /**
  * Un examen ya corregido que las pruebas siembran (ver `registrarExamenEntregado`). Su fecha es la del reloj
@@ -160,7 +154,7 @@ export interface PeticionDeExamenEntregado {
     readonly id: string;
     readonly objetivo: string;
     readonly enunciado: string;
-    readonly resultado: ResultadoDePregunta;
+    readonly resultado: ResultadoDeLaCorreccion;
   }[];
 }
 
@@ -181,6 +175,11 @@ export interface CasosDeExamenFinal {
   }): Resultado<null>;
   /** Entrega el examen: corrige las cerradas solas y las abiertas con la IA, tres veces cada una (TARE-4). */
   entregarExamenFinal(peticion: PeticionDominio): Promise<Resultado<ResultadoDelExamen>>;
+  /**
+   * Corrige con la IA las abiertas respondidas del examen que se entregó solo al acabarse el tiempo, como
+   * `entregarExamenFinal`. Lo llaman las pantallas al abrir la aplicación (TARE-2.10).
+   */
+  corregirExamenFinalPendiente(peticion: PeticionDominio): Promise<Resultado<null>>;
   /** El resultado del último examen entregado; se rechaza si la persona aún no ha entregado ninguno. */
   consultarResultadoExamenFinal(peticion: PeticionDominio): Resultado<ResultadoDelExamen>;
   consultarCorreccionDePregunta(peticion: {
@@ -188,8 +187,8 @@ export interface CasosDeExamenFinal {
     readonly pregunta: string;
   }): Resultado<CorreccionDePregunta>;
   /**
-   * Solo la llaman las pruebas: deja un examen ya corregido, sin pasar por la IA, entregado ahora. Las
-   * consecuencias de TARE-5 (los objetivos fallados dejan de estar dominados) son de `tare-examen-correccion`.
+   * Solo la llaman las pruebas: deja un examen ya corregido, sin pasar por la IA, entregado ahora, con las
+   * consecuencias de TARE-5 (los objetivos fallados dejan de estar dominados).
    */
   registrarExamenEntregado(peticion: PeticionDeExamenEntregado): Resultado<ResultadoDelExamen>;
 }
@@ -197,69 +196,53 @@ export interface CasosDeExamenFinal {
 // --- Los casos ------------------------------------------------------------------------------------------
 
 /**
- * Los casos del examen que no esperan a la IA. Todos, antes de nada, entregan el examen en curso si ya se acabó su
- * tiempo (`entregarSiSeAcabo`): así el tiempo corre con la aplicación cerrada (TARE-2.10).
+ * Los casos del examen, salvo `empezarExamenFinal` (`escribir-examen.ts`). Todos, antes de nada, entregan el examen en
+ * curso si ya se acabó su tiempo (`entregarSiSeAcabo`): así el tiempo corre con la aplicación cerrada (TARE-2.10).
  * - `consultarOfertaExamenFinal`: ofrecido si `todosDominados`; si no, con el aviso.
- * - `consultarExamenFinal`: el examen en curso, presentado (`presentar`); si no hay, el último entregado, con
- *   `respuestas` (las preguntas con respuesta) y `sinResponder`; si no hay ninguno, rechaza.
+ * - `consultarExamenFinal`: el examen en curso, presentado (`presentar`); si no hay, el último entregado (el por
+ *   corregir, si lo hay: `ultimoVisto`), con `respuestas` (las preguntas con respuesta), `sinResponder` y
+ *   `corrigiendo`; si no hay ninguno, rechaza.
  * - `responderPreguntaDelExamen`: guarda la respuesta. Rechaza si no hay examen en curso o la pregunta no es suya.
- * - `entregarExamenFinal`: entrega el examen en curso (`entregar`) y da su resultado; rechaza si no hay ninguno.
- * - `consultarResultadoExamenFinal`: el resultado del último entregado; rechaza si no hay ninguno.
+ * - `entregarExamenFinal`: rechaza si no hay examen en curso. Si lo hay, toma el instante del reloj, corrige las
+ *   abiertas con la IA (`corregirAbiertas`, con `correcciones_por_pregunta_abierta` y `diferencia_maxima_nota_dudosa`;
+ *   si `leerIaDeExamenes` da `undefined`, ninguna se corrige), y después, si ese mismo examen sigue en curso, lo
+ *   entrega (`entregar`) con la fecha tomada al principio y da su resultado. Si mientras esperaba a la IA el examen
+ *   dejó de estar en curso (otra entrega, o se acabó el tiempo: `entregarSiSeAcabo`), no lo toca y da el resultado
+ *   del último (`ultimoVisto`).
+ * - `corregirExamenFinalPendiente`: si no hay examen por corregir, acepta `null` y no hace nada. Si lo hay, corrige sus
+ *   abiertas como `entregarExamenFinal` (`corregirAbiertas`, o ninguna sin IA) y después, si ese mismo examen
+ *   (`===`) sigue por corregir, lo corrige con `corregirEntrega` (`estado.examen.corregir`, con su `entregadoEn`) y
+ *   aplica TARE-5 (`devolverAPractica`). Si otra llamada ya lo corrigió, no hace nada. Acepta `null`.
+ * - `consultarResultadoExamenFinal`: el resultado del último (`ultimoVisto`); rechaza si no hay ninguno.
+ * - `consultarCorreccionDePregunta`: la corrección de la pregunta en el último (`consultarCorreccion`).
  * - `registrarExamenEntregado`: añade el examen sembrado como entregado ahora, con sus preguntas como cerradas
- *   respondidas, y da su resultado. No aplica TARE-5 (es de `tare-examen-correccion`).
- * El resultado (`resultadoDe`) usa `aciertoDelExamen` con el parámetro `acierto_examen_final`. Todos rechazan,
+ *   respondidas, aplica TARE-5 (`devolverAPractica`) y da su resultado.
+ * El resultado (`resultadoDe`) usa `aciertoDelExamen` con el parámetro `acierto_examen_final`; el de un examen por
+ * corregir sale de `preguntasPorCorregir`, con `corrigiendo` y nada definitivo. Todos rechazan,
  * como `enDominio`, un dominio que no existe.
  */
-export function crearCasosDeExamenFinal(
-  entorno: Entorno,
-): Omit<CasosDeExamenFinal, 'empezarExamenFinal' | 'consultarCorreccionDePregunta'> {
+export function crearCasosDeExamenFinal(entorno: Entorno): Omit<CasosDeExamenFinal, 'empezarExamenFinal'> {
   return {
     consultarOfertaExamenFinal: (peticion) => consultarOferta(entorno, peticion),
     consultarExamenFinal: (peticion) => consultarExamen(entorno, peticion),
     responderPreguntaDelExamen: (peticion) => responderPregunta(entorno, peticion),
-    // Corregir las abiertas con la IA será asíncrono (`tare-examen-correccion`): la firma ya lo es.
-    entregarExamenFinal: (peticion) => Promise.resolve(entregarExamen(entorno, peticion)),
+    entregarExamenFinal: (peticion) => entregarExamen(entorno, peticion),
+    corregirExamenFinalPendiente: (peticion) => corregirPendiente(entorno, peticion),
     consultarResultadoExamenFinal: (peticion) => consultarResultado(entorno, peticion),
+    consultarCorreccionDePregunta: (peticion) => consultarCorreccion(entorno, peticion),
     registrarExamenEntregado: (peticion) => sembrarExamen(entorno, peticion),
   };
 }
 
-const MOTIVO_SIN_EXAMEN_EN_CURSO = 'No hay ningún examen final en curso: empieza uno desde el dominio.';
 const MOTIVO_SIN_EXAMEN = 'Aún no has empezado ningún examen final.';
-const MOTIVO_SIN_ENTREGADOS = 'Aún no has entregado ningún examen final.';
 // Lo que se guarda como respuesta de una pregunta sembrada: no tiene texto, pero cuenta como respondida.
 const RESPUESTA_SEMBRADA = '';
-
-/** Como `enDominio`, y antes de `caso` entrega el examen en curso si ya se acabó su tiempo (TARE-2.10). */
-function alDia<T>(entorno: Entorno, dominio: string, caso: (situacion: Situacion) => Resultado<T>): Resultado<T> {
-  return enDominio(entorno, dominio, (situacion) => {
-    entregarSiSeAcabo(entorno, situacion);
-    return caso(situacion);
-  });
-}
 
 /** Si la persona domina todos los objetivos del dominio: entonces se ofrece el examen (TARE-2.1, TARE-2.2). */
 export function todosDominados(situacion: Situacion): boolean {
   const ids = situacion.contenido.objetivos.map((objetivo) => objetivo.id);
   // Es la misma cuenta con la que `criterio-dominio.ts` pasa a la fase avanzada.
   return objetivosPendientes(ids, situacion.estado.avance.dominados).length === 0;
-}
-
-/** Si el examen en curso ya llegó a su fin (`finDelExamen`, incluido), lo entrega con lo respondido (`entregar`). */
-export function entregarSiSeAcabo(entorno: Entorno, situacion: Situacion): void {
-  const { enCurso } = situacion.estado.examen;
-  if (enCurso === undefined) return;
-  const fin = finDelExamen(enCurso.examen, enCurso.empezadoEn);
-  // En el mismo instante del fin ya no hay tiempo: `>=`, no `>`.
-  if (entorno.dependencias.reloj.ahora().getTime() >= fin.getTime()) {
-    entregar(entorno, situacion.estado.examen, enCurso);
-  }
-}
-
-/** Corrige el examen en curso con `corregirEntrega` y lo pasa a los entregados con la fecha del reloj. */
-function entregar(entorno: Entorno, examen: ExamenDelDominio, enCurso: ExamenEnCurso): void {
-  const preguntas = corregirEntrega(enCurso.examen, enCurso.respuestas);
-  examen.entregar({ entregadoEn: entorno.dependencias.reloj.ahora(), preguntas });
 }
 
 function consultarOferta(entorno: Entorno, peticion: PeticionDominio): Resultado<OfertaDeExamenFinal> {
@@ -273,20 +256,22 @@ function consultarOferta(entorno: Entorno, peticion: PeticionDominio): Resultado
 }
 
 function consultarExamen(entorno: Entorno, peticion: PeticionDominio): Resultado<EstadoDelExamen> {
-  return alDia(entorno, peticion.dominio, ({ estado }) => {
-    const { enCurso, entregados } = estado.examen;
+  return alDia(entorno, peticion.dominio, (situacion) => {
+    const { enCurso } = situacion.estado.examen;
     if (enCurso !== undefined) {
       return aceptar<EstadoDelExamen>({ entregado: false, examen: presentar(enCurso.examen, enCurso.empezadoEn) });
     }
-    const ultimo = entregados.at(-1);
+    const ultimo = ultimoVisto(situacion);
     if (ultimo === undefined) {
       return rechazar(MOTIVO_SIN_EXAMEN);
     }
-    const respuestas = ultimo.preguntas.filter((pregunta) => pregunta.respuesta !== undefined).length;
+    const { preguntas, corrigiendo } = preguntasDe(ultimo);
+    const respuestas = preguntas.filter((pregunta) => pregunta.respuesta !== undefined).length;
     return aceptar<EstadoDelExamen>({
       entregado: true,
       respuestas,
-      sinResponder: ultimo.preguntas.length - respuestas,
+      sinResponder: preguntas.length - respuestas,
+      corrigiendo,
     });
   });
 }
@@ -308,22 +293,35 @@ function responderPregunta(
   });
 }
 
-function entregarExamen(entorno: Entorno, peticion: PeticionDominio): Resultado<ResultadoDelExamen> {
-  return alDia(entorno, peticion.dominio, (situacion) => {
-    const { examen } = situacion.estado;
-    if (examen.enCurso === undefined) {
-      return rechazar(MOTIVO_SIN_EXAMEN_EN_CURSO);
-    }
-    entregar(entorno, examen, examen.enCurso);
-    return resultadoDelUltimo(entorno, situacion);
-  });
-}
-
 function consultarResultado(entorno: Entorno, peticion: PeticionDominio): Resultado<ResultadoDelExamen> {
   return alDia(entorno, peticion.dominio, (situacion) => resultadoDelUltimo(entorno, situacion));
 }
 
-/** TARE-5 no se aplica aquí: es de `tare-examen-correccion`. Las preguntas pasan a cerradas respondidas, entregadas ahora. */
+/**
+ * La corrección de `peticion.pregunta` en lo último que entregó la persona (TARE-4.5): cada criterio de sus
+ * `criterios` con `nivel` = la mediana, los dos descriptores, la justificación y las `notas`; su `resultado`,
+ * `notaDudosa` (si es `dudosa`) y siempre el aviso `la_nota_de_la_ia_puede_tener_errores`. Una cerrada o una abierta
+ * sin corregir dan `criterios` vacío. En un examen por corregir (`ultimoVisto`), una abierta respondida sale con
+ * `criterios` vacío y `corrigiendo`. Rechaza si no hay ningún entregado ni por corregir, o si la pregunta no es suya.
+ */
+function consultarCorreccion(
+  entorno: Entorno,
+  peticion: { readonly dominio: string; readonly pregunta: string },
+): Resultado<CorreccionDePregunta> {
+  return alDia(entorno, peticion.dominio, (situacion) => {
+    const ultimo = ultimoVisto(situacion);
+    if (ultimo === undefined) {
+      return rechazar(MOTIVO_SIN_ENTREGADOS);
+    }
+    const pregunta = preguntasDe(ultimo).preguntas.find(({ id }) => id === peticion.pregunta);
+    if (pregunta === undefined) {
+      return rechazarElCampo('pregunta', `La pregunta «${peticion.pregunta}» no es del último examen entregado.`);
+    }
+    return aceptar(correccionDe(pregunta));
+  });
+}
+
+/** Las preguntas pasan a cerradas respondidas, entregadas ahora; después, TARE-5 (`devolverAPractica`). */
 function sembrarExamen(entorno: Entorno, peticion: PeticionDeExamenEntregado): Resultado<ResultadoDelExamen> {
   return alDia(entorno, peticion.dominio, (situacion) => {
     const preguntas = peticion.preguntas.map(({ id, objetivo, enunciado, resultado }): PreguntaCorregida => ({
@@ -334,24 +332,12 @@ function sembrarExamen(entorno: Entorno, peticion: PeticionDeExamenEntregado): R
       respuesta: RESPUESTA_SEMBRADA,
       resultado,
     }));
-    situacion.estado.examen.registrar({ entregadoEn: entorno.dependencias.reloj.ahora(), preguntas });
-    return resultadoDelUltimo(entorno, situacion);
+    const entregado = { entregadoEn: entorno.dependencias.reloj.ahora(), preguntas };
+    situacion.estado.examen.registrar(entregado);
+    devolverAPractica(entorno, situacion, entregado);
+    // El resultado es el del examen sembrado, no el de un examen por corregir que pudiera haber.
+    return aceptar(resultadoDe(entorno, { entregado }));
   });
-}
-
-/** El resultado del último examen entregado, o el rechazo si la persona no ha entregado ninguno. */
-function resultadoDelUltimo(entorno: Entorno, situacion: Situacion): Resultado<ResultadoDelExamen> {
-  const ultimo = situacion.estado.examen.entregados.at(-1);
-  return ultimo === undefined ? rechazar(MOTIVO_SIN_ENTREGADOS) : aceptar(resultadoDe(entorno, ultimo));
-}
-
-/** El resultado de un examen: `aciertoDelExamen` con el acierto mínimo de `acierto_examen_final`, que se lee en cada uso. */
-function resultadoDe(entorno: Entorno, entregado: ExamenEntregado): ResultadoDelExamen {
-  const minimo = parametroNumerico(entorno.dependencias.leerParametros(), 'acierto_examen_final');
-  const { aprobado, acierto, objetivosFallados } = aciertoDelExamen(entregado.preguntas, minimo);
-  // Sin la respuesta ni el enunciado: el resultado dice qué salió de cada pregunta, no lo que se contestó.
-  const preguntas = entregado.preguntas.map(({ id, objetivo, tipo, resultado }) => ({ id, objetivo, tipo, resultado }));
-  return { aprobado, acierto, preguntas, objetivosFallados };
 }
 
 /**

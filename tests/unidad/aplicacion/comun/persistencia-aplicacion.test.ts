@@ -100,8 +100,8 @@ describe('abrirAplicacion: el progreso sobrevive a un reinicio del servidor', ()
     responderYDeclarar(segunda, 'I2', 0.3);
     const tercera = abrir(ficheros);
     expect(csv(tercera, 'respuestas.csv').split('\n').slice(1, -1)).toStrictEqual([
-      '2026-01-01T00:00:00.000,ficticio,diagnostico,I1,O1,true,,,0,0.8',
-      '2026-01-01T00:00:00.000,ficticio,diagnostico,I2,O2,true,,,0,0.3',
+      '2026-01-01T00:00:00,ficticio,diagnostico,I1,O1,true,,,0,0.8',
+      '2026-01-01T00:00:00,ficticio,diagnostico,I2,O2,true,,,0,0.3',
     ]);
   });
 
@@ -115,7 +115,7 @@ describe('abrirAplicacion: el progreso sobrevive a un reinicio del servidor', ()
     expect(contenidos.has(RUTA)).toBe(true);
     // Sin que nadie haya visto el feedback, el servidor se reinicia.
     expect(csv(abrir(ficheros), 'respuestas.csv')).toBe(
-      `${CABECERA_DE_RESPUESTAS}2026-01-01T00:00:00.000,ficticio,diagnostico,I1,O1,true,,,0,0.8\n`,
+      `${CABECERA_DE_RESPUESTAS}2026-01-01T00:00:00,ficticio,diagnostico,I1,O1,true,,,0,0.8\n`,
     );
   });
 
@@ -128,7 +128,7 @@ describe('abrirAplicacion: el progreso sobrevive a un reinicio del servidor', ()
     const respuesta = { dominio: DOMINIO, item: 'I1', contexto: 'reintento', respuesta: 'b' } as const;
     expect(aceptado(antes.responderItem(respuesta)).esperandoConfianza).toBe(false);
     const filas = csv(abrir(ficheros), 'respuestas.csv').split('\n');
-    expect(filas.at(-2)).toBe('2026-01-01T00:00:00.000,ficticio,reintento,I1,O1,false,,,0,');
+    expect(filas.at(-2)).toBe('2026-01-01T00:00:00,ficticio,reintento,I1,O1,false,,,0,');
   });
 
   it('@PANT-2.3 una respuesta sin confianza declarada no se guarda: no queda intento ni progreso.json', () => {

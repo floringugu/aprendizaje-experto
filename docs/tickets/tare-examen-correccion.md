@@ -2,8 +2,8 @@
 fase: impl
 area: TARE
 depende: [tare-examen, inst-pasos-examen]
-toca: [src/aplicacion/tare/examen-final.ts, src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/corregir-examen.ts, src/aplicacion/tare/estado-examen.ts, src/aplicacion/tare/nivel-experto.ts, src/aplicacion/tare/tareas.ts, src/dominio/tare/, src/infraestructura/tare/, src/aplicacion/inst/csv.ts, src/aplicacion/inst/exportacion.ts, src/dominio/mast/criterio-dominio.ts, src/aplicacion/mast/criterio-dominio.ts, src/aplicacion/diag/estado-respuestas.ts, src/aplicacion/comun/persistencia-examen.ts, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, tests/unidad/infraestructura/tare/, tests/unidad/aplicacion/inst/, tests/unidad/dominio/mast/criterio-dominio*.test.ts, tests/unidad/aplicacion/mast/criterio-dominio*.test.ts, tests/unidad/aplicacion/diag/estado-respuestas*.test.ts, tests/unidad/aplicacion/comun/persistencia-examen*.test.ts, tests/unidad/aplicacion/comun/persistencia-aplicacion.test.ts, config/en-rojo/TARE-3.*, config/en-rojo/TARE-4.*, config/en-rojo/TARE-5.*, config/en-rojo/INST-1.4, config/en-rojo/INST-2.1, docs/tickets/tare-examen-correccion.md, docs/deuda-diseno.md]
-estado: abierto
+toca: [src/aplicacion/tare/examen-final.ts, src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/escribir-examen.ts, src/aplicacion/tare/corregir-examen.ts, src/aplicacion/tare/entregar-examen.ts, src/aplicacion/tare/resultado-examen.ts, src/aplicacion/tare/estado-examen.ts, src/aplicacion/tare/nivel-experto.ts, src/aplicacion/tare/tareas.ts, src/dominio/tare/, src/infraestructura/tare/, src/aplicacion/inst/csv.ts, src/aplicacion/inst/exportacion.ts, src/dominio/mast/criterio-dominio.ts, src/aplicacion/mast/criterio-dominio.ts, src/aplicacion/diag/estado-respuestas.ts, src/aplicacion/comun/persistencia-examen.ts, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, tests/unidad/infraestructura/tare/, tests/unidad/aplicacion/inst/, tests/unidad/dominio/mast/criterio-dominio*.test.ts, tests/unidad/aplicacion/mast/criterio-dominio*.test.ts, tests/unidad/aplicacion/diag/estado-respuestas*.test.ts, tests/unidad/aplicacion/comun/persistencia-examen*.test.ts, tests/unidad/aplicacion/comun/persistencia-aplicacion.test.ts, config/en-rojo/TARE-3.*, config/en-rojo/TARE-4.*, config/en-rojo/TARE-5.*, config/en-rojo/INST-1.4, config/en-rojo/INST-1.5, config/en-rojo/INST-1.6, config/en-rojo/INST-2.1, docs/tickets/tare-examen-correccion.md, docs/tickets/tare-examen-pantallas.md, docs/deuda-diseno.md]
+estado: hecho
 ---
 # TARE: corregir el examen final, el nivel experto y el suspenso
 
@@ -37,6 +37,16 @@ de dominio de la aplicación (`src/aplicacion/mast/criterio-dominio.ts`) le pasa
 posteriores a ese instante (`ultimoIntentoDeCadaItem(contexto, desde)`); el dominio de MAST no cambia. Al suspender,
 la entrega quita el dominio de cada objetivo fallado con `cambiarDominado`, y la fase no cambia.
 
+La entrega por tiempo (respuesta del dueño del 07-12-2026, en «## Dudas»): `entregarSiSeAcabo` sigue síncrona; si
+alguna abierta tiene respuesta, el examen no pasa a los entregados, sino a un tercer hueco del examen del dominio,
+`porCorregir` (`ExamenPorCorregir` en `src/aplicacion/tare/estado-examen.ts`, que se guarda en `progreso.json`). El caso
+asíncrono `corregirExamenFinalPendiente` lo corrige con `corregirAbiertas`, como la entrega normal, y solo entonces
+pasa a los entregados y aplica TARE-5. Mientras, `consultarExamenFinal`, `consultarResultadoExamenFinal` y
+`consultarCorreccionDePregunta` dicen `corrigiendo` (y `corrigiendo` cada abierta que espera), sin aprobado ni
+objetivos fallados. Como no está entre los entregados, el nivel experto, TARE-5 y `examenes_finales.csv` no ven nada
+provisional sin tener que filtrarlo. Mientras hay uno por corregir no se puede empezar otro (`escribir-examen.ts`), así
+que el por corregir es siempre el último. Llamar al caso al abrir la aplicación es de `tare-examen-pantallas`.
+
 **La descartada.** Exportar primitivas sueltas, `mediana(notas)` y `esDudosa(notas, max)`, y que cada llamador las
 combine: la regla «dudosa si algún criterio lo es; acertada si todos llegan» se repetiría en el examen, en RECU-7 y en
 las tareas. Y un corrector con el puerto de la IA dentro del dominio: sería asíncrono e impuro, y el ticket pide el
@@ -45,7 +55,7 @@ tiene que seguir exportando, y el progreso de MAST, AYUD-2 y BUCL-2 los cuentan 
 
 ## Dudas
 
-**¿Qué pasa con las abiertas respondidas de un examen que se entrega solo al acabarse el tiempo?** Respuesta: pendiente.
+**¿Qué pasa con las abiertas respondidas de un examen que se entrega solo al acabarse el tiempo?** Respuesta (dueño, 07-12-2026): «Corregirlas al abrir (recomendado)». Al volver a abrir la app, la entrega por tiempo corrige con la IA las abiertas respondidas igual que una entrega normal; mientras tanto, el examen sale como «corrigiendo», y así cuentan para el acierto.
 - **Hallazgo.** La entrega por tiempo (`entregarSiSeAcabo`, `src/aplicacion/tare/examen-final.ts`) corre al principio
   de casos síncronos (consultar la oferta, el examen o el resultado), que no pueden esperar a la IA. Este carril la deja
   con `new Map()`: las abiertas respondidas quedan `dudosa` y no cuentan para el aprobado (TARE-2.10 no dice nada de

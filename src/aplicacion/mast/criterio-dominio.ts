@@ -8,6 +8,7 @@
 import { aciertoSinAyuda } from '../../dominio/mast/acierto.ts';
 import type { EvaluacionDominio } from '../../dominio/mast/criterio-dominio.ts';
 import { evaluarDominio } from '../../dominio/mast/criterio-dominio.ts';
+import { intentosCuentanDesde } from '../../dominio/tare/examen-final.ts';
 import { problemasIntercalables } from '../../dominio/diag/diagnostico.ts';
 import { faseTrasDominio, faseTrasProblemas } from '../../dominio/mast/fases.ts';
 import { objetivosPendientes } from '../../dominio/mast/ruta.ts';
@@ -31,17 +32,32 @@ type PeticionObjetivo = Parameters<CasosDeDominio['evaluarObjetivo']>[0];
 interface UmbralYMomento {
   readonly umbral: number;
   readonly ahora: Date;
+  /** Por objetivo, desde qué instante cuentan sus intentos (TARE-5); un objetivo que no está cuenta con todos. */
+  readonly cuentanDesde: ReadonlyMap<string, Date>;
 }
 
-/** El umbral se lee en cada evaluación, para que un cambio en la configuración cuente enseguida (@MAST-5.1). */
-function leerUmbralYMomento(entorno: Entorno): UmbralYMomento {
-  const umbral = parametroNumerico(entorno.dependencias.leerParametros(), 'umbral_dominio');
-  return { umbral, ahora: entorno.dependencias.reloj.ahora() };
+/**
+ * El umbral y el acierto mínimo del examen final se leen en cada evaluación, para que un cambio en la configuración
+ * cuente enseguida (@MAST-5.1). Todo se lee antes de tocar el estado, porque leer la configuración puede fallar.
+ */
+function leerUmbralYMomento(entorno: Entorno, { estado }: Situacion): UmbralYMomento {
+  const parametros = entorno.dependencias.leerParametros();
+  const { entregados } = estado.examen;
+  return {
+    umbral: parametroNumerico(parametros, 'umbral_dominio'),
+    ahora: entorno.dependencias.reloj.ahora(),
+    // Sin exámenes entregados no hay ninguno suspendido: no hace falta el acierto mínimo, que no se lee.
+    cuentanDesde:
+      entregados.length === 0
+        ? new Map()
+        : intentosCuentanDesde(entregados, parametroNumerico(parametros, 'acierto_examen_final')),
+  };
 }
 
 /**
  * Decide si el objetivo está dominado con el último intento de cada uno de sus ítems no reservados,
- * sea cual sea el contexto (@MAST-7.2, @MAST-8.2), salvo los que no son intentos del ítem: un
+ * sea cual sea el contexto (@MAST-7.2, @MAST-8.2), y solo los posteriores al último examen final suspendido que lo
+ * falló (`intentosCuentanDesde` con `acierto_examen_final`, TARE-5), salvo los que no son intentos del ítem: un
  * reintento acertado no devuelve el dominio que quitó el fallo (@MAST-1.8, @MAST-4.2). Registra el
  * cambio, si lo hay, y con él la fase: dominar el último objetivo pasa de novato a intermedio
  * (@MAST-6.1), y perder uno no devuelve a ninguna fase anterior (@MAST-6.3).
@@ -50,7 +66,7 @@ function reevaluarObjetivo(situacion: Situacion, objetivo: string, momento: Umbr
   const { contenido, estado } = situacion;
   const evaluacion = evaluarDominio({
     items: itemsDelObjetivo(sinReservados(contenido.items), objetivo).map((item) => item.id),
-    ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(),
+    ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(undefined, momento.cuentanDesde.get(objetivo)),
     umbral: momento.umbral,
     dominadoAntes: estado.avance.dominados.has(objetivo),
   });
@@ -75,7 +91,7 @@ function reevaluarObjetivo(situacion: Situacion, objetivo: string, momento: Umbr
  * reevalúa nada: el diagnóstico lo decide todo al terminar.
  */
 export function registrarIntentoYReevaluar(entorno: Entorno, situacion: Situacion, intento: IntentoNuevo): void {
-  const momento = leerUmbralYMomento(entorno);
+  const momento = leerUmbralYMomento(entorno, situacion);
   const { estado } = situacion;
   estado.respuestas.registrarIntento({ ...intento, pasosRetirados: estado.ayuda.pasosRetiradosDe(intento.objetivo) });
   if (!diagnosticoPendiente(estado)) {
@@ -89,7 +105,7 @@ export function evaluarObjetivo(entorno: Entorno, peticion: PeticionObjetivo): R
     if (!situacion.contenido.objetivos.some((candidato) => candidato.id === peticion.objetivo)) {
       return rechazar(`No existe el objetivo ${peticion.objetivo}.`);
     }
-    return aceptar(reevaluarObjetivo(situacion, peticion.objetivo, leerUmbralYMomento(entorno)));
+    return aceptar(reevaluarObjetivo(situacion, peticion.objetivo, leerUmbralYMomento(entorno, situacion)));
   });
 }
 
