@@ -19,4 +19,8 @@ Decisiones 7 a 9 y 12 del dueño del 06-12-2026 (`docs/tickets/specs-rangos.md`)
 
 ## Maqueta aprobada
 
-Pendiente: `pant-maqueta-rangos` la añade aquí, con su enlace y lo que decida el dueño, antes de lanzar el ticket.
+Pendiente del dueño: las maquetas están en `docs/areas/PANT/maquetas/` (se abren desde `index.html`) y son cinco páginas: `hoy-fases.html` (Hoy con el color de cada fase y el gris del diagnóstico), `hoy-primera-vez.html` (el aviso y la tarjeta de los rangos en línea), `progreso.html` (el camino y la lista de O1 a O8 en todos los estados), `tarjeta-rangos.html` (la hoja sobre «Progreso», abierta con el «?») y `bucle-paso-1.html` (los cambios de rango). Decisión del dueño (07-12-2026): «Progreso» no es una pestaña; se llega tocando un dominio en Hoy y la pantalla tiene su flecha para volver. La aprobación de las maquetas la escribe aquí el orquestador cuando el dueño responda.
+
+## Hallazgo de `pant-maqueta-rangos`
+
+`src/interfaz/pantallas/bucl/resultados.ts` pone `<progress class="bucle__barra">` como hermano de `.bucle__resultado`, dentro de `.ficha` (columna flex). Con `flex: 1 1 100%` la barra queda en 0 px de alto (medido en la maqueta con el mismo CSS: `getBoundingClientRect().height === 0`). Dentro de `.bucle__resultado` (fila con `flex-wrap`) sí se ve, y así la dibuja `bucle-paso-1.html`. Al implementar la ficha del paso 1, hay que comprobar si pasa igual en la aplicación; si sí, se arregla en este ticket al pintar los cambios de rango.
