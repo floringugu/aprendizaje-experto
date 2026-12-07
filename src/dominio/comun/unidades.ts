@@ -14,6 +14,13 @@ export const MS_POR_SEMANA = DIAS_POR_SEMANA * MS_POR_DIA;
 /** Para redondear a dos decimales y quitar el ruido de la coma flotante (el factor de SM-2, 2,5 − 0,8…). */
 export const CENTESIMAS_POR_UNIDAD = 100;
 
+/**
+ * Los iconos sugeridos de un objetivo, además del elegido: la rejilla de la pantalla enseña 12 iconos, el elegido y 11
+ * sugeridos (decisión de `specs-icono-objetivo`, MATE-10.15 y 10.16). Es un número de diseño de la pantalla, no un
+ * umbral que se ajuste con datos: por eso es una constante y no un parámetro de config/parametros/.
+ */
+export const ICONOS_SUGERIDOS_POR_OBJETIVO = 11;
+
 // Los números del algoritmo SM-2 (Woźniak, 1990). No son decisiones pedagógicas de este proyecto, sino la
 // definición del algoritmo, y por eso no van en config/parametros/. Su uso está en src/dominio/planificador.ts.
 
