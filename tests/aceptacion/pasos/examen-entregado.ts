@@ -21,6 +21,7 @@ import { instanteUtc, soloFecha } from '../soporte/reloj.ts';
 const RESPUESTA_CUALQUIERA = 'b';
 const PORCENTAJE = 100;
 const ITEM_DEL_CONTENIDO = 'I1';
+const ITEMS_POR_OBJETIVO = 5;
 const ENUNCIADO_DEL_ITEM = 'con el mismo enunciado que el ítem I1 de O1 del contenido';
 const ENUNCIADO_DE_EXAMEN = 'con el mismo enunciado que una pregunta del examen del 2026-01-15';
 const PREGUNTA_DEL_EXAMEN_ANTERIOR = 'Pregunta 1 del examen del 2026-01-15';
@@ -156,6 +157,11 @@ When('la IA devuelve un examen con una pregunta {pregunta_vista}', async (vista:
   const actual = mundo();
   const valido = examenValido(actual);
   const enunciado = vista.enunciado(actual);
+  // Los antecedentes de TARE-3 no dan ítems a O1, O2 y O3: sin ellos «están dominados» no domina nada. Se
+  // aseguran antes de la cola, que es donde ese paso los domina.
+  actual.prepararAntes(() => {
+    actual.contenido().asegurarItemsPorObjetivo(ITEMS_POR_OBJETIVO);
+  });
   actual.tareas.examenDeLaIa = {
     ...valido,
     preguntas: valido.preguntas.map((pregunta, posicion) => (posicion === 0 ? { ...pregunta, enunciado } : pregunta)),
