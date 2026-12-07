@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Examen final: corrigiendo un examen que se entregó al acabarse el tiempo</title>
+<link rel="stylesheet" href="examen.css">
+</head>
+<body>
+<main class="pantalla pantalla--sin-pestanas">
+  <div class="cabecera">
+    <a class="boton boton--secundario boton--icono" href="dominio-listo.html" aria-label="Volver al dominio">
+      <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </a>
+    <h1 class="titulo-barra">Examen final</h1>
+  </div>
+
+  <section class="bloque bloque--limon" role="status" aria-labelledby="titulo-corrigiendo">
+    <h2 id="titulo-corrigiendo">Corrigiendo el examen</h2>
+    <p>Se acabó el tiempo y se entregó con tus 7 respuestas. La IA está corrigiendo las preguntas abiertas.</p>
+    <progress class="bucle__barra" aria-label="Corrigiendo el examen"></progress>
+    <div class="cifras">
+      <p class="cifra"><span class="cifra__valor">—</span><span class="cifra__nombre">acierto</span></p>
+      <p class="cifra"><span class="cifra__valor">—</span><span class="cifra__nombre">aprobado</span></p>
+      <p class="cifra"><span class="cifra__valor">3</span><span class="cifra__nombre">sin responder</span></p>
+    </div>
+    <p class="texto-suave">El acierto y si has aprobado se sabrán al acabar la corrección. Las 3 preguntas sin responder cuentan como falladas.</p>
+  </section>
+
+  <section class="bloque" aria-labelledby="titulo-preguntas">
+    <h2 id="titulo-preguntas">Las preguntas</h2>
+    <ul class="lista lista--preguntas">
+      <li><span class="pregunta__nombre"><span>P1 · Oferta y demanda</span><span class="texto-suave">Cerrada</span></span><span class="marca marca--hecho">Acertada</span></li>
+      <li><span class="pregunta__nombre"><span>P2 · Oferta y demanda</span><span class="texto-suave">Cerrada</span></span><span class="marca marca--hecho">Acertada</span></li>
+      <li><span class="pregunta__nombre"><span>P3 · Elasticidad</span><span class="texto-suave">Cerrada</span></span><span class="marca marca--hecho">Acertada</span></li>
+      <li><span class="pregunta__nombre"><span>P4 · Elasticidad</span><span class="texto-suave">Cerrada</span></span><span class="marca marca--fallo">Fallada</span></li>
+      <li><span class="pregunta__nombre"><span>P5 · Competencia perfecta</span><span class="texto-suave">Cerrada</span></span><span class="marca marca--hecho">Acertada</span></li>
+      <li><span class="pregunta__nombre"><span>P6 · Competencia perfecta</span><span class="texto-suave">Cerrada</span></span><span class="marca marca--fallo">Sin responder</span></li>
+      <li><span class="pregunta__nombre"><span>P7 · Elasticidad</span><span class="texto-suave">Abierta</span></span><span class="marca marca--aviso">Corrigiendo…</span></li>
+      <li><span class="pregunta__nombre"><span>P8 · Oferta y demanda</span><span class="texto-suave">Abierta</span></span><span class="marca marca--aviso">Corrigiendo…</span></li>
+      <li><span class="pregunta__nombre"><span>P9 · Elasticidad</span><span class="texto-suave">Abierta</span></span><span class="marca marca--fallo">Sin responder</span></li>
+      <li><span class="pregunta__nombre"><span>P10 · Competencia perfecta</span><span class="texto-suave">Abierta</span></span><span class="marca marca--fallo">Sin responder</span></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

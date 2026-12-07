@@ -3,7 +3,7 @@ fase: impl
 area: TARE
 depende: [tare-examen-correccion]
 toca: [docs/areas/TARE/maquetas/, docs/tickets/tare-maqueta-examen.md]
-estado: abierto
+estado: hecho
 ---
 # TARE: la maqueta del examen final, para que el dueño la apruebe antes de las pantallas
 
@@ -39,3 +39,12 @@ El dueño decidió el 06-12-2026 ver la maqueta del examen final antes de constr
 ## Decisiones del dueño (06-12-2026)
 
 1. **Maqueta antes**, como con los rangos (#231) y el bucle (`bucl-pantallas`): la aprueba el dueño en su móvil antes de que se construya ninguna pantalla de TARE.
+
+## Notas
+
+Suposiciones de la maqueta, para que el dueño las vea al aprobar:
+- (a) Hay una pantalla «Empezar el examen» antes de que corra el reloj.
+- (b) Las siete causas de TARE-2.7 se enseñan en una página de lista, no una por pantalla.
+- (c) No se hizo la pantalla de TARE-3.7 (fecha desde la que otro aprobado da el nivel experto), porque el ticket no la listaba.
+- (d) Solo P4 y P8 tienen página de corrección; las demás abiertas usan las mismas fichas.
+- (e) Se añadió «Para acertar basta el nivel N» y «Tu respuesta» en la corrección.

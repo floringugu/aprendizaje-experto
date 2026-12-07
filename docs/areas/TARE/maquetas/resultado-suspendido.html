@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Examen final: el resultado de un examen suspendido</title>
+<link rel="stylesheet" href="examen.css">
+</head>
+<body>
+<main class="pantalla pantalla--sin-pestanas">
+  <div class="cabecera">
+    <a class="boton boton--secundario boton--icono" href="dominio-sin-dominar.html" aria-label="Volver al dominio">
+      <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </a>
+    <h1 class="titulo-barra">Resultado del examen</h1>
+  </div>
+
+  <section class="bloque bloque--melocoton" aria-labelledby="titulo-acierto">
+    <div class="fila">
+      <h2 id="titulo-acierto">Microeconomía</h2>
+      <span class="marca marca--fallo">Suspendido</span>
+    </div>
+    <p class="cifra cifra--grande"><span class="cifra__valor">67 %</span><span class="cifra__nombre">de acierto: 6 de 9 (67 %)</span></p>
+    <p>Se aprueba con un acierto del 85 % o más. La pregunta con nota dudosa no cuenta.</p>
+  </section>
+
+  <p class="bucle__aviso" role="note">La nota de la IA puede tener errores.</p>
+
+  <section class="bloque" aria-labelledby="titulo-objetivos">
+    <h2 id="titulo-objetivos">Los objetivos</h2>
+    <ul class="lista lista--preguntas">
+      <li><span class="pregunta__nombre"><span>Oferta y demanda</span><span class="texto-suave">3 de 3 · 100 %</span></span><span class="marca marca--hecho">Sigue dominado</span></li>
+      <li><span class="pregunta__nombre"><span>Elasticidad</span><span class="texto-suave">1 de 4 · 25 %</span></span><span class="marca marca--fallo">Vuelve a la práctica</span></li>
+      <li><span class="pregunta__nombre"><span>Competencia perfecta</span><span class="texto-suave">2 de 2 · 100 % · 1 nota dudosa</span></span><span class="marca marca--hecho">Sigue dominado</span></li>
+    </ul>
+    <p>Un objetivo con menos del 85 % de acierto en el examen deja de estar dominado y vuelve a la práctica. Tu fase no retrocede.</p>
+  </section>
+
+  <section class="bloque bloque--cielo" aria-labelledby="titulo-despues">
+    <h2 id="titulo-despues">Qué sigue</h2>
+    <p>El examen final no se ofrece hasta que todos los objetivos estén dominados otra vez, y entonces tendrá preguntas nuevas. Para «Elasticidad» solo cuentan los intentos que hagas desde ahora.</p>
+    <a class="boton boton--ancho" href="../../PANT/maquetas/practica-pregunta.html">Practicar «Elasticidad»</a>
+  </section>
+
+  <section class="bloque" aria-labelledby="titulo-abiertas">
+    <h2 id="titulo-abiertas">Las preguntas abiertas</h2>
+    <p class="texto-suave">Las corrige la IA tres veces, criterio a criterio.</p>
+    <ul class="lista lista--preguntas">
+      <li><span class="pregunta__nombre"><span>P4 · Elasticidad</span><a href="correccion-criterio-1.html">Ver la corrección</a></span><span class="marca marca--fallo">Fallada</span></li>
+      <li><span class="pregunta__nombre"><span>P8 · Competencia perfecta</span><a href="correccion-dudosa.html">Ver la corrección</a></span><span class="marca marca--aviso">Nota dudosa: no cuenta para el aprobado</span></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
