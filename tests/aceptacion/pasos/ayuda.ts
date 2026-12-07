@@ -3,6 +3,8 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import type { EjemploPresentado, Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { progresoDe, responderItems, responderProblemasDeLaSemana, retirarPasos } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
+import { filasDelDominio } from '../soporte/csv.ts';
+import { MS_POR_DIA } from '../soporte/reloj.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import {
   asegurarObjetivo,
@@ -18,6 +20,8 @@ import { ejemplosDe, itemsDe } from '../soporte/sesion.ts';
 // resueltos; «sin ejemplos» quiere decir que se han retirado todos sus pasos.
 
 const DIAS_SIN_RESPONDER = 1;
+// `retirarPasos` deja el reloj 8 días después de cada bucle semanal.
+const DIAS_DESDE_EL_ULTIMO_BUCLE = 8;
 
 function practicar(objetivo: string): Sesion {
   return empezarPractica(mundo(), objetivo);
@@ -107,10 +111,16 @@ Given(
   },
 );
 
-Given('que en la última semana la persona no respondió ningún problema de {objetivo}', () => {
-  // Pasa la semana sin que la persona responda nada.
+Given('que en la última semana la persona no respondió ningún problema de {objetivo}', (objetivo: string) => {
+  // Pasa la semana sin que la persona responda nada: antes se comprueba que el objetivo no tiene
+  // ningún intento desde el último bucle (o desde el diagnóstico, si no ha habido bucle).
   const actual = mundo();
   actual.preparar(() => {
+    const desde = actual.reloj.ahora().getTime() - DIAS_DESDE_EL_ULTIMO_BUCLE * MS_POR_DIA;
+    const intentosDeLaSemana = filasDelDominio(actual, 'respuestas.csv').filter(
+      (fila) => fila['objetivo'] === objetivo && new Date(`${fila['fecha'] ?? ''}Z`).getTime() > desde,
+    );
+    assert.deepEqual(intentosDeLaSemana, [], `La persona ya respondió problemas de ${objetivo} esta semana`);
     actual.reloj.avanzarDias(DIAS_SIN_RESPONDER);
   });
 });

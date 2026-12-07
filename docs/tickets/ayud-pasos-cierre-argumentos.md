@@ -3,7 +3,7 @@ fase: aceptacion
 area: AYUD
 depende: [ayud-pasos-argumentos]
 toca: [tests/aceptacion/pasos/ayuda.ts, tests/aceptacion/pasos/ayuda-instruccion.ts, config/en-rojo/AYUD-2.5, config/en-rojo/AYUD-7.3, docs/tickets/ayud-pasos-cierre-argumentos.md]
-estado: abierto
+estado: hecho
 ---
 # Los pasos de AYUD-2.5 y AYUD-7.3 reciben los datos que nombran
 
@@ -16,3 +16,10 @@ estado: abierto
 ## Por qué
 
 `ayud-cierre` ejecutó los escenarios de AYUD con BUCL cerrada: de los 478 de `npm run aceptacion-area`, los ocho que fallan son estos dos pasos (AYUD-2.5, AYUD-7.3) y el registro de `cambios_ayuda.csv`, que sí es de código (el resto de pasos funciona). El cierre de AYUD no puede crear `config/cerradas/AYUD` mientras AYUD-2.5 y AYUD-7.3 sigan en rojo, y un carril impl no toca `tests/aceptacion/`.
+
+## Dudas
+
+**¿Quién saca AYUD-2.5 de `config/en-rojo/`, si su último paso falla por código que falta?** Respuesta: pendiente.
+- **Hallazgo.** Con el paso nuevo de `tests/aceptacion/pasos/ayuda.ts` (recibe `{objetivo}` y comprueba en `respuestas.csv` que no hay intentos suyos en los 8 días desde el último bucle) AYUD-2.5 llega hasta «Y no se registra ningún cambio en cambios_ayuda.csv» (`tests/aceptacion/pasos/instrumentacion.ts:215`) y ahí cae con «Sin implementar» (`src/aplicacion/inst/csv.ts:109`, `exportarCsv` no conoce `cambios_ayuda.csv`). Es el registro que `ayud-cierre` ya tenía anotado como código. AYUD-7.3 pasa y su fichero de `config/en-rojo/` se borra en este PR.
+- **Propuesta (recomendada).** Dejar `config/en-rojo/AYUD-2.5` y que lo borre `ayud-cierre` en su PR, al implementar `cambios_ayuda.csv` (un carril impl puede borrar ficheros de `config/en-rojo/` al sacar un escenario del rojo). Este ticket pasa a `hecho`: sus dos pasos ya reciben su parámetro.
+- **Alternativa.** Reabrir este ticket tras el PR de `ayud-cierre` para borrar el fichero desde aceptación; cuesta un PR más sin cambiar nada.

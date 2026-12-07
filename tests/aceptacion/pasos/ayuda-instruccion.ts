@@ -192,8 +192,9 @@ Then('el ejemplo resuelto {item} se muestra junto a su diagrama', (ejemplo: stri
   assert.equal(presente(mundo().ayuda.ejemplo, 'el ejemplo estudiado').diagrama, diagramaDe(ejemplo));
 });
 
-Then('no muestra el diagrama de {item}, que podría dar el paso retirado', () => {
+Then('no muestra el diagrama de {item}, que podría dar el paso retirado', (ejemplo: string) => {
   const visto = presente(mundo().ayuda.ejemplo, 'el ejemplo estudiado');
+  assert.equal(visto.id, ejemplo, `El ejemplo estudiado no es ${ejemplo}`);
   assert.equal(visto.diagrama, undefined);
   assert.doesNotMatch(JSON.stringify(visto), /<svg/);
 });
