@@ -13,6 +13,8 @@ const AJUSTES = [
   { objetivo: 'O2', pasosRetiradosAntes: 0, pasosRetiradosDespues: 1 },
 ];
 
+const ANTERIOR = new Date('2026-02-23T09:00:00Z');
+
 const revisa = (lugar: string): string => `progreso.json no cumple el formato: revisa ${lugar}.`;
 
 /** Una persona con el dominio «ficticio» y un bucle en curso en el paso 3, con ajustes y con una intención anterior. */
@@ -103,6 +105,18 @@ describe('guardarProgreso: escribe el bucle de cada dominio', () => {
     });
   });
 
+  it('un bucle con `anterior` lo guarda en ISO, y sin él no escribe la propiedad', () => {
+    const persona = new EstadoPersona();
+    const { bucle } = persona.estadoDe('ficticio');
+    bucle.empezar({ inicio: ANTERIOR, desde: 0, hasta: 3, ajustes: [] });
+    const primero = { inicio: ANTERIOR.toISOString(), desde: 0, hasta: 3, paso: 'resultados', ajustes: [] };
+    expect(guardada(persona)).toMatchObject({ dominios: { ficticio: { bucle: { ultimo: primero } } } });
+    expect(JSON.stringify(guardada(persona))).not.toContain('anterior');
+    bucle.empezar({ inicio: LUNES, desde: 3, hasta: 6, ajustes: [] });
+    const segundo = { inicio: LUNES.toISOString(), anterior: ANTERIOR.toISOString(), desde: 3, hasta: 6 };
+    expect(guardada(persona)).toMatchObject({ dominios: { ficticio: { bucle: { ultimo: segundo } } } });
+  });
+
   it('una intención sin bucle va sola, sin `ultimo`', () => {
     const persona = new EstadoPersona();
     persona.estadoDe('ficticio').bucle.restaurar(undefined, 'si X, entonces Y');
@@ -185,6 +199,23 @@ describe('cargarProgreso: recarga el bucle', () => {
     expect(bucle.intencion).toBeUndefined();
   });
 
+  it('ida y vuelta de `anterior`: vuelve la misma fecha, como Date', () => {
+    const persona = new EstadoPersona();
+    const { bucle } = persona.estadoDe('ficticio');
+    bucle.empezar({ inicio: ANTERIOR, desde: 0, hasta: 3, ajustes: [] });
+    bucle.empezar({ inicio: LUNES, desde: 3, hasta: 6, ajustes: [] });
+    const cargado = recargada(persona).estadoDe('ficticio').bucle.ultimo;
+    expect(cargado?.anterior).toStrictEqual(ANTERIOR);
+    expect(cargado?.anterior).toBeInstanceOf(Date);
+    expect(cargado?.inicio).toStrictEqual(LUNES);
+  });
+
+  it('un fichero con un bucle sin `anterior` carga igual, sin fecha anterior', () => {
+    const cargado = bucleCargado(fichero({ ultimo: ultimo() })).ultimo;
+    expect(cargado).toBeDefined();
+    expect(cargado).not.toHaveProperty('anterior');
+  });
+
   it('ida y vuelta de una intención sin bucle', () => {
     const persona = new EstadoPersona();
     persona.estadoDe('ficticio').bucle.restaurar(undefined, 'si X, entonces Y');
@@ -248,6 +279,7 @@ describe('cargarProgreso: rechaza un bucle mal formado, nombrando el lugar y sin
     [BUCLE, (malo) => malo, [null, [], 'x', 5]],
     [ULTIMO, (malo) => ({ ultimo: malo }), [null, [], 'x', 5]],
     [`${ULTIMO}.inicio`, (malo) => ({ ultimo: ultimo({ inicio: malo }) }), ['ayer', '', 5, null]],
+    [`${ULTIMO}.anterior`, (malo) => ({ ultimo: ultimo({ anterior: malo }) }), ['ayer', '', 5, null]],
     [`${ULTIMO}.desde`, (malo) => ({ ultimo: ultimo({ desde: malo }) }), ['2', null, 'x', true]],
     [`${ULTIMO}.hasta`, (malo) => ({ ultimo: ultimo({ hasta: malo }) }), ['7', null, [], true]],
     [`${ULTIMO}.paso`, (malo) => ({ ultimo: ultimo({ paso: malo }) }), ['desconocido', 'toString', '', 5, null]],
