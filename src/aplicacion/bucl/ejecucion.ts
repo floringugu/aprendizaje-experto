@@ -182,13 +182,13 @@ function revisionDelPlan(intencionAnterior: string | undefined): ResultadoBucle[
 
 /** Los cinco pasos del bucle, a partir de su semana fijada al empezar. */
 function presentar(
-  entorno: Entorno,
   situacion: Situacion,
   bucle: BucleEnCurso,
-  paso2Y4: Pick<ResultadoBucle, 'calibracion' | 'repasos'>,
+  paso2Y4: Pick<ResultadoBucle, 'calibracion' | 'repasos'> & {
+    readonly cambiosDeRango: Readonly<Record<string, string>>;
+  },
 ): ResultadoBucle {
   const { estado } = situacion;
-  const entonces = diaDeEntonces(situacion, bucle);
   const semana = estado.respuestas.intentos.slice(bucle.desde, bucle.hasta);
   // El acierto del paso 1 solo cuenta intentos del ítem: ni exploración, ni prepreguntas, ni reintentos (BUCL-2.4, 2.7).
   const delItem = semana.filter((intento) => QUE_HACE_CADA_CONTEXTO[intento.contexto].intentoDelItem);
@@ -197,7 +197,7 @@ function presentar(
     pasoActual: bucle.paso,
     resultados: {
       aciertoSinAyudaPorObjetivo: aciertoPorObjetivo(delItem),
-      cambiosDeRangoPorObjetivo: entonces === undefined ? {} : cambiosDeRango(entorno, situacion, entonces),
+      cambiosDeRangoPorObjetivo: paso2Y4.cambiosDeRango,
       pideAutoevaluacion: false,
     },
     calibracion: paso2Y4.calibracion,
@@ -233,6 +233,8 @@ export function ejecutarBucle(entorno: Entorno, peticion: PeticionDominio): Resu
     const repasos = repasosDeLaVentana(entorno, peticion);
     if (!repasos.ok) return repasos;
     const calibracion = calibracionDelBucle(entorno, situacion, bucle);
-    return aceptar(presentar(entorno, situacion, bucle, { calibracion, repasos: repasos.valor }));
+    const entonces = diaDeEntonces(situacion, bucle);
+    const cambios = entonces === undefined ? {} : cambiosDeRango(entorno, situacion, entonces);
+    return aceptar(presentar(situacion, bucle, { calibracion, repasos: repasos.valor, cambiosDeRango: cambios }));
   });
 }
