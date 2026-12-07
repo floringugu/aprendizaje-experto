@@ -20,6 +20,21 @@ export interface EjemploDeObjetivoAprobado extends EjemploResueltoContenido {
 }
 
 /**
+ * Lo que la IA o la persona proponen para el nombre y el icono de un objetivo ya aprobado (MATE-10.9), en
+ * `propuestas_de_nombre` del borrador. Hasta que se aprueba no toca el contenido aprobado (MATE-10.12).
+ */
+export interface PropuestaDeNombreGuardada {
+  /** El id del objetivo aprobado al que se refiere. */
+  readonly objetivo: string;
+  readonly nombre: string;
+  readonly icono: string;
+  /** Los 11 sugeridos ya completados (MATE-10.20); sin ellos, el catálogo entero (MATE-10.14). */
+  readonly iconos_sugeridos?: readonly string[];
+  /** Solo si la persona la escribió o la cambió: la revisión ya no la marca «Propuesto por la IA» (MATE-10.11). */
+  readonly escrita_por_la_persona?: true;
+}
+
+/**
  * Una tarea del borrador. `antes_de` es el id de la tarea que va justo detrás, aprobada o del borrador
  * (plan §0, «Reglas de `MATE` que la feature no cubre»); sin él, va al final. El campo es solo del
  * borrador: la tarea entra en el aprobado sin él (@MATE-4.11).
@@ -34,6 +49,8 @@ export interface TareaDelBorrador extends TareaContenido {
  */
 export interface BorradorDominio extends ContenidoDominio {
   readonly ejemplos_resueltos?: readonly EjemploDeObjetivoAprobado[];
+  /** Una por objetivo aprobado, como mucho; el borrador sin ninguna no lleva la propiedad (MATE-10.13). */
+  readonly propuestas_de_nombre?: readonly PropuestaDeNombreGuardada[];
   readonly tareas: readonly TareaDelBorrador[];
 }
 
