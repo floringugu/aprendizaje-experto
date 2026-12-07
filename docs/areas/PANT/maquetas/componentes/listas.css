@@ -21,6 +21,21 @@
     & > li:first-child {
       border-top: 0;
     }
+
+    /* Una fila con nota (el motivo de un fichero que no entró): la nota baja a su propia línea, a todo el ancho. */
+    & > li:has(> p) {
+      flex-wrap: wrap;
+
+      & > :first-child {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      & > p {
+        flex: 1 0 100%;
+        margin: 0;
+      }
+    }
   }
 
   .marca {
