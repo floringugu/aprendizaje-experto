@@ -173,3 +173,28 @@ describe('ESQUEMA_DEL_EXAMEN', () => {
     expect(obligatorias(niveles?.items)).toEqual(['nivel', 'descriptor']);
   });
 });
+
+/** Todos los trozos del esquema que dicen sus propiedades, con su camino: `anyOf`, `items` y `properties` incluidos. */
+function conPropiedades(esquema: Esquema, camino: string): [string, Esquema][] {
+  const hijos: [string, Esquema][] = [
+    ...(esquema.anyOf ?? []).map((rama, posicion): [string, Esquema] => [`${camino}.anyOf[${String(posicion)}]`, rama]),
+    ...(esquema.items === undefined ? [] : [[`${camino}.items`, esquema.items] as [string, Esquema]]),
+    ...Object.entries(esquema.properties ?? {}).map(([nombre, hijo]): [string, Esquema] => [
+      `${camino}.${nombre}`,
+      hijo,
+    ]),
+  ];
+  const propio: [string, Esquema][] = esquema.properties === undefined ? [] : [[camino, esquema]];
+  return [...propio, ...hijos.flatMap(([caminoHijo, hijo]) => conPropiedades(hijo, caminoHijo))];
+}
+
+describe('los dos esquemas, enteros', () => {
+  it.each([
+    ['reconocimiento', reconocimiento],
+    ['examen', examen],
+  ])('cada trozo con propiedades del esquema de %s es de tipo `object`', (_nombre, esquema) => {
+    const trozos = conPropiedades(esquema, '$');
+    expect(trozos.length).toBeGreaterThan(1);
+    expect(trozos.filter(([, trozo]) => trozo.type !== 'object').map(([camino]) => camino)).toEqual([]);
+  });
+});
