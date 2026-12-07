@@ -60,7 +60,12 @@ describe('ejecutarBucle: paso 1, resultados', () => {
     registrarVarios(preparado.estado, { item: 'P1', objetivo: 'O1' }, { total: 20, aciertos: 18 });
     registrarVarios(preparado.estado, { item: 'Q1', objetivo: 'O2' }, { total: 4, aciertos: 1 });
     const { resultados } = ejecutar(preparado);
-    expect(resultados).toStrictEqual({ aciertoSinAyudaPorObjetivo: { O1: 0.9, O2: 0.25 }, pideAutoevaluacion: false });
+    // Sin bucle anterior ni diagnóstico terminado no hay con qué comparar el rango: sin cambios (BUCL-4).
+    expect(resultados).toStrictEqual({
+      aciertoSinAyudaPorObjetivo: { O1: 0.9, O2: 0.25 },
+      cambiosDeRangoPorObjetivo: {},
+      pideAutoevaluacion: false,
+    });
   });
 
   it('@BUCL-2.2 cuenta todos los intentos de un ítem, no solo el último', () => {
