@@ -9,7 +9,7 @@ import type {
 } from '../../../src/aplicacion/tare/examen-final.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { describirAcierto, preguntasSembradas, responderYEntregar, sembrarExamen } from '../soporte/examen-final.ts';
-import type { PreguntaDePartida } from '../soporte/escenario-tareas.ts';
+import type { CorreccionVista, PreguntaDePartida } from '../soporte/escenario-tareas.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import {
   correccionDeAbierta,
@@ -21,6 +21,7 @@ import {
   resultadoDeAbierta,
 } from '../soporte/preguntas-abiertas.ts';
 import type { Mundo } from '../soporte/mundo.ts';
+import { consultarCorreccionDeTarea, entregarTrabajoDeTarea, esTareaDelContenido } from '../soporte/tareas.ts';
 
 // Pasos de la corrección del «Examen final» (TARE-4): las cerradas se corrigen solas; las abiertas, la IA
 // tres veces, y la nota es la mediana. Las preguntas que nombran los antecedentes se añaden al examen
@@ -124,16 +125,18 @@ function cambiarAbierta(
   );
 }
 
-/** Deja en cola que la persona responda `id` y entregue: corre cuando el paso siguiente lo pida. */
+/**
+ * Deja en cola que la persona responda `id` y entregue: corre cuando el paso siguiente lo pida. Una tarea se entrega
+ * (TARE-1); una abierta de la práctica se responde y se declara la confianza (RECU-7), sin examen que entregar.
+ */
 function responderYEntregarDespues(actual: Mundo, id: string, respuesta: string): void {
-  if (esAbiertaDePractica(actual, id)) {
-    // En la práctica no hay examen que entregar: la persona responde y declara su confianza (RECU-7).
-    actual.prepararAsincrono(async () => {
-      await responderYDeclarar(actual, { item: id, respuesta });
-    });
-    return;
-  }
-  actual.prepararAsincrono(() => responderYEntregar(actual, { [id]: respuesta }));
+  actual.prepararAsincrono(
+    esTareaDelContenido(actual, id)
+      ? () => entregarTrabajoDeTarea(actual, id)
+      : esAbiertaDePractica(actual, id)
+        ? () => responderYDeclarar(actual, { item: id, respuesta }).then(() => undefined)
+        : () => responderYEntregar(actual, { [id]: respuesta }),
+  );
 }
 
 /** La IA de prueba da, en cada pasada, el nivel y la justificación de esa pasada. */
@@ -166,7 +169,12 @@ function correccionDe(actual: Mundo, pregunta: string): CorreccionDePregunta {
   return correccion;
 }
 
-function criterioDeLaCorreccion(criterio: string): CorreccionDePregunta['criterios'][number] {
+/** Consulta la corrección de la pregunta o de la tarea, y la deja donde leen los pasos que enseñan lo que ve la persona. */
+function consultarLaCorreccion(actual: Mundo, id: string): CorreccionVista {
+  return esTareaDelContenido(actual, id) ? consultarCorreccionDeTarea(actual, id) : correccionDe(actual, id);
+}
+
+function criterioDeLaCorreccion(criterio: string): CorreccionVista['criterios'][number] {
   const correccion = presente(mundo().tareas.correccion, 'la corrección consultada');
   return presente(
     correccion.criterios.find((candidato) => candidato.criterio === criterio),
@@ -263,7 +271,7 @@ When(
 
 Then('la nota de {texto} es {int}', (criterio: string, nota: number) => {
   const actual = mundo();
-  correccionDe(actual, actual.tareas.preguntaEnCurso);
+  consultarLaCorreccion(actual, actual.tareas.preguntaEnCurso);
   assert.equal(criterioDeLaCorreccion(criterio).nivel, nota);
 });
 
@@ -331,7 +339,7 @@ Given(
 When('la persona consulta la corrección de {item}', async (id: string) => {
   const actual = mundo();
   await actual.listoAsincrono();
-  correccionDe(actual, id);
+  consultarLaCorreccion(actual, id);
 });
 
 Then(

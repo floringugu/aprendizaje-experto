@@ -2,7 +2,7 @@
 fase: aceptacion
 area: TARE
 depende: [specs-preguntas-abiertas, tare-pasos-examen]
-toca: [tests/aceptacion/pasos/tareas.ts, tests/aceptacion/pasos/correccion-tareas.ts, tests/aceptacion/soporte/tareas.ts, tests/aceptacion/soporte/escenario-tareas.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/casos-de-tareas.ts, docs/tickets/tare-pasos-correccion-tareas.md]
+toca: [tests/aceptacion/pasos/tareas.ts, tests/aceptacion/pasos/correccion-tareas.ts, tests/aceptacion/soporte/tareas.ts, tests/aceptacion/soporte/escenario-tareas.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/casos-de-tareas.ts, tests/aceptacion/pasos/examen-correccion.ts, tests/aceptacion/pasos/preguntas-abiertas.ts, docs/tickets/tare-pasos-correccion-tareas.md]
 estado: abierto
 ---
 # Pasos de la corrección de las tareas en TARE (TARE-1.2 y 1.7 a 1.10)
