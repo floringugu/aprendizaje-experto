@@ -93,7 +93,8 @@ export interface ResultadoBucle {
      * (BUCL-4). Un objetivo sin cambio no sale. Compara el rango de entonces, calculado con los datos hasta la
      * fecha del bucle anterior (o hasta el final del diagnóstico, en el primero), con el de ahora; no guarda nada.
      * Solo el paso 1 lo dice: los demás pasos y el final de una sesión no hablan de rangos.
-     * Opcional hasta que la etapa 4 lo calcule: los escenarios de BUCL-2.1 y BUCL-4 exigen que esté.
+     * `ejecutarBucle` lo da siempre, vacío si no hay con qué comparar (ni bucle anterior ni diagnóstico terminado); es opcional solo
+     * para los dobles de prueba de las pantallas.
      */
     readonly cambiosDeRangoPorObjetivo?: Readonly<Record<string, string>>;
     readonly pideAutoevaluacion: boolean;

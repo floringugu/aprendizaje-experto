@@ -39,6 +39,11 @@ function esPosterior(intento: Intento, desde: Date | undefined): boolean {
   return desde === undefined || intento.fecha.getTime() > desde.getTime();
 }
 
+/** Si el intento es de `hasta` o anterior (la misma fecha sí cuenta); sin `hasta`, todos lo son. */
+function esAnterior(intento: Intento, hasta: Date | undefined): boolean {
+  return hasta === undefined || intento.fecha.getTime() <= hasta.getTime();
+}
+
 /**
  * Lo que la persona responde en el dominio, de cada ítem: si lo tiene delante, la respuesta que espera la
  * confianza y los intentos registrados (DIAG; los ítems en curso, MATE-7). Un ítem pasa por las tres en
@@ -71,11 +76,12 @@ export class RespuestasDelDominio {
    * es el primero de la última sesión en que se respondió el ítem (@MAST-1.2, @MAST-1.8, @MAST-4.2):
    * en una sesión, lo que sigue al primer intento de un ítem son sus reintentos (RECU-6).
    * Con `desde`, solo los intentos de fecha posterior (no la misma): tras suspender un examen final, los de antes no
-   * cuentan para el dominio de un objetivo fallado (TARE-5).
+   * cuentan para el dominio de un objetivo fallado (TARE-5). Con `hasta`, solo los de esa fecha o anteriores (la misma
+   * sí cuenta): lo que había registrado ese día, para calcular el rango de entonces (BUCL-4).
    */
-  ultimoIntentoDeCadaItem(contexto?: ContextoRespuesta, desde?: Date): Map<string, boolean> {
+  ultimoIntentoDeCadaItem(contexto?: ContextoRespuesta, desde?: Date, hasta?: Date): Map<string, boolean> {
     const contados = this.registrados.filter(
-      (intento) => esDelContexto(intento, contexto) && esPosterior(intento, desde),
+      (intento) => esDelContexto(intento, contexto) && esPosterior(intento, desde) && esAnterior(intento, hasta),
     );
     return ultimoIntentoPorItem(contados);
   }

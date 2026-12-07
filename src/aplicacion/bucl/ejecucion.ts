@@ -16,10 +16,24 @@ import type { Intento } from '../diag/estado-respuestas.ts';
 import { consultarRepasos } from '../plan/repasos.ts';
 import type { AjusteAyuda, ResultadoBucle } from './bucle.ts';
 import { calibracionDelBucle, objetivoDeLasTarjetas } from './calibracion.ts';
+import { cambiosDeRango } from './cambios-de-rango.ts';
 import type { BucleEnCurso } from './estado-bucle.ts';
 
 // Lo que hace un bucle semanal al empezar y lo que presenta (BUCL-2, BUCL-3). Decisiones en «## Diseño» de
 // docs/tickets/bucl.md.
+
+/** Cuándo terminó el diagnóstico: el primer cambio de fase que sale de él; `undefined` si todavía no ha terminado. */
+export function finDelDiagnostico({ estado }: Situacion): Date | undefined {
+  return estado.avance.cambiosFase.find((cambio) => cambio.anterior === 'diagnostico')?.fecha;
+}
+
+/**
+ * El día con el que el paso 1 compara el rango de hoy: el inicio del bucle anterior o, en el primero, el fin del
+ * diagnóstico (BUCL-4.4); `undefined` sin ninguno de los dos.
+ */
+function diaDeEntonces(situacion: Situacion, bucle: BucleEnCurso): Date | undefined {
+  return bucle.anterior ?? finDelDiagnostico(situacion);
+}
 
 /** El número de intentos del diagnóstico: la semana del primer bucle empieza justo después (BUCL-1.3). */
 function primerIntentoTrasElDiagnostico(intentos: readonly Intento[]): number {
@@ -168,18 +182,24 @@ function revisionDelPlan(intencionAnterior: string | undefined): ResultadoBucle[
 
 /** Los cinco pasos del bucle, a partir de su semana fijada al empezar. */
 function presentar(
+  entorno: Entorno,
   situacion: Situacion,
   bucle: BucleEnCurso,
   paso2Y4: Pick<ResultadoBucle, 'calibracion' | 'repasos'>,
 ): ResultadoBucle {
   const { estado } = situacion;
+  const entonces = diaDeEntonces(situacion, bucle);
   const semana = estado.respuestas.intentos.slice(bucle.desde, bucle.hasta);
   // El acierto del paso 1 solo cuenta intentos del ítem: ni exploración, ni prepreguntas, ni reintentos (BUCL-2.4, 2.7).
   const delItem = semana.filter((intento) => QUE_HACE_CADA_CONTEXTO[intento.contexto].intentoDelItem);
   return {
     pasos: PASOS_DEL_BUCLE,
     pasoActual: bucle.paso,
-    resultados: { aciertoSinAyudaPorObjetivo: aciertoPorObjetivo(delItem), pideAutoevaluacion: false },
+    resultados: {
+      aciertoSinAyudaPorObjetivo: aciertoPorObjetivo(delItem),
+      cambiosDeRangoPorObjetivo: entonces === undefined ? {} : cambiosDeRango(entorno, situacion, entonces),
+      pideAutoevaluacion: false,
+    },
     calibracion: paso2Y4.calibracion,
     ajustes: bucle.ajustes,
     repasos: paso2Y4.repasos,
@@ -194,7 +214,8 @@ function presentar(
  * `estado.repasos.programar` conservando lo demás; con otro algoritmo no se recalcula nada. El resultado:
  * - `pasos` en orden y `pasoActual` el del bucle en curso;
  * - paso 1: `aciertoSinAyudaPorObjetivo` de los intentos de la semana cuyo contexto es un intento del ítem
- *   (`QUE_HACE_CADA_CONTEXTO[...].intentoDelItem`), y `pideAutoevaluacion: false`;
+ *   (`QUE_HACE_CADA_CONTEXTO[...].intentoDelItem`), `cambiosDeRangoPorObjetivo` (`cambiosDeRango`, desde el `anterior`
+ *   del bucle o, en el primero, desde el fin del diagnóstico; sin ninguno, vacío) y `pideAutoevaluacion: false`;
  * - paso 2: `calibracionDelBucle` (`calibracion.ts`): confianza media, acierto y diferencia de la semana, y las
  *   tarjetas del objetivo que fijó el bucle o, si no, las siluetas;
  * - paso 3: los `ajustes` guardados con el bucle, sin repetirlos;
@@ -212,6 +233,6 @@ export function ejecutarBucle(entorno: Entorno, peticion: PeticionDominio): Resu
     const repasos = repasosDeLaVentana(entorno, peticion);
     if (!repasos.ok) return repasos;
     const calibracion = calibracionDelBucle(entorno, situacion, bucle);
-    return aceptar(presentar(situacion, bucle, { calibracion, repasos: repasos.valor }));
+    return aceptar(presentar(entorno, situacion, bucle, { calibracion, repasos: repasos.valor }));
   });
 }
