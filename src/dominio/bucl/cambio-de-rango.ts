@@ -17,5 +17,51 @@ import type { RangoCalculado } from '../mast/rangos.ts';
  *   pero si ocurriera, «baja a».
  */
 export function cambioDeRango(objetivo: string, antes: RangoCalculado, ahora: RangoCalculado): string | undefined {
-  throw new Error(`sin implementar: ${objetivo} ${JSON.stringify([antes, ahora])}`);
+  const puestoAntes = posicionDe(antes);
+  const puestoAhora = posicionDe(ahora);
+  // @BUCL-4.2 Mismo puesto, o ahora sin rango (la posición 0): no hay cambio que decir.
+  if (puestoAhora === puestoAntes || puestoAhora === 0) {
+    return undefined;
+  }
+  const texto = `${objetivo} ${verboDelCambio(puestoAntes, puestoAhora, ahora)} ${textoDelPuesto(ahora)}`;
+  return texto;
+}
+
+/**
+ * Los puestos de menor a mayor. La posición en la lista es la escala numérica con que se comparan; la posición 0
+ * es «sin rango» y su texto nunca se dice.
+ */
+const PUESTOS = ['sin rango', 'Bronce I', 'Bronce II', 'Bronce III', 'Plata', 'Oro', 'Diamante'];
+
+/** La posición de un rango en `PUESTOS`. Bronce sin nivel cuenta como Bronce I, su nivel más bajo. */
+function posicionDe(rango: RangoCalculado): number {
+  if (rango.rango === undefined) {
+    return 0;
+  }
+  return PUESTOS.indexOf(textoDelPuesto(rango));
+}
+
+/** El texto del puesto de un rango con rango: «Bronce II», «Plata»... Bronce sin nivel es «Bronce I». */
+function textoDelPuesto(rango: RangoCalculado): string {
+  if (rango.rango === 'Bronce') {
+    return `Bronce ${rango.nivel ?? 'I'}`;
+  }
+  return rango.rango ?? PUESTOS[0] ?? '';
+}
+
+/**
+ * La palabra que une el objetivo con el puesto nuevo. Solo se llama con cambio y con `ahora` con rango.
+ * - @BUCL-4.4 Venía sin rango: «empieza en».
+ * - @BUCL-4.1 Sube: «sube a»; baja: «baja a», salvo que el objetivo estuviera dominado (Plata o más) y caiga a
+ *   Bronce, que «vuelve a».
+ */
+function verboDelCambio(puestoAntes: number, puestoAhora: number, ahora: RangoCalculado): string {
+  if (puestoAntes === 0) {
+    return 'empieza en';
+  }
+  if (puestoAhora > puestoAntes) {
+    return 'sube a';
+  }
+  const estabaDominado = puestoAntes >= PUESTOS.indexOf('Plata');
+  return estabaDominado && ahora.rango === 'Bronce' ? 'vuelve a' : 'baja a';
 }
