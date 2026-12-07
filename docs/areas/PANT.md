@@ -183,6 +183,13 @@ Nada más cambia: `GET /emparejar` solo responde desde el propio PC (origen y `H
 
 - **Elegida (`pant-tailscale`):** el rango y la elección del nombre dentro de `filtro.ts`, con `nombresDelServidor` como función pura. **Descartada:** ejecutar `tailscale ip -4` desde `servidor.ts` y pasar las redes de fuera al filtro. Pide el binario en el `PATH`, un proceso hijo al arrancar y un fallo que tratar, para una dirección que ya está en `os.networkInterfaces()`; y un filtro parametrizable es lo que el dueño descartó (07-12-2026).
 
+## Iconos de los objetivos y nombre de respaldo (ticket `pant-iconos-dibujos`, 07-12-2026)
+
+- **Los dibujos** de los 148 iconos del catálogo están en `src/interfaz/iconos/` (`dibujos-de-ciencias.ts` y `dibujos-de-letras.ts`, reunidos en `dibujos.ts`) y son idénticos a los de `docs/areas/PANT/maquetas/catalogo-iconos.html`; `tests/unidad/interfaz/iconos/dibujos.test.ts` lo comprueba id por id y en los dos sentidos con el catálogo. `iconoDeObjetivo(id)` (`icono.ts`) da el `<svg>` entero, con el tamaño y el color del texto; un id desconocido da el de `tema-general`.
+- **El casco de «Obra civil»** se redibujó (domo alto con dos nervios y visera ancha): el viejo, un semicírculo bajo con un palito, a 20 px parecía un reloj. Capturas a 20 px y a 40 px, en claro y en oscuro, en `docs/areas/PANT/capturas/casco-*.png`.
+- **La regla del nombre de respaldo** (PANT-14.3) es `nombreDeRespaldo(instruccion, limite)` en `src/dominio/pant/nombre-de-respaldo.ts`. Ninguna pantalla la usa todavía: la usarán `pant-rangos` y `mate-iconos-datos`.
+- **Elegida:** el dibujo como texto de un `<svg>` que una función pura devuelve. **Descartada:** un *sprite* con `<use>` servido como recurso estático (ruta nueva, petición extra y sin prueba de unidad contra la maqueta). Los dibujos son un `Map` de pares y no un objeto porque un id como «datos», como clave, lo niega `id-denylist`, y están en dos ficheros por el límite de 300 líneas del lint.
+
 ## Deuda pagada
 
 - **Pagadas:** D21 y D9 (ticket `pant`, antes del área) y D-PANT-1 (`pant-servidor`). Con `pant-cierre`, D-PANT-5 (el modo claro/oscuro de la vista previa sobrevive a recargar el editor sin JavaScript y con él: `conElModo`, `modoDeLosParametros`, `consultaDeLaRevision`) y el texto de D-PANT-6 (a).

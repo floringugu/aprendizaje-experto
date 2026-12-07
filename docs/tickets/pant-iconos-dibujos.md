@@ -2,8 +2,8 @@
 fase: impl
 area: PANT
 depende: []
-toca: [src/interfaz/iconos/, src/dominio/pant/nombre-de-respaldo.ts, tests/unidad/interfaz/iconos/, tests/unidad/dominio/pant/nombre-de-respaldo.test.ts, docs/areas/PANT/maquetas/catalogo-iconos.html, docs/areas/PANT.md, docs/deuda-diseno.md, docs/tickets/pant-iconos-dibujos.md]
-estado: abierto
+toca: [src/interfaz/iconos/, src/dominio/pant/nombre-de-respaldo.ts, tests/unidad/interfaz/iconos/, tests/unidad/dominio/pant/nombre-de-respaldo.test.ts, docs/areas/PANT/maquetas/catalogo-iconos.html, docs/areas/PANT/maquetas/revision-icono-todos.html, docs/areas/PANT.md, docs/areas/PANT/capturas/, docs/deuda-diseno.md, docs/tickets/pant-iconos-dibujos.md]
+estado: hecho
 ---
 # PANT: los 148 iconos de los objetivos dibujados en la aplicación, y el nombre de respaldo de un objetivo
 
