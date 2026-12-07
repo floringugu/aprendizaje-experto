@@ -1122,10 +1122,11 @@ Característica: Material del dominio y borradores
     Escenario: Sin una IA configurada no se pide nada, y la persona escribe el nombre y el icono en la revisión
       Dado que no hay ninguna IA configurada
       Y que contenido/ficticio.json tiene O2 sin nombre ni icono
+      Y que la instrucción de O2 es «Deriva polinomios.»
       Cuando la persona abre la pantalla «Progreso» del dominio «ficticio»
       Entonces la aplicación no pide nada a ninguna IA
       Cuando la persona abre la revisión «Nombres e iconos» de «ficticio»
-      Entonces ve para «Objetivo 2» el catálogo entero, por ámbitos, en vez de 12 iconos sugeridos
+      Entonces ve para «Deriva polinomios.» el catálogo entero, por ámbitos, en vez de 12 iconos sugeridos
       Cuando la persona escribe para O2 el nombre «Derivadas» y el icono «derivadas» en la revisión «Nombres e iconos» de «ficticio»
       Y pulsa «Aprobar los nombres y los iconos»
       Entonces contenido/ficticio.json tiene O2 con el nombre «Derivadas» y el icono «derivadas»

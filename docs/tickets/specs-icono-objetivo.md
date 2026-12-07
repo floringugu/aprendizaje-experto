@@ -33,7 +33,7 @@ Después de ver la segunda versión de la maqueta («Está muy guay. Necesitamos
 
 ## Notas
 
-**Ensayo de cucumber (07-12-2026).** `cucumber-js --dry-run` con las etiquetas `@MATE-10`, `@PANT-11`, `@PANT-14`, `@BUCL-4`, `@CALI-8.3` y `@CALI-11.10`: 96 escenarios con pasos sin definir, como se espera en la fase specs. Todos tienen su fichero en `config/en-rojo/` (los de BUCL-4, CALI-8.3, CALI-11.10 y PANT-11.1 a 11.7 ya lo tenían; este PR añade MATE-10.1 a 10.20, PANT-11.8, PANT-11.9, PANT-14.1 y PANT-14.2). Los pasos que faltan, tal como los propone Cucumber:
+**Ensayo de cucumber (07-12-2026).** `cucumber-js --dry-run` con las etiquetas `@MATE-10`, `@PANT-11`, `@PANT-14`, `@BUCL-4`, `@CALI-8.3` y `@CALI-11.10`: 96 escenarios con pasos sin definir, como se espera en la fase specs. Todos tienen su fichero en `config/en-rojo/` (los de BUCL-4, CALI-8.3, CALI-11.10 y PANT-11.1 a 11.7 ya lo tenían; este PR añade MATE-10.1 a 10.20, PANT-11.8, PANT-11.9, PANT-14.1, PANT-14.2 y, tras la respuesta a la primera duda, PANT-14.3). Los pasos que faltan, tal como los propone Cucumber:
 
 - BUCL-4 (Antecedentes) y PANT-11 y PANT-14: `que los objetivos {ids} se llaman {textos}, con los iconos {textos}`. BUCL-4 no necesita más: sus textos nuevos («Límites sube a Oro») van por el paso que ya existe.
 - CALI-8.3 y CALI-11.10: `que el objetivo {ids} se llama {texto}`.
@@ -149,6 +149,8 @@ Después de ver la segunda versión de la maqueta («Está muy guay. Necesitamos
   - `que los objetivos {ids} se llaman {textos}, con los iconos {textos}`
   - `ve un camino con tres paradas: {textos}, en ese orden`
 - PANT-14:
+  - `que la instrucción de {ids} es {texto}` (Cucumber lo propone como `que {falta} de {ids} es {texto}`; también en MATE-10.14)
+  - `la fila de {ids} dice {texto}, con el icono {texto}`
   - `el título de {falta} dice {texto}`
   - `el título de {falta} dice {texto}, con el icono {texto}`
   - `el título de la autoexplicación dice {texto}`
@@ -178,36 +180,36 @@ Después de ver la segunda versión de la maqueta («Está muy guay. Necesitamos
 **Tickets que hacen falta después** (ninguno creado; ids propuestos):
 
 1. **aceptacion MATE**, `acep-icono-objetivo-mate`: los pasos de MATE-10, con el catálogo de prueba de sus Antecedentes y la IA de prueba que entrega `nombre`, `icono` e `iconos_sugeridos`. `toca: [tests/aceptacion/pasos/material-nombres-iconos.ts, tests/aceptacion/soporte/]`. Depende de este.
-2. **aceptacion PANT**, `acep-icono-objetivo-pant`: los pasos de PANT-11 (11.1, 11.2, 11.3 y 11.6 cambiados, 11.8 y 11.9) y de PANT-14, y los dos de los nombres que comparten BUCL-4 y CALI («se llaman … con los iconos …» y «se llama …»), en un fichero común. `toca: [tests/aceptacion/pasos/pantallas.ts, tests/aceptacion/pasos/nombres-objetivos.ts]`. Depende de este y de `pant-pasos-rangos` (los dos tocan `pantallas.ts`).
+2. **aceptacion PANT**, `acep-icono-objetivo-pant`: los pasos de PANT-11 (11.1, 11.2, 11.3 y 11.6 cambiados, 11.8 y 11.9) y de PANT-14 (14.1 a 14.3), y los dos de los nombres que comparten BUCL-4 y CALI («se llaman … con los iconos …» y «se llama …»), en un fichero común. `toca: [tests/aceptacion/pasos/pantallas.ts, tests/aceptacion/pasos/nombres-objetivos.ts]`. Depende de este y de `pant-pasos-rangos` (los dos tocan `pantallas.ts`).
 3. **impl MATE**, `impl-icono-objetivo-mate`: el formato (`ObjetivoContenido` de `src/aplicacion/comun/contenido.ts:76` gana `nombre` e `icono`; el borrador, además, `iconos_sugeridos`), la validación con el límite de 30 y el catálogo, los sugeridos que se quitan y se completan (MATE-10.16), la petición con el catálogo y O3, la petición al abrir una pantalla del dominio, la revisión «Nombres e iconos» con su rejilla y «Ver todos», y el aviso de Material. `toca: [src/aplicacion/comun/contenido.ts, src/aplicacion/mate/, src/interfaz/pantallas/material/, tests/unidad/, config/en-rojo/MATE-10.*]`. Depende de 1 y del catálogo (duda e).
-4. **impl PANT**, `impl-icono-objetivo-pant`: el icono, la insignia y el nombre en Progreso (PANT-11) y el nombre en las pantallas de PANT-14, con el respaldo «Objetivo 2». Las pantallas que hoy ponen el id: `src/interfaz/pantallas/practica/instruccion.ts:46`, `practica/ejemplo.ts:43`, `practica/autoexplicacion.ts:47`, `material/cuerpo-de-revision.ts:75`, `material/pieza-de-revision.ts:12`, `material/documento-para-leer.ts:78-80`, `bucl/ajuste.ts:38`, `bucl/resultados.ts:16`, `bucl/calibracion.ts:54` y `pant-hoy.ts:51`, y los textos de BUCL-4 y CALI-8.3 y 11.10. `toca: [src/interfaz/pantallas/, src/interfaz/iconos/, tests/unidad/, config/en-rojo/PANT-11.*, config/en-rojo/PANT-14.*, config/en-rojo/BUCL-4.*, config/en-rojo/CALI-8.3, config/en-rojo/CALI-11.10]`. Depende de 2 y de 3.
+4. **impl PANT**, `impl-icono-objetivo-pant`: el icono, la insignia y el nombre en Progreso (PANT-11) y el nombre en las pantallas de PANT-14, con el respaldo de la instrucción recortada a 30 caracteres (PANT-14.2 y 14.3). Las pantallas que hoy ponen el id: `src/interfaz/pantallas/practica/instruccion.ts:46`, `practica/ejemplo.ts:43`, `practica/autoexplicacion.ts:47`, `material/cuerpo-de-revision.ts:75`, `material/pieza-de-revision.ts:12`, `material/documento-para-leer.ts:78-80`, `bucl/ajuste.ts:38`, `bucl/resultados.ts:16`, `bucl/calibracion.ts:54` y `pant-hoy.ts:51`, y los textos de BUCL-4 y CALI-8.3 y 11.10. `toca: [src/interfaz/pantallas/, src/interfaz/iconos/, tests/unidad/, config/en-rojo/PANT-11.*, config/en-rojo/PANT-14.*, config/en-rojo/BUCL-4.*, config/en-rojo/CALI-8.3, config/en-rojo/CALI-11.10]`. Depende de 2 y de 3.
 5. **ARNES**, `arnes-peticion-o2-o3`: dos filas en la tabla «Lo que se pide a la IA» de `docs/plan.md:1151`, O2 (nombre, icono y 11 sugeridos del catálogo) y O3 (solo nombre e icono de objetivos aprobados), con su origen: decisión del dueño (07-12-2026) y extrapolación del autor; el informe no lo trata. `toca: [docs/plan.md]`.
 6. **specs MATE**, `specs-catalogo-iconos`: `config/parametros/catalogo_iconos_objetivo.json`, el catálogo de unos 150 iconos en unos 15 ámbitos (decisión 6), con el ámbito, el id y el tema de cada icono; tiene que llevar «limites», «derivadas», «cadena» y «tema-general». Ver la duda e. `toca: [config/parametros/catalogo_iconos_objetivo.json]`.
 7. La decisión 8 (la muestra de iconos por ámbito y el segundo dominio en Progreso) es de `pant-maqueta-rangos` (PR #231) o de un ticket de PANT, no de este carril.
 
 ## Dudas
 
-**¿Cómo se llama un objetivo que no tiene nombre ni propuesta?** Respuesta: pendiente.
+**¿Cómo se llama un objetivo que no tiene nombre ni propuesta?** Respuesta (dueño, 07-12-2026): Instrucción recortada: se nombra con su instrucción recortada a 30 caracteres, cortada antes de la palabra que no cabe y con «…» al final si se ha cortado («Palabra entera y «…»»); el icono sigue siendo «tema-general». Escrito en PANT-14.2, PANT-14.3 y MATE-10.14, con el mismo límite de config/parametros/longitud_maxima_nombre_objetivo.json.
 - **Hallazgo.** Sin IA, o mientras llega la respuesta, un objetivo aprobado no tiene nombre (MATE-10.14), y las pantallas no pueden enseñar «O2» (PANT-14).
 - **Propuesta (recomendada).** «Objetivo 2», con el número de su orden en el contenido, y el icono «tema-general». Así lo escribe PANT-14.2.
 - **Alternativa.** La instrucción del objetivo, recortada a 30 caracteres: dice más, pero suele cortarse a mitad de frase.
 
-**¿Se aprueban los nombres y los iconos de una vez, aunque MATE-5 pide aprobar cada pieza una a una?** Respuesta: pendiente.
+**¿Se aprueban los nombres y los iconos de una vez, aunque MATE-5 pide aprobar cada pieza una a una?** Respuesta (dueño, 07-12-2026): Todos a la vez, la propuesta.
 - **Hallazgo.** MATE-5 existe para que nada entre en la práctica sin que la persona lo vea; un nombre o un icono no cambian lo que se practica.
 - **Propuesta (recomendada).** Un solo botón, «Aprobar los nombres y los iconos», en la revisión «Nombres e iconos», que enseña todos a la vez (MATE-10.13). Los de un objetivo nuevo del borrador se aprueban con el objetivo, una a una.
 - **Alternativa.** Aprobar cada nombre por separado, como las piezas: más pulsaciones para algo que no entra en la práctica.
 
-**¿Qué pasa con un icono sugerido que no vale, o con menos de 11?** Respuesta: pendiente.
+**¿Qué pasa con un icono sugerido que no vale, o con menos de 11?** Respuesta (dueño, 07-12-2026): Quitar y completar, la propuesta.
 - **Hallazgo.** La decisión 7 pide 12 iconos en la rejilla, pero no dice qué hacer si la IA se equivoca en un sugerido.
 - **Propuesta (recomendada).** El sugerido que no es del catálogo, se repite o es el elegido se quita sin apartar la pieza, y la lista se completa con el ámbito del elegido y después con el resto del catálogo, en su orden; si son más de 11, se queda con los 11 primeros (MATE-10.16). Sin propuesta de la IA, la revisión enseña el catálogo entero (MATE-10.14).
 - **Alternativa.** Apartar la pieza entera, como con un icono que no vale: pierde un objetivo bueno por una ayuda para elegir.
 
-**¿Las etiquetas de Anki y los ficheros de datos siguen con el id del objetivo?** Respuesta: pendiente.
+**¿Las etiquetas de Anki y los ficheros de datos siguen con el id del objetivo?** Respuesta (dueño, 07-12-2026): Siguen con el código, la propuesta.
 - **Hallazgo.** `features/dominio.feature:145` y la etiqueta de Anki usan el id, y los CSV de INST y `contenido/` también.
 - **Propuesta (recomendada).** Sí: son datos, no pantallas, y un nombre puede cambiar. Este PR no los toca (`features/dominio.feature` es de `specs-dominio-perdido`).
 - **Alternativa.** Poner el nombre en la etiqueta de Anki: Anki la enseña, pero cambiaría al renombrar el objetivo.
 
-**¿Quién escribe el catálogo de unos 150 iconos, y cuándo?** Respuesta: pendiente.
+**¿Quién escribe el catálogo de unos 150 iconos, y cuándo?** Respuesta (dueño, 07-12-2026): Ticket tras la maqueta, la propuesta. La maqueta (#231) ya está aprobada y espera la fusión del dueño.
 - **Hallazgo.** MATE-10 cita `config/parametros/catalogo_iconos_objetivo.json`, que este PR no crea: sus ids tienen que coincidir con los iconos dibujados, y la muestra por ámbitos (decisión 8) está en la maqueta de `pant-maqueta-rangos` (PR #231), sin fusionar.
 - **Propuesta (recomendada).** Un ticket specs aparte (`specs-catalogo-iconos`, nota 6), después de la maqueta, que escribe el catálogo con los ids que use la maqueta; impl lo necesita antes de empezar.
 - **Alternativa.** Escribirlo ya, con ids del autor, y que la maqueta y los dibujos se ajusten a él.
