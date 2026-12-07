@@ -305,6 +305,78 @@ const REGLAS_DE_LA_NUMERICA: readonly Regla[] = [
   REGLA_DE_LA_TOLERANCIA_CON_VALOR_CERO,
 ];
 
+// Las propiedades de los otros grupos de la respuesta: una abierta no puede traer ninguna.
+const PROPIEDADES_DE_LAS_CERRADAS: readonly string[] = ['opciones', 'aceptadas', 'valor', 'unidades', 'tolerancia'];
+
+/** Una abierta no admite las propiedades de una cerrada (RECU-7): la corrige la IA y nada se compara. */
+const REGLA_DE_LA_ABIERTA_SIN_CERRADAS: Regla = (respuesta) =>
+  PROPIEDADES_DE_LAS_CERRADAS.some((propiedad) => respuesta[propiedad] !== undefined) ? 'respuesta' : undefined;
+
+/** Los objetos de una lista que viene de un fichero sin tipar; lo que no es un objeto, o no es lista, se descarta. */
+function registrosDe(valor: unknown): readonly Registro[] {
+  return esLista(valor) ? valor.filter(esRegistro) : [];
+}
+
+/**
+ * Cada criterio de la rúbrica tiene un `nivel_que_basta` que es el `nivel` de uno de sus niveles (RECU-7.5).
+ * Falla en `nivel_que_basta`. Se mira después de `faltaDeLaRubrica`, así que todos los `nivel` ya son números:
+ * un `nivel_que_basta` que falta, o que no es un número, no coincide con ninguno y falla igual.
+ */
+const REGLA_DEL_NIVEL_QUE_BASTA: Regla = (respuesta) => {
+  const basta = (criterio: Registro): boolean =>
+    registrosDe(criterio['niveles']).some((nivel) => nivel['nivel'] === criterio['nivel_que_basta']);
+  return registrosDe(respuesta['rubrica']).every(basta) ? undefined : 'nivel_que_basta';
+};
+
+// El orden de las reglas da igual: `esEjemploDeLaAbierta` solo dice si todas se cumplen.
+const REGLAS_DEL_EJEMPLO_DE_LA_ABIERTA: readonly Regla[] = [
+  exigir('nivel', esNumero),
+  ...['criterio', 'ejemplo'].map((nombre) => exigir(nombre, esTextoNoVacio)),
+];
+
+/** Si `ejemplo` es un objeto con `criterio`, `nivel` y `ejemplo`, del tipo que toca. */
+function esEjemploDeLaAbierta(ejemplo: unknown): boolean {
+  return esRegistro(ejemplo) && primeraFalta(ejemplo, REGLAS_DEL_EJEMPLO_DE_LA_ABIERTA) === undefined;
+}
+
+/**
+ * Los `ejemplos` son una lista de ejemplos bien formados y cubren la rúbrica: cada nivel de cada criterio tiene el
+ * suyo, que lo nombra por el texto del `criterio` y por el número del `nivel` (I12: la IA los recibe para anclar
+ * la nota). Los ejemplos de más, de un criterio o un nivel que la rúbrica no tiene, no son un fallo. Falla en
+ * `ejemplos`. Se mira después de `faltaDeLaRubrica`, así que la rúbrica ya es una lista de criterios con niveles.
+ */
+const REGLA_DE_LOS_EJEMPLOS_DE_LA_ABIERTA: Regla = (respuesta) => {
+  const ejemplos = respuesta['ejemplos'];
+  const cubierto = (criterio: Registro): boolean =>
+    registrosDe(criterio['niveles']).every((nivel) =>
+      registrosDe(ejemplos).some((e) => e['criterio'] === criterio['criterio'] && e['nivel'] === nivel['nivel']),
+    );
+  const bienFormados = esLista(ejemplos) && ejemplos.every(esEjemploDeLaAbierta);
+  return bienFormados && registrosDe(respuesta['rubrica']).every(cubierto) ? undefined : 'ejemplos';
+};
+
+/**
+ * Las reglas de la respuesta de una pregunta abierta (RECU-7; decisión del dueño del 07-12-2026: se valida su
+ * forma, también al aprobar el material). Si la respuesta trae además un grupo anterior de
+ * `GRUPOS_DE_LA_RESPUESTA` (`opciones`, `aceptadas` o la numérica), las reglas de ese grupo se comprueban antes: si
+ * está mal formado falla con su propio nombre, y si está bien formado falla aquí en `respuesta`. Fallan, en este
+ * orden y con este nombre:
+ * - `respuesta`, si trae además `opciones`, `aceptadas`, `valor`, `unidades` o `tolerancia`: una abierta solo la
+ *   corrige la IA;
+ * - lo que diga `faltaDeLaRubrica` (`rubrica`, `criterio`, `niveles`, `nivel`, `descriptor`);
+ * - `nivel_que_basta`, si un criterio no lo trae o no es el `nivel` de uno de sus niveles;
+ * - `referencia`, si no es un texto no vacío;
+ * - `ejemplos`, si no es una lista de `{criterio, nivel, ejemplo}` (texto no vacío, número, texto no vacío) o si a
+ *   algún nivel de algún criterio de la rúbrica le falta su ejemplo (la IA los recibe para anclar la nota, I12).
+ */
+const REGLAS_DE_LA_ABIERTA: readonly Regla[] = [
+  REGLA_DE_LA_ABIERTA_SIN_CERRADAS,
+  faltaDeLaRubrica,
+  REGLA_DEL_NIVEL_QUE_BASTA,
+  exigir('referencia', esTextoNoVacio),
+  REGLA_DE_LOS_EJEMPLOS_DE_LA_ABIERTA,
+];
+
 /**
  * Los grupos de reglas de una respuesta, en el orden en que se comprueban. Un grupo «viene» en cuanto
  * está alguna de sus propiedades de entrada (que no valga `undefined`): así las `unidades` sin `valor`
@@ -317,11 +389,12 @@ const GRUPOS_DE_LA_RESPUESTA: readonly {
   { propiedades: ['opciones'], reglas: REGLAS_DE_LAS_OPCIONES },
   { propiedades: ['aceptadas'], reglas: REGLAS_DE_LAS_ACEPTADAS },
   { propiedades: ['valor', 'unidades', 'tolerancia'], reglas: REGLAS_DE_LA_NUMERICA },
+  { propiedades: ['rubrica', 'referencia', 'ejemplos'], reglas: REGLAS_DE_LA_ABIERTA },
 ];
 
 /**
  * La respuesta lleva `opciones`, `aceptadas`, las propiedades de una numérica (`valor`, `unidades`,
- * `tolerancia`) o varios de esos grupos. Se comprueba cada grupo que viene, en ese orden, porque la
+ * `tolerancia`), las de una pregunta abierta (`rubrica`, `referencia`, `ejemplos`) o varios de esos grupos. Se comprueba cada grupo que viene, en ese orden, porque la
  * corrección da prioridad a la numérica y después a `aceptadas`, y un grupo mal formado volvería a
  * colarse. Una respuesta sin ningún grupo falla en `respuesta`.
  */
