@@ -3,6 +3,8 @@
 // dudosa. Quien llama pide las pasadas a la IA (`correcciones_por_pregunta_abierta` veces, cada una por separado) y
 // le pasa a `juntarPasadas` las que se leyeron.
 
+import { sinIndefinidos } from '../comun/sin-indefinidos.ts';
+
 /** Un criterio de la rúbrica, con sus niveles y descriptores y, si lo hay, el nivel que basta para acertar. */
 export interface CriterioACorregir {
   readonly criterio: string;
@@ -32,6 +34,8 @@ export interface CriterioCorregido {
   readonly descriptorDelNivelMasAlto: string;
   /** La nota más alta y la más baja se separan más que `diferenciaMaxima`: el criterio es nota dudosa. */
   readonly dudosa: boolean;
+  /** El `nivel_que_basta` del criterio en la rúbrica; sin la propiedad si el criterio no lo tiene (una tarea). */
+  readonly nivelQueBasta?: number;
 }
 
 export interface AbiertaCorregida {
@@ -172,6 +176,8 @@ function corregirCriterio(
     descriptorDeLaMediana: descriptorDe(criterio, mediana),
     descriptorDelNivelMasAlto: descriptorDe(criterio, nivelMasAlto),
     dudosa: Math.max(...notas) - Math.min(...notas) > diferenciaMaxima,
+    // Sin `nivel_que_basta` (una tarea) el campo se omite: `exactOptionalPropertyTypes` no admite `undefined`.
+    ...sinIndefinidos({ nivelQueBasta: criterio.nivel_que_basta }),
   };
 }
 

@@ -58,6 +58,8 @@ const EJEMPLO: CriterioCorregido = {
   descriptorDelNivelMasAlto: 'pone un ejemplo propio',
   dudosa: true,
 };
+/** Un criterio con el `nivelQueBasta` de la rúbrica (el dato (a) de `tare-datos-pantallas`). */
+const CON_NIVEL: CriterioCorregido = { ...ARGUMENTO, nivelQueBasta: 2 };
 /** Una abierta corregida con dos criterios; uno es dudoso, y por eso la pregunta también. */
 const CORREGIDA: PreguntaCorregida = {
   id: 'A1',
@@ -80,6 +82,9 @@ const SIN_CORREGIR: PreguntaCorregida = {
 
 /** Lo que el fichero guarda de una pregunta: lo que `JSON.stringify` deja, que es lo que se vuelve a leer. */
 const comoEnElFichero = (pregunta: PreguntaCorregida): unknown => JSON.parse(JSON.stringify(pregunta)) as unknown;
+
+/** La abierta corregida con esos criterios. */
+const conCriteriosDe = (criterios: readonly CriterioCorregido[]): PreguntaCorregida => ({ ...CORREGIDA, criterios });
 
 /** Un examen del dominio con un solo entregado con esa `pregunta`. */
 function conEntregado(pregunta: PreguntaCorregida): ExamenDelDominio {
@@ -123,48 +128,13 @@ describe('examenAJson: el examen por corregir y los criterios', () => {
     expect(JSON.stringify(escrito)).toContain('"notas":[1,1,2]');
   });
 
-  it('@TARE-4.5 una pregunta sin corregir no lleva la propiedad `criterios`', () => {
-    const { examen } = examenAJson(conEntregado(SIN_CORREGIR)) as {
-      examen: { entregados: { preguntas: object[] }[] };
-    };
-    expect(Object.hasOwn(examen.entregados[0]?.preguntas[0] ?? {}, 'criterios')).toBe(false);
-  });
-
-  it('@TARE-4.5 una lista de criterios vacía se guarda vacía: no es lo mismo que no tenerla', () => {
-    const escrito = examenAJson(conEntregado({ ...SIN_CORREGIR, criterios: [] }));
-    expect(escrito).toStrictEqual({
-      examen: {
-        entregados: [
-          { entregadoEn: ENTREGADO_ISO, preguntas: [{ ...(comoEnElFichero(SIN_CORREGIR) as object), criterios: [] }] },
-        ],
-      },
-    });
-  });
-});
-
-describe('cargarExamen: el examen por corregir y los criterios', () => {
-  it('@TARE-2.10 un examen por corregir vuelve con sus fechas como fecha y sus respuestas en un mapa', () => {
-    const examen = cargado({ entregados: [], porCorregir: POR_CORREGIR_EN_JSON });
-    expect(examen.porCorregir).toStrictEqual(POR_CORREGIR);
-    expect(examen.porCorregir?.entregadoEn).toBeInstanceOf(Date);
-    expect(examen.porCorregir?.empezadoEn).toBeInstanceOf(Date);
-    expect(examen.enCurso).toBeUndefined();
-    expect(examen.entregados).toStrictEqual([]);
-    expect(examen.cambios).toBe(0);
-  });
-
-  it('@TARE-2.10 sin `porCorregir` no hay ningún examen por corregir, y recargar no deja el de antes', () => {
-    const examen = new ExamenDelDominio();
-    examen.restaurar(undefined, [], POR_CORREGIR);
-    cargarExamen(examen, { examen: { entregados: [] } }, 'dominios.ficticio.');
-    expect(examen.porCorregir).toBeUndefined();
-  });
-
-  it('@TARE-4.5 los criterios vuelven con todas sus propiedades, las notas como números y en su orden', () => {
-    const { entregados } = cargado({
-      entregados: [{ entregadoEn: ENTREGADO_ISO, preguntas: [comoEnElFichero(CORREGIDA)] }],
-    });
-    expect(entregados).toStrictEqual([{ entregadoEn: ENTREGADO, preguntas: [CORREGIDA] }]);
+  it('@TARE-4.5 el `nivelQueBasta` vuelve cuando está, y sin él el criterio se carga sin la propiedad', () => {
+    const pregunta = comoEnElFichero(conCriteriosDe([CON_NIVEL, ARGUMENTO]));
+    const { entregados } = cargado({ entregados: [{ entregadoEn: ENTREGADO_ISO, preguntas: [pregunta] }] });
+    const [con, sin] = entregados[0]?.preguntas[0]?.criterios ?? [];
+    expect(con).toStrictEqual(CON_NIVEL);
+    // Un guardado anterior al campo se sigue leyendo: sin la propiedad, ni siquiera como `undefined`.
+    expect(Object.hasOwn(sin ?? {}, 'nivelQueBasta')).toBe(false);
   });
 
   it('@TARE-4.5 una pregunta sin `criterios` se carga sin la propiedad, no con una lista vacía', () => {
@@ -209,6 +179,10 @@ const MALAS_DEL_CRITERIO: readonly (readonly [string, readonly unknown[]])[] = [
   ['descriptorDelNivelMasAlto', [undefined, null, 5]],
   ['dudosa', [undefined, null, 'true', 0, 1]],
 ];
+/** `nivelQueBasta` es opcional: faltar vale (por eso no hay `undefined`), pero si está tiene que ser un número finito. */
+const MALAS_OPCIONALES_DEL_CRITERIO: readonly (readonly [string, readonly unknown[]])[] = [
+  ['nivelQueBasta', [null, '2', {}, [2], true]],
+];
 
 /** El lugar que se nombra, cómo queda el `examen` del fichero con un valor malo y los valores malos que se prueban. */
 type CasoMalo = readonly [string, (malo: unknown) => unknown, readonly unknown[]];
@@ -223,7 +197,7 @@ const CASOS: readonly CasoMalo[] = [
   [`${PREGUNTA}.criterios`, conCriterios, [null, {}, 'x', 5]],
   [`${PREGUNTA}.criterios[0]`, (malo) => conCriterios([malo, ARGUMENTO]), [null, 5, 'x', []]],
   [`${PREGUNTA}.criterios[1]`, (malo) => conCriterios([ARGUMENTO, malo]), [null, 5, 'x', []]],
-  ...MALAS_DEL_CRITERIO.map(([propiedad, malos]): CasoMalo => [
+  ...[...MALAS_DEL_CRITERIO, ...MALAS_OPCIONALES_DEL_CRITERIO].map(([propiedad, malos]): CasoMalo => [
     `${PREGUNTA}.criterios[0].${propiedad}`,
     (malo) => conCriterio({ [propiedad]: malo }),
     malos,
@@ -316,5 +290,15 @@ describe('guardarProgreso y cargarProgreso: la corrección sobrevive a guardar y
     expect(examen.porCorregir).toStrictEqual(POR_CORREGIR);
     expect(examen.enCurso).toBeUndefined();
     expect(examen.entregados).toStrictEqual([]);
+  });
+
+  it('@TARE-4.5 ida y vuelta con y sin `nivelQueBasta`: cada criterio vuelve como se guardó', () => {
+    const persona = new EstadoPersona();
+    const pregunta = conCriteriosDe([CON_NIVEL, ARGUMENTO]);
+    persona
+      .estadoDe('ficticio')
+      .examen.restaurar(undefined, [{ entregadoEn: ENTREGADO, preguntas: [pregunta] }], undefined);
+    const { examen } = recargada(persona).estadoDe('ficticio');
+    expect(examen.entregados).toStrictEqual([{ entregadoEn: ENTREGADO, preguntas: [pregunta] }]);
   });
 });

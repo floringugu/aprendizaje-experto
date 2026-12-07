@@ -86,7 +86,14 @@ describe('comprobarExamen: la proporción de abiertas', () => {
     preguntas_cerradas: cerradas,
     preguntas_abiertas: abiertas,
   });
-  const FUERA: readonly Falta[] = [{ codigo: 'abiertas_fuera_de_proporcion' }];
+  /** La falta de proporción de un examen con `abiertas` abiertas cuando se esperan `esperadas`: de `esperadas - 1` a `esperadas + 1`. */
+  const fuera = (abiertas: number, esperadas: number): readonly Falta[] => [
+    { codigo: 'abiertas_fuera_de_proporcion', abiertas, minimo: Math.max(0, esperadas - 1), maximo: esperadas + 1 },
+  ];
+
+  /** Lo que da comprobar un examen con `abiertas` abiertas cuando se esperan `esperadas`. */
+  const veredicto = (esperado: string, abiertas: number, esperadas: number): readonly Falta[] | 'sin faltas' =>
+    esperado === 'fuera' ? fuera(abiertas, esperadas) : 'sin faltas';
 
   it.each([
     [3, 'acepta', 'sin_faltas'],
@@ -99,12 +106,15 @@ describe('comprobarExamen: la proporción de abiertas', () => {
     (abiertas, _veredicto, esperado) => {
       const json = examenDeProporcion(10 - abiertas, abiertas, [modeloDe(6, 4)]);
 
-      expect(faltasDeComprobar(json)).toStrictEqual(esperado === 'fuera' ? FUERA : 'sin faltas');
+      expect(faltasDeComprobar(json)).toStrictEqual(veredicto(esperado, abiertas, 4));
     },
   );
 
   it('@TARE-2.7 tiene 6 preguntas abiertas: el examen de 10 preguntas del escenario', () => {
-    expect(faltasDeComprobar(examenDeProporcion(4, 6, [modeloDe(6, 4)]))).toStrictEqual(FUERA);
+    // Se esperan 4: de 3 a 5 abiertas.
+    expect(faltasDeComprobar(examenDeProporcion(4, 6, [modeloDe(6, 4)]))).toStrictEqual([
+      { codigo: 'abiertas_fuera_de_proporcion', abiertas: 6, minimo: 3, maximo: 5 },
+    ]);
   });
 
   it.each([
@@ -118,7 +128,7 @@ describe('comprobarExamen: la proporción de abiertas', () => {
     (abiertas, _veredicto, esperado) => {
       const json = examenDeProporcion(5 - abiertas, abiertas, [modeloDe(1, 1)]);
 
-      expect(faltasDeComprobar(json)).toStrictEqual(esperado === 'fuera' ? FUERA : 'sin faltas');
+      expect(faltasDeComprobar(json)).toStrictEqual(veredicto(esperado, abiertas, 3));
     },
   );
 
@@ -132,7 +142,7 @@ describe('comprobarExamen: la proporción de abiertas', () => {
     (abiertas, _veredicto, esperado) => {
       const json = examenDeProporcion(10 - abiertas, abiertas, [modeloDe(2, 1)]);
 
-      expect(faltasDeComprobar(json)).toStrictEqual(esperado === 'fuera' ? FUERA : 'sin faltas');
+      expect(faltasDeComprobar(json)).toStrictEqual(veredicto(esperado, abiertas, 3));
     },
   );
 
@@ -146,13 +156,19 @@ describe('comprobarExamen: la proporción de abiertas', () => {
     (abiertas, _veredicto, esperado) => {
       const json = examenDeProporcion(10 - abiertas, abiertas, [modeloDe(6, 4), modeloDe(2, 8)]);
 
-      expect(faltasDeComprobar(json)).toStrictEqual(esperado === 'fuera' ? FUERA : 'sin faltas');
+      expect(faltasDeComprobar(json)).toStrictEqual(veredicto(esperado, abiertas, 6));
     },
   );
 
+  it('@TARE-2.7 el mínimo no baja de 0 cuando se esperan 0 abiertas, y el máximo es 1', () => {
+    const [falta] = faltasDeComprobar(examenDeProporcion(8, 2, [modeloDe(6, 0)])) as readonly Falta[];
+
+    expect(falta).toMatchObject({ minimo: 0, maximo: 1 });
+  });
+
   it('@TARE-2.7 si los modelos no tienen abiertas, no se admite ninguna más allá de la primera', () => {
     expect(faltasDeComprobar(examenDeProporcion(9, 1, [modeloDe(6, 0)]))).toStrictEqual('sin faltas');
-    expect(faltasDeComprobar(examenDeProporcion(8, 2, [modeloDe(6, 0)]))).toStrictEqual(FUERA);
+    expect(faltasDeComprobar(examenDeProporcion(8, 2, [modeloDe(6, 0)]))).toStrictEqual(fuera(2, 0));
   });
 
   it.each([
@@ -170,12 +186,17 @@ describe('comprobarExamen: la proporción de abiertas', () => {
     const json = examenDeProporcion(7, 3, [modeloDe(0, 0), modeloDe(6, 4)]);
 
     expect(faltasDeComprobar(json)).toStrictEqual('sin faltas');
-    expect(faltasDeComprobar(examenDeProporcion(9, 1, [modeloDe(0, 0), modeloDe(6, 4)]))).toStrictEqual(FUERA);
-    expect(faltasDeComprobar(examenDeProporcion(10, 0, [modeloDe(0, 0), modeloDe(6, 4)]))).toStrictEqual(FUERA);
+    expect(faltasDeComprobar(examenDeProporcion(9, 1, [modeloDe(0, 0), modeloDe(6, 4)]))).toStrictEqual(fuera(1, 4));
+    expect(faltasDeComprobar(examenDeProporcion(10, 0, [modeloDe(0, 0), modeloDe(6, 4)]))).toStrictEqual(fuera(0, 4));
   });
 });
 
 describe('comprobarExamen: enunciados ya vistos', () => {
+  const ENERO = new Date('2026-01-10T10:00:00Z');
+  const MARZO = new Date('2026-03-10T10:00:00Z');
+  const JUNIO = new Date('2026-06-10T10:00:00Z');
+  const deExamen = (enunciado: string, entregadoEn: Date) => ({ enunciado, entregadoEn });
+
   const conEnunciado = (enunciado: string): Json =>
     conPreguntas(cerrada('C1', 'O1', { enunciado }), cerrada('C2', 'O2'), cerrada('C3', 'O3'), abierta('A1'));
 
@@ -187,11 +208,43 @@ describe('comprobarExamen: enunciados ya vistos', () => {
     ]);
   });
 
-  it('@TARE-3.3 con el mismo enunciado que una pregunta de un examen anterior', () => {
-    const contexto = { ...O1_O2_O3, enunciadosDeExamenes: ['¿Qué es la memoria?'] };
+  it('@TARE-3.3 si varios exámenes tienen ese enunciado, la fecha es la del más reciente, esté donde esté en la lista', () => {
+    const contexto = {
+      ...O1_O2_O3,
+      enunciadosDeExamenes: [
+        deExamen('¿Qué es la memoria?', MARZO),
+        deExamen('¿qué es la MEMORIA?', JUNIO),
+        deExamen('¿Qué es la memoria?', ENERO),
+      ],
+    };
 
     expect(faltasDeComprobar(conEnunciado('¿Qué es la memoria?'), contexto)).toStrictEqual([
-      deLaPregunta('repite_enunciado_de_examen_anterior', 'C1'),
+      { ...deLaPregunta('repite_enunciado_de_examen_anterior', 'C1'), examenDel: JUNIO },
+    ]);
+  });
+
+  it('@TARE-3.3 dos preguntas repetidas de exámenes distintos dan dos faltas, cada una con su fecha', () => {
+    const contexto = {
+      ...O1_O2_O3,
+      enunciadosDeExamenes: [deExamen('Enunciado de C1', ENERO), deExamen('Enunciado de C2', MARZO)],
+    };
+
+    expect(
+      faltasDeComprobar(
+        conPreguntas(cerrada('C1', 'O1'), cerrada('C2', 'O2'), cerrada('C3', 'O3'), abierta('A1')),
+        contexto,
+      ),
+    ).toStrictEqual([
+      { ...deLaPregunta('repite_enunciado_de_examen_anterior', 'C1'), examenDel: ENERO },
+      { ...deLaPregunta('repite_enunciado_de_examen_anterior', 'C2'), examenDel: MARZO },
+    ]);
+  });
+
+  it('@TARE-3.3 con el mismo enunciado que una pregunta de un examen anterior', () => {
+    const contexto = { ...O1_O2_O3, enunciadosDeExamenes: [deExamen('¿Qué es la memoria?', MARZO)] };
+
+    expect(faltasDeComprobar(conEnunciado('¿Qué es la memoria?'), contexto)).toStrictEqual([
+      { ...deLaPregunta('repite_enunciado_de_examen_anterior', 'C1'), examenDel: MARZO },
     ]);
   });
 
@@ -213,7 +266,7 @@ describe('comprobarExamen: enunciados ya vistos', () => {
     const contexto = {
       ...O1_O2_O3,
       enunciadosDelContenido: ['¿Qué es la memoria?'],
-      enunciadosDeExamenes: ['Define la memoria'],
+      enunciadosDeExamenes: [deExamen('Define la memoria', MARZO)],
     };
 
     expect(faltasDeComprobar(conEnunciado('Explica qué es la memoria'), contexto)).toBe('sin faltas');
@@ -235,13 +288,13 @@ describe('comprobarExamen: enunciados ya vistos', () => {
     const contexto = {
       ...O1_O2_O3,
       enunciadosDelContenido: ['¿Qué es la memoria?', 'Enunciado de C3'],
-      enunciadosDeExamenes: ['  ¿QUÉ ES la memoria?'],
+      enunciadosDeExamenes: [deExamen('  ¿QUÉ ES la memoria?', MARZO)],
     };
 
     expect(faltasDeComprobar(conEnunciado('¿Qué es la memoria?'), contexto)).toStrictEqual([
       deLaPregunta('repite_enunciado_del_contenido', 'C1'),
       deLaPregunta('repite_enunciado_del_contenido', 'C3'),
-      deLaPregunta('repite_enunciado_de_examen_anterior', 'C1'),
+      { ...deLaPregunta('repite_enunciado_de_examen_anterior', 'C1'), examenDel: MARZO },
     ]);
   });
 
@@ -249,7 +302,7 @@ describe('comprobarExamen: enunciados ya vistos', () => {
     const contexto = {
       objetivos: ['O1', 'O2', 'O3', 'O4'],
       enunciadosDelContenido: ['Enunciado de C1'],
-      enunciadosDeExamenes: ['Enunciado de C1'],
+      enunciadosDeExamenes: [deExamen('Enunciado de C1', JUNIO)],
     };
     const json = conPreguntas(
       cerrada('C1', 'O1'),
@@ -262,9 +315,9 @@ describe('comprobarExamen: enunciados ya vistos', () => {
     expect(faltasDeComprobar(json, contexto)).toStrictEqual([
       deLaPregunta('formato_no_valido', 'C2'),
       { codigo: 'sin_pregunta_de_objetivo', objetivo: 'O4' },
-      { codigo: 'abiertas_fuera_de_proporcion' },
+      { codigo: 'abiertas_fuera_de_proporcion', abiertas: 3, minimo: 0, maximo: 2 },
       deLaPregunta('repite_enunciado_del_contenido', 'C1'),
-      deLaPregunta('repite_enunciado_de_examen_anterior', 'C1'),
+      { ...deLaPregunta('repite_enunciado_de_examen_anterior', 'C1'), examenDel: JUNIO },
     ]);
   });
 });
