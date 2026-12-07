@@ -103,8 +103,8 @@ function bloqueDelTiempo(examen: ExamenPresentado): string {
  *    (texto del dueño, 07-12-2026, no el de la maqueta);
  * 5. `<a class="boton boton--ancho" href="/examen?dominio=<d>&n=1">Empezar el examen</a>` (dominio con `encodeURIComponent`
  *    y el `href` escapado).
- * PENDIENTE(tare-datos-pantallas): de un modelo de internet la maqueta enseña también el título del examen; `modelos` no lo
- * trae, y no se inventa.
+ * De un modelo de internet la maqueta enseña también el título del examen; `modelos` no lo trae y no se inventa (D-TARE-13
+ * de `docs/deuda-diseno.md`).
  */
 export function cuerpoDeEmpezar(dominio: string, examen: ExamenPresentado): string {
   // La dirección del botón lleva `&`: se escapa entera (`&amp;`) por ir dentro de un atributo.
@@ -167,8 +167,7 @@ export interface VistaDeNoCumple {
  * `empezar-sin-modelos.html` (`titulo-sin-modelos`, «No hay examen todavía», «No se han encontrado exámenes de modelo. Puedes
  * subir uno al material.»), el enlace `<a class="boton boton--ancho" href="/material">Subir un examen al material</a>` y el
  * formulario de «Pedirlo otra vez» con `boton--secundario boton--ancho`. Sin faltas, no sale la lista ni su `<p>`.
- * PENDIENTE(tare-datos-pantallas): las líneas llevarán el número y la fecha («Tiene 6 preguntas abiertas, y debería tener
- * entre 3 y 5») cuando la falta los traiga; hoy salen sin ellos.
+ * Las líneas llevan los números y la fecha de cada falta, como las redacta `textoDeLaFalta`.
  */
 export function cuerpoDeNoCumple(vista: VistaDeNoCumple): string {
   const bloque = vista.ofrece === 'pedirlo_otra_vez' ? bloqueDeLasFaltas(vista) : bloqueDeSinModelos(vista.dominio);

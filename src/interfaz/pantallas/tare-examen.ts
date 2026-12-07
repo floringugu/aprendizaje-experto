@@ -70,7 +70,6 @@ function paginaEnCurso(
   n: number | undefined,
 ): Resultado<Pagina> {
   const { examen } = estado;
-  // Las respuestas guardadas no llegan en `ExamenPresentado`: hoy el campo vuelve vacío (PENDIENTE(tare-datos-pantallas)).
   if (n !== undefined && n >= 1 && n <= examen.preguntas.length) {
     return paginaDelExamenFinal(cuerpoEnCurso({ dominio, examen, n, ahora: new Date() }));
   }
@@ -149,8 +148,7 @@ async function empezarElExamen({ aplicacion, dispositivo }: PeticionDePantalla, 
 }
 
 /**
- * Guarda la respuesta de la vista. Una respuesta vacía no se envía: no borra la que ya hay guardada, que la vista aún no
- * enseña. Si el caso de uso rechaza (no hay examen o la pregunta no es suya) no hay nada que hacer: la página lo dirá.
+ * Guarda la respuesta de la vista. Una respuesta vacía no se envía: no borra la que ya hay guardada. Si el caso de uso rechaza (no hay examen o la pregunta no es suya) no hay nada que hacer: la página lo dirá.
  */
 function guardarLaRespuesta({ aplicacion, parametros }: PeticionDePantalla, dominio: string, pregunta: string): void {
   const respuesta = parametros.get('respuesta') ?? '';
@@ -201,13 +199,14 @@ async function entregarElExamen(peticion: PeticionDePantalla, dominio: string): 
  *     con su motivo. Si no se ofrece, rechaza con «El examen final aparece al dominar todos los objetivos.».
  *   Las faltas se guardan ya redactadas con `textoDeLaFalta` (`src/aplicacion/pant/pantalla-examen.ts`). Las páginas llevan
  *   `titulo` `TITULO_DEL_EXAMEN` (`./tare/pagina-de-corrigiendo.ts`) y ninguna pestaña.
- *   PENDIENTE(tare-datos-pantallas): sin las respuestas guardadas en `ExamenPresentado`, no se elige «la primera sin responder»
- *   (sin `n` sale el resumen) ni se rellena el campo al volver a una pregunta.
+ *   Las respuestas guardadas llegan en `examen.preguntas[i].respuesta`: con `n` en rango, `cuerpoEnCurso` recibe la de esa pregunta
+ *   (`respuesta`) y el campo vuelve relleno. Sin `n` o fuera de rango: si ninguna pregunta tiene respuesta, el resumen
+ *   (`cuerpoDeEmpezar`, que lleva a `n=1`); si alguna la tiene, la vista de la primera pregunta sin responder, y si todas la
+ *   tienen, la de la última. No se guardan respuestas en memoria.
  * - `acciones['/examen/empezar']`: sin `dominio`, redirige a `/`. Borra las faltas recordadas, pide el examen con
  *   `empezarExamenFinal` y, si no se presenta, las recuerda; redirige a `/examen?dominio=<d>` (con `encodeURIComponent`).
  * - `acciones['/examen/responder']`: sin `dominio` o sin `pregunta`, redirige a `/`. Con `respuesta` no vacía, llama a
- *   `responderPreguntaDelExamen({ dominio, pregunta, respuesta })` (si rechaza, sigue); una `respuesta` vacía no se envía, para
- *   no borrar la guardada que la vista aún no enseña. Redirige a `/examen?dominio=<d>&n=<n-1>` con `va=anterior`, `n+1` con
+ *   `responderPreguntaDelExamen({ dominio, pregunta, respuesta })` (si rechaza, sigue); una `respuesta` vacía no se envía (no borra la guardada). Redirige a `/examen?dominio=<d>&n=<n-1>` con `va=anterior`, `n+1` con
  *   `va=siguiente`, o a `n` si no hay `va` o `n` no es un entero; sin `n`, a `/examen?dominio=<d>`.
  * - `acciones['/examen/entregar']`: sin `dominio`, redirige a `/`. Con `pregunta` y `respuesta` no vacía, la guarda como
  *   `/examen/responder` (la vista que se ve es la última que escribió la persona). Llama a `entregarExamenFinal`; si acepta,
