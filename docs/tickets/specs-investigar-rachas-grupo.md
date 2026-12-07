@@ -1,7 +1,7 @@
 ---
 fase: specs
 area: PANT
-depende: [specs-rangos]
+depende: [specs-rangos, pant-rangos]
 toca: [docs/investigacion.md, docs/tickets/specs-investigar-rachas-grupo.md]
 estado: abierto
 ---

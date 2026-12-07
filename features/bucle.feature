@@ -51,12 +51,12 @@ Característica: Bucle semanal de retroalimentación
     Escenario: Los cinco pasos se presentan en el orden del informe
       Cuando se ejecuta el bucle semanal
       Entonces la persona ve, en este orden, los pasos:
-        | paso | contenido                                                              |
-        | 1    | resultados de las pruebas de la semana: acierto sin ayuda por objetivo |
-        | 2    | calibración: confianza media frente a acierto                          |
-        | 3    | ajuste de la ayuda de cada objetivo                                    |
-        | 4    | repasos reprogramados hasta el siguiente bucle                         |
-        | 5    | revisión del plan: intención de implementación y sueño                 |
+        | paso | contenido                                                                                 |
+        | 1    | resultados de las pruebas de la semana: acierto sin ayuda y cambios de rango por objetivo |
+        | 2    | calibración: confianza media frente a acierto                                             |
+        | 3    | ajuste de la ayuda de cada objetivo                                                       |
+        | 4    | repasos reprogramados hasta el siguiente bucle                                            |
+        | 5    | revisión del plan: intención de implementación y sueño                                    |
 
     @BUCL-2.2 @evidencia-4 @evidencia-2.5
     Escenario: El primer paso mide con pruebas, no con autoevaluación
@@ -134,3 +134,77 @@ Característica: Bucle semanal de retroalimentación
       Dado que la persona cambia su intención de implementación en el paso 5
       Cuando termina el bucle semanal
       Entonces sus objetivos dominados, su fase, sus pasos retirados y sus fechas de repaso no cambian por ello
+
+  @BUCL-4 @evidencia-2.2 @evidencia-2.4 @extrapolacion
+  Regla: El paso 1 dice los cambios de rango y de nivel desde el bucle anterior
+    El paso 1 dice, junto al acierto de cada objetivo, cómo ha cambiado su rango o su nivel de Bronce
+    desde el bucle anterior (MAST-9, MAST-10, MAST-11): «O2 sube a Oro», «O1 vuelve a Bronce II». Es
+    información sobre la tarea una vez por semana (`docs/investigacion.md:111`), sin un bucle de
+    recompensa que invite a buscar la subida (`docs/investigacion.md:162`): por eso no hay ningún
+    aviso al terminar una sesión. Solo cuenta el rango de entonces frente al de ahora, y el de
+    entonces se calcula con los datos hasta la fecha del bucle anterior, sin guardar nada. El
+    primer bucle compara con el final del diagnóstico (BUCL-1.3). Es decisión del dueño (06-12-2026)
+    sobre ese respaldo, y extrapolación del autor.
+
+    Antecedentes:
+      Dado que el umbral de dominio configurado es del 85 %
+      Y que las semanas de retención diferida configuradas son 1 y 4
+      Y que el corte de Bronce II configurado es del 50 %
+      Y que el corte de Bronce III configurado es del 70 %
+
+    @BUCL-4.1 @extrapolacion
+    Esquema del escenario: El paso 1 dice cómo ha cambiado el rango o el nivel de un objetivo
+      Dado que el último bucle semanal se ejecutó el 2026-03-02 y entonces O1 estaba <antes>
+      Y que el 2026-03-09 O1 está <ahora>
+      Cuando se ejecuta el bucle semanal
+      Entonces el paso 1 dice «<texto>» junto al acierto de O1
+
+      Ejemplos:
+        | antes           | ahora           | texto                  |
+        | sin rango       | en «Bronce I»   | O1 empieza en Bronce I |
+        | en «Bronce I»   | en «Bronce II»  | O1 sube a Bronce II    |
+        | en «Bronce III» | en «Plata»      | O1 sube a Plata        |
+        | en «Plata»      | en «Oro»        | O1 sube a Oro          |
+        | en «Oro»        | en «Diamante»   | O1 sube a Diamante     |
+        | en «Plata»      | en «Diamante»   | O1 sube a Diamante     |
+        | en «Bronce III» | en «Bronce II»  | O1 baja a Bronce II    |
+        | en «Plata»      | en «Bronce II»  | O1 vuelve a Bronce II  |
+        | en «Diamante»   | en «Bronce III» | O1 vuelve a Bronce III |
+
+    @BUCL-4.2 @extrapolacion
+    Escenario: Un objetivo sin cambio de rango no lleva ningún cambio en el paso 1
+      Dado que el último bucle semanal se ejecutó el 2026-03-02 y entonces O1 estaba en «Plata» y O2 en «Bronce I»
+      Y que el 2026-03-09 O1 sigue en «Plata» y O2 está en «Bronce II»
+      Cuando se ejecuta el bucle semanal
+      Entonces el paso 1 dice «O2 sube a Bronce II» junto al acierto de O2
+      Y el paso 1 muestra el acierto de O1 sin ningún cambio de rango
+
+    @BUCL-4.3 @extrapolacion
+    Escenario: Solo cuenta el rango de entonces frente al de ahora
+      Dado que el último bucle semanal se ejecutó el 2026-03-02 y entonces O1 estaba en «Plata»
+      Y que O1 volvió a Bronce II el 2026-03-04 y a Plata el 2026-03-06
+      Cuando se ejecuta el bucle semanal el 2026-03-09
+      Entonces el paso 1 muestra el acierto de O1 sin ningún cambio de rango
+
+    @BUCL-4.4 @extrapolacion
+    Escenario: El primer bucle compara con el final del diagnóstico
+      Dado que la persona terminó el diagnóstico el 2026-03-02 y nunca ha ejecutado el bucle
+      Y que entonces O1 no tenía rango
+      Y que el 2026-03-09 O1 está en «Bronce II»
+      Cuando se ejecuta el bucle semanal
+      Entonces el paso 1 dice «O1 empieza en Bronce II» junto al acierto de O1
+
+    @BUCL-4.5 @extrapolacion
+    Escenario: Los cambios de rango solo salen en el paso 1
+      Dado que el último bucle semanal se ejecutó el 2026-03-02 y entonces O1 estaba en «Plata»
+      Y que el 2026-03-09 O1 está en «Oro»
+      Cuando se ejecuta el bucle semanal
+      Entonces el paso 1 dice «O1 sube a Oro» junto al acierto de O1
+      Y los pasos 2, 3, 4 y 5 no dicen nada de cambios de rango
+
+    @BUCL-4.6 @extrapolacion
+    Escenario: Terminar una sesión no avisa de ningún cambio de rango
+      Dado que durante una sesión de práctica O1 pasa de «Bronce III» a «Plata»
+      Cuando la persona termina la sesión
+      Entonces la aplicación no le dice nada de un cambio de rango ni de nivel
+      Y el paso 1 del siguiente bucle semanal dice «O1 sube a Plata» junto al acierto de O1

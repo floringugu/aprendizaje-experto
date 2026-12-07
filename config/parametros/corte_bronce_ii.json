@@ -1,0 +1,8 @@
+{
+  "descripcion": "Acierto mínimo sin ayuda de un objetivo para estar en Bronce II en vez de Bronce I. Por debajo, Bronce I.",
+  "valor": 0.5,
+  "seccion": ["2.2", "2.4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El rango informa del dominio real con información sobre la tarea (sección 2.2, feedback; efecto sobre la motivación d = 0,33 según fuente secundaria) y sin premiar la actividad (sección 2.4, regulación introyectada). Ningún estudio da dónde cortar los niveles de Bronce: el 50 % es decisión del dueño (06-12-2026), pensada para que el tramo más largo deje ver el avance. Tiene que ser menor que «corte_bronce_iii»."
+}

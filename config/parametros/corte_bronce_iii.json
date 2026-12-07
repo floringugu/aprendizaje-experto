@@ -1,0 +1,8 @@
+{
+  "descripcion": "Acierto mínimo sin ayuda de un objetivo para estar en Bronce III en vez de Bronce II. Con el umbral de dominio, el objetivo pasa a Plata.",
+  "valor": 0.7,
+  "seccion": ["2.2", "2.4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Misma base que «corte_bronce_ii»: información sobre la tarea (sección 2.2) sin premiar la actividad (sección 2.4). Ningún estudio da dónde cortar los niveles de Bronce: el 70 % es decisión del dueño (06-12-2026). Tiene que ser mayor que «corte_bronce_ii» y menor que «umbral_dominio»."
+}

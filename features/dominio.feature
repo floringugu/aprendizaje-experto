@@ -491,3 +491,219 @@ Característica: Criterio de dominio
       Cuando se prepara la siguiente prueba de retención de O1
       Entonces I15 sigue disponible para presentarse
       Y I15 no tiene ningún intento registrado
+
+  @MAST-9 @evidencia-2.2 @evidencia-2.4 @extrapolacion
+  Regla: El rango de un objetivo sale de su dominio y de su retención
+    El dueño decidió el 06-12-2026 que cada objetivo tenga un rango, de Bronce a Diamante, para que
+    el progreso real se vea. Lo apoya el informe: la información rica sobre la tarea funciona mejor
+    que los elogios o las notas, también para la motivación (`docs/investigacion.md:111`, d = 0,33;
+    fuente secundaria), y la regulación introyectada se asocia con peor rendimiento
+    (`docs/investigacion.md:162`). Por eso el rango informa del dominio real: premia recordar, no
+    practicar ni esperar, y no compara con nadie. Ningún intento, ningún rango; con intentos y sin
+    dominar, Bronce (MAST-10); dominado, Plata; dominado tras la primera prueba de retención
+    configurada (MAST-7), Oro; y dominado tras la última, Diamante. Los nombres son genéricos. El
+    rango se calcula con lo que ya se registra (MAST-1, MAST-7): no se guarda y no hay ningún CSV
+    nuevo. Aplicar ese respaldo a los rangos es extrapolación del autor.
+
+    Antecedentes:
+      Dado que el umbral de dominio configurado es del 85 %
+      Y que las semanas de retención diferida configuradas son 1 y 4
+
+    @MAST-9.1 @extrapolacion
+    Escenario: Sin ningún intento, un objetivo no tiene rango
+      Dado que la persona no ha hecho ningún intento en O1
+      Cuando la aplicación calcula el rango de O1
+      Entonces O1 no tiene rango
+
+    @MAST-9.2 @extrapolacion
+    Escenario: El intento de exploración no da rango
+      Dado que O4 se aprobó en la revisión del material, sin dominarlo ni practicarlo, con problemas
+      Y que la persona solo ha hecho el problema de exploración de O4 (AYUD-5)
+      Cuando la aplicación calcula el rango de O4
+      Entonces O4 no tiene rango
+
+    @MAST-9.3 @extrapolacion
+    Escenario: Con intentos y sin dominar, el rango es Bronce
+      Dado que la persona ha respondido los 20 ítems de O1
+      Y que en su último intento acertó 8 de ellos
+      Cuando la aplicación calcula el rango de O1
+      Entonces el rango de O1 es «Bronce I»
+
+    @MAST-9.4 @extrapolacion
+    Esquema del escenario: Dominado, el rango sube con cada prueba de retención que sigue acertando
+      Dado que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 85 %
+      Y que la persona ha hecho <pruebas> de retención de O1 y O1 sigue dominado
+      Cuando la aplicación calcula el rango de O1 el 2026-04-06
+      Entonces el rango de O1 es «<rango>»
+
+      Ejemplos:
+        | pruebas                          | rango    |
+        | ninguna prueba                   | Plata    |
+        | la del 2026-03-09                | Oro      |
+        | las del 2026-03-09 y 2026-03-30  | Diamante |
+
+    @MAST-9.5 @extrapolacion
+    Escenario: Pasar las semanas sin hacer la prueba no sube el rango
+      Dado que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 85 %
+      Y que la persona no ha hecho ninguna prueba de retención de O1
+      Cuando la aplicación calcula el rango de O1 el 2026-06-01
+      Entonces el rango de O1 es «Plata»
+
+    @MAST-9.6 @extrapolacion
+    Esquema del escenario: Las semanas de las pruebas se leen de la configuración
+      Dado que se cambia el parámetro «retencion_diferida_semanas» a 2 y 8
+      Y que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 85 %
+      Y que la persona ha hecho <pruebas> de retención de O1 y O1 sigue dominado
+      Cuando la aplicación calcula el rango de O1 el 2026-06-01
+      Entonces el rango de O1 es «<rango>»
+
+      Ejemplos:
+        | pruebas                          | rango    |
+        | la del 2026-03-16                | Oro      |
+        | las del 2026-03-16 y 2026-04-27  | Diamante |
+
+    @MAST-9.7 @extrapolacion
+    Escenario: El rango se calcula cada vez y no se guarda
+      Dado que O1 quedó dominado el 2026-03-02 y la persona hizo la prueba de retención del 2026-03-09
+      Cuando se reinicia el servidor
+      Y la aplicación calcula el rango de O1 el 2026-03-10
+      Entonces el rango de O1 es «Oro»
+      Y calcular el rango no cambia ningún fichero de datos de la persona
+
+  @MAST-10 @evidencia-2.2 @evidencia-2.4 @extrapolacion
+  Regla: Bronce tiene tres niveles según el acierto sin ayuda
+    Bronce es el tramo más largo, y los niveles dejan ver el avance: Bronce I por debajo del corte de
+    Bronce II (50 %), Bronce II desde ese corte y Bronce III desde el de Bronce III (70 %); con el
+    umbral de dominio (85 %), Plata. Los niveles se dan por el acierto, no por los días ni por el
+    número de intentos, que premiarían esperar o practicar y no aprender (`docs/investigacion.md:162`).
+    Plata, Oro y Diamante no tienen niveles. Los cortes están en `config/parametros/` y son
+    extrapolación del autor, sin evidencia propia. El acierto es el de MAST-1: no cuentan los
+    reintentos ni los reservados.
+
+    Antecedentes:
+      Dado que el umbral de dominio configurado es del 85 %
+      Y que el corte de Bronce II configurado es del 50 %
+      Y que el corte de Bronce III configurado es del 70 %
+
+    @MAST-10.1 @extrapolacion
+    Esquema del escenario: El acierto da el nivel de Bronce, y el umbral da Plata
+      Dado que la persona ha respondido los 20 ítems de O1
+      Y que en su último intento acertó <aciertos> de ellos
+      Cuando la aplicación calcula el rango de O1
+      Entonces el rango de O1 es «<rango>»
+
+      Ejemplos:
+        | aciertos | rango      |
+        | 9        | Bronce I   |
+        | 10       | Bronce II  |
+        | 13       | Bronce II  |
+        | 14       | Bronce III |
+        | 16       | Bronce III |
+        | 17       | Plata      |
+
+    @MAST-10.2 @extrapolacion
+    Esquema del escenario: Los cortes de Bronce se leen de la configuración
+      Dado que se cambia el parámetro «corte_bronce_ii» a 0,60
+      Y que se cambia el parámetro «corte_bronce_iii» a 0,80
+      Y que la persona ha respondido los 20 ítems de O1
+      Y que en su último intento acertó <aciertos> de ellos
+      Cuando la aplicación calcula el rango de O1
+      Entonces el rango de O1 es «<rango>»
+
+      Ejemplos:
+        | aciertos | rango      |
+        | 11       | Bronce I   |
+        | 12       | Bronce II  |
+        | 15       | Bronce II  |
+        | 16       | Bronce III |
+
+    @MAST-10.3 @extrapolacion
+    Esquema del escenario: Plata, Oro y Diamante no tienen niveles
+      Dado que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 100 %
+      Y que la persona ha hecho <pruebas> de retención de O1 y O1 sigue dominado
+      Cuando la aplicación calcula el rango de O1 el 2026-04-06
+      Entonces el rango de O1 es «<rango>»
+      Y el rango de O1 no tiene nivel
+
+      Ejemplos:
+        | pruebas                          | rango    |
+        | ninguna prueba                   | Plata    |
+        | la del 2026-03-09                | Oro      |
+        | las del 2026-03-09 y 2026-03-30  | Diamante |
+
+  @MAST-11 @evidencia-2.2 @evidencia-2.4 @extrapolacion
+  Regla: Un objetivo que deja de estar dominado vuelve a Bronce
+    El rango dice siempre la verdad de hoy y señala qué repasar (`docs/investigacion.md:111`). Si el
+    objetivo deja de estar dominado (MAST-4), sea cual sea su rango, vuelve a Bronce con el nivel que
+    dé su acierto (MAST-10). Al dominarlo otra vez, vuelve a Plata y sus pruebas de retención se
+    programan de nuevo (MAST-7.1): las pruebas hechas antes no cuentan. Es extrapolación del autor.
+
+    Antecedentes:
+      Dado que el umbral de dominio configurado es del 85 %
+      Y que las semanas de retención diferida configuradas son 1 y 4
+      Y que el corte de Bronce II configurado es del 50 %
+      Y que el corte de Bronce III configurado es del 70 %
+
+    @MAST-11.1 @extrapolacion
+    Esquema del escenario: Fallar un repaso devuelve a Bronce, con el nivel del acierto
+      Dado que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 85 %
+      Y que la persona ha hecho <pruebas> de retención de O1 y O1 sigue dominado
+      Cuando la persona falla un repaso de un ítem de O1 que había acertado
+      Entonces el acierto sin ayuda de O1 es del 80 %
+      Y el rango de O1 es «Bronce III»
+
+      Ejemplos:
+        | pruebas                          |
+        | ninguna prueba                   |
+        | la del 2026-03-09                |
+        | las del 2026-03-09 y 2026-03-30  |
+
+    @MAST-11.2 @extrapolacion
+    Escenario: Fallar una prueba de retención devuelve a Bronce
+      Dado que O1 quedó dominado el 2026-03-02 con un acierto sin ayuda del 85 %
+      Y que la persona hizo la prueba de retención del 2026-03-09 y O1 sigue dominado
+      Cuando la persona falla en la prueba de retención del 2026-03-30 un ítem de O1 que había acertado
+      Entonces el rango de O1 es «Bronce III»
+
+    @MAST-11.3 @extrapolacion
+    Escenario: Al dominarlo otra vez vuelve a Plata, aunque hubiera sido Diamante
+      Dado que O1 fue Diamante y volvió a Bronce III el 2026-05-04
+      Cuando O1 queda dominado otra vez el 2026-05-11
+      Entonces el rango de O1 es «Plata»
+      Y se programa una prueba de retención de O1 para el 2026-05-18
+      Y otra para el 2026-06-08
+      Y las pruebas de retención hechas antes no cuentan para el rango
+
+  @MAST-12 @evidencia-2.2 @evidencia-4 @extrapolacion
+  Regla: El rango de un dominio es su fase
+    El rango de un dominio es su fase: Novato, Intermedio, Avanzado y Experto. Ya existe (MAST-6), no
+    retrocede (MAST-5) y no añade ningún cálculo. Experto es el nivel experto de los dos «Examen
+    final» (TARE-3); Avanzado es la fase «avanzado_experto» sin ese nivel. Mientras la persona está
+    en el diagnóstico, el dominio no tiene fase y, por tanto, rango. Es decisión del autor.
+
+    @MAST-12.1 @extrapolacion
+    Esquema del escenario: La fase y el nivel experto dan el rango del dominio
+      Dado que la persona está en la fase «<fase>»
+      Y que la persona <nivel> el nivel experto (TARE-3)
+      Cuando la aplicación calcula el rango del dominio
+      Entonces el rango del dominio es «<rango>»
+
+      Ejemplos:
+        | fase             | nivel            | rango      |
+        | novato           | no ha alcanzado  | Novato     |
+        | intermedio       | no ha alcanzado  | Intermedio |
+        | avanzado_experto | no ha alcanzado  | Avanzado   |
+        | avanzado_experto | ha alcanzado     | Experto    |
+
+    @MAST-12.2 @extrapolacion
+    Escenario: En el diagnóstico, el dominio no tiene rango
+      Dado que la persona está en la fase «diagnostico»
+      Cuando la aplicación calcula el rango del dominio
+      Entonces el dominio no tiene rango
+
+    @MAST-12.3 @extrapolacion
+    Escenario: Perder el dominio de un objetivo no baja el rango del dominio
+      Dado que la persona está en la fase «intermedio» con O1, O2 y O3 dominados
+      Cuando la persona falla un repaso de un ítem de O1 que había acertado
+      Entonces O1 deja de estar dominado
+      Y el rango del dominio sigue siendo «Intermedio»
