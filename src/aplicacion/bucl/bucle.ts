@@ -87,6 +87,15 @@ export interface ResultadoBucle {
   readonly resultados: {
     /** Fracción de 0 a 1 por objetivo con intentos sin ayuda en la semana. */
     readonly aciertoSinAyudaPorObjetivo: Readonly<Record<string, number>>;
+    /**
+     * Lo que dice el paso 1 junto al acierto de cada objetivo cuyo rango o nivel de Bronce cambió desde el bucle
+     * anterior: «O1 empieza en Bronce I», «O2 sube a Oro», «O1 baja a Bronce II», «O1 vuelve a Bronce III»
+     * (BUCL-4). Un objetivo sin cambio no sale. Compara el rango de entonces, calculado con los datos hasta la
+     * fecha del bucle anterior (o hasta el final del diagnóstico, en el primero), con el de ahora; no guarda nada.
+     * Solo el paso 1 lo dice: los demás pasos y el final de una sesión no hablan de rangos.
+     * Opcional hasta que la etapa 4 lo calcule: los escenarios de BUCL-2.1 y BUCL-4 exigen que esté.
+     */
+    readonly cambiosDeRangoPorObjetivo?: Readonly<Record<string, string>>;
     readonly pideAutoevaluacion: boolean;
   };
   readonly calibracion: Calibracion;
