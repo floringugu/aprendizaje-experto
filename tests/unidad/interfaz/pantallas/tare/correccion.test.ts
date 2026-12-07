@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CorreccionDelExamen, ResultadoDelExamen } from '../../../../../src/aplicacion/tare/examen-final.ts';
+import { criterio } from '../tare-de-prueba.ts';
 import { cuerpoDeCorreccion, rutaDeLaCorreccion } from '../../../../../src/interfaz/pantallas/tare/correccion.ts';
 
 // La vista de la corrección de una pregunta abierta, un criterio por ficha (TARE-4.3, TARE-4.5).
@@ -10,18 +11,6 @@ const NOTA_DUDOSA = 'Nota dudosa: no cuenta para el aprobado';
 
 type PreguntaDeResultado = ResultadoDelExamen['preguntas'][number];
 type Criterio = CorreccionDelExamen['criterios'][number];
-
-function criterio(nombre: string, nivel: number, nivelQueBasta?: number): Criterio {
-  return {
-    criterio: nombre,
-    nivel,
-    ...(nivelQueBasta === undefined ? {} : { nivelQueBasta }),
-    descriptorNivel: `descriptor ${nombre}`,
-    descriptorNivelMaximo: `máximo ${nombre}`,
-    justificacion: `porque ${nombre}`,
-    notas: [nivel, nivel, nivel],
-  };
-}
 
 function resultadoCon(resultado: PreguntaDeResultado['resultado']): ResultadoDelExamen {
   return {

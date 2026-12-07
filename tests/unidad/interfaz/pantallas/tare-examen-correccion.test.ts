@@ -6,6 +6,7 @@ import { pantalla } from '../../../../src/interfaz/pantallas/tare-examen-correcc
 import {
   HOSTIL,
   HOSTIL_ESCAPADO,
+  criterio,
   cuerpoDeLa,
   esperarElMotivo,
   esperarElTituloDelExamen,
@@ -21,19 +22,6 @@ import type { Escenario } from './tare-de-prueba.ts';
 const CONSULTA = 'dominio=Micro+1&pregunta=p2';
 
 type Criterio = CorreccionDelExamen['criterios'][number];
-
-/** Un criterio de «p2», con nivel y, si lo hay, el nivel que basta. */
-function criterio(nombre: string, nivel: number, nivelQueBasta?: number): Criterio {
-  return {
-    criterio: nombre,
-    nivel,
-    ...(nivelQueBasta === undefined ? {} : { nivelQueBasta }),
-    descriptorNivel: `descriptor ${nombre}`,
-    descriptorNivelMaximo: `máximo ${nombre}`,
-    justificacion: `porque ${nombre}`,
-    notas: [nivel, nivel, nivel],
-  };
-}
 
 /** La corrección de «p2» con esos criterios y, si se da, lo que contestó la persona. */
 function correccionDe(criterios: readonly Criterio[], respuesta?: string): Resultado<CorreccionDelExamen> {

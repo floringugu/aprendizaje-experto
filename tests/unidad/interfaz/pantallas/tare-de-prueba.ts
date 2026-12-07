@@ -102,6 +102,21 @@ export const RESULTADO_CORRIGIENDO: ResultadoDelExamen = {
   objetivosFallados: [],
 };
 
+type CriterioDePrueba = CorreccionDelExamen['criterios'][number];
+
+/** Un criterio de corrección con nivel y, si se da, el nivel que basta; los textos salen del nombre. */
+export function criterio(nombre: string, nivel: number, nivelQueBasta?: number): CriterioDePrueba {
+  return {
+    criterio: nombre,
+    nivel,
+    ...(nivelQueBasta === undefined ? {} : { nivelQueBasta }),
+    descriptorNivel: `descriptor ${nombre}`,
+    descriptorNivelMaximo: `máximo ${nombre}`,
+    justificacion: `porque ${nombre}`,
+    notas: [nivel, nivel, nivel],
+  };
+}
+
 /** La corrección de «p2»: tres criterios, con niveles 1, 2 y 3. */
 const CORRECCION_DE_P2: CorreccionDelExamen = {
   pregunta: 'p2',
