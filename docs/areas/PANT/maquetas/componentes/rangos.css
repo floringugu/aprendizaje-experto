@@ -65,7 +65,8 @@
     font-weight: 800;
     white-space: nowrap;
 
-    &:not(.rango--bronce, .rango--plata, .rango--oro, .rango--diamante, .fase--novato, .fase--intermedio, .fase--avanzado, .fase--experto) {
+    /* Sin clase de rango ni de fase (`rango--…`, `fase--…`) el borde es discontinuo. */
+    &:not([class*='--']) {
       border-style: dashed;
     }
 

@@ -2,7 +2,7 @@
 fase: impl
 area: PANT
 depende: [specs-rangos]
-toca: [docs/areas/PANT/maquetas/, docs/areas/PANT/DESIGN.md, docs/tickets/pant-maqueta-rangos.md]
+toca: [docs/areas/PANT/maquetas/, src/interfaz/publico/estilo/, docs/areas/PANT/DESIGN.md, tests/unidad/interfaz/maquetas-rangos.test.ts, docs/tickets/pant-maqueta-rangos.md, docs/tickets/pant-rangos.md]
 estado: abierto
 ---
 # PANT: la maqueta de los rangos, para que el dueño la apruebe antes de las pantallas
@@ -16,3 +16,14 @@ estado: abierto
 ## Por qué
 
 El dueño decidió el 06-12-2026 (decisión 12 de `docs/tickets/specs-rangos.md`) ver la maqueta de los rangos en su móvil antes de construir las pantallas, como con `tare-pantallas` y `bucl-pantallas`. Los rangos se calculan con datos que ya existen, así que lo que queda por decidir es cómo se ven: el gris de «sin rango» y el color de Plata pueden confundirse, y PANT-13.1 exige que no.
+
+## Decisiones del dueño (07-12-2026)
+
+- **Dónde queda «Progreso» respecto a la barra de pestañas:** «Solo tocando el dominio (recomendado)». La barra se queda con Hoy · Material · Ajustes. A «Progreso» se llega tocando un dominio en Hoy, y la pantalla tiene su flecha para volver. Las maquetas la dibujan con la barra y «Hoy» activa, y el botón «Volver a Hoy»; está escrita en `docs/areas/PANT/DESIGN.md`, junto a la barra de pestañas.
+
+## Lo hecho
+
+- Maquetas en `docs/areas/PANT/maquetas/`: `hoy-fases.html`, `hoy-primera-vez.html`, `progreso.html`, `tarjeta-rangos.html` y `bucle-paso-1.html`, enlazadas desde `index.html`. CSS en `componentes/rangos.css` y `componentes/camino.css`.
+- La hoja servida de `src/interfaz/publico/estilo/` lleva copia de `rangos.css` y `camino.css` (y su `@import`), porque `tests/unidad/interfaz/estilo.test.ts` exige que sea idéntica a la de las maquetas; ningún otro carril abierto toca esa carpeta.
+- PANT-13.1: `tests/unidad/interfaz/maquetas-rangos.test.ts` mide los colores de `rangos.css` (los cuatro rangos, el gris y las cuatro fases, con Experto `#e8767c` / `#e0707a`) en los ocho temas y modos. `comprobarTema` aún no tiene pares de rango ni de fase: los añade `pant-rangos`.
+- `DESIGN.md:222` dice ahora que la racha y los puntos esperan a `specs-investigar-rachas-grupo`.

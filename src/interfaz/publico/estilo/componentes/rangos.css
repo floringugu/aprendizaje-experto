@@ -1,0 +1,148 @@
+/*
+ * Capa «componentes»: los colores de los rangos y de las fases (PANT-13) y lo que los pinta: la marca de rango, el punto y la
+ * cabecera de un dominio en Hoy. Los nueve colores y la tinta no cambian de un tema base a otro, porque significan lo mismo en
+ * todos; solo cambian de claro a oscuro. Todos llevan encima la misma tinta oscura (`--rango-tinta`). La prueba
+ * `tests/unidad/interfaz/maquetas-rangos.test.ts` mide el contraste del texto y la distancia por daltonismo en los ocho temas y modos.
+ */
+
+@layer componentes {
+  :root {
+    --rango-bronce: light-dark(#d0704a, #cc6a44);
+    --rango-plata: light-dark(#e2e9f1, #d6dfea);
+    --rango-oro: light-dark(#f3cf4d, #eec43a);
+    --rango-diamante: light-dark(#52c4e4, #4dbbe0);
+    --rango-sin: light-dark(#a8a49b, #8c8982);
+    --fase-novato: light-dark(#d8ee9c, #cfe68d);
+    --fase-intermedio: light-dark(#8cc6f4, #80baee);
+    --fase-avanzado: light-dark(#f2a27c, #ee9670);
+    --fase-experto: light-dark(#e8767c, #e0707a);
+    --rango-tinta: #1c1a17;
+  }
+
+  .rango--bronce {
+    --color-rango: var(--rango-bronce);
+  }
+
+  .rango--plata {
+    --color-rango: var(--rango-plata);
+  }
+
+  .rango--oro {
+    --color-rango: var(--rango-oro);
+  }
+
+  .rango--diamante {
+    --color-rango: var(--rango-diamante);
+  }
+
+  .fase--novato {
+    --color-rango: var(--fase-novato);
+  }
+
+  .fase--intermedio {
+    --color-rango: var(--fase-intermedio);
+  }
+
+  .fase--avanzado {
+    --color-rango: var(--fase-avanzado);
+  }
+
+  .fase--experto {
+    --color-rango: var(--fase-experto);
+  }
+
+  /* La marca con el nombre escrito del rango o de la fase; sin color de rango, el gris de «sin rango» y borde discontinuo. */
+  .rango {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: var(--borde) solid var(--linea);
+    border-radius: var(--radio-pastilla);
+    background: var(--color-rango, var(--rango-sin));
+    color: var(--rango-tinta);
+    font-size: var(--texto-mini);
+    font-weight: 800;
+    white-space: nowrap;
+
+    /* Sin clase de rango ni de fase (`rango--…`, `fase--…`) el borde es discontinuo. */
+    &:not([class*='--']) {
+      border-style: dashed;
+    }
+
+    & svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  /* El punto del color de un rango, antes de una frase: el color acompaña a las palabras, nunca va solo. */
+  .punto {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border: var(--borde) solid var(--linea);
+    border-radius: 50%;
+    background: var(--color-rango, var(--rango-sin));
+  }
+
+  /* Un objetivo del paso 1: su acierto, su barra y, si cambió de rango, la frase del cambio. La barra va en su propia columna. */
+  .bucle__fila {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* El cambio de rango junto al acierto, en el paso 1 del bucle. */
+  .bucle__cambio {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: 700;
+  }
+
+  /* El dominio de Hoy: su cabecera, toda un enlace a «Progreso», lleva el color de la fase y su nombre escrito. */
+  .dominio__cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: var(--tactil);
+    margin: -18px -18px 0;
+    padding: 12px 18px;
+    border-bottom: var(--borde) solid var(--linea);
+    border-radius: calc(var(--radio-bloque) - var(--borde)) calc(var(--radio-bloque) - var(--borde)) 0 0;
+    background: var(--color-rango, var(--rango-sin));
+    color: var(--rango-tinta);
+    text-decoration: none;
+    transition: transform var(--vuelta) var(--muelle);
+
+    & h2 {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    & svg {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .dominio__fase {
+    font-size: var(--texto-pequeno);
+    font-weight: 800;
+  }
+}

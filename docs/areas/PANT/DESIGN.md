@@ -182,7 +182,7 @@ Una sola escala de títulos: cada pantalla tiene un `h1` y los títulos van en o
 
 **Bloque.** La única caja: fondo `--superficie` o uno de los cuatro pastel, borde de 1,5 px de `--linea`, radio 22 px, 18 px de relleno. Dentro de un bloque solo cabe otra caja (una cita, un campo, una marca): nunca más de dos una dentro de otra. El color del bloque dice su papel (tabla de colores) y no decora.
 
-**Barra de pestañas.** Fija abajo: Hoy · Material · Ajustes, con icono de trazo y nombre. Cada pestaña mide 48 px de alto; la activa lleva `aria-current="page"`, fondo `--pestana-activa`, texto `--pestana-activa-tinta` y peso 800. Sesión de práctica no la tiene; Revisión del material se abre desde Material y la conserva con Material activa. En las transiciones entre pantallas la barra no se mueve (`view-transition-name: pestanas`).
+**Barra de pestañas.** Fija abajo: Hoy · Material · Ajustes, con icono de trazo y nombre. Cada pestaña mide 48 px de alto; la activa lleva `aria-current="page"`, fondo `--pestana-activa`, texto `--pestana-activa-tinta` y peso 800. Sesión de práctica no la tiene; Revisión del material se abre desde Material y la conserva con Material activa. «Progreso» no es una pestaña (decisión del dueño, 07-12-2026): se llega tocando un dominio en Hoy, la pantalla lleva la barra con Hoy activa y su flecha «Volver a Hoy», y la barra se queda con Hoy · Material · Ajustes. En las transiciones entre pantallas la barra no se mueve (`view-transition-name: pestanas`).
 
 **Banda de feedback.** Sube desde abajo al comprobar la respuesta con el muelle `--muelle-banda`, en 488 ms (amortiguamiento 0,85 y respuesta 0,35 s), que apenas pasa del final. Ocupa el ancho de la columna, con el radio del bloque arriba. Acierto: `--acierto` con `--acierto-tinta`, un círculo con la marca de visto y «Tu respuesta es correcta». Fallo: `--fallo` con `--fallo-tinta`, un círculo con una equis, «Tu respuesta es incorrecta» y cuál era la correcta. Debajo, el feedback del ítem y los botones en columna: «Pasar al siguiente ítem» como principal y «Ver fuente» como secundario, este solo si el ítem tiene fuente (MATE-7.3): las maquetas de la banda usan I1, escrito a mano, y por eso no lo llevan. Las opciones de la pregunta se quedan a la vista, la correcta en verde y la elegida, si falló, en coral, y la página deja debajo el hueco de la banda para que nada quede tapado.
 
@@ -199,6 +199,24 @@ Una sola escala de títulos: cada pantalla tiene un `h1` y los títulos van en o
 - **Separación de los controles:** 8 px entre zonas táctiles (`--hueco`).
 - **Abajo:** la página deja libre el alto de la barra fija que tenga (pestañas, aviso o banda) más el área segura del sistema (`env(safe-area-inset-bottom)`), para que nada quede debajo.
 - **Radios:** una escala de tres: 14 px los controles, 22 px los bloques, la banda y la hoja, y pastilla (999 px) las marcas, los filtros y los botones de icono.
+
+## Rangos y fases
+
+Nueve colores y una tinta (`componentes/rangos.css`, PANT-13). No cambian de un tema base a otro, porque significan lo mismo en todos; solo cambian de claro a oscuro. Todos llevan encima la misma tinta `--rango-tinta` (`#1c1a17`), siempre con el nombre del rango o de la fase escrito: el color nunca es lo único que lo dice. `tests/unidad/interfaz/maquetas-rangos.test.ts` mide el contraste del texto (mínimo 4,5) y la distancia de color por daltonismo (mínimo 8, con visión normal, deuteranopia y protanopia) en los ocho temas y modos.
+
+| Variable | Claro | Oscuro | Uso |
+| --- | --- | --- | --- |
+| `--rango-bronce` | `#d0704a` | `#cc6a44` | Rango Bronce. |
+| `--rango-plata` | `#e2e9f1` | `#d6dfea` | Rango Plata. |
+| `--rango-oro` | `#f3cf4d` | `#eec43a` | Rango Oro. |
+| `--rango-diamante` | `#52c4e4` | `#4dbbe0` | Rango Diamante. |
+| `--rango-sin` | `#a8a49b` | `#8c8982` | «Sin rango» y los objetivos cerrados, con borde discontinuo. |
+| `--fase-novato` | `#d8ee9c` | `#cfe68d` | Dominio en la fase Novato. |
+| `--fase-intermedio` | `#8cc6f4` | `#80baee` | Dominio en la fase Intermedio. |
+| `--fase-avanzado` | `#f2a27c` | `#ee9670` | Dominio en la fase Avanzado. |
+| `--fase-experto` | `#e8767c` | `#e0707a` | Dominio en la fase Experto. |
+
+Plata queda a unos 21 puntos del gris de «sin rango». `comprobarTema` aún no tiene pares de rango ni de fase: los añade `pant-rangos`.
 
 ## Profundidad
 
@@ -219,7 +237,7 @@ Plana. La profundidad la dan los bordes de tinta de 1,5 px y el color del fondo,
 - Nada se inclina ni gira: sin `rotate` ni `skew`.
 - Sin fundidos al desplazar, parallax, desplazamiento secuestrado ni parpadeos. Nada se mueve más de 5 s.
 - Sin violeta ni lavanda, sin sombras ni degradados.
-- Sin dibujos que imiten un logo real, sin mascota y sin cifras inventadas: la racha y los puntos esperan a su ticket specs.
+- Sin dibujos que imiten un logo real, sin mascota y sin cifras inventadas: la racha y los puntos esperan a `specs-investigar-rachas-grupo`.
 - De un sitio de referencia no se copian su código, sus textos, sus imágenes ni su efecto más característico.
 - Sin frases hechas ni confirmaciones antes de un envío real.
 
@@ -256,3 +274,5 @@ Todos los móviles, sin diseño de escritorio (decisión 13 del ticket y §17.1 
 | `componentes/qr.css` | `componentes` | El QR y el enlace para escribir a mano. |
 | `componentes/temas.css` | `componentes` | El editor de un tema personal: la columna de bloques, los campos de color, el enlace «Usar» de una propuesta y la vista previa, que cambia de modo con el interruptor sin JavaScript. |
 | `componentes/temas-personales.css` | `componentes` | «Mis temas» de Ajustes: la lista de los temas personales, cada uno en un `<details>` con su chevrón, y el selector de la base y el de fichero con el aspecto de los campos. |
+| `componentes/rangos.css` | `componentes` | Los colores de los rangos y de las fases con sus dos modos, la tinta, la marca de rango, el punto y la cabecera de un dominio en Hoy. |
+| `componentes/camino.css` | `componentes` | «Progreso»: el camino de paradas en zigzag con su candado, la lista de objetivos con su barra, su umbral y su fecha, y la tarjeta de los rangos. |
