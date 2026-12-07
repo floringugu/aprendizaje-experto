@@ -105,19 +105,19 @@ describe('RespuestasDelDominio: los intentos', () => {
   });
 });
 
+/** Un intento del ítem en esa fecha: de la práctica y correcto, salvo que `como` diga otra cosa. */
+function intentoEn(
+  item: string,
+  fecha: Date,
+  como: { readonly correcta?: boolean; readonly contexto?: ContextoRespuesta } = {},
+): Intento {
+  return { ...intento(item, como.contexto ?? 'practica', como.correcta ?? true), fecha };
+}
+
 describe('RespuestasDelDominio: los intentos posteriores a una fecha', () => {
   const EXAMEN = new Date('2026-03-02T11:30:00Z');
   const ANTES = new Date(EXAMEN.getTime() - 1);
   const DESPUES = new Date(EXAMEN.getTime() + 1);
-
-  /** Un intento del ítem en esa fecha: de la práctica y correcto, salvo que `como` diga otra cosa. */
-  function intentoEn(
-    item: string,
-    fecha: Date,
-    como: { readonly correcta?: boolean; readonly contexto?: ContextoRespuesta } = {},
-  ): Intento {
-    return { ...intento(item, como.contexto ?? 'practica', como.correcta ?? true), fecha };
-  }
 
   it('@TARE-5.2 con `desde` solo cuentan los intentos de fecha estrictamente posterior: el de la misma fecha no', () => {
     const respuestas = conIntentos(
@@ -171,15 +171,6 @@ describe('RespuestasDelDominio: los intentos hasta una fecha', () => {
   const TOPE = new Date('2026-03-02T11:30:00Z');
   const ANTES = new Date(TOPE.getTime() - 1);
   const DESPUES = new Date(TOPE.getTime() + 1);
-
-  /** Un intento del ítem en esa fecha: de la práctica y correcto, salvo que `como` diga otra cosa. */
-  function intentoEn(
-    item: string,
-    fecha: Date,
-    como: { readonly correcta?: boolean; readonly contexto?: ContextoRespuesta } = {},
-  ): Intento {
-    return { ...intento(item, como.contexto ?? 'practica', como.correcta ?? true), fecha };
-  }
 
   it('@BUCL-4 con `hasta` cuentan los intentos de esa fecha o anteriores: el de la misma fecha sí, el posterior no', () => {
     const respuestas = conIntentos(
