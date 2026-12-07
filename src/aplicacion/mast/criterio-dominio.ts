@@ -20,6 +20,7 @@ import type { Entorno, Situacion } from '../comun/estado.ts';
 import { enDominio, recorridoDeRuta } from '../comun/estado.ts';
 import type { IntentoNuevo } from '../diag/estado-respuestas.ts';
 import { parametroNumerico } from '../comun/parametros.ts';
+import type { ParametrosJson } from '../comun/puertos.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import { diagnosticoPendiente, enDominioSegunLaRegla } from '../diag/regla-del-diagnostico.ts';
 import type { Resultado } from '../comun/resultado.ts';
@@ -37,20 +38,43 @@ interface UmbralYMomento {
 }
 
 /**
+ * Por objetivo, desde qué instante cuentan sus intentos (TARE-5): los posteriores al último examen final suspendido
+ * que lo falló, con `acierto_examen_final`. Sin exámenes entregados no hay ninguno suspendido: el mapa va vacío y el
+ * acierto mínimo no se lee.
+ */
+export function intentosQueCuentanDesde(parametros: ParametrosJson, { estado }: Situacion): ReadonlyMap<string, Date> {
+  const { entregados } = estado.examen;
+  return entregados.length === 0
+    ? new Map()
+    : intentosCuentanDesde(entregados, parametroNumerico(parametros, 'acierto_examen_final'));
+}
+
+/**
+ * Los ítems no reservados del objetivo y el último intento de cada uno, solo con los que cuentan desde
+ * `cuentanDesde` (@MAST-1.2, @MAST-1.8, @MAST-4.2, TARE-5). Es la misma selección para decidir el dominio y para
+ * calcular el rango (MAST-9, MAST-10).
+ */
+export function itemsEIntentosDelObjetivo(
+  { contenido, estado }: Situacion,
+  objetivo: string,
+  cuentanDesde: ReadonlyMap<string, Date>,
+): { readonly items: readonly string[]; readonly ultimoIntento: ReadonlyMap<string, boolean> } {
+  return {
+    items: itemsDelObjetivo(sinReservados(contenido.items), objetivo).map((item) => item.id),
+    ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(undefined, cuentanDesde.get(objetivo)),
+  };
+}
+
+/**
  * El umbral y el acierto mínimo del examen final se leen en cada evaluación, para que un cambio en la configuración
  * cuente enseguida (@MAST-5.1). Todo se lee antes de tocar el estado, porque leer la configuración puede fallar.
  */
-function leerUmbralYMomento(entorno: Entorno, { estado }: Situacion): UmbralYMomento {
+function leerUmbralYMomento(entorno: Entorno, situacion: Situacion): UmbralYMomento {
   const parametros = entorno.dependencias.leerParametros();
-  const { entregados } = estado.examen;
   return {
     umbral: parametroNumerico(parametros, 'umbral_dominio'),
     ahora: entorno.dependencias.reloj.ahora(),
-    // Sin exámenes entregados no hay ninguno suspendido: no hace falta el acierto mínimo, que no se lee.
-    cuentanDesde:
-      entregados.length === 0
-        ? new Map()
-        : intentosCuentanDesde(entregados, parametroNumerico(parametros, 'acierto_examen_final')),
+    cuentanDesde: intentosQueCuentanDesde(parametros, situacion),
   };
 }
 
@@ -65,8 +89,7 @@ function leerUmbralYMomento(entorno: Entorno, { estado }: Situacion): UmbralYMom
 function reevaluarObjetivo(situacion: Situacion, objetivo: string, momento: UmbralYMomento): EvaluacionDominio {
   const { contenido, estado } = situacion;
   const evaluacion = evaluarDominio({
-    items: itemsDelObjetivo(sinReservados(contenido.items), objetivo).map((item) => item.id),
-    ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(undefined, momento.cuentanDesde.get(objetivo)),
+    ...itemsEIntentosDelObjetivo(situacion, objetivo, momento.cuentanDesde),
     umbral: momento.umbral,
     dominadoAntes: estado.avance.dominados.has(objetivo),
   });
