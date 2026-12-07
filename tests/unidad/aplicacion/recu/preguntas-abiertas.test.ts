@@ -91,6 +91,7 @@ describe('corregir una pregunta abierta con tres pasadas', () => {
           nivel: 1,
           descriptorNivel: DESCRIPTORES[1],
           descriptorNivelMaximo: DESCRIPTORES[2],
+          nivelQueBasta: 2,
           justificacion: 'Justificación del nivel 1',
           notas: [1, 1, 1],
         },

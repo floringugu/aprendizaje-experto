@@ -1,3 +1,4 @@
+import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import type { CriterioCorregido } from '../../dominio/tare/correccion-abierta.ts';
 import {
   aciertoDelExamen,
@@ -9,6 +10,7 @@ import type { Entorno, Situacion } from '../comun/estado.ts';
 import { parametroNumerico } from '../comun/parametros.ts';
 import { aceptar, rechazar, type Resultado } from '../comun/resultado.ts';
 import type { ExamenEntregado, ExamenPorCorregir } from './estado-examen.ts';
+import { enPorcentaje } from './formato-de-datos.ts';
 
 // Lo último que entregó la persona y cómo se ve (TARE-2.10, TARE-4, TARE-5): el resultado del examen y la corrección
 // de cada pregunta. Un examen entregado por tiempo con abiertas respondidas espera a la IA y todavía no está entre
@@ -32,11 +34,15 @@ export interface ResultadoDelExamen {
   readonly aprobado: boolean;
   /** `cuentan` son las preguntas que no son nota dudosa; sin ninguna, el examen no se aprueba (TARE-4.4). */
   readonly acierto: { readonly acertadas: number; readonly cuentan: number };
+  /** `acierto_examen_final` en porcentaje entero, de 0 a 100: el acierto con el que se aprueba, para los textos de la regla. */
+  readonly aciertoParaAprobar: number;
   readonly preguntas: readonly {
     readonly id: string;
     readonly objetivo: string;
     readonly tipo: 'cerrada' | 'abierta';
     readonly resultado: ResultadoDePregunta;
+    /** `false`: la persona no la respondió, y su `resultado` es `fallada` (TARE-2.10): «Sin responder», no «Fallada». */
+    readonly respondida: boolean;
   }[];
   /** Los objetivos por debajo de `acierto_examen_final` sin las dudosas: dejan de estar dominados (TARE-5). */
   readonly objetivosFallados: readonly string[];
@@ -50,6 +56,8 @@ export interface CorreccionDePregunta {
     readonly nivel: number;
     readonly descriptorNivel: string;
     readonly descriptorNivelMaximo: string;
+    /** El nivel que basta en este criterio para acertar la pregunta; sin la propiedad si el criterio no lo tiene. */
+    readonly nivelQueBasta?: number;
     readonly justificacion: string;
     /** Las notas de cada pasada, en orden. */
     readonly notas: readonly number[];
@@ -57,6 +65,15 @@ export interface CorreccionDePregunta {
   readonly resultado: ResultadoDePregunta;
   readonly avisos: readonly 'la_nota_de_la_ia_puede_tener_errores'[];
   readonly notaDudosa: boolean;
+}
+
+/**
+ * La corrección de una pregunta del examen final: la de `CorreccionDePregunta` con su `enunciado` y la `respuesta` de la
+ * persona (sin la propiedad si no la respondió). La práctica (`CorreccionDeAbierta`, RECU) deriva de la anterior, sin estos dos.
+ */
+export interface CorreccionDelExamen extends CorreccionDePregunta {
+  readonly enunciado: string;
+  readonly respuesta?: string;
 }
 
 /**
@@ -108,8 +125,8 @@ export function preguntasDe(visto: Visto): {
 
 /**
  * Los criterios de una corrección, tal como los ve la persona: la mediana de las pasadas como `nivel`, con su
- * descriptor, el del nivel más alto y la justificación. La comparten el examen y las preguntas abiertas de la
- * práctica (RECU-7.9).
+ * descriptor, el del nivel más alto, la justificación y, si el criterio lo tiene, el nivel que basta para acertar
+ * (`nivelQueBasta`; sin la propiedad si no). La comparten el examen y las preguntas abiertas de la práctica (RECU-7.9).
  */
 export function criteriosMostrados(criterios: readonly CriterioCorregido[]): CorreccionDePregunta['criterios'] {
   return criterios.map((criterio) => ({
@@ -117,15 +134,21 @@ export function criteriosMostrados(criterios: readonly CriterioCorregido[]): Cor
     nivel: criterio.mediana,
     descriptorNivel: criterio.descriptorDeLaMediana,
     descriptorNivelMaximo: criterio.descriptorDelNivelMasAlto,
+    ...sinIndefinidos({ nivelQueBasta: criterio.nivelQueBasta }),
     justificacion: criterio.justificacion,
     notas: criterio.notas,
   }));
 }
 
-/** La corrección de una pregunta, tal como la ve la persona. Una pregunta sin `criterios` no tiene nada que enseñar. */
-export function correccionDe(pregunta: PreguntaVista): CorreccionDePregunta {
+/**
+ * La corrección de una pregunta, tal como la ve la persona, con su `enunciado` y la `respuesta` de la persona (sin la
+ * propiedad si no la respondió). Una pregunta sin `criterios` no tiene nada que enseñar.
+ */
+export function correccionDe(pregunta: PreguntaVista): CorreccionDelExamen {
   return {
     pregunta: pregunta.id,
+    enunciado: pregunta.enunciado,
+    ...sinIndefinidos({ respuesta: pregunta.respuesta }),
     criterios: criteriosMostrados(pregunta.criterios ?? []),
     resultado: pregunta.resultado,
     avisos: ['la_nota_de_la_ia_puede_tener_errores'],
@@ -141,8 +164,10 @@ export function resultadoDelUltimo(entorno: Entorno, situacion: Situacion): Resu
 
 /**
  * El resultado de un examen: `aciertoDelExamen` con el acierto mínimo de `acierto_examen_final`, que se lee en cada
- * uso. Si espera a la IA, nada es definitivo: no está aprobado, no falla ningún objetivo y en el acierto no cuentan
- * las preguntas que aún se corrigen.
+ * uso, y que sale también como `aciertoParaAprobar`, en porcentaje entero (0,85 es 85). Si espera a la IA, nada es
+ * definitivo: no está aprobado, no falla ningún objetivo y en el acierto no cuentan las preguntas que aún se corrigen.
+ * Cada pregunta dice si se respondió (`respondida`) (`respuesta !== undefined`): una sin responder sale `fallada`, pero no es lo
+ * mismo que una respondida mal (TARE-2.10).
  */
 export function resultadoDe(entorno: Entorno, visto: Visto): ResultadoDelExamen {
   const minimo = parametroNumerico(entorno.dependencias.leerParametros(), 'acierto_examen_final');
@@ -152,11 +177,18 @@ export function resultadoDe(entorno: Entorno, visto: Visto): ResultadoDelExamen 
   );
   const { aprobado, acierto, objetivosFallados } = aciertoDelExamen(corregidas, minimo);
   // Sin la respuesta ni el enunciado: el resultado dice qué salió de cada pregunta, no lo que se contestó.
-  const sinRespuesta = preguntas.map(({ id, objetivo, tipo, resultado }) => ({ id, objetivo, tipo, resultado }));
+  const sinRespuesta = preguntas.map(({ id, objetivo, tipo, resultado, respuesta }) => ({
+    id,
+    objetivo,
+    tipo,
+    resultado,
+    respondida: respuesta !== undefined,
+  }));
   return {
     corrigiendo,
     aprobado: aprobado && !corrigiendo,
     acierto,
+    aciertoParaAprobar: enPorcentaje(minimo),
     preguntas: sinRespuesta,
     objetivosFallados: corrigiendo ? [] : objetivosFallados,
   };

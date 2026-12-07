@@ -36,10 +36,11 @@ describe('entregarExamenFinal corrige las abiertas con la IA', () => {
         corrigiendo: false,
         aprobado: true,
         acierto: { acertadas: 3, cuentan: 3 },
+        aciertoParaAprobar: 70,
         preguntas: [
-          { id: 'P1', objetivo: 'O1', tipo: 'cerrada', resultado: 'acertada' },
-          { id: 'P4', objetivo: 'O2', tipo: 'abierta', resultado: 'acertada' },
-          { id: 'P5', objetivo: 'O3', tipo: 'abierta', resultado: 'acertada' },
+          { id: 'P1', objetivo: 'O1', tipo: 'cerrada', resultado: 'acertada', respondida: true },
+          { id: 'P4', objetivo: 'O2', tipo: 'abierta', resultado: 'acertada', respondida: true },
+          { id: 'P5', objetivo: 'O3', tipo: 'abierta', resultado: 'acertada', respondida: true },
         ],
         objetivosFallados: [],
       }),
@@ -72,6 +73,7 @@ describe('entregarExamenFinal corrige las abiertas con la IA', () => {
       objetivo: 'O2',
       tipo: 'abierta',
       resultado: 'dudosa',
+      respondida: true,
     });
     expect(resultado.ok && resultado.valor.acierto).toStrictEqual({ acertadas: 2, cuentan: 2 });
     // O2 solo tiene a P4, dudosa: no está fallado.
