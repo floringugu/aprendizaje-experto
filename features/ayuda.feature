@@ -2,14 +2,16 @@
 @AYUD @evidencia-2.3 @evidencia-3
 Característica: Ayuda adaptativa con retirada progresiva
   Más guía a quien sabe poco y menos a quien sabe mucho (efecto de inversión de la pericia,
-  Tetzlaff et al., 2025, sección 2.3). La ayuda son los ejemplos resueltos de cada objetivo: se
-  alternan ejemplo y problema y se retiran pasos a medida que sube el rendimiento (tabla de la
-  sección 3). El bucle semanal retira ayuda si el acierto sin ayuda es alto y la reintroduce si cae
+  Tetzlaff et al., 2025, sección 2.3, bien establecido en laboratorio). La ayuda son los ejemplos
+  resueltos de cada objetivo: se alternan ejemplo y problema y se retiran pasos a medida que sube
+  el rendimiento (tabla de la sección 3). El bucle semanal retira ayuda si el acierto sin ayuda es alto y la reintroduce si cae
   (sección 4). El ritmo de un paso por semana y el orden en que se retiran los pasos (primero los
-  últimos) son extrapolación del autor.
+  últimos) son extrapolación del autor, y también lo es el umbral de retirada, 0,85
+  (`umbral_retirada_ayuda`): el informe no da cifra, y es decisión del autor.
 
   El acierto sin ayuda que decide el ajuste es el de MAST: estudiar un ejemplo antes de un problema
   no le quita a ese problema la condición de «sin ayuda», porque mientras responde no ve el ejemplo.
+  Que siga siendo «sin ayuda» es decisión del autor, no del informe.
 
   Antes de los ejemplos y los problemas de AYUD-1, la primera sesión de un objetivo no dominado
   lleva su instrucción (AYUD-4). En las fases intermedia y avanzada empieza además con un problema
@@ -19,11 +21,18 @@ Característica: Ayuda adaptativa con retirada progresiva
   retirados (AYUD-7). La secuencia entera es
   extrapolación: el informe avisa de que el uso combinado de todas las técnicas no es
   necesariamente aditivo (sección 4, «Qué es extrapolación del autor»; sección 6, «Aditividad»).
+  También es extrapolación dar la ayuda completa, el ejemplo resuelto, en las fases intermedia y
+  avanzada: el informe lo establece para novatos (sección 3), y la inversión de la pericia (sección
+  2.3) pide retirarla a quien ya sabe. Y lo es tomar la fase como señal de conocimiento previo
+  para la exploración: el informe la condiciona a conocimientos previos activables (sección 3), no
+  a una fase (AYUD-4.2, AYUD-5.6, AYUD-6.7).
 
   La autoexplicación y los ejemplos resueltos van en la misma sesión. Barbieri et al. (sección 2.2)
   vieron que añadir instrucciones de autoexplicación a los ejemplos resueltos redujo su beneficio,
-  y por eso aquí va sobre la instrucción y antes del ejemplo, nunca sobre él (AYUD-3.1, AYUD-6.6),
-  en la línea de la sección 3: «usar con texto conceptual; cautela al combinarla con ejemplos resueltos».
+  y por eso aquí va sobre la instrucción y antes del ejemplo, nunca sobre él (AYUD-3.1, AYUD-6.6).
+  La sección 3 dice, de la autoexplicación: «Usar con texto conceptual; cautela al combinarla con
+  ejemplos resueltos». Eso es lo que dice el informe; ponerla sobre la instrucción y antes del
+  ejemplo es la lectura que el autor hace de esa cautela.
   Separarlas por sesiones dejaría la primera sesión de un objetivo nuevo sin ejemplo resuelto, que
   es «bien establecido» (g = 0,48), para proteger una técnica de nivel «prometedor» marcada [verificar].
   Las dos secuencias son extrapolación por igual. Que la misma sesión no reproduzca la interacción
@@ -495,8 +504,8 @@ Característica: Ayuda adaptativa con retirada progresiva
     universitario real, el examen final, tanto en el material preguntado como en el relacionado no
     preguntado (Soderstrom y Bjork, 2023, Educational Psychology Review). Ese estudio no está en el
     informe, y tiene límites: un solo curso, mecanismos inferidos en parte por autoinforme y la
-    petición de sus autores de investigar más. La cita viene del ticket y no se ha comprobado contra
-    el artículo. Es extrapolación pasarlo de clases a objetivos de una aplicación y limitarlo a la
+    petición de sus autores de investigar más. La cita viene del ticket y está pendiente de comprobar
+    contra el artículo. Es extrapolación pasarlo de clases a objetivos de una aplicación y limitarlo a la
     fase intermedia. Ese límite es una cautela del autor, por analogía con el fracaso productivo,
     que el informe condiciona al conocimiento previo («no con novatos sin conocimientos
     activables», sección 3): el estudio se hizo con estudiantes nuevos en el tema, más cerca de la
