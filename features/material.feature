@@ -1143,23 +1143,23 @@ Característica: Material del dominio y borradores
       Y la aplicación no indica que haya apartado ninguna pieza
 
       Ejemplos:
-        | sugeridos                                                                                                                                                     | guardados                                                                                                                                  |
-        | ningún icono sugerido                                                                                                                                         | «limites», «cadena», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»        |
-        | los iconos sugeridos «cadena», «cohete» y «limites»                                                                                                           | «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»        |
-        | los iconos sugeridos «celula», «celula» y «derivadas»                                                                                                         | «celula», «limites», «cadena», «integrales», «funciones», «matrices», «vectores», «probabilidad», «adn», «evolucion» y «ecosistema»        |
+        | sugeridos                                                                                                                                                                | guardados                                                                                                                                |
+        | ningún icono sugerido                                                                                                                                                    | «limites», «cadena», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»      |
+        | los iconos sugeridos «cadena», «cohete» y «limites»                                                                                                                      | «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»      |
+        | los iconos sugeridos «celula», «celula» y «derivadas»                                                                                                                    | «celula», «limites», «cadena», «integrales», «funciones», «matrices», «vectores», «probabilidad», «adn», «evolucion» y «ecosistema»      |
         | los iconos sugeridos «tema-general», «ecosistema», «evolucion», «adn», «celula», «probabilidad», «vectores», «matrices», «funciones», «integrales», «cadena» y «limites» | «tema-general», «ecosistema», «evolucion», «adn», «celula», «probabilidad», «vectores», «matrices», «funciones», «integrales» y «cadena» |
 
     @MATE-10.17 @extrapolacion
     Esquema del escenario: Al revisar un objetivo, la rejilla enseña el icono elegido y sus 11 sugeridos, y el botón «Ver todos»
-      Dado que <origen> con el icono «derivadas» y los iconos sugeridos «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»
+      Dado que <origen>, con el nombre «Derivadas», el icono «derivadas» y los iconos sugeridos «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»
       Cuando la persona abre <revisión>
       Entonces la rejilla de iconos de «Derivadas» enseña 12 iconos: «derivadas», marcado como elegido, y después «cadena», «limites», «integrales», «funciones», «matrices», «vectores», «probabilidad», «celula», «adn», «evolucion» y «ecosistema»
       Y debajo de la rejilla está el botón «Ver todos»
 
       Ejemplos:
-        | origen                                                                                              | revisión                                         |
-        | contenido/borradores/ficticio.json tiene el objetivo O2, pendiente, con el nombre «Derivadas»       | la revisión del material de «ficticio»           |
-        | contenido/borradores/ficticio.json tiene una propuesta de nombre y de icono de O2, con el nombre «Derivadas» | la revisión «Nombres e iconos» de «ficticio» |
+        | origen                                                                            | revisión                                     |
+        | contenido/borradores/ficticio.json tiene el objetivo O2, pendiente                | la revisión del material de «ficticio»       |
+        | contenido/borradores/ficticio.json tiene una propuesta de nombre y de icono de O2 | la revisión «Nombres e iconos» de «ficticio» |
 
     @MATE-10.18 @extrapolacion
     Escenario: «Ver todos» abre el catálogo entero, ordenado por ámbitos y con el nombre de cada uno
