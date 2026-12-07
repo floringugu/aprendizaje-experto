@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
 import { abiertaComprobada, cerradaComprobada, examenComprobado, modelo } from '../../dominio/tare/examen-auxiliar.ts';
-import { DOMINIO, EXAMEN_COMPROBADO, INICIO, UN_MINUTO, prepararExamen } from './preparacion-examen.ts';
+import {
+  DOMINIO,
+  EXAMEN_COMPROBADO,
+  INICIO,
+  SOLO_C1_RESPONDIDA,
+  UN_MINUTO,
+  prepararExamen,
+  respuestasDelEntregado,
+} from './preparacion-examen.ts';
 
 const PETICION = { dominio: DOMINIO };
 const SIN_EXAMEN_EN_CURSO = {
@@ -115,12 +123,7 @@ describe('entregarExamenFinal', () => {
     expect(estado.examen.enCurso).toBeUndefined();
     expect(estado.examen.entregados).toHaveLength(1);
     expect(estado.examen.entregados[0]?.entregadoEn).toStrictEqual(entrega);
-    expect(estado.examen.entregados[0]?.preguntas.map(({ id, respuesta }) => [id, respuesta])).toStrictEqual([
-      ['C1', 'b'],
-      ['C2', undefined],
-      ['C3', undefined],
-      ['A1', undefined],
-    ]);
+    expect(respuestasDelEntregado(estado.examen.entregados[0])).toStrictEqual(SOLO_C1_RESPONDIDA);
   });
 
   it('@TARE-2.10 sin examen en curso rechaza, aunque haya entregados, y no guarda nada', async () => {
