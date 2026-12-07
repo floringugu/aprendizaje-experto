@@ -21,9 +21,21 @@ El dueño decidió el 06-12-2026 (decisión 12 de `docs/tickets/specs-rangos.md`
 
 - **Dónde queda «Progreso» respecto a la barra de pestañas:** «Solo tocando el dominio (recomendado)». La barra se queda con Hoy · Material · Ajustes. A «Progreso» se llega tocando un dominio en Hoy, y la pantalla tiene su flecha para volver. Las maquetas la dibujan con la barra y «Hoy» activa, y el botón «Volver a Hoy»; está escrita en `docs/areas/PANT/DESIGN.md`, junto a la barra de pestañas.
 
+- **Cambio a la maqueta («Usaría logos, no O1 literal»):** aprobó con un cambio, y eligió estas cinco cosas.
+  - **Icono y rango:** «Las dos cosas». El círculo del objetivo lleva el icono de su tema y la insignia de su rango va en una esquina.
+  - **Nombre:** «Sí, nombre corto». Cada objetivo tiene un nombre de 30 caracteres como mucho en lugar de «O1».
+  - **Iconos:** «Catálogo fijo». La IA elige de una lista de unos 40 temas (están en `docs/areas/PANT/DESIGN.md`, «Iconos de los objetivos»).
+  - **Material ya aprobado:** «Completarlos solos». Pide solo el nombre y el icono a la IA.
+  - **Mientras no se aprueban:** «La propuesta de la IA». Progreso enseña los nombres y los iconos propuestos hasta que la revisión los aprueba.
+
 ## Lo hecho
 
 - Maquetas en `docs/areas/PANT/maquetas/`: `hoy-fases.html`, `hoy-primera-vez.html`, `progreso.html`, `tarjeta-rangos.html` y `bucle-paso-1.html`, enlazadas desde `index.html`. CSS en `componentes/rangos.css` y `componentes/camino.css`.
-- La hoja servida de `src/interfaz/publico/estilo/` lleva copia de `rangos.css` y `camino.css` (y su `@import`), porque `tests/unidad/interfaz/estilo.test.ts` exige que sea idéntica a la de las maquetas; ningún otro carril abierto toca esa carpeta.
-- PANT-13.1: `tests/unidad/interfaz/maquetas-rangos.test.ts` mide los colores de `rangos.css` (los cuatro rangos, el gris y las cuatro fases, con Experto `#e8767c` / `#e0707a`) en los ocho temas y modos. `comprobarTema` aún no tiene pares de rango ni de fase: los añade `pant-rangos`.
+- Segunda parte (07-12-2026): `progreso.html`, `tarjeta-rangos.html` y `bucle-paso-1.html` ya no usan «O1»: llevan el icono del tema en el círculo, la insignia del rango y un nombre corto (el más largo mide 30 caracteres). Páginas nuevas: `revision-icono.html` (revisar el nombre y el icono de cada objetivo, con la rejilla del catálogo) y `material-aviso-iconos.html` (la fila y la marca «Por revisar» en Material). CSS nuevo en `componentes/iconos.css` y `componentes/revision-iconos.css`; `camino.css` pierde las paradas. `DESIGN.md` tiene la sección «Iconos de los objetivos».
+- La hoja servida de `src/interfaz/publico/estilo/` lleva copia de `rangos.css`, `camino.css`, `iconos.css` y `revision-iconos.css` (y sus `@import`), porque `tests/unidad/interfaz/estilo.test.ts` exige que sea idéntica a la de las maquetas; ningún otro carril abierto toca esa carpeta.
+- PANT-13.1: `tests/unidad/interfaz/maquetas-rangos.test.ts` mide los colores de `rangos.css` (los cuatro rangos, el gris y las cuatro fases, con Experto `#e8767c` / `#e0707a`) en los ocho temas y modos; la segunda parte añade el contraste del icono y de la insignia, que los nombres midan 30 caracteres como mucho, que ninguna página diga «O1» y que todo dibujo lleve `aria-hidden`. `comprobarTema` aún no tiene pares de rango ni de fase: los añade `pant-rangos`.
 - `DESIGN.md:222` dice ahora que la racha y los puntos esperan a `specs-investigar-rachas-grupo`.
+
+## Notas
+
+- BUCL-4.1 y PANT-11 escriben «O2 sube a Oro» con el id del objetivo, y las maquetas usan el nombre («Derivadas sube a Oro»). Esas frases las cambiará `specs-icono-objetivo` a «<nombre> …»; aquí no se toca `features/`.

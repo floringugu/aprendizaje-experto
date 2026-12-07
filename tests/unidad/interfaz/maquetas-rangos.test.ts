@@ -4,13 +4,20 @@ import { describe, expect, it } from 'vitest';
 import { contraste, distancia } from '../../../src/dominio/pant/color.ts';
 
 // PANT-13.1 sobre las maquetas de los rangos (ticket pant-maqueta-rangos): los colores de rango y de fase de
-// `componentes/rangos.css`. `comprobarTema` aún no tiene pares de rango ni de fase (los añade `pant-rangos`), así que esta prueba
-// mide con `contraste` y `distancia`, las mismas funciones que usa esa comprobación.
+// `componentes/rangos.css`, el icono y la insignia de `componentes/iconos.css` y los nombres cortos de los objetivos.
+// `comprobarTema` aún no tiene pares de rango ni de fase (los añade `pant-rangos`), así que esta prueba mide con `contraste` y
+// `distancia`, las mismas funciones que usa esa comprobación.
 
-const CSS = readFileSync(
-  path.join(import.meta.dirname, '..', '..', '..', 'docs', 'areas', 'PANT', 'maquetas', 'componentes', 'rangos.css'),
-  'utf8',
-);
+const MAQUETAS = path.join(import.meta.dirname, '..', '..', '..', 'docs', 'areas', 'PANT', 'maquetas');
+const leer = (ruta: string): string => readFileSync(path.join(MAQUETAS, ruta), 'utf8');
+
+const CSS = leer('componentes/rangos.css');
+const ICONOS = leer('componentes/iconos.css');
+const TOKENS = leer('tokens.css');
+const PAGINAS_DE_OBJETIVOS = ['progreso.html', 'tarjeta-rangos.html', 'bucle-paso-1.html'];
+const PAGINAS_CON_ICONOS = [...PAGINAS_DE_OBJETIVOS, 'revision-icono.html', 'material-aviso-iconos.html'];
+const NOMBRE_MAXIMO = 30;
+const CONTRASTE_DE_FORMA = 3;
 
 type Modo = 'claro' | 'oscuro';
 const MODOS: readonly Modo[] = ['claro', 'oscuro'];
@@ -63,11 +70,14 @@ describe('los colores de rango y de fase de las maquetas', () => {
     expect(TINTA).toMatch(/^#[\da-f]{6}$/u);
   });
 
-  it.each(CASOS)('el texto sobre cada color llega a 4,5:1 en $tema, modo $modo', ({ modo }) => {
-    for (const nombre of [...RANGOS, SIN_RANGO, ...FASES]) {
-      expect(contraste(TINTA, color(nombre, modo)), `${nombre} en ${modo}`).toBeGreaterThanOrEqual(CONTRASTE_MINIMO);
-    }
-  });
+  it.each(CASOS)(
+    'el texto, el icono y la insignia sobre cada color llegan a 4,5:1 en $tema, modo $modo',
+    ({ modo }) => {
+      for (const nombre of [...RANGOS, SIN_RANGO, ...FASES]) {
+        expect(contraste(TINTA, color(nombre, modo)), `${nombre} en ${modo}`).toBeGreaterThanOrEqual(CONTRASTE_MINIMO);
+      }
+    },
+  );
 
   it.each(CASOS)('los rangos y el gris de «sin rango» se distinguen en $tema, modo $modo', ({ modo }) => {
     seDistinguen([...RANGOS, SIN_RANGO], modo);
@@ -83,6 +93,60 @@ describe('los colores de rango y de fase de las maquetas', () => {
         const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => Number.parseInt(modos[modo].slice(i, i + 2), 16));
         expect(b > g + 12 && r > g + 12, `${nombre} en ${modo}`).toBe(false);
       }
+    }
+  });
+});
+
+/** La `--superficie` de un tema: la del bloque `:root` (Base) o la de `:root[data-paleta='tema']`, en un modo. */
+function superficie(tema: string, modo: Modo): string {
+  const selector = tema === 'Base' ? ':root {' : `:root[data-paleta='${tema.toLowerCase()}'] {`;
+  const bloque = TOKENS.slice(TOKENS.indexOf(selector));
+  const par = /--superficie:\s*light-dark\((#[\da-f]{6}),\s*(#[\da-f]{6})\)/u.exec(bloque);
+  expect(par, `--superficie de ${tema}`).not.toBeNull();
+  return (modo === 'claro' ? par?.[1] : par?.[2]) ?? '#000000';
+}
+
+describe('el icono, la insignia y el nombre del objetivo', () => {
+  it('iconos.css pinta el icono y el trazo de la insignia con la tinta, y rellena la insignia con el color del rango', () => {
+    expect(ICONOS).toMatch(/\.tema\s*\{[^}]*color:\s*var\(--rango-tinta\)/u);
+    expect(ICONOS).toMatch(/\.tema\s*\{[^}]*background:\s*var\(--color-rango,\s*var\(--rango-sin\)\)/u);
+    expect(ICONOS).toMatch(/\.insignia\s*\{[\s\S]*?fill:\s*var\(--color-rango\)/u);
+    expect(ICONOS).toMatch(/\.insignia\s*\{[\s\S]*?stroke:\s*var\(--rango-tinta\)/u);
+  });
+
+  it.each(CASOS)(
+    'la insignia se ve sobre la superficie, por el relleno o por el contorno, en $tema, modo $modo',
+    ({ tema, modo }) => {
+      const fondo = superficie(tema, modo);
+      for (const nombre of RANGOS) {
+        const visible = Math.max(contraste(color(nombre, modo), fondo), contraste(TINTA, fondo));
+        expect(visible, `${nombre} sobre la superficie`).toBeGreaterThanOrEqual(CONTRASTE_DE_FORMA);
+      }
+    },
+  );
+
+  it('los nombres de los objetivos miden 30 caracteres como mucho, alguno llega a 30 y ninguno es «O1»', () => {
+    const largos: number[] = [];
+    for (const pagina of PAGINAS_DE_OBJETIVOS) {
+      const html = leer(pagina);
+      expect(html, pagina).not.toMatch(/>O\d</u);
+      const nombres = [...html.matchAll(/class="objetivo__nombre">([^<]*)</gu)].map(([, nombre = '']) => nombre);
+      expect(nombres.length, pagina).toBeGreaterThan(0);
+      for (const nombre of nombres) {
+        expect(nombre.length, nombre).toBeLessThanOrEqual(NOMBRE_MAXIMO);
+        largos.push(nombre.length);
+      }
+    }
+    expect(Math.max(...largos)).toBe(NOMBRE_MAXIMO);
+  });
+
+  it.each(PAGINAS_CON_ICONOS)('todos los dibujos de %s van ocultos a los lectores de pantalla', (pagina) => {
+    // La insignia lleva el `aria-hidden` en su `<span>`, y sus dibujos dentro; los demás, en el propio `<svg>`.
+    const sinInsignias = leer(pagina).replaceAll(/<span class="insignia" aria-hidden="true">[\s\S]*?<\/span>/gu, '');
+    const dibujos = [...sinInsignias.matchAll(/<svg\b[^>]*>/gu)];
+    expect(dibujos.length, pagina).toBeGreaterThan(0);
+    for (const [etiqueta = ''] of dibujos) {
+      expect(etiqueta, pagina).toContain('aria-hidden="true"');
     }
   });
 });

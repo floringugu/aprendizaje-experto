@@ -202,7 +202,7 @@ Una sola escala de títulos: cada pantalla tiene un `h1` y los títulos van en o
 
 ## Rangos y fases
 
-Nueve colores y una tinta (`componentes/rangos.css`, PANT-13). No cambian de un tema base a otro, porque significan lo mismo en todos; solo cambian de claro a oscuro. Todos llevan encima la misma tinta `--rango-tinta` (`#1c1a17`), siempre con el nombre del rango o de la fase escrito: el color nunca es lo único que lo dice. `tests/unidad/interfaz/maquetas-rangos.test.ts` mide el contraste del texto (mínimo 4,5) y la distancia de color por daltonismo (mínimo 8, con visión normal, deuteranopia y protanopia) en los ocho temas y modos.
+Nueve colores y una tinta (`componentes/rangos.css`, PANT-13). No cambian de un tema base a otro, porque significan lo mismo en todos; solo cambian de claro a oscuro. Todos llevan encima la misma tinta `--rango-tinta` (`#1c1a17`), siempre con el nombre del rango o de la fase escrito: el color nunca es lo único que lo dice. `tests/unidad/interfaz/maquetas-rangos.test.ts` mide el contraste del texto, del icono y de la insignia (mínimo 4,5, y 3 para ver la forma de la insignia sobre la superficie) y la distancia de color por daltonismo (mínimo 8, con visión normal, deuteranopia y protanopia) en los ocho temas y modos.
 
 | Variable | Claro | Oscuro | Uso |
 | --- | --- | --- | --- |
@@ -217,6 +217,33 @@ Nueve colores y una tinta (`componentes/rangos.css`, PANT-13). No cambian de un 
 | `--fase-experto` | `#e8767c` | `#e0707a` | Dominio en la fase Experto. |
 
 Plata queda a unos 21 puntos del gris de «sin rango». `comprobarTema` aún no tiene pares de rango ni de fase: los añade `pant-rangos`.
+
+## Iconos de los objetivos
+
+El círculo de un objetivo lleva el icono de su tema y, en una esquina, la insignia de su rango (`componentes/iconos.css`, PANT-11 y PANT-12). Los objetivos no se llaman «O1»: llevan un nombre corto de 30 caracteres como mucho, que escribe la IA al proponer el objetivo y que la persona puede cambiar al revisarlo.
+
+**Reglas de los dibujos** (propios, sin copiar los de ninguna marca ni app):
+
+- `viewBox` de 24; el dibujo queda dentro de 2…22, para no tocar el borde.
+- De línea: trazo redondeado (`stroke-linecap` y `stroke-linejoin` redondos), sin relleno. Trazo de 1,5 a 40 px y de 2 a 20 px, para que pese lo mismo.
+- El círculo mide 56 px y el icono 40 px; en las listas, el icono va solo, de 20 px, delante del nombre.
+- La tinta es `--rango-tinta` en los dos modos, y los dibujos son los mismos en claro y en oscuro.
+- La insignia mide 32 px y va en la esquina de abajo a la derecha del círculo. Bronce, una medalla con I, II o III; Plata, una medalla con anillo; Oro, una medalla con estrella; Diamante, una gema. Se rellena con el color del rango y se contornea con la tinta.
+- Sin practicar no lleva insignia (círculo gris con borde discontinuo); un objetivo cerrado lleva un candado en su lugar.
+- Todos los dibujos llevan `aria-hidden="true"`: el nombre del objetivo y el del rango van siempre escritos al lado.
+
+**El catálogo** es fijo: la IA elige un icono de la lista, no dibuja ninguno. Son unos 40 temas, y el formato de los datos lo fija `specs-icono-objetivo`:
+
+- Matemáticas: números, álgebra, geometría, trigonometría, funciones, límites, derivadas, integrales, series, ecuaciones diferenciales, vectores, matrices, probabilidad, estadística, lógica, conjuntos, grafos.
+- Ciencias: mecánica, electricidad, ondas, calor, óptica, átomos, reacciones, química orgánica, células, genética, ecología, cuerpo humano.
+- Lengua e idiomas: gramática, vocabulario, escritura, lectura.
+- Sociales: historia, geografía, economía, derecho.
+- Arte y técnica: música, programación, datos, redes.
+- De respaldo: «tema general», para lo que no encaja en ninguno.
+
+En las maquetas solo están dibujados 12 (los del dominio ficticio de cálculo); los demás se dibujan al implementar con las mismas reglas.
+
+**Revisión y aviso.** El material ya aprobado pide solo el nombre y el icono a la IA. Mientras la persona no los aprueba, Progreso enseña la propuesta de la IA. En Material, una fila discreta («Nombres e iconos de los objetivos») y la marca «Por revisar» en la lista avisan de que hay una propuesta; Hoy no cambia (`revision-icono.html`, `material-aviso-iconos.html`).
 
 ## Profundidad
 
@@ -275,4 +302,6 @@ Todos los móviles, sin diseño de escritorio (decisión 13 del ticket y §17.1 
 | `componentes/temas.css` | `componentes` | El editor de un tema personal: la columna de bloques, los campos de color, el enlace «Usar» de una propuesta y la vista previa, que cambia de modo con el interruptor sin JavaScript. |
 | `componentes/temas-personales.css` | `componentes` | «Mis temas» de Ajustes: la lista de los temas personales, cada uno en un `<details>` con su chevrón, y el selector de la base y el de fichero con el aspecto de los campos. |
 | `componentes/rangos.css` | `componentes` | Los colores de los rangos y de las fases con sus dos modos, la tinta, la marca de rango, el punto y la cabecera de un dominio en Hoy. |
-| `componentes/camino.css` | `componentes` | «Progreso»: el camino de paradas en zigzag con su candado, la lista de objetivos con su barra, su umbral y su fecha, y la tarjeta de los rangos. |
+| `componentes/camino.css` | `componentes` | «Progreso»: el camino en zigzag con un círculo por objetivo, la lista de objetivos con su barra, su umbral y su fecha, y la tarjeta de los rangos. |
+| `componentes/iconos.css` | `componentes` | El círculo del tema con su icono, la insignia del rango, el candado, el nombre corto con su icono pequeño y la ficha del paso 1 del bucle. |
+| `componentes/revision-iconos.css` | `componentes` | La revisión de nombres e iconos: el campo del nombre y la rejilla del catálogo. |
