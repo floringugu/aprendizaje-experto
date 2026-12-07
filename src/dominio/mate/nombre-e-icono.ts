@@ -2,6 +2,8 @@
 // lista de iconos sugeridos. Lógica pura: no lee configuración; quien llama pasa las reglas que lee de
 // `config/parametros/longitud_maxima_nombre_objetivo.json` y `catalogo_iconos_objetivo.json`.
 
+import { ICONOS_SUGERIDOS_POR_OBJETIVO } from '../comun/unidades.ts';
+
 /** Un icono del catálogo: su id, el que la IA elige y la aplicación guarda, y el tema que la petición le cuenta a la IA. */
 export interface IconoDelCatalogo {
   readonly id: string;
@@ -41,7 +43,40 @@ export interface FalloDeNombre {
  * es texto da `undefined`.
  */
 export function nombreLimpio(nombre: unknown): string | undefined {
-  throw new Error('Sin implementar');
+  return typeof nombre === 'string' ? nombre.trim() : undefined;
+}
+
+/** Cuántos caracteres tiene un texto. `Array.from` recorre puntos de código: un emoji cuenta 1, no 2 (@MATE-10.2). */
+function largoEnPuntosDeCodigo(texto: string): number {
+  return Array.from(texto).length;
+}
+
+/** El fallo del nombre, o `undefined` si vale (@MATE-10.1, @MATE-10.2). */
+function fallaNombre(nombre: unknown, maximo: number): FalloDeNombre | undefined {
+  const limpio = nombreLimpio(nombre);
+  if (limpio === undefined || limpio === '') {
+    return { falta: 'nombre' };
+  }
+  if (largoEnPuntosDeCodigo(limpio) > maximo) {
+    return { falta: 'nombre', motivo: `su nombre pasa de ${String(maximo)} caracteres` };
+  }
+  return undefined;
+}
+
+/** Todos los ids de iconos del catálogo, en su orden. */
+function idsDelCatalogo(catalogo: CatalogoDeIconos): string[] {
+  return catalogo.flatMap((ambito) => ambito.iconos.map((icono) => icono.id));
+}
+
+/** El fallo del icono, o `undefined` si vale. Solo vale el id de un icono del catálogo; un SVG no (@MATE-10.10). */
+function fallaIcono(icono: unknown, catalogo: CatalogoDeIconos): FalloDeNombre | undefined {
+  if (typeof icono !== 'string') {
+    return { falta: 'icono' };
+  }
+  if (!idsDelCatalogo(catalogo).includes(icono)) {
+    return { falta: 'icono', motivo: 'su icono no está en el catálogo' };
+  }
+  return undefined;
 }
 
 /**
@@ -53,7 +88,31 @@ export function nombreLimpio(nombre: unknown): string | undefined {
  * El motivo del nombre largo lleva el máximo configurado: «su nombre pasa de 30 caracteres».
  */
 export function fallaNombreEIcono(nombre: unknown, icono: unknown, reglas: ReglasDeNombre): FalloDeNombre | undefined {
-  throw new Error('Sin implementar');
+  return fallaNombre(nombre, reglas.maximo) ?? fallaIcono(icono, reglas.catalogo);
+}
+
+/** De lo que dijo la IA, los ids que valen: del catálogo, sin repetir (se queda el primero) y sin el icono elegido. */
+function idsValidosDeLaIa(icono: string, dicho: unknown, catalogo: CatalogoDeIconos): string[] {
+  if (!Array.isArray(dicho)) {
+    return [];
+  }
+  const delCatalogo = new Set(idsDelCatalogo(catalogo));
+  const vistos = new Set<unknown>();
+  const validos: string[] = [];
+  for (const id of dicho as unknown[]) {
+    if (typeof id === 'string' && id !== icono && delCatalogo.has(id) && !vistos.has(id)) {
+      vistos.add(id);
+      validos.push(id);
+    }
+  }
+  return validos;
+}
+
+/** Los ids para completar: primero los del ámbito del elegido y luego los de los demás ámbitos, cada uno en su orden. */
+function idsParaCompletar(icono: string, catalogo: CatalogoDeIconos): string[] {
+  const delElegido = catalogo.filter((ambito) => ambito.iconos.some((i) => i.id === icono));
+  const otros = catalogo.filter((ambito) => !delElegido.includes(ambito));
+  return idsDelCatalogo([...delElegido, ...otros]);
 }
 
 /**
@@ -65,5 +124,8 @@ export function fallaNombreEIcono(nombre: unknown, icono: unknown, reglas: Regla
  * `dicho` puede ser cualquier cosa (la IA puede no dar la lista, o dar otra): lo que no es una lista cuenta como vacía.
  */
 export function iconosSugeridos(icono: string, dicho: unknown, catalogo: CatalogoDeIconos): readonly string[] {
-  throw new Error('Sin implementar');
+  const dichos = idsValidosDeLaIa(icono, dicho, catalogo);
+  // Completar sin repetir ni poner el elegido; si ya hay de sobra, el `slice` se queda con los primeros.
+  const faltan = idsParaCompletar(icono, catalogo).filter((id) => id !== icono && !dichos.includes(id));
+  return [...dichos, ...faltan].slice(0, ICONOS_SUGERIDOS_POR_OBJETIVO);
 }
