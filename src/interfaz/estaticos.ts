@@ -1,4 +1,5 @@
-import { readFile, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 
@@ -18,6 +19,15 @@ export interface CarpetasEstaticas {
 }
 
 const PREFIJO_DEL_CLIENTE = '/cliente/';
+
+/** Lo que va delante de la huella en la ruta de un estático con versión: `/v/<huella>/estilo/estilo.css`. */
+const PREFIJO_DE_LA_VERSION = '/v/';
+
+/**
+ * Cuántos caracteres hexadecimales del SHA-256 forman la huella: bastan para distinguir versiones. Va con `Number('12')`
+ * porque en `src/` no hay números sueltos.
+ */
+const LONGITUD_DE_LA_HUELLA = Number('12');
 
 const TIPOS_POR_EXTENSION: ReadonlyMap<string, string> = new Map([
   ['.css', 'text/css; charset=utf-8'],
@@ -98,4 +108,89 @@ export async function buscarEstatico(carpetas: CarpetasEstaticas, ruta: string):
   }
   const cuerpo = await leerDentroDe(carpetas.publica, `.${decodificadaLaRuta}`);
   return cuerpo === undefined ? undefined : { tipo, cuerpo };
+}
+
+/**
+ * Las rutas, relativas a `carpeta` y con `/` como separador, de todos sus ficheros (también los de las subcarpetas),
+ * ordenadas: el orden en que el sistema de ficheros las da no puede cambiar la huella.
+ */
+async function ficherosDe(carpeta: string): Promise<string[]> {
+  const entradas = await readdir(carpeta, { recursive: true, withFileTypes: true });
+  return entradas
+    .filter((entrada) => entrada.isFile())
+    .map((entrada) => path.relative(carpeta, path.join(entrada.parentPath, entrada.name)).split(path.sep).join('/'))
+    .sort();
+}
+
+/** Un estático ya encontrado, y si se pidió bajo la ruta de la versión vigente (`/v/<huella>/…`). */
+export interface EstaticoServido extends Estatico {
+  readonly versionado: boolean;
+}
+
+/**
+ * La huella de la versión: 12 caracteres hexadecimales de un SHA-256 de todos los ficheros de `carpetas.publica` y
+ * `carpetas.cliente`, con su ruta relativa y su contenido, recorridas las dos carpetas por completo y en orden. Cambia
+ * si cambia un fichero, se añade o se quita uno, o se renombra, y no depende de las fechas. El servidor la calcula una
+ * vez al arrancar, así que un `git pull` y un reinicio la cambian solos.
+ */
+export async function huellaDeLosEstaticos(carpetas: CarpetasEstaticas): Promise<string> {
+  const resumen = createHash('sha256');
+  // Cada carpeta lleva su nombre delante: el mismo fichero en `publica` y en `cliente` no da la misma huella.
+  for (const [nombre, carpeta] of [
+    ['publica', carpetas.publica],
+    ['cliente', carpetas.cliente],
+  ] as const) {
+    for (const relativa of await ficherosDe(carpeta)) {
+      const contenido = await readFile(path.join(carpeta, ...relativa.split('/')));
+      // El contenido entra ya resumido y con separadores: así `ab` + `c` y `a` + `bc` no se confunden.
+      resumen.update(`${nombre}/${relativa}\0`).update(createHash('sha256').update(contenido).digest());
+    }
+  }
+  return resumen.digest('hex').slice(0, LONGITUD_DE_LA_HUELLA);
+}
+
+/**
+ * La ruta con la que una página enlaza un estático: `/v/<huella><ruta>`. `ruta` es la de siempre, con la barra delante
+ * (`/estilo/estilo.css`, `/cliente/principal.ts`, `/hoja-dialogo.css`). Es la única función que escribe esa ruta: las
+ * páginas no la arman a mano. Las importaciones de dentro de los ficheros son relativas y heredan el prefijo.
+ */
+export function rutaDeEstatico(huella: string, ruta: string): string {
+  return `${PREFIJO_DE_LA_VERSION}${huella}${ruta}`;
+}
+
+/** La ruta de siempre que hay detrás de la versión (o la ruta tal cual, sin `/v/`), y si se pidió con versión. */
+interface RutaSinVersion {
+  readonly resto: string;
+  readonly versionado: boolean;
+}
+
+/** `undefined` si la ruta lleva `/v/` pero con otra huella que la vigente. */
+function quitarLaVersion(huella: string, ruta: string): RutaSinVersion | undefined {
+  if (!ruta.startsWith(PREFIJO_DE_LA_VERSION)) {
+    return { resto: ruta, versionado: false };
+  }
+  // La huella se compara tal cual viene, sin decodificar: `/v/<huella>` seguido de `/`, o nada.
+  const prefijo = `${PREFIJO_DE_LA_VERSION}${huella}`;
+  const resto = ruta.slice(prefijo.length);
+  // Lo que queda empieza por la barra de después de la huella: es la ruta de siempre (`/estilo/estilo.css`).
+  return ruta.startsWith(prefijo) && resto.startsWith('/') ? { resto, versionado: true } : undefined;
+}
+
+/**
+ * Lo que hay que contestar a un `GET` de `ruta` (el `pathname` sin decodificar), o `undefined` (404): con
+ * `/v/<huella>/…` y la huella vigente, lo que `buscarEstatico` encuentra en el resto, con `versionado: true`; con
+ * `/v/` y otra huella, nada; sin `/v/`, lo mismo que `buscarEstatico`, con `versionado: false` (la página del QR y las
+ * pestañas abiertas antes de actualizar siguen pidiendo las rutas de siempre).
+ */
+export async function servirEstatico(
+  carpetas: CarpetasEstaticas,
+  huella: string,
+  ruta: string,
+): Promise<EstaticoServido | undefined> {
+  const sinVersion = quitarLaVersion(huella, ruta);
+  if (sinVersion === undefined) {
+    return undefined;
+  }
+  const estatico = await buscarEstatico(carpetas, sinVersion.resto);
+  return estatico === undefined ? undefined : { ...estatico, versionado: sinVersion.versionado };
 }

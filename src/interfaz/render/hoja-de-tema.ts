@@ -1,8 +1,9 @@
 import type { TemaVisible } from '../../aplicacion/pant/temas.ts';
 
 // El tema elegido en la página (PANT-4): un tema de fábrica sale del CSS común, con `<html data-paleta>`; uno personal, de una
-// hoja aparte, `/tema.css`, que `documento` enlaza detrás de `/estilo/estilo.css`. La CSP (`default-src 'self'`) no deja ni
-// `style=""` ni `<style>`, y por eso los colores de un tema personal viajan en una hoja.
+// hoja aparte, `/tema.css`, que `documento` enlaza detrás de `<ruta con versión>/estilo/estilo.css`. Esa hoja NO lleva
+// versión (`/tema.css` a secas, con `no-store`): sus colores son un dato del usuario. La CSP (`default-src 'self'`) no
+// deja ni `style=""` ni `<style>`, y por eso los colores de un tema personal viajan en una hoja.
 
 /** La ruta de la hoja con los colores del tema personal elegido; la sirve Ajustes como recurso. */
 export const RUTA_DE_LA_HOJA_DEL_TEMA = '/tema.css';

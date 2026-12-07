@@ -1,6 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { describe, expect, it, vi } from 'vitest';
-import { dispositivoDeLaPeticion, enviarFallo } from '../../../src/interfaz/respuestas.ts';
+import {
+  dispositivoDeLaPeticion,
+  enviarEstatico,
+  enviarFallo,
+  ponerCabecerasDeSeguridad,
+} from '../../../src/interfaz/respuestas.ts';
 import { pedirConHost, servidorPorTest } from './servidor-de-prueba.ts';
 
 // Cómo contesta el servidor (PANT, «El servidor»): el tipo y el cuerpo exactos de cada respuesta fija.
@@ -123,5 +128,53 @@ describe('enviarFallo', () => {
     expect(respuesta.statusCode).toBe(500);
     expect(end).toHaveBeenCalledWith('Ha fallado el servidor.');
     expect(destroy).not.toHaveBeenCalled();
+  });
+});
+
+describe('enviarEstatico', () => {
+  /** Una respuesta de mentira que guarda las cabeceras, el estado y el cuerpo, con las de seguridad ya puestas. */
+  function respuestaDeMentira(): {
+    respuesta: ServerResponse;
+    cabeceras: Map<string, string>;
+    final: ReturnType<typeof vi.fn>;
+  } {
+    const cabeceras = new Map<string, string>();
+    const final = vi.fn();
+    const respuesta = {
+      statusCode: 0,
+      setHeader: (nombre: string, valor: string) => cabeceras.set(nombre, valor),
+      end: final,
+    } as unknown as ServerResponse;
+    ponerCabecerasDeSeguridad(respuesta);
+    return { respuesta, cabeceras, final };
+  }
+
+  it('con versionado, el navegador lo guarda un año y no lo vuelve a pedir', () => {
+    const { respuesta, cabeceras } = respuestaDeMentira();
+    enviarEstatico(respuesta, { tipo: 'text/css; charset=utf-8', cuerpo: 'body{}', versionado: true });
+    expect(cabeceras.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+  });
+
+  it('sin versionado, sigue con no-store', () => {
+    const { respuesta, cabeceras } = respuestaDeMentira();
+    enviarEstatico(respuesta, { tipo: 'text/css; charset=utf-8', cuerpo: 'body{}', versionado: false });
+    expect(cabeceras.get('Cache-Control')).toBe('no-store');
+  });
+
+  it.each([true, false])('con versionado %s, el tipo, el estado y el cuerpo son los de siempre', (versionado) => {
+    const { respuesta, cabeceras, final } = respuestaDeMentira();
+    const cuerpo = Buffer.from('wOF2');
+    enviarEstatico(respuesta, { tipo: 'font/woff2', cuerpo, versionado });
+    expect(cabeceras.get('Content-Type')).toBe('font/woff2');
+    expect(respuesta.statusCode).toBe(200);
+    expect(final).toHaveBeenCalledWith(cuerpo);
+  });
+
+  it.each([true, false])('con versionado %s, las demás cabeceras de seguridad se quedan', (versionado) => {
+    const { respuesta, cabeceras } = respuestaDeMentira();
+    enviarEstatico(respuesta, { tipo: 'text/css; charset=utf-8', cuerpo: '', versionado });
+    expect(cabeceras.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(cabeceras.get('Referrer-Policy')).toBe('same-origin');
+    expect(cabeceras.get('Content-Security-Policy')).toBe("default-src 'self'");
   });
 });
