@@ -73,10 +73,10 @@ export interface EvaluacionFase {
 }
 
 /** Los cuatro rangos de un objetivo, de menor a mayor. Los nombres son genéricos (MAST-9). */
-export type NombreDeRango = 'Bronce' | 'Plata' | 'Oro' | 'Diamante';
+type NombreDeRango = 'Bronce' | 'Plata' | 'Oro' | 'Diamante';
 
 /** Los tres niveles de Bronce, de menor a mayor acierto sin ayuda (MAST-10). */
-export type NivelDeBronce = 'I' | 'II' | 'III';
+type NivelDeBronce = 'I' | 'II' | 'III';
 
 /** El rango de un objetivo hoy, calculado cada vez con lo que se registra y nunca guardado (MAST-9.7). */
 export interface RangoDeObjetivo {
@@ -88,7 +88,7 @@ export interface RangoDeObjetivo {
 }
 
 /** El rango de un dominio es su fase: Novato, Intermedio, Avanzado o Experto (MAST-12). */
-export type NombreDeRangoDeDominio = 'Novato' | 'Intermedio' | 'Avanzado' | 'Experto';
+type NombreDeRangoDeDominio = 'Novato' | 'Intermedio' | 'Avanzado' | 'Experto';
 
 export interface RangoDeDominio {
   /** `undefined` mientras la persona está en el diagnóstico (MAST-12.2). */
