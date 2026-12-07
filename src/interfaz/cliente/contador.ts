@@ -1,4 +1,4 @@
-import { CIFRAS_DEL_RELOJ, INTERVALO_DEL_CONTADOR_MS, MS_POR_SEGUNDO, SEGUNDOS_POR_MINUTO } from './constantes.ts';
+import { CIFRAS_DEL_RELOJ, MS_POR_SEGUNDO, SEGUNDOS_POR_MINUTO } from './constantes.ts';
 
 // El contador del examen en curso, sin DOM. La vista del examen pinta `<time data-termina="<ISO>">H:MM:SS</time>`; el
 // navegador lo sigue contando cada segundo con `contar` (`principal.ts` solo le da los elementos y la recarga). Las
@@ -32,9 +32,8 @@ export function segundosQueQuedanHasta(termina: string, ahora: number): number {
 export function textoDelContador(segundos: number): string {
   const total = Number.isFinite(segundos) ? Math.max(0, Math.floor(segundos)) : 0;
   const horas = Math.floor(total / SEGUNDOS_POR_HORA);
-  const minutos = Math.floor((total % SEGUNDOS_POR_HORA) / SEGUNDOS_POR_MINUTO);
-  const resto = total % SEGUNDOS_POR_MINUTO;
-  return `${String(horas)}:${conDosCifras(minutos)}:${conDosCifras(resto)}`;
+  const minutos = Math.floor(total / SEGUNDOS_POR_MINUTO) % SEGUNDOS_POR_MINUTO;
+  return `${String(horas)}:${conDosCifras(minutos)}:${conDosCifras(total % SEGUNDOS_POR_MINUTO)}`;
 }
 
 /** Lo que `contar` necesita de un elemento `<time data-termina>`: es un `HTMLElement`, y las pruebas usan un doble. */
@@ -44,7 +43,7 @@ export interface ContadorEnPantalla {
 }
 
 /**
- * Cuenta cada elemento solo, cada `INTERVALO_DEL_CONTADOR_MS`: su `textContent` pasa a ser `textoDelContador` de lo que
+ * Cuenta cada elemento solo, cada segundo: su `textContent` pasa a ser `textoDelContador` de lo que
  * queda hasta su `data-termina`. Al llegar a 0 se para y llama a `alAcabar` (la página se recarga: el servidor decide si el
  * examen ya se entrega, y su reloj y el del navegador pueden diferir unos segundos). Un elemento sin `data-termina` o con
  * uno ilegible no se toca: no hay final que contar, y recargar cada segundo sería peor que dejar el texto del servidor.
@@ -60,6 +59,6 @@ export function contar(contadores: Iterable<ContadorEnPantalla>, alAcabar: () =>
         clearInterval(vuelta);
         alAcabar();
       }
-    }, INTERVALO_DEL_CONTADOR_MS);
+    }, MS_POR_SEGUNDO);
   }
 }
