@@ -36,6 +36,8 @@ export class EscenarioNombresEIconos {
   catalogo: CatalogoParaElegir | undefined;
   /** El objetivo de la rejilla en la que se pulsó «Ver todos», para el «escoge» siguiente (MATE-10.19). */
   objetivoEnCurso = '';
+  /** Lo último que dijo la pantalla en un «dice «…»» de PANT-14: el «no dice «O2»» de después lo comprueba contra ello. */
+  dicho: string | undefined;
 }
 
 /** El catálogo de los antecedentes, en el formato del parámetro `catalogo_iconos_objetivo`. */
