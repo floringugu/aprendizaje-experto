@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BYTES_MAXIMOS_DESCARGA_WEB } from '../../../src/dominio/comun/unidades.ts';
+import { BYTES_MAXIMOS_DE_UNA_SUBIDA } from '../../../src/interfaz/render/pantalla-web.ts';
 import type { AccionDePantalla, PeticionDePantalla } from '../../../src/interfaz/render/pantalla-web.ts';
 import { pantallaConAccion, servidorPorTest } from './servidor-de-prueba.ts';
 import type { ServidorDePrueba } from './servidor-de-prueba.ts';
@@ -32,6 +33,56 @@ function publicar(movil: ServidorDePrueba, cuerpo: string | FormData, cabeceras:
   });
 }
 
+/** Un mebibyte, como texto: ESLint no admite números sueltos. */
+const UN_MEBIBYTE = Number('1048576');
+
+/**
+ * Publica un multipart de un solo fichero de `mebibytes` MiB sin armarlo entero en memoria: el cuerpo sale a trozos de
+ * 1 MiB entre las cabeceras de la parte y el cierre del `boundary`.
+ */
+function publicarUnFicheroEnFlujo(movil: ServidorDePrueba, mebibytes: number) {
+  const codificador = new TextEncoder();
+  const cabecera = codificador.encode(
+    '--limite\r\nContent-Disposition: form-data; name="fichero"; filename="enorme.bin"\r\n' +
+      'Content-Type: application/octet-stream\r\n\r\n',
+  );
+  const cierre = codificador.encode('\r\n--limite--\r\n');
+  let enviados = 0;
+  const cuerpo = new ReadableStream<Uint8Array>({
+    pull(controlador) {
+      if (enviados === 0) {
+        controlador.enqueue(cabecera);
+      }
+      if (enviados < mebibytes) {
+        controlador.enqueue(new Uint8Array(UN_MEBIBYTE));
+      } else {
+        controlador.enqueue(cierre);
+        controlador.close();
+      }
+      enviados += 1;
+    },
+  });
+  return fetch(`${movil.url}/subir`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: {
+      Origin: movil.url,
+      Cookie: `dispositivo=${movil.emparejarMovil()}`,
+      'Content-Type': 'multipart/form-data; boundary=limite',
+    },
+    body: cuerpo,
+    duplex: 'half',
+  });
+}
+
+/** El fichero de `bytes` bytes que lleva el nombre `nombre`, de ceros. */
+function ficheroDe(bytes: number, nombre: string): File {
+  return new File([new Uint8Array(bytes)], nombre);
+}
+
+/** Cuántos mebibytes hacen falta para pasar del tope de una subida más el margen del envoltorio (de 64 KiB). */
+const MEBIBYTES_QUE_SE_PASAN = BYTES_MAXIMOS_DE_UNA_SUBIDA / UN_MEBIBYTE + 1;
+
 const BASURA = { 'Content-Type': 'multipart/form-data; boundary=x' };
 
 describe('POST multipart', () => {
@@ -45,8 +96,49 @@ describe('POST multipart', () => {
     expect(recibidas).toHaveLength(1);
     expect(recibidas[0]?.parametros.get('titulo')).toBe('Apuntes');
     expect([...(recibidas[0]?.archivos ?? [])]).toEqual([
-      ['fichero', { nombre: 'tema.pdf', bytes: new Uint8Array([1, 2, 3]) }],
+      ['fichero', [{ nombre: 'tema.pdf', bytes: new Uint8Array([1, 2, 3]) }]],
     ]);
+  });
+
+  it('varios ficheros del mismo campo llegan todos, en orden, con su nombre y sus bytes', async () => {
+    const { movil, recibidas } = await conAccionQueGuarda();
+    const formulario = new FormData();
+    formulario.append('fichero', new File([new Uint8Array([1])], 'uno.pdf'));
+    formulario.append('fichero', new File([new Uint8Array([2, 2])], 'dos.docx'));
+    formulario.append('fichero', new File([new Uint8Array([3, 3, 3])], 'tres.pptx'));
+    expect((await publicar(movil, formulario)).status).toBe(303);
+    expect([...(recibidas[0]?.archivos ?? [])]).toEqual([
+      [
+        'fichero',
+        [
+          { nombre: 'uno.pdf', bytes: new Uint8Array([1]) },
+          { nombre: 'dos.docx', bytes: new Uint8Array([2, 2]) },
+          { nombre: 'tres.pptx', bytes: new Uint8Array([3, 3, 3]) },
+        ],
+      ],
+    ]);
+    expect(recibidas[0]?.subidaDemasiadoGrande).toBeUndefined();
+  });
+
+  it('los ficheros de campos distintos van cada uno a su campo', async () => {
+    const { movil, recibidas } = await conAccionQueGuarda();
+    const formulario = new FormData();
+    formulario.append('fichero', new File([new Uint8Array([1])], 'a.pdf'));
+    formulario.append('portada', new File([new Uint8Array([2])], 'p.png'));
+    formulario.append('fichero', new File([new Uint8Array([3])], 'b.pdf'));
+    expect((await publicar(movil, formulario)).status).toBe(303);
+    const archivos = recibidas[0]?.archivos;
+    expect(archivos?.get('fichero')?.map((archivo) => archivo.nombre)).toEqual(['a.pdf', 'b.pdf']);
+    expect(archivos?.get('portada')?.map((archivo) => archivo.nombre)).toEqual(['p.png']);
+  });
+
+  it('un campo con un fichero elegido y otro vacío cuenta solo el que tiene contenido', async () => {
+    const { movil, recibidas } = await conAccionQueGuarda();
+    const formulario = new FormData();
+    formulario.append('fichero', new File([], 'vacio.pdf'));
+    formulario.append('fichero', new File([new Uint8Array([7])], 'lleno.pdf'));
+    expect((await publicar(movil, formulario)).status).toBe(303);
+    expect(recibidas[0]?.archivos?.get('fichero')).toEqual([{ nombre: 'lleno.pdf', bytes: new Uint8Array([7]) }]);
   });
 
   it('un fichero vacío no aparece en archivos', async () => {
@@ -81,22 +173,36 @@ describe('POST multipart', () => {
     expect(recibidas).toEqual([]);
   });
 
-  it('un fichero del tamaño máximo de una descarga cabe: el margen cubre el envoltorio', async () => {
+  it('un fichero de una descarga más 100 000 bytes cabe: la subida entera admite mucho más', async () => {
     const { movil, recibidas } = await conAccionQueGuarda();
     const formulario = new FormData();
-    formulario.append('fichero', new File([new Uint8Array(BYTES_MAXIMOS_DESCARGA_WEB)], 'grande.bin'));
+    formulario.append('fichero', ficheroDe(BYTES_MAXIMOS_DESCARGA_WEB + 100_000, 'grande.bin'));
     expect((await publicar(movil, formulario)).status).toBe(303);
-    expect(recibidas[0]?.archivos?.get('fichero')?.bytes.length).toBe(BYTES_MAXIMOS_DESCARGA_WEB);
+    expect(recibidas[0]?.archivos?.get('fichero')?.[0]?.bytes.length).toBe(BYTES_MAXIMOS_DESCARGA_WEB + 100_000);
   });
 
-  it('un multipart que pasa del tope y del margen da 404 y no ejecuta la acción', async () => {
+  it('dos ficheros de una descarga cada uno caben: el tope es el de la subida entera', async () => {
     const { movil, recibidas } = await conAccionQueGuarda();
     const formulario = new FormData();
-    // 100 000 bytes de más: pasa de los 64 KiB de margen del envoltorio.
-    formulario.append('fichero', new File([new Uint8Array(BYTES_MAXIMOS_DESCARGA_WEB + 100_000)], 'enorme.bin'));
-    expect((await publicar(movil, formulario)).status).toBe(404);
-    expect(recibidas).toEqual([]);
+    formulario.append('fichero', ficheroDe(BYTES_MAXIMOS_DESCARGA_WEB, 'a.bin'));
+    formulario.append('fichero', ficheroDe(BYTES_MAXIMOS_DESCARGA_WEB, 'b.bin'));
+    expect((await publicar(movil, formulario)).status).toBe(303);
+    expect(recibidas[0]?.archivos?.get('fichero')?.map((archivo) => archivo.bytes.length)).toEqual([
+      BYTES_MAXIMOS_DESCARGA_WEB,
+      BYTES_MAXIMOS_DESCARGA_WEB,
+    ]);
   });
+
+  it('una subida que pasa del tope no da 404: la acción se ejecuta una vez, sin archivos, con la marca', async () => {
+    const { movil, recibidas } = await conAccionQueGuarda('/material?subida=grande');
+    const respuesta = await publicarUnFicheroEnFlujo(movil, MEBIBYTES_QUE_SE_PASAN);
+    expect(respuesta.status).toBe(303);
+    expect(respuesta.headers.get('location')).toBe('/material?subida=grande');
+    expect(recibidas).toHaveLength(1);
+    expect(recibidas[0]?.subidaDemasiadoGrande).toBe(true);
+    expect([...(recibidas[0]?.parametros ?? [])]).toEqual([]);
+    expect(recibidas[0] !== undefined && 'archivos' in recibidas[0]).toBe(false);
+  }, 60_000);
 });
 
 describe('POST urlencoded', () => {
