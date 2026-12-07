@@ -7,19 +7,34 @@ estado: abierto
 ---
 # PANT: Hoy con el color de cada fase, la pantalla «Progreso» y la tarjeta de los rangos
 
-**Qué:** implementa PANT-10 a PANT-13 de `specs-rangos`, siguiendo la maqueta que apruebe el dueño («## Maqueta aprobada», abajo). Los casos de uso dicen qué enseña Hoy (cada dominio con su fase y su color), qué enseña «Progreso» (el camino de paradas con el color de cada rango, en gris y con candado los cerrados, y la lista con el rango, la barra y el porcentaje de Bronce y la fecha de la próxima prueba de Plata y Oro) y si toca la tarjeta; la tarjeta se da por vista al enseñarse y se guarda como el aviso de títulos (`src/aplicacion/pant/aviso.ts`). Las pantallas, una por fichero de `src/interfaz/pantallas/`, pintan eso: Hoy, «Progreso» con su «?», la tarjeta justo después del aviso y, con los cambios que deja `bucl-rangos`, la ficha del paso 1 del bucle. Los colores de rango y de fase entran en los temas base y cumplen PANT-13.1 con `src/dominio/pant/comprobacion-de-tema.ts`. Ningún texto nombra una aplicación, una marca ni un producto.
+**Qué:** implementa PANT-10 a PANT-13 de `specs-rangos`, siguiendo la maqueta que apruebe el dueño («## Maqueta aprobada
 
-**Hecho cuando:** la maqueta está aprobada y enlazada en «## Maqueta aprobada»; PANT-5.2, 10.1 a 10.3, 11.1 a 11.7, 12.1 a 12.6 y 13.1 pasan y sus ficheros salen de `config/en-rojo/`; cada pantalla tiene sus pruebas de `render` y las de accesibilidad de PANT; vista con `agent-browser` a 412 px, en claro y en oscuro, sigue la maqueta, con las capturas enlazadas en el PR; `revisor-evidencia` ha revisado el texto de la tarjeta; `make cerrar-area A=PANT` y `make check` dan verde; y el PR está fusionado.
+Aprobada por el dueño el 07-12-2026 («Aprobada»). Las maquetas están en `docs/areas/PANT/maquetas/` (la entrada es `index.html`) y son diez páginas:
 
-**Leer primero:** la maqueta aprobada («## Maqueta aprobada», abajo); `features/pantallas.feature:521-746` y `features/bucle.feature:139-210`; `docs/tickets/pant-aviso.md` (el aviso de títulos, que la tarjeta sigue); `docs/tickets/tare-pantallas.md` y `docs/tickets/bucl-pantallas.md`, el modelo de unas pantallas con maqueta; `docs/areas/PANT.md` (pantallas, render y cliente) y `docs/areas/PANT/DESIGN.md`.
+- `hoy-fases.html`: Hoy con el color de cada fase y el gris del diagnóstico.
+- `hoy-primera-vez.html`: el aviso y la tarjeta de los rangos en línea.
+- `progreso.html`: el camino y la lista de los ocho objetivos, con su icono, su insignia y su nombre corto, en todos los estados.
+- `progreso-biologia.html`: el segundo dominio ficticio, de biología celular, con 8 objetivos.
+- `tarjeta-rangos.html`: la hoja sobre «Progreso», abierta con el «?».
+- `bucle-paso-1.html`: los cambios de rango.
+- `revision-icono.html`: revisar el nombre y el icono de cada objetivo, con 12 sugeridos y el botón «Ver todos».
+- `revision-icono-todos.html`: el catálogo entero, por ámbitos, que abre «Ver todos».
+- `material-aviso-iconos.html`: el aviso «Por revisar» en Material.
+- `catalogo-iconos.html`: la muestra de los iconos por ámbitos.
 
-## Por qué
+Decisiones del dueño que las pantallas tienen que seguir (07-12-2026, más en «## Decisiones del dueño» de `docs/tickets/pant-maqueta-rangos.md`):
 
-Decisiones 7 a 9 y 12 del dueño del 06-12-2026 (`docs/tickets/specs-rangos.md`). Se queda con la ficha del paso 1 del bucle porque es lo que dibuja la maqueta de `pant-maqueta-rangos`; `bucl-rangos` solo da el texto de cada cambio. Es el ticket más grande de la cadena: si al abrirlo conviene, se divide en los casos de uso y en las pantallas, y las partes heredan sus dependencias.
+- «Progreso» no es una pestaña: se llega tocando un dominio en Hoy y la pantalla tiene su flecha para volver.
+- El círculo de cada objetivo lleva el icono de su tema y la insignia de su rango en una esquina; no hay «O1».
+- Cada objetivo tiene un nombre corto de 30 caracteres como mucho.
+- El catálogo de iconos es fijo: unos 150, por unos 15 ámbitos (lista en `docs/areas/PANT/DESIGN.md`, «Iconos de los objetivos»).
+- La revisión «Nombres e iconos» enseña 12 iconos sugeridos por la IA y un botón «Ver todos» con el catálogo entero por ámbitos.
+- El material ya aprobado pide solo el nombre y el icono a la IA, y mientras la revisión no los aprueba, «Progreso» enseña la propuesta de la IA. En Material, una fila y la marca «Por revisar» avisan; Hoy no cambia.
 
-## Maqueta aprobada
+Dos detalles que vio el orquestador al revisar las capturas, para que las pantallas los arreglen:
 
-Pendiente del dueño: las maquetas están en `docs/areas/PANT/maquetas/` (se abren desde `index.html`) y son diez páginas: `hoy-fases.html` (Hoy con el color de cada fase y el gris del diagnóstico), `hoy-primera-vez.html` (el aviso y la tarjeta de los rangos en línea), `progreso.html` (el camino y la lista de los ocho objetivos, con su icono, su insignia y su nombre corto, en todos los estados), `tarjeta-rangos.html` (la hoja sobre «Progreso», abierta con el «?») `bucle-paso-1.html` (los cambios de rango), `revision-icono.html` (revisar el nombre y el icono de cada objetivo, con 12 sugeridos) `revision-icono-todos.html` (el catálogo entero, por ámbitos, que abre el botón «Ver todos»), `material-aviso-iconos.html` (el aviso «Por revisar» en Material), `catalogo-iconos.html` (la muestra de los iconos por ámbitos) y `progreso-biologia.html` (el segundo dominio ficticio, de biología celular). Decisión del dueño (07-12-2026): «Progreso» no es una pestaña; se llega tocando un dominio en Hoy y la pantalla tiene su flecha para volver. La aprobación de las maquetas la escribe aquí el orquestador cuando el dueño responda.
+- El icono de «Obra civil» (el casco) se lee mal a 20 px: hay que redibujarlo para que se reconozca a ese tamaño.
+- La fecha de «Próxima prueba» sale en la maqueta como `2026-03-23`, en formato ISO y en el pasado. En las pantallas va con el formato de fechas del resto de la aplicación y con una fecha futura.
 
 ## Hallazgo de `pant-maqueta-rangos`
 
