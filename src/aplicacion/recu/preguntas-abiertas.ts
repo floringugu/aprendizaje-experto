@@ -1,3 +1,4 @@
+import type { Entorno } from '../comun/estado.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import type { ContextoRespuesta } from '../comun/sesiones.ts';
@@ -5,8 +6,10 @@ import type { CorreccionDePregunta } from '../tare/examen-final.ts';
 
 // Las preguntas abiertas de la práctica (RECU-7): la persona las responde con texto y las corrige la IA con el
 // método del examen final (TARE-4). Se presentan con `presentarItem`, que no enseña la rúbrica ni la referencia
-// (RECU-7.1), y entran en la sesión y en los reintentos como cualquier ítem (RECU-6). Aquí solo están los tipos y
-// las firmas; los cuerpos son de `recu-preguntas-abiertas`.
+// (RECU-7.1), y entran en la sesión y en los reintentos como cualquier ítem (RECU-6). La corrección de cada
+// pregunta es `corregirPregunta`, la del examen; el intento se registra con `registrarIntento`, el de los cerrados.
+// La IA es asíncrona y `enDominio` no: cada caso valida y lee en un `enDominio`, espera a la IA fuera, y registra
+// en otro `enDominio`.
 
 /** Cómo queda una pregunta abierta tras corregirla: la nota dudosa no cuenta como acierto ni como fallo (RECU-7.6). */
 export type ResultadoDeAbierta = 'acertada' | 'fallada' | 'dudosa';
@@ -62,4 +65,43 @@ export interface CasosDePreguntasAbiertas {
   consultarCorreccionDePreguntaAbierta(
     peticion: PeticionDominio & { readonly item: string },
   ): Resultado<CorreccionDeAbierta>;
+}
+
+type Peticion<Caso extends keyof CasosDePreguntasAbiertas> = Parameters<CasosDePreguntasAbiertas[Caso]>[0];
+
+/**
+ * `CasosDePreguntasAbiertas.responderPreguntaAbierta`. Rechaza, sin tocar nada: el ítem que no se puede
+ * responder en ese contexto (`itemQueSePuedeResponder`), el que no es una pregunta abierta y la respuesta en
+ * blanco (`estaEnBlanco`). Una respuesta aceptada olvida la corrección anterior de la pregunta. Fuera de un
+ * reintento la guarda con `guardarRespuesta`, como un cerrado, y espera la confianza; en un reintento la corrige
+ * y la registra ya, sin confianza (RECU-7.10).
+ */
+export async function responderPreguntaAbierta(
+  entorno: Entorno,
+  peticion: Peticion<'responderPreguntaAbierta'>,
+): Promise<Resultado<RespuestaDeAbiertaRecogida>> {
+  return Promise.reject(new Error(`Sin implementar: ${String(entorno)} ${peticion.item}`));
+}
+
+/**
+ * `CasosDePreguntasAbiertas.declararConfianzaEnPreguntaAbierta`. Rechaza si no hay respuesta pendiente de la
+ * pregunta o si el ítem no es una pregunta abierta. Si no, la corrige: sin IA configurada
+ * (`leerIaDeExamenes()` da `undefined`) o si `corregirPregunta` no lee ninguna pasada, `no_se_ha_podido_corregir`.
+ * Una acertada o una fallada se registran con `registrarIntento` (con la confianza); una dudosa o una que no se
+ * pudo corregir sueltan la respuesta (`soltarRespuesta`) y salen de la cola de la sesión (`sesionTrasNoContar`),
+ * sin intento. En todos los casos, el resultado queda como la última corrección de la pregunta (`estado.abiertas`).
+ */
+export async function declararConfianzaEnPreguntaAbierta(
+  entorno: Entorno,
+  peticion: Peticion<'declararConfianzaEnPreguntaAbierta'>,
+): Promise<Resultado<ResultadoDeCorregir>> {
+  return Promise.reject(new Error(`Sin implementar: ${String(entorno)} ${peticion.item}`));
+}
+
+/** `CasosDePreguntasAbiertas.consultarCorreccionDePreguntaAbierta`: la de `estado.abiertas`, si la IA la corrigió. */
+export function consultarCorreccionDePreguntaAbierta(
+  entorno: Entorno,
+  peticion: Peticion<'consultarCorreccionDePreguntaAbierta'>,
+): Resultado<CorreccionDeAbierta> {
+  throw new Error(`Sin implementar: ${String(entorno)} ${peticion.item}`);
 }
