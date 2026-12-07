@@ -118,12 +118,12 @@ export interface TareaContenido {
 }
 
 /** Un criterio de la rúbrica de una pregunta abierta, con el nivel desde el que se da por logrado (RECU-7.5). */
-export interface CriterioDeAbierta extends CriterioRubrica {
+interface CriterioDeAbierta extends CriterioRubrica {
   readonly nivel_que_basta: number;
 }
 
 /** Una respuesta de ejemplo de un nivel de un criterio, que la IA recibe para anclar la nota (I12). */
-export interface EjemploDeAbierta {
+interface EjemploDeAbierta {
   readonly criterio: string;
   readonly nivel: number;
   readonly ejemplo: string;
@@ -186,6 +186,3 @@ export type ItemValidado = ItemCerrado | ItemAbierto;
  * uso: lo que el fichero tenga mal se dice al leerlo, no cuando una sesión llega a la pieza (D16).
  */
 export type ContenidoValidado = ContenidoDominio<ItemValidado>;
-
-/** El contenido aprobado de la mesa de MATE: los ítems que vienen del borrador y las preguntas abiertas que ya tenía. */
-export type ContenidoAprobado = ContenidoDominio<ItemContenido | ItemAbierto>;

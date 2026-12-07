@@ -18,7 +18,7 @@ import { cola } from '../comun/sesion-de-dos-objetivos.ts';
 // del escenario, con el criterio «Argumento» de niveles 0 a 2 y el 2 como nivel que basta) y una IA de prueba que da,
 // en cada pasada, la nota que se le diga. No es un fichero de tests: vitest solo recoge los *.test.ts.
 
-export const DOMINIO = 'ficticio';
+const DOMINIO = 'ficticio';
 export const ABIERTA = 'A1';
 export const PETICION = { dominio: DOMINIO } as const;
 
@@ -51,7 +51,7 @@ export const RESPUESTA_DE_LA_ABIERTA: RespuestaAbierta = {
 };
 
 /** A1, problema de O1 con la rúbrica de arriba; con `problema` por debajo, como los demás ítems de los tests. */
-export const ITEM_ABIERTO: ItemAbierto = { ...problema(ABIERTA), respuesta: RESPUESTA_DE_LA_ABIERTA };
+const ITEM_ABIERTO: ItemAbierto = { ...problema(ABIERTA), respuesta: RESPUESTA_DE_LA_ABIERTA };
 
 /** Una IA de prueba, con las peticiones de corrección que ha recibido. */
 export interface IaDePrueba extends IaDeExamenes {
