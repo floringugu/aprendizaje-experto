@@ -172,6 +172,14 @@ export class Mundo {
     this.pendientes.unshift({ asincrona: false, accion });
   }
 
+  /**
+   * Descarta lo que haya en la cola de preparación. Es para el «Dado» que deja a la persona en el diagnóstico: lo que pusieron
+   * los Antecedentes (la fase «novato», por ejemplo) la sacaría de él.
+   */
+  descartarPreparacion(): void {
+    this.pendientes = [];
+  }
+
   /** La persona abre el dominio y termina el diagnóstico sin marcar ningún ítem (una sola vez). */
   terminarDiagnosticoSinItems(persona = 0, dominio = this.dominio): void {
     const clave = `${String(persona)}:${dominio}`;
