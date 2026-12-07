@@ -16,8 +16,8 @@ import type { FichaDeEstudio } from '../../render/fichas.ts';
  *   con el texto tal cual. Cada ficha lleva el diagrama de la instrucción, si lo tiene (`instruccion.diagrama`), como
  *   `diagramaEnImagen` con el origen `origenDelDiagrama(dominio, 'instruccion')` y la descripción «Diagrama de la
  *   instrucción de <objetivo>», y la `instruccion.fuente`, si la tiene; sin ella no hay «Ver en tu documento»;
- * - `final`: el enlace `<a class="boton boton--ancho" href="/practica?dominio=<dominio>&instruccion=vista">Seguir con la
- *   práctica</a>`, con el dominio codificado con `encodeURIComponent` y el `href` escapado con `escapar`.
+ * - `final`: `<form method="post" action="/practica/instruccion-estudiada">` con los campos ocultos `dominio` y `objetivo`
+ *   (el de la instrucción), y `<button class="boton boton--ancho" type="submit">Seguir con la práctica</button>`.
  * Todo texto del contenido va escapado. Sin elogios, plazos ni fechas de fin (§17.7).
  */
 export function cuerpoDeLaInstruccion(dominio: string, instruccion: InstruccionPresentada): string {
@@ -38,13 +38,13 @@ export function cuerpoDeLaInstruccion(dominio: string, instruccion: InstruccionP
     ...(dibujo === undefined ? {} : { diagrama: dibujo }),
     ...(fuente === undefined ? {} : { fuente }),
   }));
-  // `encodeURIComponent` codifica el dominio para la URL y `escapar` el `&` del href para el HTML.
-  const enlace = escapar(`/practica?dominio=${encodeURIComponent(dominio)}&instruccion=vista`);
+  const campos = `<input type="hidden" name="dominio" value="${escapar(dominio)}"><input type="hidden" name="objetivo" value="${escapar(objetivo)}">`;
+  const boton = '<button class="boton boton--ancho" type="submit">Seguir con la práctica</button>';
   return fichas({
     nombre: 'Instrucción',
     rotulo: 'Idea',
     arriba: `<p class="etiqueta texto-suave">Instrucción</p><h2 class="enunciado">${escapar(objetivo)}</h2>`,
     fichas: lista,
-    final: `<a class="boton boton--ancho" href="${enlace}">Seguir con la práctica</a>`,
+    final: `<form method="post" action="/practica/instruccion-estudiada">${campos}${boton}</form>`,
   });
 }

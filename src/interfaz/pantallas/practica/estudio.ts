@@ -4,23 +4,17 @@ import type { ModeloDePractica } from '../../../aplicacion/pant/pantallas.ts';
 import type { PeticionDePantalla, RecursoDePantalla } from '../../render/pantalla-web.ts';
 
 // Lo que `pant-practica.ts` necesita para el estudio de la instrucción y del ejemplo y la autoexplicación (AYUD): volver a abrir el modelo, dar
-// por estudiado el ejemplo, escribir la autoexplicación y servir el diagrama del paso en curso. Va aparte para no alargar la pantalla.
+// por estudiados la instrucción y el ejemplo, escribir la autoexplicación y servir el diagrama del paso en curso. Va aparte para no alargar la pantalla.
 
 /**
  * Vuelve a abrir el modelo de la práctica, con la misma puerta que el `GET`: el dispositivo y el dominio se comprueban
- * igual. Con `instruccionVista`, el modelo se salta la instrucción.
+ * igual.
  */
 export function abrirLaPractica(
   { aplicacion, dispositivo }: Pick<PeticionDePantalla, 'aplicacion' | 'dispositivo'>,
   dominio: string,
-  instruccionVista = false,
 ): Resultado<ModeloDePractica> {
-  const modelo = aplicacion.abrirPantalla({
-    dispositivo,
-    pantalla: 'practica',
-    dominio,
-    instruccionVista: instruccionVista ? true : undefined,
-  });
+  const modelo = aplicacion.abrirPantalla({ dispositivo, pantalla: 'practica', dominio });
   if (!modelo.ok) {
     return modelo;
   }
@@ -32,11 +26,26 @@ export function abrirLaPractica(
 }
 
 /**
+ * `/practica/instruccion-estudiada`: solo con el modelo en el paso `instruccion` y el `objetivo` del formulario; un
+ * formulario viejo no da por estudiada la de otro. Llama a `estudiarInstruccion`, que la saca de la cola; si rechaza, no
+ * hay nada más que hacer (la página enseña lo mismo).
+ */
+export function estudiarLaInstruccion(peticion: PeticionDePantalla, dominio: string): void {
+  const modelo = abrirLaPractica(peticion, dominio);
+  if (modelo.ok && modelo.valor.paso.paso === 'instruccion') {
+    const { objetivo } = modelo.valor.paso.instruccion;
+    if (objetivo === peticion.parametros.get('objetivo')) {
+      peticion.aplicacion.estudiarInstruccion({ dominio, objetivo });
+    }
+  }
+}
+
+/**
  * `/practica/ejemplo-estudiado`: solo con el modelo en el paso `ejemplo` y el ejemplo del formulario. Llama a
  * `estudiarEjemplo`, que lo saca de la cola; si rechaza, no hay nada más que hacer (la página enseña lo mismo).
  */
 export function estudiarElEjemplo(peticion: PeticionDePantalla, dominio: string): void {
-  const modelo = abrirLaPractica(peticion, dominio, true);
+  const modelo = abrirLaPractica(peticion, dominio);
   if (
     modelo.ok &&
     modelo.valor.paso.paso === 'ejemplo' &&
@@ -54,7 +63,7 @@ export function estudiarElEjemplo(peticion: PeticionDePantalla, dominio: string)
  * enseña el paso que toque.
  */
 export function escribirLaAutoexplicacion(peticion: PeticionDePantalla, dominio: string): boolean {
-  const modelo = abrirLaPractica(peticion, dominio, true);
+  const modelo = abrirLaPractica(peticion, dominio);
   if (!modelo.ok || modelo.valor.paso.paso !== 'autoexplicacion') {
     return false;
   }
@@ -68,19 +77,16 @@ export function escribirLaAutoexplicacion(peticion: PeticionDePantalla, dominio:
 
 /**
  * `GET /practica/diagrama?dominio=&pieza=instruccion|ejemplo`: el SVG del diagrama del paso en curso, como `image/svg+xml`.
- * Solo si el paso es del tipo que dice `pieza` y trae diagrama; si no, rechaza y el servidor da 404. La instrucción se
- * pide sin `instruccion=vista`, como la página que la enseña, y el ejemplo con ella.
- */
+ * Solo si el paso es del tipo que dice `pieza` y trae diagrama; si no, rechaza y el servidor da 404. */
 export const diagramaDelPaso: RecursoDePantalla = (peticion) => {
   const pieza = peticion.parametros.get('pieza');
-  // El diagrama del ejemplo solo se pide desde la página del ejemplo, que ya dio la instrucción por vista.
-  const modelo = abrirLaPractica(peticion, peticion.parametros.get('dominio') ?? '', pieza === 'ejemplo');
+  const modelo = abrirLaPractica(peticion, peticion.parametros.get('dominio') ?? '');
   if (!modelo.ok) {
     return modelo;
   }
   const { paso } = modelo.valor;
   const diagrama =
-    paso.paso === 'instruccion' && pieza === 'instruccion'
+    (paso.paso === 'instruccion' || paso.paso === 'autoexplicacion') && pieza === 'instruccion'
       ? paso.instruccion.diagrama
       : paso.paso === 'ejemplo' && pieza === 'ejemplo'
         ? paso.ejemplo.diagrama

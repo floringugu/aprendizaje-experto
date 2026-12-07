@@ -75,7 +75,7 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
   const { ficheros } = entorno.dependencias;
 
   return {
-    abrirPantalla: ({ dispositivo, pantalla, dominio, instruccionVista }) => {
+    abrirPantalla: ({ dispositivo, pantalla, dominio }) => {
       if (!dispositivoEmparejado(ficheros, dispositivo)) {
         return rechazarPorCausa('sin_emparejar', 'Este dispositivo no está emparejado: abre el QR en el PC');
       }
@@ -96,7 +96,7 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
       // `practica` es de un dominio: sin él no hay nada que presentar.
       return dominio === undefined
         ? rechazar('Falta el dominio de la Sesión de práctica.')
-        : modeloDePractica(entorno, dominio, instruccionVista === true);
+        : modeloDePractica(entorno, dominio);
     },
     fichasDelBorrador: ({ dominio }) => fichasDeUnDominio(ficheros, dominio),
     diagramaDeLaPieza: ({ dominio, pieza }) => diagramaDeUnaPieza(ficheros, dominio, pieza),

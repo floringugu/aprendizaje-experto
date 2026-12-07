@@ -5,10 +5,10 @@ import {
   cerrarElDiagnostico,
   cuerpoDe,
   enviar,
+  estudiarLaInstruccion,
   itemActual,
   pedir,
   responderYDeclarar,
-  RUTA_DE_INICIO,
   RUTA_DE_LA_PRACTICA,
   RUTA_DEL_FEEDBACK,
 } from './practica-de-prueba.ts';
@@ -54,14 +54,14 @@ describe('/practica/empezar y el bucle semanal (BUCL-1)', () => {
   it('sin bucle en curso empieza la práctica como siempre', () => {
     const base = abriendo(false);
     cerrarElDiagnostico(base, 'b');
-    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_INICIO);
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_LA_PRACTICA);
     expect(cuerpoDe(base)).toContain('<h1 class="titulo-barra">Sesión de práctica</h1>');
   });
 
   it('si abrir la sesión rechaza, sigue con la práctica', () => {
     const base = conCasos(peticionEmparejada(), { abrirSesion: () => rechazar('No se pudo abrir.') });
     cerrarElDiagnostico(base, 'b');
-    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_INICIO);
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_LA_PRACTICA);
     expect(cuerpoDe(base)).toContain('<h1 class="titulo-barra">Sesión de práctica</h1>');
   });
 });
@@ -69,7 +69,7 @@ describe('/practica/empezar y el bucle semanal (BUCL-1)', () => {
 describe('/practica/empezar', () => {
   it('con el diagnóstico pendiente no empieza ninguna sesión: la página sigue siendo la del diagnóstico', () => {
     const base = peticionEmparejada();
-    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_INICIO);
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_LA_PRACTICA);
     expect(cuerpoDe(base)).toContain('<h1 class="titulo-barra">Diagnóstico</h1>');
     expect(itemActual(base)).toBe('I1');
   });
@@ -78,15 +78,19 @@ describe('/practica/empezar', () => {
     const base = peticionEmparejada();
     cerrarElDiagnostico(base, 'b');
     expect(cuerpoDe(base)).toContain('<a class="boton boton--ancho" href="/">Volver a Hoy</a>');
-    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_INICIO);
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_LA_PRACTICA);
     expect(cuerpoDe(base)).toContain('<h1 class="titulo-barra">Sesión de práctica</h1>');
+    // Un objetivo sin practicar empieza por su instrucción, y hasta estudiarla no hay ítem (AYUD-4).
+    expect(itemActual(base)).toBeUndefined();
+    expect(cuerpoDe(base)).toContain('action="/practica/instruccion-estudiada"');
+    estudiarLaInstruccion(base);
     expect(itemActual(base)).toBe('I1');
   });
 
   it('con todos los objetivos dominados no hay objetivo que trabajar: no empieza nada y la práctica no tiene ítems', () => {
     const base = peticionEmparejada();
     cerrarElDiagnostico(base, 'a');
-    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_INICIO);
+    expect(enviar(base, '/practica/empezar', CAMPOS)).toBe(RUTA_DE_LA_PRACTICA);
     expect(itemActual(base)).toBeUndefined();
     expect(cuerpoDe(base)).toContain('<p>No hay preguntas pendientes ahora.</p>');
   });
@@ -161,6 +165,7 @@ describe('/practica/responder', () => {
     const base = peticionEmparejada();
     cerrarElDiagnostico(base, 'b');
     enviar(base, '/practica/empezar', CAMPOS);
+    estudiarLaInstruccion(base);
     // I1 y I2 fallados: entre el intento y el reintento va un ítem, así que I1 vuelve tras I2.
     responderYDeclarar(base, 'I1', 'b');
     responderYDeclarar(base, 'I2', 'b');
@@ -240,7 +245,7 @@ describe('las acciones con un dominio que la aplicación no abre', () => {
   it.each([RESPONDER, CONFIANZA])('%s solo redirige a la práctica de ese dominio', (ruta) => {
     const base = peticionEmparejada();
     const campos = { dominio: 'otro', item: 'I1', respuesta: 'a', confianza: '50' };
-    expect(enviar(base, ruta, campos)).toBe('/practica?dominio=otro&instruccion=vista');
+    expect(enviar(base, ruta, campos)).toBe('/practica?dominio=otro');
     expect(itemActual(base)).toBe('I1');
   });
 });

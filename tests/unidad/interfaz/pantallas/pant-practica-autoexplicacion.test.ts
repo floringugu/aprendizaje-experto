@@ -32,9 +32,10 @@ interface Entorno {
  * La persona en la `fase` dada, ya con su práctica empezada: la sesión de O1 pone la instrucción, la autoexplicación (si
  * la fase la pide) y el ejemplo. Se escribe el progreso a mano y se abre la aplicación sobre él, porque el diagnóstico
  * de las pruebas solo deja a la persona en novato o con todo dominado. En las fases con exploración, el primer problema
- * sale antes de la instrucción (AYUD-8): se responde aquí para que la sesión quede donde empieza lo que se prueba.
+ * sale antes de la instrucción (AYUD-8): se responde aquí para que la sesión quede donde empieza lo que se prueba. Con
+ * `instruccionEstudiada` (lo habitual) la persona ya ha estudiado la instrucción, así que lo siguiente es lo que se prueba.
  */
-function entornoEn(fase: Fase, instruccionConDiagrama = false): Entorno {
+function entornoEn(fase: Fase, instruccionConDiagrama = false, instruccionEstudiada = true): Entorno {
   const { ficheros } = ficherosEnMemoria();
   const delObjetivo = { ...objetivo('O1', [ejemplo('E1')]), ...(instruccionConDiagrama ? { diagrama: SVG } : {}) };
   const items = [problema('P1'), problema('P2')];
@@ -48,6 +49,8 @@ function entornoEn(fase: Fase, instruccionConDiagrama = false): Entorno {
   const base = { aplicacion, dispositivo: emparejarOtroMovil(aplicacion), parametros: new URLSearchParams() };
   enviar(base, '/practica/empezar', { dominio: DOMINIO_DE_PRUEBA });
   if (fase !== 'novato') responderYDeclarar(base, 'P1', 'a');
+  if (instruccionEstudiada)
+    enviar(base, '/practica/instruccion-estudiada', { dominio: DOMINIO_DE_PRUEBA, objetivo: 'O1' });
   return { base, ficheros };
 }
 
@@ -69,7 +72,7 @@ const FASES_QUE_LA_PIDEN: readonly Fase[] = ['intermedio', 'avanzado_experto'];
 
 describe('la página del paso autoexplicación', () => {
   it.each(FASES_QUE_LA_PIDEN)(
-    '@AYUD-6.2 en la fase %s, con la instrucción vista, es el formulario con la instrucción entera',
+    '@AYUD-6.2 en la fase %s, con la instrucción estudiada, es el formulario con la instrucción entera',
     (fase) => {
       const html = cuerpoDe(entornoEn(fase).base);
       expect(html).toContain('action="/practica/autoexplicacion"');
@@ -80,9 +83,9 @@ describe('la página del paso autoexplicación', () => {
     },
   );
 
-  it('sin `instruccion=vista`, la primera pantalla sigue siendo la instrucción', () => {
-    const html = cuerpoDe(entornoEn('intermedio').base, `dominio=${DOMINIO_DE_PRUEBA}`);
-    expect(html).toContain('Seguir con la práctica');
+  it('sin estudiar la instrucción, la primera pantalla sigue siendo la instrucción', () => {
+    const html = cuerpoDe(entornoEn('intermedio', false, false).base);
+    expect(html).toContain('action="/practica/instruccion-estudiada"');
     expect(html).not.toContain('action="/practica/autoexplicacion"');
   });
 
@@ -94,7 +97,7 @@ describe('la página del paso autoexplicación', () => {
 });
 
 describe('el aviso del texto en blanco', () => {
-  const consulta = (aviso: string): string => `dominio=${DOMINIO_DE_PRUEBA}&instruccion=vista${aviso}`;
+  const consulta = (aviso: string): string => `dominio=${DOMINIO_DE_PRUEBA}${aviso}`;
 
   it('@AYUD-6.8 con `aviso=en-blanco` la página lleva el aviso con `role="alert"`', () => {
     const html = cuerpoDe(entornoEn('intermedio').base, consulta('&aviso=en-blanco'));
@@ -110,7 +113,7 @@ describe('el aviso del texto en blanco', () => {
 });
 
 describe('POST /practica/autoexplicacion con un texto válido', () => {
-  it('@AYUD-6.8 redirige a la práctica con la instrucción vista y la página siguiente ya no la pide', () => {
+  it('@AYUD-6.8 redirige a la práctica y la página siguiente ya no la pide', () => {
     const { base } = entornoEn('intermedio');
     expect(enviar(base, AUTOEXPLICACION, CAMPOS)).toBe(RUTA_DE_LA_PRACTICA);
     const html = cuerpoDe(base);
@@ -178,7 +181,7 @@ describe('POST /practica/autoexplicacion que no corresponde al paso', () => {
   it('un dominio que la aplicación no abre redirige a su ruta sin aviso y no guarda nada', () => {
     const entorno = entornoEn('intermedio');
     expect(enviar(entorno.base, AUTOEXPLICACION, { ...CAMPOS, dominio: 'no_existe' })).toBe(
-      '/practica?dominio=no_existe&instruccion=vista',
+      '/practica?dominio=no_existe',
     );
     expect(autoexplicacionesGuardadas(entorno)).toStrictEqual([]);
   });

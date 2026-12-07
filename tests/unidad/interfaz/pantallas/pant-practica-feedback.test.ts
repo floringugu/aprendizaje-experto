@@ -25,7 +25,7 @@ const SIGNO_DE_FALLO =
 const ENUNCIADO =
   '<p class="etiqueta texto-suave">Pregunta</p><h2 class="enunciado" id="enunciado">Enunciado de I1</h2>';
 const BOTON_SIGUIENTE =
-  '<div class="botones"><a class="boton" href="/practica?dominio=ficticio&amp;instruccion=vista" data-precarga>Pasar al siguiente ítem</a></div></section>';
+  '<div class="botones"><a class="boton" href="/practica?dominio=ficticio" data-precarga>Pasar al siguiente ítem</a></div></section>';
 
 describe('frasesDelFalloNumerico: lo que falla (RECU-5.9, RECU-5.11)', () => {
   it.each<[string, Fallo, string]>([
@@ -141,9 +141,7 @@ describe('cuerpoDelFeedback: un acierto (RECU-2.1)', () => {
 
   it('el enlace al siguiente ítem lleva data-precarga, la marca de la regla de Speculation-Rules', () => {
     expect(html.match(/data-precarga/g)).toHaveLength(1);
-    expect(html).toContain(
-      'href="/practica?dominio=ficticio&amp;instruccion=vista" data-precarga>Pasar al siguiente ítem</a>',
-    );
+    expect(html).toContain('href="/practica?dominio=ficticio" data-precarga>Pasar al siguiente ítem</a>');
   });
 });
 
@@ -236,7 +234,7 @@ describe('cuerpoDelFeedback: el escapado', () => {
 
   it('codifica el dominio en el enlace y lo escapa para el atributo', () => {
     const html = cuerpoDelFeedback(RARO, guardadoDe('a', feedbackDe(true)));
-    expect(html).toContain('href="/practica?dominio=a%3C%22%26&#39;%3Eb&amp;instruccion=vista" data-precarga');
+    expect(html).toContain('href="/practica?dominio=a%3C%22%26&#39;%3Eb" data-precarga');
     expect(html).not.toContain(RARO);
   });
 });

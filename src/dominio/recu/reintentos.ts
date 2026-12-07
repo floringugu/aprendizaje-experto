@@ -135,6 +135,17 @@ export function colaTrasEstudiar(cola: ColaDeSesion, ejemplo: string): ColaDeSes
   return posicion === -1 ? cola : { ...cola, pendientes: cola.pendientes.toSpliced(posicion, 1) };
 }
 
+/**
+ * La cola cuando la persona estudia la instrucción de un objetivo: sale la suya y no cambia nada más (la autoexplicación
+ * y los ejemplos de ese objetivo siguen donde estaban). No cambia nada si ya no está.
+ */
+export function colaTrasEstudiarInstruccion(cola: ColaDeSesion, objetivo: string): ColaDeSesion {
+  const posicion = cola.pendientes.findIndex(
+    (pendiente) => esInstruccionPendiente(pendiente) && pendiente.instruccion === objetivo,
+  );
+  return posicion === -1 ? cola : { ...cola, pendientes: cola.pendientes.toSpliced(posicion, 1) };
+}
+
 /** La cola cuando la persona escribe la autoexplicación de un objetivo: sale la suya, y no cambia nada si ya no está. */
 export function colaTrasAutoexplicar(cola: ColaDeSesion, objetivo: string): ColaDeSesion {
   const posicion = cola.pendientes.findIndex(

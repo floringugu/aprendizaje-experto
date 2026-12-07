@@ -65,7 +65,7 @@ export interface ModeloDeHoy extends ConTema {
  *   respuesta correcta: `ItemPresentado` no la lleva (RECU-1.2).
  * - `confianza`: el ítem ya tiene una respuesta que espera la confianza (CALI-1.1); `respuesta` es la que dio.
  * - `instruccion`: lo que toca es la instrucción de un objetivo (AYUD-4), que la pantalla enseña en fichas. Se da
- *   por vista pidiendo el modelo con `instruccionVista`; hasta que `ayud-primera-sesion` la ponga en la sesión, no sale.
+ *   Al terminarla, `estudiarInstruccion` la saca de la cola y lo que toca pasa a ser lo que viene detrás (AYUD-6.7).
  * - `autoexplicacion`: lo que toca es explicar con las propias palabras el porqué de la instrucción de un objetivo
  *   (AYUD-6.2, intermedio y avanzado), que se enseña de solo lectura. Al escribirla, `escribirAutoexplicacion` la saca de
  *   la cola y el ejemplo del objetivo pasa a ser lo que toca (AYUD-6.8).
@@ -117,11 +117,6 @@ interface PeticionPantalla {
   readonly pantalla: NombreDePantalla;
   /** El dominio de la pantalla que es de uno (`practica`); las demás no lo miran. */
   readonly dominio?: string | undefined;
-  /**
-   * Solo `practica`: la persona ya vio la instrucción que toca, y el modelo sigue por lo que viene detrás. No guarda
-   * nada: cada petición que la lleva se salta las instrucciones del principio de la sesión.
-   */
-  readonly instruccionVista?: true | undefined;
 }
 
 export interface CasosDePantallas {

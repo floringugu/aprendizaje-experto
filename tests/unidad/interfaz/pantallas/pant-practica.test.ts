@@ -45,6 +45,7 @@ describe('la pantalla Sesión de práctica', () => {
       '/practica/responder',
       '/practica/confianza',
       '/practica/autoexplicacion',
+      '/practica/instruccion-estudiada',
       '/practica/ejemplo-estudiado',
       '/practica/terminar-diagnostico',
     ]);

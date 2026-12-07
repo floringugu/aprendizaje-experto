@@ -1,6 +1,7 @@
 import type { Entorno } from '../comun/estado.ts';
 import { consultarHorizontes, elegirHorizonte } from '../plan/planificador.ts';
 import { estudiarEjemplo } from './ejemplos.ts';
+import { estudiarInstruccion } from './instrucciones.ts';
 import { iniciarSesion } from './practica.ts';
 import { consultarRepasos } from '../plan/repasos.ts';
 import { declararConfianza, presentarItem, responderItem } from './respuestas.ts';
@@ -19,6 +20,7 @@ export function crearCasosDeSesiones(entorno: Entorno): CasosDeSesiones & CasosD
     iniciarSesion: (peticion) => iniciarSesion(entorno, peticion),
     presentarItem: (peticion) => presentarItem(entorno, peticion),
     estudiarEjemplo: (peticion) => estudiarEjemplo(entorno, peticion),
+    estudiarInstruccion: (peticion) => estudiarInstruccion(entorno, peticion),
     consultarSesion: (peticion) => consultarSesion(entorno, peticion),
     terminarSesion: (peticion) => terminarSesion(entorno, peticion),
     responderItem: (peticion) => responderItem(entorno, peticion),

@@ -7,7 +7,15 @@ import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-pru
 import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
 import { ejemplo, escribirMesa, mesaDe, objetivo, problema } from '../../aplicacion/comun/revision-fabricas.ts';
 import { DOMINIO_DE_PRUEBA, PARAMETROS_DE_PRUEBA, emparejarOtroMovil } from './peticion-de-prueba.ts';
-import { cerrarElDiagnostico, cuerpoDe, enviar, itemActual, pedir, RUTA_DE_LA_PRACTICA } from './practica-de-prueba.ts';
+import {
+  cerrarElDiagnostico,
+  cuerpoDe,
+  enviar,
+  estudiarLaInstruccion,
+  itemActual,
+  pedir,
+  RUTA_DE_LA_PRACTICA,
+} from './practica-de-prueba.ts';
 
 // El estudio del ejemplo resuelto en la Sesión de práctica (AYUD, ticket ayud-pantallas): la página con sus fichas, la
 // acción que lo da por estudiado y el recurso del diagrama, con la aplicación de verdad.
@@ -21,8 +29,8 @@ const CAMPOS = { dominio: DOMINIO_DE_PRUEBA, ejemplo: 'E1' };
 /** Problemas, no hechos: la sesión pone un ejemplo delante de cada uno. I1 e I2 son del diagnóstico. */
 const ITEMS = [{ ...problema('I1'), diagnostico: true }, { ...problema('I2'), diagnostico: true }, problema('I3')];
 
-/** Un dominio cuyo objetivo O1 tiene el ejemplo E1 con su diagrama y su fuente, con la práctica ya empezada. */
-function peticionConEjemplo(): PeticionDePantalla {
+/** Un dominio cuyo objetivo O1 tiene el ejemplo E1 con su diagrama y su fuente, con la práctica recién empezada. */
+function peticionEmpezada(): PeticionDePantalla {
   const { ficheros } = ficherosEnMemoria();
   const conDiagrama = { ...ejemplo('E1', FUENTE), diagrama: SVG };
   escribirMesa(ficheros, mesaDe({}, { objetivos: [objetivo('O1', [conDiagrama])], items: ITEMS }), DOMINIO_DE_PRUEBA);
@@ -30,6 +38,13 @@ function peticionConEjemplo(): PeticionDePantalla {
   const base = { aplicacion, dispositivo: emparejarOtroMovil(aplicacion), parametros: new URLSearchParams() };
   cerrarElDiagnostico(base, 'b');
   enviar(base, '/practica/empezar', { dominio: DOMINIO_DE_PRUEBA });
+  return base;
+}
+
+/** Lo mismo, con la instrucción ya estudiada: el primer paso es el ejemplo. */
+function peticionConEjemplo(): PeticionDePantalla {
+  const base = peticionEmpezada();
+  estudiarLaInstruccion(base);
   return base;
 }
 
@@ -72,14 +87,16 @@ describe('el ejemplo en la práctica', () => {
 });
 
 describe('de la instrucción al primer ítem, con la instrucción de la sesión de verdad', () => {
-  it('empezar da la instrucción; con ella por vista sigue el ejemplo y, estudiado, el ítem, sin que la instrucción vuelva', () => {
-    const base = peticionConEjemplo();
-    const inicio = `dominio=${DOMINIO_DE_PRUEBA}`;
-    expect(cuerpoDe(base, inicio)).toContain('Seguir con la práctica');
-    expect(cuerpoDe(base, inicio)).not.toContain(ESTUDIADO);
-    expect(cuerpoDe(base, `${inicio}&instruccion=vista`)).toContain(ESTUDIADO);
-    expect(enviar(base, ESTUDIADO, CAMPOS)).toBe(`/practica?${inicio}&instruccion=vista`);
+  it('empezar da la instrucción; estudiada, sigue el ejemplo y, estudiado, el ítem, sin que la instrucción vuelva', () => {
+    const base = peticionEmpezada();
+    expect(cuerpoDe(base)).toContain('action="/practica/instruccion-estudiada"');
+    expect(cuerpoDe(base)).not.toContain(ESTUDIADO);
+    expect(estudiarLaInstruccion(base)).toBe(RUTA_DE_LA_PRACTICA);
+    expect(cuerpoDe(base)).toContain(ESTUDIADO);
+    expect(cuerpoDe(base)).not.toContain('action="/practica/instruccion-estudiada"');
+    expect(enviar(base, ESTUDIADO, CAMPOS)).toBe(RUTA_DE_LA_PRACTICA);
     expect(itemActual(base)).toBeDefined();
+    expect(cuerpoDe(base)).not.toContain('action="/practica/instruccion-estudiada"');
   });
 });
 
@@ -104,10 +121,10 @@ describe('el diagrama del paso en curso', () => {
   });
 });
 
-describe('la instrucción vista', () => {
-  it('`instruccion=vista` en la página no cambia el ejemplo, que no es una instrucción', () => {
+describe('la consulta de la página', () => {
+  it('una consulta sin más parámetros que el dominio enseña el ejemplo, que no es una instrucción', () => {
     const base = peticionConEjemplo();
-    const pagina = pedir(base, `dominio=${DOMINIO_DE_PRUEBA}&instruccion=vista`);
+    const pagina = pedir(base, `dominio=${DOMINIO_DE_PRUEBA}`);
     expect(pagina.ok && pagina.valor.cuerpo).toContain('Paso 1 de 1');
   });
 });

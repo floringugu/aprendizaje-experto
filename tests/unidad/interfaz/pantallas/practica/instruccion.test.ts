@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { cuerpoDeLaInstruccion } from '../../../../../src/interfaz/pantallas/practica/instruccion.ts';
-import { cuenta, esperaLoHostilEscapado, FUENTE, instruccion, instruccionHostil } from './ayudantes.ts';
+import {
+  cuenta,
+  esperaLoHostilEscapado,
+  FUENTE,
+  HOSTIL,
+  HOSTIL_ESCAPADO,
+  instruccion,
+  instruccionHostil,
+} from './ayudantes.ts';
 
 // La instrucción en la Sesión de práctica (AYUD-4, AYUD-7.1): una ficha por frase, con su diagrama y su fuente.
 
@@ -58,12 +66,20 @@ describe('cuerpoDeLaInstruccion', () => {
     esperaLoHostilEscapado(html);
   });
 
-  it('cierra con el enlace a seguir, con el dominio codificado y el href escapado', () => {
-    const html = cuerpoDeLaInstruccion('mi dominio&más', instruccion());
+  it('cierra con el formulario de estudiada, con el dominio y el objetivo ocultos y escapados (AYUD-4)', () => {
+    const html = cuerpoDeLaInstruccion('mi "dominio"&más', instruccion({ objetivo: HOSTIL }));
 
-    expect(html).toContain(
-      '<a class="boton boton--ancho" href="/practica?dominio=mi%20dominio%26m%C3%A1s&amp;instruccion=vista">Seguir con la práctica</a>',
-    );
+    expect(html).toContain('<form method="post" action="/practica/instruccion-estudiada">');
+    expect(html).toContain('<input type="hidden" name="dominio" value="mi &quot;dominio&quot;&amp;más">');
+    expect(html).toContain(`<input type="hidden" name="objetivo" value="${HOSTIL_ESCAPADO}">`);
+    expect(html).toContain('<button class="boton boton--ancho" type="submit">Seguir con la práctica</button></form>');
+  });
+
+  it('ya no cierra con un enlace: no hay parámetro en la URL que dé la instrucción por vista', () => {
+    const html = cuerpoDeLaInstruccion('mate', instruccion());
+
+    expect(html).not.toMatch(/[?&]instruccion=/);
+    expect(html).not.toContain('<a class="boton boton--ancho"');
   });
 
   it('no lleva elogios, plazos ni fechas de fin (§17.7)', () => {

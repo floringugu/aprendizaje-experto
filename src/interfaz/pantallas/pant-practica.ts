@@ -9,7 +9,13 @@ export { frasesDelFalloNumerico } from './practica/fallo-numerico.ts';
 import { frasesDelFalloNumerico } from './practica/fallo-numerico.ts';
 import { cuerpoDeLaAutoexplicacion } from './practica/autoexplicacion.ts';
 import { cuerpoDelEjemplo } from './practica/ejemplo.ts';
-import { abrirLaPractica, diagramaDelPaso, escribirLaAutoexplicacion, estudiarElEjemplo } from './practica/estudio.ts';
+import {
+  abrirLaPractica,
+  diagramaDelPaso,
+  escribirLaAutoexplicacion,
+  estudiarElEjemplo,
+  estudiarLaInstruccion,
+} from './practica/estudio.ts';
 import { cuerpoDeLaInstruccion } from './practica/instruccion.ts';
 
 // La Sesión de práctica (§17.6), en `/practica?dominio=<dominio>`: presentar, responder, la confianza antes del
@@ -234,17 +240,9 @@ export function cuerpoDePractica(modelo: ModeloDePractica, enBlanco = false): st
   return `<main class="pantalla pantalla--sin-pestanas">${cabecera(modelo.sesion)}${pasoDeLaPractica(modelo, enBlanco)}</main>`;
 }
 
-/** La práctica desde el principio: `/practica?dominio=<dominio>`, con el dominio codificado. Se detiene en la instrucción, si la hay. */
-function enlaceDeInicio(dominio: string): string {
-  return `/practica?dominio=${encodeURIComponent(dominio)}`;
-}
-
-/**
- * El enlace al siguiente paso de una sesión empezada: el de inicio con `&instruccion=vista`. Hasta que haya una acción
- * que guarde la instrucción como estudiada (D-AYUD-2), es lo que evita que vuelva delante de cada ítem.
- */
+/** La práctica: `/practica?dominio=<dominio>`, con el dominio codificado. Lo que toca lo dice la sesión, que ya no trae lo estudiado. */
 function enlaceDeLaPractica(dominio: string): string {
-  return `${enlaceDeInicio(dominio)}&instruccion=vista`;
+  return `/practica?dominio=${encodeURIComponent(dominio)}`;
 }
 
 /**
@@ -302,7 +300,7 @@ function paginaDeLaPractica({ aplicacion, dispositivo, parametros }: PeticionDeP
   if (dominio === null) {
     return rechazar('Falta el dominio de la práctica.');
   }
-  const modelo = abrirLaPractica({ aplicacion, dispositivo }, dominio, parametros.get('instruccion') === 'vista');
+  const modelo = abrirLaPractica({ aplicacion, dispositivo }, dominio);
   if (!modelo.ok) {
     return modelo;
   }
@@ -341,7 +339,7 @@ function empezarLaPractica({ aplicacion }: PeticionDePantalla, dominio: string):
   const progreso = aplicacion.consultarProgreso({ dominio });
   const objetivo = progreso.ok ? progreso.valor.objetivoActual : undefined;
   if (objetivo !== undefined) aplicacion.iniciarSesion({ dominio, tipo: 'practica', objetivo });
-  return enlaceDeInicio(dominio);
+  return enlaceDeLaPractica(dominio);
 }
 
 /** Guarda el feedback del dispositivo en el dominio, en lugar del anterior, y da la ruta que lo enseña: la de la práctica con `paso=feedback`. */
@@ -356,7 +354,7 @@ function guardarElFeedback(peticion: PeticionDePantalla, dominio: string, guarda
  * respuesta salen del modelo, no del formulario: el cliente no decide cómo cuenta una respuesta.
  */
 function modeloDelFormulario(peticion: PeticionDePantalla, dominio: string): ModeloDePractica | undefined {
-  const modelo = abrirLaPractica(peticion, dominio, true);
+  const modelo = abrirLaPractica(peticion, dominio);
   if (!modelo.ok) {
     return undefined;
   }
@@ -420,9 +418,8 @@ function terminarElDiagnostico({ aplicacion }: PeticionDePantalla, dominio: stri
  * El título es el de la cabecera. Sin pestaña.
  *
  * Sus acciones leen `dominio` del formulario; sin él redirigen a `/`. Las demás redirigen a
- * `/practica?dominio=<dominio>&instruccion=vista` (con `&paso=feedback` cuando hay un feedback nuevo), salvo
- * `/practica/empezar`, que redirige a `/practica?dominio=<dominio>`, donde la sesión se detiene en la instrucción. Todas
- * abren el modelo con la instrucción por vista, porque sus formularios son de pasos posteriores a ella:
+ * `/practica?dominio=<dominio>` (con `&paso=feedback` cuando hay un feedback nuevo): lo que toca lo dice la sesión, que ya
+ * no trae lo que la persona ha estudiado:
  * - `/practica/empezar`: antes, `abrirSesion`: con un bucle semanal en curso (`bucleEnCurso`) redirige a
  *   `/bucle?dominio=<dominio>&entrada=1` y no empieza la sesión. Si no, `consultarProgreso` da el `objetivoActual` e
  *   `iniciarSesion` empieza una sesión de práctica de él (`tipo: 'practica'`). Si algo rechaza, no hace nada más.
@@ -435,12 +432,11 @@ function terminarElDiagnostico({ aplicacion }: PeticionDePantalla, dominio: stri
  * - `/practica/autoexplicacion`: vuelve a abrir el modelo; si su paso es `autoexplicacion` y el `objetivo` del formulario es el
  *   suyo, `escribirAutoexplicacion` con `dominio`, `objetivo` y el `texto` tal cual. Si lo rechaza (en blanco), redirige a
  *   la práctica con `&aviso=en-blanco`, y la página pone el aviso; si lo acepta, a la práctica, que ya da el ejemplo.
+ * - `/practica/instruccion-estudiada`: vuelve a abrir el modelo; si su paso es `instruccion` y el `objetivo` del formulario es
+ *   el suyo, `estudiarInstruccion`, que la saca de la cola; redirige a la práctica, haya aceptado o no.
  * - `/practica/ejemplo-estudiado`: vuelve a abrir el modelo; si su paso es `ejemplo` y el `ejemplo` del formulario es el
  *   suyo, `estudiarEjemplo` con su objetivo; redirige a la práctica, haya aceptado o no.
  * - `/practica/terminar-diagnostico`: `terminarDiagnostico` y redirige a `/`.
- *
- * Con `instruccion=vista` en la consulta, `abrirPantalla` se pide con `instruccionVista` y el modelo se salta la
- * instrucción (el enlace «Seguir con la práctica» de `practica/instruccion.ts`).
  *
  * El recurso `RUTA_DEL_DIAGRAMA` (`GET /practica/diagrama?dominio=&pieza=instruccion|ejemplo`) da el diagrama del paso en
  * curso como `{ tipo: 'image/svg+xml', cuerpo }`, solo si el paso es del tipo que dice `pieza`.
@@ -457,6 +453,10 @@ export const pantalla: PantallaWeb = {
         ? `${enlaceDeLaPractica(dominio)}&aviso=${AVISO_EN_BLANCO}`
         : enlaceDeLaPractica(dominio),
     ),
+    '/practica/instruccion-estudiada': accionDelDominio((peticion, dominio) => {
+      estudiarLaInstruccion(peticion, dominio);
+      return enlaceDeLaPractica(dominio);
+    }),
     '/practica/ejemplo-estudiado': accionDelDominio((peticion, dominio) => {
       estudiarElEjemplo(peticion, dominio);
       return enlaceDeLaPractica(dominio);
