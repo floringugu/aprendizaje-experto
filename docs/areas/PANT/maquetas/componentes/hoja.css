@@ -28,6 +28,13 @@
     gap: 14px;
   }
 
+  /* Un formulario dentro de la hoja (Añadir archivos) guarda el mismo hueco entre sus partes que la hoja. */
+  .hoja > form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
   .hoja__asa {
     flex: none;
     align-self: center;
