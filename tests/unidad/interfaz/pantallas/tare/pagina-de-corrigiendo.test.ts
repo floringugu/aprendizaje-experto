@@ -84,7 +84,7 @@ describe('paginaDeCorrigiendo', () => {
       estado: aceptar(ENTREGADO_CORRIGIENDO),
       resultado: aceptar({
         ...RESULTADO_CORRIGIENDO,
-        preguntas: [{ id: 'p1', objetivo: HOSTIL, tipo: 'abierta', resultado: 'corrigiendo' }],
+        preguntas: [{ id: 'p1', objetivo: HOSTIL, tipo: 'abierta', resultado: 'corrigiendo', respondida: true }],
       }),
     });
 

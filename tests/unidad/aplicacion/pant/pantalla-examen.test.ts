@@ -22,7 +22,7 @@ import {
 type PreguntaDelResultado = ResultadoDelExamen['preguntas'][number];
 
 function pregunta(id: string, objetivo: string, resultado: PreguntaDelResultado['resultado']): PreguntaDelResultado {
-  return { id, objetivo, tipo: 'cerrada', resultado };
+  return { id, objetivo, tipo: 'cerrada', resultado, respondida: true };
 }
 
 function resultadoDePrueba(
@@ -33,6 +33,7 @@ function resultadoDePrueba(
     corrigiendo: false,
     aprobado: false,
     acierto: { acertadas: 0, cuentan: 0 },
+    aciertoParaAprobar: 85,
     preguntas,
     objetivosFallados,
   };
@@ -201,8 +202,8 @@ describe('filasDeLasPreguntas', () => {
     const resultado = resultadoDePrueba([
       pregunta('a', 'o1', 'acertada'),
       pregunta('b', 'o2', 'fallada'),
-      { id: 'c', objetivo: 'o3', tipo: 'abierta', resultado: 'dudosa' },
-      { id: 'd', objetivo: 'o4', tipo: 'abierta', resultado: 'corrigiendo' },
+      { id: 'c', objetivo: 'o3', tipo: 'abierta', resultado: 'dudosa', respondida: true },
+      { id: 'd', objetivo: 'o4', tipo: 'abierta', resultado: 'corrigiendo', respondida: true },
     ]);
     expect(filasDeLasPreguntas(resultado)).toEqual([
       { id: 'a', etiqueta: 'P1', objetivo: 'o1', tipo: 'cerrada', marca: { texto: 'Acertada', clase: 'hecho' } },
@@ -220,6 +221,29 @@ describe('filasDeLasPreguntas', () => {
 
   it('sin preguntas no da filas', () => {
     expect(filasDeLasPreguntas(resultadoDePrueba([]))).toEqual([]);
+  });
+
+  it('una pregunta sin responder, cerrada o abierta, es «Sin responder» en rojo y no «Fallada» (TARE-2.10)', () => {
+    const resultado = resultadoDePrueba([
+      { ...pregunta('a', 'o1', 'fallada'), respondida: false },
+      { id: 'b', objetivo: 'o2', tipo: 'abierta', resultado: 'fallada', respondida: false },
+      { id: 'c', objetivo: 'o3', tipo: 'abierta', resultado: 'fallada', respondida: true },
+    ]);
+    const marcas = filasDeLasPreguntas(resultado).map((fila) => fila.marca);
+    expect(marcas).toEqual([
+      { texto: 'Sin responder', clase: 'fallo' },
+      { texto: 'Sin responder', clase: 'fallo' },
+      { texto: 'Fallada', clase: 'fallo' },
+    ]);
+  });
+
+  it('sin responder solo cambia la marca de las falladas: una acertada o por corregir conserva la suya (TARE-2.10)', () => {
+    const resultado = resultadoDePrueba([
+      { ...pregunta('a', 'o1', 'acertada'), respondida: false },
+      { id: 'b', objetivo: 'o2', tipo: 'abierta', resultado: 'corrigiendo', respondida: false },
+    ]);
+    const textos = filasDeLasPreguntas(resultado).map((fila) => fila.marca.texto);
+    expect(textos).toEqual(['Acertada', 'Corrigiendo…']);
   });
 });
 

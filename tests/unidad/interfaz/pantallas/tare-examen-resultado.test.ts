@@ -65,6 +65,8 @@ describe('la página de un examen corregido', () => {
     esperarElTituloDelExamen(pagina);
     expect(pagina.cuerpo).toContain('<h1 class="titulo-barra">Resultado del examen final</h1>');
     expect(pagina.cuerpo).toContain('<span class="marca marca--hecho">Aprobado</span>');
+    expect(pagina.cuerpo).toContain('Se aprueba con un acierto del 85\u00a0% o más.');
+    expect(pagina.cuerpo).toContain('href="/nivel-experto?dominio=Micro%201">Ver mi nivel experto</a>');
     expect(llamadas.orden).toEqual(CORREGIR_Y_CONSULTAR);
     expect(llamadas.dominios).toEqual(['Micro 1', 'Micro 1']);
   });

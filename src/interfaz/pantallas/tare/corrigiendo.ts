@@ -61,7 +61,6 @@ function bloqueDeLaCorreccion(vista: VistaDeCorrigiendo): string {
 /** El `<li>` de una pregunta: su etiqueta, su objetivo, su tipo y su marca. */
 function itemDeLaPregunta(fila: FilaDePregunta): string {
   const tipo = fila.tipo === 'cerrada' ? 'Cerrada' : 'Abierta';
-  // PENDIENTE(tare-datos-pantallas): aquí irá «Sin responder» en las que no se contestaron.
   return (
     `<li><span class="pregunta__nombre"><span>${escapar(fila.etiqueta)} · ${escapar(fila.objetivo)}</span>` +
     `<span class="texto-suave">${tipo}</span></span>` +
@@ -93,8 +92,7 @@ function bloqueDeLasPreguntas(resultado: ResultadoDelExamen): string {
  *    (`pantalla-examen.ts`): `<span class="pregunta__nombre"><span><etiqueta> · <objetivo></span><span
  *    class="texto-suave">Cerrada|Abierta</span></span><span class="marca marca--<clase>"><texto de la marca></span>`.
  * Todo texto dinámico escapado con `escapar`.
- * PENDIENTE(tare-datos-pantallas): la maqueta marca «Sin responder» en las que no se contestaron; `ResultadoDelExamen` no las
- * distingue de «Fallada», así que salen como `filasDeLasPreguntas` las da.
+ * Una pregunta no respondida sale con la marca «Sin responder» (`marca--fallo`), que da `filasDeLasPreguntas` (`respondida` `false`).
  */
 export function cuerpoDeCorrigiendo(vista: VistaDeCorrigiendo): string {
   const contenido = `${bloqueDeLaCorreccion(vista)}${bloqueDeLasPreguntas(vista.resultado)}`;
