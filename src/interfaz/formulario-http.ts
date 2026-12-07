@@ -53,7 +53,7 @@ async function leerTrozos(
 export type Formulario = Pick<PeticionDePantalla, 'parametros' | 'archivos' | 'subidaDemasiadoGrande'>;
 
 /** Lo que recibe la acción de un multipart que pasa del tope: nada guardado y la marca (`subidaDemasiadoGrande`). */
-function subidaDemasiadoGrande(): Formulario {
+function formularioDeSubidaDemasiadoGrande(): Formulario {
   return { parametros: new URLSearchParams(), subidaDemasiadoGrande: true };
 }
 
@@ -114,7 +114,7 @@ function leerPartes(trozos: readonly Buffer[], tipo: string): Promise<FormData> 
 async function leerMultipart(peticion: IncomingMessage, tipo: string): Promise<Formulario | undefined> {
   const trozos = await leerTrozos(peticion, MAXIMO_DEL_MULTIPART, true);
   if (trozos === undefined) {
-    return subidaDemasiadoGrande();
+    return formularioDeSubidaDemasiadoGrande();
   }
   try {
     return await repartirPartes(await leerPartes(trozos, tipo));
