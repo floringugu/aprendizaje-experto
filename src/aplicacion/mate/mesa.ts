@@ -1,6 +1,7 @@
 import type {
   CategoriaContenido,
   ContenidoDominio,
+  ContenidoValidado,
   EjemploResueltoContenido,
   Fuente,
   ItemContenido,
@@ -40,6 +41,16 @@ export interface BorradorDominio extends ContenidoDominio {
 export interface Mesa {
   readonly borrador: BorradorDominio;
   readonly aprobado: ContenidoDominio;
+}
+
+/**
+ * El contenido aprobado tal como lo usa la mesa. La mesa no mira la respuesta de un ítem aprobado: solo lo
+ * busca por su id y lo deja en su sitio al escribir. Por eso una pregunta abierta del aprobado (RECU-7), que el
+ * borrador aún no trae (MATE-4 sin abiertas, ticket specs pendiente), pasa por la mesa como un ítem más, sin
+ * cambiar. Es la única conversión: el día que el borrador traiga abiertas, `Mesa.aprobado` las tipará (D-RECU-1).
+ */
+export function aprobadoEnLaMesa(aprobado: ContenidoValidado): ContenidoDominio {
+  return aprobado as unknown as ContenidoDominio;
 }
 
 /**

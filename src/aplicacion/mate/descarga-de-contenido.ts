@@ -6,6 +6,7 @@ import type {
   ObjetivoContenido,
   TareaContenido,
 } from '../comun/contenido.ts';
+import { esAbierto } from '../comun/contenido.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { enDominio } from '../comun/estado.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
@@ -55,10 +56,13 @@ function conOpciones(item: ItemValidado): { opciones?: readonly string[] } {
 
 /**
  * Las respuestas de un ítem como las ve la persona al corregirse (RECU-2.1): la correcta de las opciones, todas
- * las aceptadas de uno escrito, y el valor con coma decimal y su primera unidad en uno numérico. Lo comparten
- * el documento para leer y las tarjetas de Anki.
+ * las aceptadas de uno escrito, el valor con coma decimal y su primera unidad en uno numérico, y la respuesta de
+ * referencia en una pregunta abierta. Lo comparten el documento para leer y las tarjetas de Anki.
  */
 function respuestasDe(item: ItemValidado): readonly string[] {
+  if (esAbierto(item)) {
+    return [item.respuesta.referencia];
+  }
   const { respuesta } = item;
   if ('valor' in respuesta) {
     return [respuestaMostrada(respuesta)];
