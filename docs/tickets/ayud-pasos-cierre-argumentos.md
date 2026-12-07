@@ -19,7 +19,7 @@ estado: hecho
 
 ## Dudas
 
-**¿Quién saca AYUD-2.5 de `config/en-rojo/`, si su último paso falla por código que falta?** Respuesta: pendiente.
+**¿Quién saca AYUD-2.5 de `config/en-rojo/`, si su último paso falla por código que falta?** Respuesta (dueño, 07-12-2026): «ayud-cierre en su PR (recomendado)». El ticket de pasos queda hecho, y `ayud-cierre`, que añade `cambios_ayuda.csv`, borra `config/en-rojo/AYUD-2.5` en su PR de cierre.
 - **Hallazgo.** Con el paso nuevo de `tests/aceptacion/pasos/ayuda.ts` (recibe `{objetivo}` y comprueba en `respuestas.csv` que no hay intentos suyos en los 8 días desde el último bucle) AYUD-2.5 llega hasta «Y no se registra ningún cambio en cambios_ayuda.csv» (`tests/aceptacion/pasos/instrumentacion.ts:215`) y ahí cae con «Sin implementar» (`src/aplicacion/inst/csv.ts:109`, `exportarCsv` no conoce `cambios_ayuda.csv`). Es el registro que `ayud-cierre` ya tenía anotado como código. AYUD-7.3 pasa y su fichero de `config/en-rojo/` se borra en este PR.
 - **Propuesta (recomendada).** Dejar `config/en-rojo/AYUD-2.5` y que lo borre `ayud-cierre` en su PR, al implementar `cambios_ayuda.csv` (un carril impl puede borrar ficheros de `config/en-rojo/` al sacar un escenario del rojo). Este ticket pasa a `hecho`: sus dos pasos ya reciben su parámetro.
 - **Alternativa.** Reabrir este ticket tras el PR de `ayud-cierre` para borrar el fichero desde aceptación; cuesta un PR más sin cambiar nada.
