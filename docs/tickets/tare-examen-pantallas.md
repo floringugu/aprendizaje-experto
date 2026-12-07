@@ -24,4 +24,7 @@ El dueño juzga la aplicación por cómo se ve y, para TARE, decidió el 06-12-2
 
 ## Maqueta aprobada
 
-Pendiente: la hace `tare-maqueta-examen`; el orquestador pasa aquí el enlace y lo que decida el dueño al lanzar este ticket.
+- Aprobada por el dueño el 07-12-2026, sin cambios. Está en `docs/areas/TARE/maquetas/` (empieza en `index.html`; capturas en `docs/areas/TARE/maquetas/capturas/`), y el dueño la vio publicada en https://claude.ai/artifact/VhigtbJD7GuKspFomYnsZC.
+- Con ella aprobó los supuestos de «## Notas» de `docs/tickets/tare-maqueta-examen.md`: (a) la pantalla «Empezar el examen» antes de que corra el reloj; (b) las siete causas de TARE-2.7 en una página de lista; (d) una página de corrección por pregunta abierta, igual que las de P4 y P8; (e) «Para acertar basta el nivel N» y «Tu respuesta» en la corrección.
+- Dos arreglos al construir, que el orquestador vio y el dueño dejó a este ticket: los temas de P7 y P8 son los mismos en «corrigiendo» y en «resultado aprobado» (en la maqueta no coinciden), y el examen en curso con una pregunta abierta tiene su botón «Entregar», como el de las cerradas. Se arreglan también en la maqueta.
+- (c) TARE-3.7 no tiene pantalla en la maqueta; no se inventa. Si necesita algo en pantalla, va a «## Dudas».
