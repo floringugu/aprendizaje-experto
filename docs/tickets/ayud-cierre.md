@@ -3,7 +3,7 @@ fase: impl
 area: AYUD
 depende: [PANT, mast-pasos-fase-avanzada, ayud-pasos, ayud, ayud-ajuste, ayud-primera-sesion, ayud-pantallas, ayud-autoexplicacion, ayud-pasos-argumentos, ayud-exploracion-un-problema, ayud-pasos-un-problema, BUCL, ayud-pasos-cierre-argumentos]
 toca: [src/, tests/unidad/, config/cerradas/AYUD, config/en-rojo/AYUD-*, docs/areas/AYUD.md, docs/areas/AYUD/, docs/tickets/ayud-cierre.md, docs/deuda-diseno.md, docs/tickets/ayud-pasos-cierre-argumentos.md, config/en-rojo/AYUD-2.5]
-estado: abierto
+estado: hecho
 ---
 # AYUD: cerrar el área
 
