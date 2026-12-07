@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: [specs-icono-objetivo]
-toca: [config/parametros/catalogo_iconos_objetivo.json, docs/areas/PANT/maquetas/catalogo-iconos.html, docs/areas/PANT/maquetas/revision-icono.html, docs/areas/PANT/maquetas/revision-icono-todos.html, docs/areas/PANT/maquetas/index.html, docs/areas/PANT/maquetas/componentes/revision-iconos.css, tests/unidad/interfaz/maqueta-catalogo-iconos.test.ts, docs/tickets/arnes-catalogo-iconos.md, docs/tickets/specs-icono-objetivo.md]
-estado: abierto
+toca: [config/parametros/catalogo_iconos_objetivo.json, docs/areas/PANT/maquetas/catalogo-iconos.html, docs/areas/PANT/maquetas/revision-icono.html, docs/areas/PANT/maquetas/revision-icono-todos.html, docs/areas/PANT/maquetas/index.html, docs/areas/PANT/maquetas/componentes/revision-iconos.css, tests/unidad/interfaz/maqueta-catalogo-iconos.test.ts, docs/tickets/arnes-catalogo-iconos.md, docs/tickets/specs-icono-objetivo.md, docs/areas/PANT/DESIGN.md]
+estado: hecho
 ---
 # El catálogo de iconos de los objetivos, con sus unos 150 dibujos en la maqueta
 
