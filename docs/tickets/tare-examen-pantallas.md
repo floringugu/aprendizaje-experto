@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: TARE
-depende: [tare-examen-correccion]
+depende: [tare-examen-correccion, tare-maqueta-examen]
 toca: [src/interfaz/pantallas/tare-*.ts, src/interfaz/pantallas/tare/, src/aplicacion/pant/pantalla-examen*.ts, src/interfaz/cliente/principal.ts, src/interfaz/publico/estilo/componentes/examen.css, tests/unidad/interfaz/pantallas/tare-*.test.ts, tests/unidad/interfaz/pantallas/tare/, tests/unidad/aplicacion/pant/pantalla-examen*.test.ts, docs/areas/TARE/maquetas/, docs/tickets/tare-examen-pantallas.md, docs/deuda-diseno.md]
 estado: abierto
 ---
@@ -24,4 +24,4 @@ El dueño juzga la aplicación por cómo se ve y, para TARE, decidió el 06-12-2
 
 ## Maqueta aprobada
 
-Pendiente: el orquestador la añade aquí, con su enlace y lo que decida el dueño, antes de lanzar el ticket.
+Pendiente: la hace `tare-maqueta-examen`; el orquestador pasa aquí el enlace y lo que decida el dueño al lanzar este ticket.
