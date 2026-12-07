@@ -171,6 +171,56 @@ describe('empezarBucle: el ajuste de la ayuda (paso 3)', () => {
     expect(bucle.ajustes).toStrictEqual([{ objetivo: 'O1', pasosRetiradosAntes: 0, pasosRetiradosDespues: 2 }]);
   });
 
+  it('@AYUD-2.1 @AYUD-2.5 cada objetivo cuyos pasos cambian deja un cambio de ayuda con la hora del reloj y su acierto', () => {
+    const preparado = prepararBucle();
+    const { estado } = preparado;
+    const ahora = despues(INICIO, 9, 5 * UN_MILISEGUNDO);
+    preparado.fijarAhora(ahora);
+    estado.ayuda.fijar(new Map([['O2', 3]]));
+    registrarVarios(estado, { item: 'P1', objetivo: 'O1' }, { total: 4, aciertos: 3 });
+    registrarVarios(estado, { item: 'Q1', objetivo: 'O2' }, { total: 4, aciertos: 2 });
+    empezarBucle(preparado.entorno, situacionDe(preparado));
+    expect(estado.ayuda.cambiosDeAyuda).toStrictEqual([
+      { fecha: ahora, objetivo: 'O1', pasosRetiradosAntes: 0, pasosRetiradosDespues: 2, aciertoSemana: 0.75 },
+      { fecha: ahora, objetivo: 'O2', pasosRetiradosAntes: 3, pasosRetiradosDespues: 1, aciertoSemana: 0.5 },
+    ]);
+  });
+
+  it('@AYUD-2.5 el acierto del cambio solo cuenta los problemas de la semana', () => {
+    const preparado = prepararBucle();
+    const { estado } = preparado;
+    registrarVarios(estado, { item: 'P1', objetivo: 'O1' }, { total: 4, aciertos: 4 });
+    registrarVarios(estado, { item: 'H1', objetivo: 'O1' }, { total: 4, aciertos: 0 });
+    empezarBucle(preparado.entorno, situacionDe(preparado));
+    expect(estado.ayuda.cambiosDeAyuda.map((cambio) => cambio.aciertoSemana)).toStrictEqual([1]);
+  });
+
+  it('@AYUD-2.5 un bucle que no cambia ningún paso no deja ningún cambio de ayuda', () => {
+    const preparado = prepararBucle();
+    const { estado } = preparado;
+    // O1 ya tiene retirados todos los pasos de su ejemplo más largo, así que un acierto alto no cambia nada.
+    estado.ayuda.fijar(new Map([['O1', 5]]));
+    registrarVarios(estado, { item: 'P1', objetivo: 'O1' }, { total: 4, aciertos: 4 });
+    empezarBucle(preparado.entorno, situacionDe(preparado));
+    expect(estado.ayuda.cambiosDeAyuda).toStrictEqual([]);
+  });
+
+  it('@AYUD-2.1 los cambios de ayuda de cada bucle se acumulan, en el orden de los bucles', () => {
+    const preparado = prepararBucle();
+    const { estado } = preparado;
+    registrarVarios(estado, { item: 'P1', objetivo: 'O1' }, { total: 4, aciertos: 4 });
+    empezarBucle(preparado.entorno, situacionDe(preparado));
+    estado.bucle.terminar('si llueve, entonces repaso');
+    registrarVarios(estado, { item: 'P1', objetivo: 'O1' }, { total: 4, aciertos: 0 });
+    empezarBucle(preparado.entorno, situacionDe(preparado));
+    expect(
+      estado.ayuda.cambiosDeAyuda.map((cambio) => [cambio.pasosRetiradosAntes, cambio.pasosRetiradosDespues]),
+    ).toStrictEqual([
+      [0, 2],
+      [2, 0],
+    ]);
+  });
+
   it('@AYUD-2.1 lee el umbral y los pasos por ajuste de la configuración', () => {
     const preparado = prepararBucle(INICIO, {
       ...PARAMETROS_DEL_BUCLE,

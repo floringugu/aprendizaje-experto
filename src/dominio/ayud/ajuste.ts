@@ -22,6 +22,16 @@ export interface EntradaDeAjuste {
 }
 
 /**
+ * El acierto en problemas de la semana, de 0 a 1: solo cuentan las respuestas de origen `'problema'`. `undefined` si no
+ * hay ninguna, porque entonces no hay acierto que medir (@AYUD-2.5).
+ */
+export function aciertoEnProblemas(respuestas: readonly RespuestaDeLaSemana[]): number | undefined {
+  const problemas = respuestas.filter((respuesta) => respuesta.origen === 'problema');
+  if (problemas.length === 0) return undefined;
+  return problemas.filter((respuesta) => respuesta.correcta).length / problemas.length;
+}
+
+/**
  * Los pasos retirados de un objetivo tras el bucle semanal (@AYUD-2.1 a 2.7). Con el acierto en problemas
  * de la semana igual o mayor que el umbral se retiran `pasosRetiradosPorAjuste` pasos más (se ocultan los
  * últimos, sin pasar de `pasosTotales`); por debajo se devuelven (sin bajar de 0). Sin problemas respondidos
@@ -31,11 +41,9 @@ export interface EntradaDeAjuste {
 export function ajustarPasosRetirados(entrada: EntradaDeAjuste): number {
   const { pasosRetirados, pasosTotales, umbralRetiradaAyuda, pasosRetiradosPorAjuste } = entrada;
   // Solo los problemas deciden: la exploración y las prepreguntas se descartan (@AYUD-5.6, @AYUD-8.12).
-  const problemas = entrada.respuestas.filter((respuesta) => respuesta.origen === 'problema');
+  const acierto = aciertoEnProblemas(entrada.respuestas);
   // Sin problemas no hay acierto que medir y no se divide entre 0 (@AYUD-2.5).
-  if (problemas.length === 0) return pasosRetirados;
-  const correctas = problemas.filter((respuesta) => respuesta.correcta).length;
-  const acierto = correctas / problemas.length;
+  if (acierto === undefined) return pasosRetirados;
   // Un acierto igual al umbral ya retira; el tope es la ayuda toda retirada (@AYUD-2.1, @AYUD-2.3).
   if (acierto >= umbralRetiradaAyuda) {
     return Math.min(pasosTotales, pasosRetirados + pasosRetiradosPorAjuste);
