@@ -1,5 +1,11 @@
 import type { CategoriaContenido, ItemContenido, ObjetivoContenido, TareaContenido } from '../comun/contenido.ts';
 import { esRegistro, esTextoNoVacio, falloDeLaPiezaSuelta, type FalloDeFormato } from '../comun/formato-contenido.ts';
+import {
+  fallaNombreEIcono,
+  iconosSugeridos,
+  nombreLimpio,
+  type ReglasDeNombre,
+} from '../../dominio/mate/nombre-e-icono.ts';
 import type { EjemploDeObjetivoAprobado } from './mesa.ts';
 
 // La primera mitad de `incorporarEntrega` (redaccion.ts): leer lo que entrega la IA y separar las piezas que
@@ -7,6 +13,15 @@ import type { EjemploDeObjetivoAprobado } from './mesa.ts';
 
 /** Una tarea de la IA: `antes_de` no lo mira el formato, así que puede traer cualquier cosa. */
 export type TareaDeLaIa = TareaContenido & { readonly antes_de?: unknown };
+
+/**
+ * Por qué se aparta una pieza: la propiedad del formato que no cumple (`falta`) y, solo si es el nombre o el icono de
+ * un objetivo que está pero no vale, el `motivo` para la persona (MATE-10.2, 10.10: «su nombre pasa de 30 caracteres»).
+ */
+export interface FalloDeEntrega {
+  readonly falta: string;
+  readonly motivo?: string;
+}
 
 /** Lo que se ha leído de la entrega: las piezas válidas de cada lista y las que no entran. */
 export interface EntregaRevisada {
@@ -18,16 +33,19 @@ export interface EntregaRevisada {
   readonly categorias: readonly CategoriaContenido[];
   readonly tareas: readonly TareaDeLaIa[];
   /** Una por pieza apartada, en el orden en que se recorre la entrega. */
-  readonly fallos: readonly FalloDeFormato[];
+  readonly fallos: readonly FalloDeEntrega[];
   /** Los ids de todas las piezas de la entrega que se leen, válidas o no, y los de los ejemplos de dentro. */
   readonly ids: ReadonlySet<string>;
 }
 
-type ComprobarPieza = (pieza: unknown) => FalloDeFormato | undefined;
+type ComprobarPieza = (pieza: unknown) => FalloDeEntrega | undefined;
+
+/** Un objetivo que ha pasado el formato y las reglas del nombre y del icono: los dos están y valen. */
+type ObjetivoConNombreEIcono = ObjetivoContenido & { readonly nombre: string; readonly icono: string };
 
 interface Revisadas<Pieza> {
   readonly validas: readonly Pieza[];
-  readonly fallos: readonly FalloDeFormato[];
+  readonly fallos: readonly FalloDeEntrega[];
 }
 
 /** Las cinco listas de la entrega tal como llegan, sin comprobar. */
@@ -41,12 +59,20 @@ interface ListasCrudas {
 
 /**
  * Lee `entrega` y separa lo que cumple el formato de lo que no (@MATE-2.3, @MATE-2.5, @MATE-2.7, @MATE-2.9,
- * @MATE-2.12, @MATE-2.13). Con `reservadosDe` solo se leen los ítems, porque son lo único que se pidió
+ * @MATE-2.12, @MATE-2.13).
+ *
+ * **Nombre e icono del objetivo** (MATE-10.1, 10.2, 10.10, 10.15, 10.16). Después del formato de la pieza suelta, un
+ * objetivo tiene que pasar `fallaNombreEIcono` con `reglas`; si no, se aparta con ese fallo (`falta` y `motivo`). Un
+ * objetivo que entra lleva el `nombre` sin espacios en los extremos y sus `iconos_sugeridos` completados con
+ * `iconosSugeridos` (lo que la IA dijo, depurado, y el resto del ámbito y del catálogo): siempre 11, aunque la IA
+ * no diera ninguno.
+ *
+ * Con `reservadosDe` solo se leen los ítems, porque son lo único que se pidió
  * (@MATE-2.11): las demás listas se ignoran, sin fallos y sin ids.
  */
-export function revisarEntrega(entrega: unknown, reservadosDe?: string): EntregaRevisada {
+export function revisarEntrega(entrega: unknown, reglas: ReglasDeNombre, reservadosDe?: string): EntregaRevisada {
   const crudas = leerListas(entrega, reservadosDe !== undefined);
-  const objetivos = revisar<ObjetivoContenido>(crudas.objetivos, (pieza) => falloDeLaPiezaSuelta('objetivo', pieza));
+  const objetivos = revisarObjetivos(crudas.objetivos, reglas);
   const ejemplos = revisar<EjemploDeObjetivoAprobado>(crudas.ejemplos, falloDelEjemploAparte);
   const items = revisar<ItemContenido>(crudas.items.map(sinDiagnostico), (pieza) =>
     falloDelItemReservado(pieza, reservadosDe),
@@ -88,14 +114,53 @@ function listaDe(entrega: unknown, nombre: string): readonly unknown[] {
 }
 
 /**
- * Aparta las piezas con fallo, en su orden, y se queda con las demás tal como están. `Pieza` es el tipo que
- * `falloDe` garantiza: una pieza sin fallo es de ese tipo, y de ahí el único `as`.
+ * Aparta las piezas con fallo, en su orden, y se queda con las demás: tal como están, o pasadas por `completar`
+ * (los objetivos llevan su nombre limpio y sus iconos sugeridos). `Pieza` es el tipo que `falloDe` garantiza: una
+ * pieza sin fallo es de ese tipo, y de ahí el único `as`.
  */
-function revisar<Pieza>(piezas: readonly unknown[], falloDe: ComprobarPieza): Revisadas<Pieza> {
+function revisar<Pieza>(
+  piezas: readonly unknown[],
+  falloDe: ComprobarPieza,
+  completar: (valida: Pieza) => Pieza = (valida) => valida,
+): Revisadas<Pieza> {
   const comprobadas = piezas.map((pieza) => ({ pieza, fallo: falloDe(pieza) }));
   return {
-    validas: comprobadas.filter(({ fallo }) => fallo === undefined).map(({ pieza }) => pieza as Pieza),
+    validas: comprobadas.filter(({ fallo }) => fallo === undefined).map(({ pieza }) => completar(pieza as Pieza)),
     fallos: comprobadas.flatMap(({ fallo }) => (fallo === undefined ? [] : [fallo])),
+  };
+}
+
+/**
+ * Los objetivos de la entrega: los que cumplen el formato y las reglas del nombre y del icono, ya con el nombre
+ * limpio y los sugeridos completos, y los que no, con su fallo. Ver «Nombre e icono del objetivo» en `revisarEntrega`.
+ */
+function revisarObjetivos(piezas: readonly unknown[], reglas: ReglasDeNombre): Revisadas<ObjetivoContenido> {
+  return revisar<ObjetivoConNombreEIcono>(
+    piezas,
+    (pieza) => falloDelObjetivo(pieza, reglas),
+    (objetivo) => conNombreLimpioEIconos(objetivo, reglas),
+  );
+}
+
+/**
+ * El formato del objetivo y, después, su nombre y su icono (@MATE-10.1, @MATE-10.2, @MATE-10.10). El fallo del
+ * formato se deja como está; el del nombre o el icono ya trae su `falta` y, si procede, su `motivo`.
+ */
+function falloDelObjetivo(objetivo: unknown, reglas: ReglasDeNombre): FalloDeEntrega | undefined {
+  const fallo = falloDeLaPiezaSuelta('objetivo', objetivo);
+  if (fallo !== undefined || !esRegistro(objetivo)) {
+    return fallo;
+  }
+  return fallaNombreEIcono(objetivo['nombre'], objetivo['icono'], reglas);
+}
+
+/** El objetivo con el nombre sin espacios en los extremos (@MATE-10.1) y sus 11 iconos sugeridos (@MATE-10.16). */
+function conNombreLimpioEIconos(objetivo: ObjetivoConNombreEIcono, reglas: ReglasDeNombre): ObjetivoConNombreEIcono {
+  return {
+    ...objetivo,
+    // El nombre ya vale (es un texto), así que `nombreLimpio` nunca da `undefined`; el `??` es para el compilador.
+    nombre: nombreLimpio(objetivo.nombre) ?? objetivo.nombre,
+    iconos_sugeridos: iconosSugeridos(objetivo.icono, objetivo.iconos_sugeridos, reglas.catalogo),
   };
 }
 

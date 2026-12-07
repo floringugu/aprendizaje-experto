@@ -5,7 +5,7 @@ import {
   incorporarEntrega,
   peticionDeReservados,
 } from '../../../../src/aplicacion/mate/redaccion.ts';
-import { ejemploAparte, entregaCon, faltas } from './redaccion-fabricas.ts';
+import { ejemploAparte, entregaCon, faltas, REGLAS_DE_NOMBRE, objetivoEntregado } from './redaccion-fabricas.ts';
 import {
   categoria,
   ejemplo,
@@ -101,24 +101,31 @@ describe('incorporarEntrega: qué se lee', () => {
     ['un número', 5],
     ['una lista', [item('I1')]],
   ])('@MATE-2.3 una entrega que es %s no aporta nada', (_, entrega) => {
-    expect(incorporarEntrega(mesa, entrega)).toStrictEqual({ borrador: mesa.borrador, apartadas: [] });
+    expect(incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE })).toStrictEqual({
+      borrador: mesa.borrador,
+      apartadas: [],
+    });
   });
 
   it('@MATE-2.3 una lista que falta, o que no es una lista, no aporta nada y las demás se leen', () => {
     const entrega = entregaCon({ objetivos: { id: 'O2' }, items: 'no', categorias: null, tareas: [tarea('T1')] });
-    const resultado = incorporarEntrega(mesa, entrega);
+    const resultado = incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE });
     expect(resultado.borrador).toStrictEqual({ ...mesa.borrador, tareas: [tarea('T1')] });
     expect(resultado.apartadas).toStrictEqual([]);
   });
 
   it('@MATE-2.3 el dominio y las propiedades que no son listas de piezas se ignoran', () => {
-    const resultado = incorporarEntrega(mesa, { dominio: 'otro', comentario: 'hola', items: [item('I1')] });
+    const resultado = incorporarEntrega(
+      mesa,
+      { dominio: 'otro', comentario: 'hola', items: [item('I1')] },
+      { reglas: REGLAS_DE_NOMBRE },
+    );
     expect(resultado.borrador).toStrictEqual({ ...mesa.borrador, items: [item('I7'), item('I1')] });
     expect(resultado.apartadas).toStrictEqual([]);
   });
 
   it('@MATE-2.3 una entrega vacía devuelve un borrador igual al de la mesa, que no se toca', () => {
-    const resultado = incorporarEntrega(mesa, entregaCon({}));
+    const resultado = incorporarEntrega(mesa, entregaCon({}), { reglas: REGLAS_DE_NOMBRE });
     expect(resultado.borrador).toStrictEqual(mesa.borrador);
     expect(resultado.borrador).not.toBe(mesa.borrador);
   });
@@ -135,7 +142,7 @@ describe('incorporarEntrega: qué se lee', () => {
       tareas: [{ ...tarea('T1'), antes_de: 'T9' }],
     });
     const antes = structuredClone(entrega);
-    incorporarEntrega(mesa, entrega);
+    incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE });
     expect(entrega).toStrictEqual(antes);
   });
 
@@ -150,7 +157,7 @@ describe('incorporarEntrega: qué se lee', () => {
       ejemplos_resueltos: [{ ...ejemploAparte('E1', 'O1'), pasos: [] }],
       objetivos: [{ ...objetivo('O2'), instruccion: '' }],
     };
-    expect(faltas(incorporarEntrega(mesa, entrega))).toStrictEqual([
+    expect(faltas(incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE }))).toStrictEqual([
       'instruccion',
       'pasos',
       'feedback',
@@ -169,7 +176,7 @@ describe('incorporarEntrega: formato', () => {
   // ejemplos que van aparte cuelga de un objetivo que no está en la entrega, así que acaba en la raíz del
   // borrador con el mismo nombre de lista; el resto, en la lista que se llama igual que en la entrega.
   const BUENA = {
-    objetivos: objetivo('O2', [ejemplo('E2')]),
+    objetivos: objetivoEntregado('O2', [ejemplo('E2')]),
     ejemplos_resueltos: ejemploAparte('E3', 'O1'),
     items: item('I2'),
     categorias: categoria('C2'),
@@ -228,30 +235,32 @@ describe('incorporarEntrega: formato', () => {
   it.each(MALAS)('@MATE-2.3 %s se aparta con su falta, sola, y la pieza buena entra', (...fila) => {
     const [, lista, mala, falta] = fila;
     const entrega = entregaCon({ [lista]: [BUENA[lista], mala] });
-    const resultado = incorporarEntrega(mesa, entrega);
+    const resultado = incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE });
     expect(resultado.apartadas).toStrictEqual([{ falta }]);
     expect(resultado.borrador).toStrictEqual({ ...mesa.borrador, [lista]: [BUENA[lista]] });
   });
 
   it('@MATE-2.3 una pieza que falla no entra ni se cuenta más de una vez si le fallan varias cosas', () => {
     const casiNada = { id: 'I9', objetivo: 'O1' };
-    const resultado = incorporarEntrega(mesa, entregaCon({ items: [casiNada] }));
+    const resultado = incorporarEntrega(mesa, entregaCon({ items: [casiNada] }), { reglas: REGLAS_DE_NOMBRE });
     expect(resultado.borrador.items).toStrictEqual([]);
     expect(resultado.apartadas).toHaveLength(1);
   });
 
   it('@MATE-2.3 un objetivo que falla se aparta entero, con los ejemplos que lleva dentro', () => {
     const malo = { ...objetivo('O3', [ejemplo('E1'), ejemplo('E2')]), instruccion: '' };
-    const resultado = incorporarEntrega(mesa, entregaCon({ objetivos: [malo] }));
+    const resultado = incorporarEntrega(mesa, entregaCon({ objetivos: [malo] }), { reglas: REGLAS_DE_NOMBRE });
     expect(resultado.borrador.objetivos).toStrictEqual([]);
     expect(resultado.apartadas).toStrictEqual([{ falta: 'instruccion' }]);
   });
 
   it('@MATE-2.3 conserva las propiedades de más de una pieza válida, como las deja la validación', () => {
     const ejemploConDiagrama = { ...ejemplo('E2'), diagrama: '<svg></svg>' };
-    const conDiagrama = { ...objetivo('O2', [ejemploConDiagrama]), diagrama: '<svg></svg>' };
+    const conDiagrama = { ...objetivoEntregado('O2', [ejemploConDiagrama]), diagrama: '<svg></svg>' };
     const conExtra = { ...item('I2', FUENTE_BUENA), nota: 'de más' };
-    const resultado = incorporarEntrega(mesa, entregaCon({ objetivos: [conDiagrama], items: [conExtra] }));
+    const resultado = incorporarEntrega(mesa, entregaCon({ objetivos: [conDiagrama], items: [conExtra] }), {
+      reglas: REGLAS_DE_NOMBRE,
+    });
     expect(resultado.borrador.objetivos).toStrictEqual([conDiagrama]);
     expect(resultado.borrador.items).toStrictEqual([conExtra]);
   });
@@ -267,34 +276,38 @@ describe('incorporarEntrega: diagnóstico y reservado', () => {
     ['un número', { ...item('I2'), diagnostico: 1 }],
     ['nulo', { ...item('I2'), diagnostico: null }],
   ])('@MATE-2.6 un ítem con el diagnóstico %s entra con diagnostico a falso y sin apartar', (_, recibido) => {
-    const resultado = incorporarEntrega(mesa, entregaCon({ items: [recibido] }));
+    const resultado = incorporarEntrega(mesa, entregaCon({ items: [recibido] }), { reglas: REGLAS_DE_NOMBRE });
     expect(resultado.borrador.items).toStrictEqual([item('I2')]);
     expect(resultado.apartadas).toStrictEqual([]);
   });
 
   it('@MATE-2.6 el diagnóstico de la IA tampoco cuenta para apartar un ítem que falla por otra cosa', () => {
     const recibido = { ...item('I2'), diagnostico: 'sí', feedback: '' };
-    const resultado = incorporarEntrega(mesa, entregaCon({ items: [recibido] }));
+    const resultado = incorporarEntrega(mesa, entregaCon({ items: [recibido] }), { reglas: REGLAS_DE_NOMBRE });
     expect(resultado.borrador.items).toStrictEqual([]);
     expect(faltas(resultado)).toStrictEqual(['feedback']);
   });
 
   it.each([true, false])('@MATE-2.8 un ítem con «reservado» igual a %s entra con la marca tal cual', (reservado) => {
     const recibido = { ...item('I2'), reservado };
-    const resultado = incorporarEntrega(mesa, entregaCon({ items: [recibido] }));
+    const resultado = incorporarEntrega(mesa, entregaCon({ items: [recibido] }), { reglas: REGLAS_DE_NOMBRE });
     expect(resultado.borrador.items).toStrictEqual([{ ...item('I2'), reservado }]);
     expect(resultado.apartadas).toStrictEqual([]);
   });
 
   it('@MATE-2.8 un ítem sin «reservado» entra sin él', () => {
-    const resultado = incorporarEntrega(mesa, entregaCon({ items: [itemDeCategoria('I2', 'C1')] }));
+    const resultado = incorporarEntrega(mesa, entregaCon({ items: [itemDeCategoria('I2', 'C1')] }), {
+      reglas: REGLAS_DE_NOMBRE,
+    });
     expect(resultado.borrador.items).toStrictEqual([itemDeCategoria('I2', 'C1')]);
   });
 
   it.each([null, 1, 'true', []])(
     '@MATE-2.9 un ítem con «reservado» igual a %j se aparta con la falta «reservado»',
     (reservado) => {
-      const resultado = incorporarEntrega(mesa, entregaCon({ items: [{ ...item('I2'), reservado }] }));
+      const resultado = incorporarEntrega(mesa, entregaCon({ items: [{ ...item('I2'), reservado }] }), {
+        reglas: REGLAS_DE_NOMBRE,
+      });
       expect(resultado.borrador.items).toStrictEqual([]);
       expect(resultado.apartadas).toStrictEqual([{ falta: 'reservado' }]);
     },

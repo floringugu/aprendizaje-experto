@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { incorporarEntrega } from '../../../../src/aplicacion/mate/redaccion.ts';
-import { conId, ejemploAparte, entregaCon } from './redaccion-fabricas.ts';
+import { conId, ejemploAparte, entregaCon, REGLAS_DE_NOMBRE, objetivoEntregado } from './redaccion-fabricas.ts';
 import { categoria, ejemplo, ids, item, mesaDe, objetivo, tarea } from '../comun/revision-fabricas.ts';
 
 // Los ids de las piezas nuevas: se conservan si están libres y, si no, toman el primero libre con su prefijo.
@@ -9,7 +9,7 @@ describe('incorporarEntrega: ids de las piezas', () => {
   /** Los ids de los ítems del borrador que devuelve `incorporarEntrega` al meter esos ítems en `mesa`. */
   const idsDeLosItems = (mesa: ReturnType<typeof mesaDe>, ...entregados: string[]): string[] => {
     const entrega = entregaCon({ items: entregados.map((id) => item(id)) });
-    return ids(incorporarEntrega(mesa, entrega).borrador.items);
+    return ids(incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE }).borrador.items);
   };
 
   it('@MATE-2.2 una pieza conserva su id si está libre', () => {
@@ -19,14 +19,14 @@ describe('incorporarEntrega: ids de las piezas', () => {
 
   it('@MATE-2.2 un ítem con el id de uno aprobado toma el siguiente, y el aprobado no cambia', () => {
     const mesa = mesaDe({}, { items: [item('I3')] });
-    const resultado = incorporarEntrega(mesa, entregaCon({ items: [item('I3')] }));
+    const resultado = incorporarEntrega(mesa, entregaCon({ items: [item('I3')] }), { reglas: REGLAS_DE_NOMBRE });
     expect(resultado.borrador.items).toStrictEqual([conId(item('I3'), 'I4')]);
     expect(mesa.aprobado.items).toStrictEqual([item('I3')]);
   });
 
   it('@MATE-2.2 un ítem con el id de uno del borrador toma el siguiente, y el del borrador no cambia', () => {
     const mesa = mesaDe({ items: [item('I3')] });
-    const resultado = incorporarEntrega(mesa, entregaCon({ items: [item('I3')] }));
+    const resultado = incorporarEntrega(mesa, entregaCon({ items: [item('I3')] }), { reglas: REGLAS_DE_NOMBRE });
     expect(resultado.borrador.items).toStrictEqual([item('I3'), conId(item('I3'), 'I4')]);
   });
 
@@ -78,9 +78,9 @@ describe('incorporarEntrega: ids de las piezas', () => {
       categorias: [categoria('X')],
       items: [item('X', undefined, 'O9')],
       ejemplos_resueltos: [ejemploAparte('X', 'O9')],
-      objetivos: [objetivo('X')],
+      objetivos: [objetivoEntregado('X')],
     };
-    const { borrador } = incorporarEntrega(mesaDe({}), entrega);
+    const { borrador } = incorporarEntrega(mesaDe({}), entrega, { reglas: REGLAS_DE_NOMBRE });
     expect(ids(borrador.objetivos)).toStrictEqual(['X']);
     expect(ids(borrador.ejemplos_resueltos ?? [])).toStrictEqual(['X2']);
     expect(ids(borrador.items)).toStrictEqual(['X3']);
@@ -89,8 +89,8 @@ describe('incorporarEntrega: ids de las piezas', () => {
   });
 
   it('@MATE-2.2 los ejemplos de dentro de un objetivo toman su id justo detrás de él y antes que el objetivo siguiente', () => {
-    const entrega = entregaCon({ objetivos: [objetivo('A', [ejemplo('B')]), objetivo('B')] });
-    const { objetivos } = incorporarEntrega(mesaDe({}), entrega).borrador;
+    const entrega = entregaCon({ objetivos: [objetivoEntregado('A', [ejemplo('B')]), objetivoEntregado('B')] });
+    const { objetivos } = incorporarEntrega(mesaDe({}), entrega, { reglas: REGLAS_DE_NOMBRE }).borrador;
     expect(objetivos.map((nuevo) => [nuevo.id, ids(nuevo.ejemplos_resueltos)])).toStrictEqual([
       ['A', ['B']],
       ['B2', []],
@@ -99,8 +99,8 @@ describe('incorporarEntrega: ids de las piezas', () => {
 
   it('@MATE-2.2 los ejemplos de dentro de un objetivo también cambian de id si chocan con la mesa', () => {
     const mesa = mesaDe({}, { items: [item('E1')] });
-    const entrega = entregaCon({ objetivos: [objetivo('O1', [ejemplo('E1'), ejemplo('E1')])] });
-    const { objetivos } = incorporarEntrega(mesa, entrega).borrador;
+    const entrega = entregaCon({ objetivos: [objetivoEntregado('O1', [ejemplo('E1'), ejemplo('E1')])] });
+    const { objetivos } = incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE }).borrador;
     expect(ids(objetivos[0]?.ejemplos_resueltos ?? [])).toStrictEqual(['E2', 'E3']);
   });
 
@@ -116,14 +116,14 @@ describe('incorporarEntrega: ids de las piezas', () => {
       items: [item('I3'), apartada],
       categorias: [{ ...categoria('I5'), descripcion: '' }],
     });
-    expect(ids(incorporarEntrega(mesa, entrega).borrador.items)).toStrictEqual(['I6']);
+    expect(ids(incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE }).borrador.items)).toStrictEqual(['I6']);
   });
 
   it('@MATE-2.2 un id nuevo tampoco es el de un ejemplo de dentro de un objetivo apartado', () => {
     const mesa = mesaDe({}, { items: [item('I3')] });
     const objetivoApartado = { ...objetivo('O5', [ejemplo('I4')]), instruccion: '' };
     const entrega = entregaCon({ objetivos: [objetivoApartado], items: [item('I3')] });
-    expect(ids(incorporarEntrega(mesa, entrega).borrador.items)).toStrictEqual(['I5']);
+    expect(ids(incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE }).borrador.items)).toStrictEqual(['I5']);
   });
 
   it('@MATE-2.2 un id que ha tomado una pieza anterior no lo toma otra que busca uno libre', () => {
@@ -135,13 +135,13 @@ describe('incorporarEntrega: ids de las piezas', () => {
   it('@MATE-2.2 el borrador que devuelve no repite ningún id', () => {
     const mesa = mesaDe({ items: [item('I1')] }, { objetivos: [objetivo('O1', [ejemplo('E1')])], items: [item('I2')] });
     const entrega = entregaCon({
-      objetivos: [objetivo('O1', [ejemplo('E1'), ejemplo('E1')]), objetivo('O1')],
+      objetivos: [objetivoEntregado('O1', [ejemplo('E1'), ejemplo('E1')]), objetivoEntregado('O1')],
       ejemplos_resueltos: [ejemploAparte('E1', 'O1')],
       items: [item('I1'), item('I2'), item('E1')],
       categorias: [categoria('I1')],
       tareas: [tarea('O1'), tarea('O1')],
     });
-    const { borrador } = incorporarEntrega(mesa, entrega);
+    const { borrador } = incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE });
     const todos = [
       ...borrador.objetivos.flatMap((nuevo) => [nuevo, ...nuevo.ejemplos_resueltos]),
       ...(borrador.ejemplos_resueltos ?? []),

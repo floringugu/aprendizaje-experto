@@ -1,12 +1,18 @@
 // Ayudantes compartidos de los tests de `redaccion` (redaccion, redaccion-ids, redaccion-colocacion,
 // redaccion-reservados, redaccion-casos y redaccion-documento). No es un fichero de tests: vitest solo recoge
 // los *.test.ts, así que aquí no se ejecuta nada.
-import type { ItemContenido } from '../../../../src/aplicacion/comun/contenido.ts';
+import type {
+  EjemploResueltoContenido,
+  Fuente,
+  ItemContenido,
+  ObjetivoContenido,
+} from '../../../../src/aplicacion/comun/contenido.ts';
+import type { CatalogoDeIconos, ReglasDeNombre } from '../../../../src/dominio/mate/nombre-e-icono.ts';
 import { guardarDocumento } from '../../../../src/aplicacion/mate/material-guardado.ts';
 import type { EjemploDeObjetivoAprobado } from '../../../../src/aplicacion/mate/mesa.ts';
-import type { Ficheros } from '../../../../src/aplicacion/comun/puertos.ts';
+import type { Ficheros, ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
 import type { EntregaIncorporada } from '../../../../src/aplicacion/mate/redaccion.ts';
-import { ejemplo, item, reservado } from '../comun/revision-fabricas.ts';
+import { ejemplo, item, objetivo, reservado } from '../comun/revision-fabricas.ts';
 
 export const DOMINIO = 'ficticio';
 export const DOCUMENTO = 'apuntes.pdf';
@@ -61,3 +67,48 @@ export const entregaCon = (listas: Record<string, unknown>): Record<string, unkn
 /** Un ítem como lo entrega la IA al pedir reservados: de ese objetivo (por defecto O1) y con `reservado: true`. */
 export const itemReservado = (id: string, objetivoDelItem = 'O1'): ItemContenido =>
   reservado(item(id, undefined, objetivoDelItem));
+
+/** Un icono de prueba: el tema da igual, nadie lo lee en estos tests. */
+const iconoDePrueba = (id: string) => ({ id, tema: `tema de ${id}` });
+
+/**
+ * Un catálogo pequeño: un ámbito con 12 iconos («i1» a «i12», para ver los 11 sugeridos de «i1»), otro con dos y el
+ * de respaldo, el último.
+ */
+export const CATALOGO_DE_PRUEBA: CatalogoDeIconos = [
+  { ambito: 'Ámbito A', iconos: Array.from({ length: 12 }, (_, n) => iconoDePrueba(`i${String(n + 1)}`)) },
+  { ambito: 'Ámbito B', iconos: ['b1', 'b2'].map(iconoDePrueba) },
+  { ambito: 'Tema general', iconos: [iconoDePrueba('tema-general')] },
+];
+
+/** Las reglas que `incorporarEntrega` recibe en estos tests: máximo 30, como `longitud_maxima_nombre_objetivo`. */
+export const REGLAS_DE_NOMBRE: ReglasDeNombre = { maximo: 30, catalogo: CATALOGO_DE_PRUEBA };
+
+/** Los parámetros de los que salen esas reglas, como los lee `leerParametros`, para los casos de uso. */
+export const PARAMETROS_DE_NOMBRE: ParametrosJson = {
+  longitud_maxima_nombre_objetivo: { valor: REGLAS_DE_NOMBRE.maximo },
+  catalogo_iconos_objetivo: { valor: CATALOGO_DE_PRUEBA },
+};
+
+/** El icono que llevan los objetivos de prueba. */
+export const ICONO_DE_PRUEBA = 'i1';
+
+/** Los 11 sugeridos de «i1»: los demás de su ámbito, en su orden. Un objetivo que ya los lleva no cambia al incorporarse. */
+export const SUGERIDOS_DE_PRUEBA: readonly string[] = Array.from({ length: 11 }, (_, n) => `i${String(n + 2)}`);
+
+/**
+ * Un objetivo como lo entrega la IA y como queda en el borrador: con nombre, icono y los 11 sugeridos ya completos,
+ * de modo que `incorporarEntrega` lo deja igual (MATE-10).
+ */
+export function objetivoEntregado(
+  id: string,
+  ejemplos: EjemploResueltoContenido[] = [],
+  fuente?: Fuente,
+): ObjetivoContenido {
+  return {
+    ...objetivo(id, ejemplos, fuente),
+    nombre: `Nombre de ${id}`,
+    icono: ICONO_DE_PRUEBA,
+    iconos_sugeridos: SUGERIDOS_DE_PRUEBA,
+  };
+}

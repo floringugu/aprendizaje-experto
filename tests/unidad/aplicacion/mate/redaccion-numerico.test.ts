@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { incorporarEntrega } from '../../../../src/aplicacion/mate/redaccion.ts';
-import { entregaCon } from './redaccion-fabricas.ts';
+import { entregaCon, REGLAS_DE_NOMBRE } from './redaccion-fabricas.ts';
 import { FUENTE_BUENA, item, mesaDe, objetivo } from '../comun/revision-fabricas.ts';
 
 // Un ítem numérico es un ítem normal cuya `respuesta` lleva `valor`, `unidades` y `tolerancia` en vez de
@@ -34,7 +34,7 @@ describe('incorporarEntrega: ítem numérico', () => {
     '@MATE-2.12 un ítem numérico %s se aparta con la falta de esa propiedad, sola, y el ítem bueno entra',
     (_, respuesta, falta) => {
       const entrega = entregaCon({ items: [item('I2'), numericoCon(respuesta)] });
-      const resultado = incorporarEntrega(mesa, entrega);
+      const resultado = incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE });
       expect(resultado.apartadas).toStrictEqual([{ falta }]);
       expect(resultado.borrador).toStrictEqual({ ...mesa.borrador, items: [item('I2')] });
     },
@@ -53,7 +53,7 @@ describe('incorporarEntrega: ítem numérico', () => {
     '@MATE-2.14 un ítem numérico con las unidades %s se aparta con la falta unidades, sola, y el ítem bueno entra',
     (_, unidades) => {
       const entrega = entregaCon({ items: [item('I2'), numericoCon({ valor: 9.81, unidades })] });
-      const resultado = incorporarEntrega(mesa, entrega);
+      const resultado = incorporarEntrega(mesa, entrega, { reglas: REGLAS_DE_NOMBRE });
       expect(resultado.apartadas).toStrictEqual([{ falta: 'unidades' }]);
       expect(resultado.borrador).toStrictEqual({ ...mesa.borrador, items: [item('I2')] });
     },
@@ -72,7 +72,7 @@ describe('incorporarEntrega: ítem numérico', () => {
     '@MATE-2.13 un ítem numérico %s entra tal cual, con su respuesta y su fuente, y no se aparta nada',
     (_, respuesta) => {
       const numerico = numericoCon(respuesta);
-      const resultado = incorporarEntrega(mesa, entregaCon({ items: [numerico] }));
+      const resultado = incorporarEntrega(mesa, entregaCon({ items: [numerico] }), { reglas: REGLAS_DE_NOMBRE });
       expect(resultado.borrador.items).toStrictEqual([numerico]);
       expect(resultado.apartadas).toStrictEqual([]);
     },
