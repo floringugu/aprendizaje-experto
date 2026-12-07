@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
-import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
-import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
-import { escribirMesa, mesaDe, objetivo, problema } from '../../aplicacion/comun/revision-fabricas.ts';
-import { DOMINIO_DE_PRUEBA, PARAMETROS_DE_PRUEBA, emparejarOtroMovil } from './peticion-de-prueba.ts';
+import { mesaDe, objetivo, problema } from '../../aplicacion/comun/revision-fabricas.ts';
 import {
-  cerrarElDiagnostico,
   cuerpoDe,
   enviar,
   estudiarLaInstruccion,
   INSTRUCCION_ESTUDIADA,
+  peticionConLaPracticaEmpezada,
   RUTA_DE_LA_PRACTICA,
 } from './practica-de-prueba.ts';
 
@@ -21,15 +17,8 @@ const ITEMS = [{ ...problema('I1'), diagnostico: true }, { ...problema('I2'), di
 const ENTRADA_DE_LA_INSTRUCCION = `action="${INSTRUCCION_ESTUDIADA}"`;
 
 /** Un dominio cuyo objetivo O1 tiene instrucción, con la práctica recién empezada: el primer paso es la instrucción. */
-function peticionEmpezada(): PeticionDePantalla {
-  const { ficheros } = ficherosEnMemoria();
-  escribirMesa(ficheros, mesaDe({}, { objetivos: [objetivo('O1', [])], items: ITEMS }), DOMINIO_DE_PRUEBA);
-  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => PARAMETROS_DE_PRUEBA));
-  const base = { aplicacion, dispositivo: emparejarOtroMovil(aplicacion), parametros: new URLSearchParams() };
-  cerrarElDiagnostico(base, 'b');
-  enviar(base, '/practica/empezar', { dominio: DOMINIO_DE_PRUEBA });
-  return base;
-}
+const peticionEmpezada = (): PeticionDePantalla =>
+  peticionConLaPracticaEmpezada(mesaDe({}, { objetivos: [objetivo('O1', [])], items: ITEMS }));
 
 describe('la acción de estudiar la instrucción de la Sesión de práctica', () => {
   it('@AYUD-6.7 con la instrucción en pantalla, la estudia y vuelve a la práctica', () => {

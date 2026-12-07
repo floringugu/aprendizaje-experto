@@ -1,14 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { crearCasosDeAutoexplicaciones } from '../../../../src/aplicacion/ayud/casos-de-autoexplicaciones.ts';
-import { EstadoPersona, type Entorno, type EstadoDominio } from '../../../../src/aplicacion/comun/estado.ts';
-import type { ElementoSesion, Sesion } from '../../../../src/aplicacion/comun/sesiones.ts';
 import { iniciarSesion } from '../../../../src/aplicacion/recu/practica.ts';
-import { consultarSesion, sesionEnCursoDe } from '../../../../src/aplicacion/recu/sesion-en-curso.ts';
-import { AHORA, dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
-import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
-import { ejemplo, escribirMesa, mesaDe, objetivo, problema } from '../comun/revision-fabricas.ts';
-import { colaInicial } from '../../../../src/dominio/recu/reintentos.ts';
-import { enTexto } from '../../dominio/recu/cola-en-texto.ts';
+import { consultarSesion } from '../../../../src/aplicacion/recu/sesion-en-curso.ts';
+import { AHORA } from '../comun/dependencias-de-prueba.ts';
+import { cola, entornoDeDosObjetivos, ponerSesionEnCurso } from '../comun/sesion-de-dos-objetivos.ts';
 
 const DOMINIO = 'ficticio';
 const PRIMERA = new Date('2026-03-02T10:00:00Z');
@@ -19,16 +14,7 @@ const MOTIVO_TEXTO_VACIO = 'Escribe algo con tus palabras para seguir.';
 
 /** Las tres cosas que el caso de uso toca o no debe tocar: el entorno, el estado del dominio y el caso. */
 function montaje(ahora: () => Date = () => AHORA) {
-  const { ficheros } = ficherosEnMemoria();
-  const objetivos = [objetivo('O1', [ejemplo('E1')]), objetivo('O2')];
-  // Tres problemas de O1: el primero es la exploración de su primera sesión y los otros dejan sitio al ejemplo.
-  const items = [problema('P1'), problema('P2'), problema('P3'), problema('Q1', undefined, 'O2')];
-  escribirMesa(ficheros, mesaDe({}, { objetivos, items }), DOMINIO);
-  const dependencias = {
-    ...dependenciasDePrueba(ficheros, () => ({ numero_prepreguntas: { valor: 0 } })),
-    reloj: { ahora },
-  };
-  const entorno: Entorno = { dependencias, persona: new EstadoPersona() };
+  const entorno = entornoDeDosObjetivos(ahora);
   const estado = entorno.persona.estadoDe(DOMINIO);
   estado.avance.cambiarFase(AHORA, 'intermedio');
   return { entorno, estado, casos: crearCasosDeAutoexplicaciones(entorno) };
@@ -36,30 +22,6 @@ function montaje(ahora: () => Date = () => AHORA) {
 
 const escribir = (casos: ReturnType<typeof montaje>['casos'], texto: string, objetivoPedido = 'O1') =>
   casos.escribirAutoexplicacion({ dominio: DOMINIO, objetivo: objetivoPedido, texto });
-
-/** Una pieza de la sesión: su tipo y el id del objetivo (o del ejemplo). */
-type Pieza = readonly ['instruccion' | 'autoexplicacion' | 'ejemplo', string];
-
-function elementoDe([tipo, id]: Pieza): ElementoSesion {
-  if (tipo === 'instruccion') return { tipo, instruccion: { objetivo: id, texto: `Instrucción de ${id}` } };
-  if (tipo === 'autoexplicacion') return { tipo, objetivo: id };
-  return { tipo, ejemplo: { id, objetivo: 'O1', pasos: ['P1'], instruccionesAutoexplicacion: [] } };
-}
-
-/** Pone en curso la primera sesión de O1 y de O2: sus dos instrucciones y autoexplicaciones, y el ejemplo de O1. */
-function ponerSesionEnCurso(estado: EstadoDominio): void {
-  const piezas: Pieza[] = [
-    ['instruccion', 'O1'],
-    ['autoexplicacion', 'O1'],
-    ['ejemplo', 'E1'],
-    ['instruccion', 'O2'],
-    ['autoexplicacion', 'O2'],
-  ];
-  const sesion: Sesion = { tipo: 'practica', intercalada: false, elementos: piezas.map(elementoDe) };
-  estado.sesion.cambiar(sesionEnCursoDe(sesion));
-}
-
-const cola = (estado: EstadoDominio): string[] => enTexto(estado.sesion.enCurso?.cola ?? colaInicial([]));
 
 describe('escribirAutoexplicacion: lo que acepta y apunta', () => {
   it('@AYUD-6.3 acepta y no devuelve nada: ni feedback ni valor', () => {
