@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect } from 'vitest';
 import { falloDeLaPiezaSuelta, type TipoDePieza } from '../../../../src/aplicacion/comun/formato-contenido.ts';
-import type { PeticionDeRedaccion } from '../../../../src/aplicacion/comun/puertos.ts';
+import type { PeticionDeNombres, PeticionDeRedaccion } from '../../../../src/aplicacion/comun/puertos.ts';
 import {
   crearClaudeCodeEnPc,
   type ClaudeCodeEnPc,
@@ -76,11 +76,27 @@ export const ENTREGA = { objetivos: [{ id: 'o1' }], items: [] };
 export const RESPUESTA_BUENA = JSON.stringify({ is_error: false, structured_output: ENTREGA });
 export const aprobado = { objetivos: [{ id: 'obj-1', instruccion: 'Resolver sumas' }], categorias: [], tareas: [] };
 export const BYTES_PDF = Uint8Array.from([37, 80, 68, 70, 0, 255, 10, 13]);
-export const peticionPdf: PeticionDeRedaccion = { pdf: BYTES_PDF, documento: 'apuntes.pdf', aprobado };
+/** Un catálogo pequeño: dos ámbitos, el último («Tema general») el de respaldo. */
+export const CATALOGO_DE_PRUEBA = [
+  { ambito: 'Aritmética', iconos: [{ id: 'suma', tema: 'sumar y restar' }] },
+  { ambito: 'Tema general', iconos: [{ id: 'tema-general', tema: 'cualquier otro tema' }] },
+];
+export const peticionPdf: PeticionDeRedaccion = {
+  pdf: BYTES_PDF,
+  documento: 'apuntes.pdf',
+  aprobado,
+  catalogoDeIconos: CATALOGO_DE_PRUEBA,
+};
 export const peticionTexto: PeticionDeRedaccion = {
   texto: `Una página web. ${DOCUMENTO_SECRETO}`,
   documento: 'https://ejemplo.org/pagina',
   aprobado,
+  catalogoDeIconos: CATALOGO_DE_PRUEBA,
+};
+/** La petición de nombres: las instrucciones de los objetivos sin nombre y el catálogo; sin documento. */
+export const peticionDeNombres: PeticionDeNombres = {
+  nombresDe: [{ objetivo: 'obj-1', instruccion: 'Resolver sumas' }],
+  catalogoDeIconos: CATALOGO_DE_PRUEBA,
 };
 
 /** La pega que hace lo que Claude Code: lee la petición, mira la carpeta y entrega `salida`. */
@@ -171,8 +187,15 @@ export function fallosAlQuitarCadaPropiedad(tipo: TipoDePieza, pieza: Record<str
 
 /** Lo que el formato exige y el esquema aún no pide, por tipo de pieza: hoy `diagnostico` del ítem (booleano obligatorio). */
 export const LAGUNAS: Readonly<Record<string, readonly string[]>> = { item: ['diagnostico'] };
-/** Lo que el esquema pide de más a propósito: `objetivo` en un ejemplo aparte, que dentro del objetivo no se exige. */
-export const EXTRAS: Readonly<Record<string, readonly string[]>> = { ejemplo: ['objetivo'] };
+/**
+ * Lo que el esquema pide de más a propósito: `objetivo` en un ejemplo aparte, que dentro del objetivo no se exige, y
+ * `nombre`, `icono` e `iconos_sugeridos` en el objetivo, que la IA siempre entrega (MATE-10.3, O2) pero que el formato
+ * deja opcionales: la aplicación aparta al objetivo que no los trae bien (MATE-10.1).
+ */
+export const EXTRAS: Readonly<Record<string, readonly string[]>> = {
+  ejemplo: ['objetivo'],
+  objetivo: ['nombre', 'icono', 'iconos_sugeridos'],
+};
 
 /**
  * Lo que de la forma del esquema importa en las pruebas: las propiedades obligatorias de la pieza de cada lista (en
@@ -186,4 +209,11 @@ export function resumenDelEsquema(esquema: Esquema) {
     tipoDelItem: item?.['tipo']?.enum,
     ramasDeLaRespuesta: (item?.['respuesta']?.anyOf ?? []).map(requeridas),
   };
+}
+
+/** El bloque JSON que sigue al texto de la petición, una línea en blanco después, en lo que recibió la pega. */
+export function bloqueDeLaEntrada(): Record<string, unknown> {
+  const entrada = leer('stdin.txt');
+  expect(entrada.startsWith(`${PETICION_DE_PRUEBA}\n{`)).toBe(true);
+  return JSON.parse(entrada.slice(PETICION_DE_PRUEBA.length + 1)) as Record<string, unknown>;
 }

@@ -9,6 +9,8 @@ import {
   argumentosRegistrados,
   aprobado,
   BYTES_PDF,
+  bloqueDeLaEntrada,
+  CATALOGO_DE_PRUEBA,
   bytesATexto,
   crear,
   crearPega,
@@ -25,7 +27,6 @@ import {
   noExiste,
   PIEZAS_MINIMAS,
   pegaDeRedaccion,
-  PETICION_DE_PRUEBA,
   peticionPdf,
   peticionTexto,
   piezasDelEsquema,
@@ -208,7 +209,7 @@ describe('redactor.redactar', () => {
   it('el esquema tiene las cinco listas, con las propiedades obligatorias de cada pieza, `tipo` y `respuesta`', async () => {
     expect(resumenDelEsquema(await esquemaRegistrado())).toEqual({
       requeridas: {
-        objetivos: ['id', 'instruccion', 'ejemplos_resueltos'],
+        objetivos: ['id', 'instruccion', 'ejemplos_resueltos', 'nombre', 'icono', 'iconos_sugeridos'],
         ejemplos_resueltos: ['id', 'pasos', 'objetivo'],
         items: ['id', 'objetivo', 'tipo', 'enunciado', 'respuesta', 'feedback'],
         categorias: ['id', 'descripcion'],
@@ -244,25 +245,19 @@ describe('redactor.redactar', () => {
     expect(existsSync(cwd)).toBe(false);
   });
 
-  /** El bloque JSON que sigue al texto de la petición, una línea en blanco después. */
-  function bloqueDeLaEntrada(): Record<string, unknown> {
-    const entrada = leer('stdin.txt');
-    expect(entrada.startsWith(`${PETICION_DE_PRUEBA}\n{`)).toBe(true);
-    return JSON.parse(entrada.slice(PETICION_DE_PRUEBA.length + 1)) as Record<string, unknown>;
-  }
-
-  it('la entrada es la petición, una línea en blanco y el JSON con documento, fichero y aprobado', async () => {
-    await crear(pegaDeRedaccion(RESPUESTA_BUENA)).redactor.redactar(peticionPdf);
-    expect(bloqueDeLaEntrada()).toEqual({ documento: 'apuntes.pdf', fichero: 'documento.pdf', aprobado });
-  });
-
   it('con texto escribe `documento.txt`, lo nombra en el JSON, añade reservadosDe y borra la carpeta temporal', async () => {
     const reservadosDe = { objetivo: 'obj-1', enunciados: ['¿2 + 2?'] };
     await crear(pegaDeRedaccion(RESPUESTA_BUENA)).redactor.redactar({ ...peticionTexto, reservadosDe });
     expect(leer('listado.txt').trim()).toBe('documento.txt');
     expect(bytesATexto(readFileSync(enCarpeta('copia-txt.bin')))).toBe(peticionTexto.texto);
     const documento = peticionTexto.documento;
-    expect(bloqueDeLaEntrada()).toEqual({ documento, fichero: 'documento.txt', aprobado, reservadosDe });
+    expect(bloqueDeLaEntrada()).toEqual({
+      documento,
+      fichero: 'documento.txt',
+      aprobado,
+      reservadosDe,
+      catalogoDeIconos: CATALOGO_DE_PRUEBA,
+    });
     expect(existsSync(leer('cwd.txt').trim())).toBe(false);
   });
 
