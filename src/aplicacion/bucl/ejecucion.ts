@@ -84,13 +84,13 @@ function ajustesDeLaSemana(
 
 /**
  * Guarda los pasos que cambian con una sola llamada a `fijar` y apunta cada cambio, con la fecha del bucle y el
- * acierto de la semana, para `cambios_ayuda.csv`; si no cambia ninguno, no hace nada.
+ * acierto de la semana, para `cambios_ayuda.csv`; si no cambia ninguno, no hace nada. `fecha` es el `inicio` del
+ * bucle, que `empezarBucle` lee una sola vez: así el reloj no puede dar dos horas distintas al mismo bucle.
  */
-function guardarAjustes(entorno: Entorno, situacion: Situacion, ajustes: readonly AjusteConAcierto[]): void {
+function guardarAjustes(situacion: Situacion, ajustes: readonly AjusteConAcierto[], fecha: Date): void {
   if (ajustes.length === 0) return;
   const { ayuda } = situacion.estado;
   ayuda.fijar(new Map(ajustes.map((ajuste) => [ajuste.objetivo, ajuste.pasosRetiradosDespues])));
-  const fecha = entorno.dependencias.reloj.ahora();
   ayuda.registrarCambios(ajustes.map((ajuste) => ({ fecha, ...ajuste })));
 }
 
@@ -110,13 +110,14 @@ function guardarAjustes(entorno: Entorno, situacion: Situacion, ajustes: readonl
  */
 export function empezarBucle(entorno: Entorno, situacion: Situacion): BucleEnCurso {
   const { bucle, respuestas } = situacion.estado;
+  const inicio = entorno.dependencias.reloj.ahora();
   const desde = bucle.ultimo?.hasta ?? primerIntentoTrasElDiagnostico(respuestas.intentos);
   const hasta = respuestas.intentos.length;
   const ajustes = ajustesDeLaSemana(entorno, situacion, respuestas.intentos.slice(desde, hasta));
-  guardarAjustes(entorno, situacion, ajustes);
+  guardarAjustes(situacion, ajustes, inicio);
   const tarjetas = objetivoDeLasTarjetas(entorno, situacion);
   return bucle.empezar({
-    inicio: entorno.dependencias.reloj.ahora(),
+    inicio,
     desde,
     hasta,
     // El bucle guarda el antes y el después; el acierto de la semana ya está en `estado.ayuda`.

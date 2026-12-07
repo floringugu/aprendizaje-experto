@@ -1,5 +1,5 @@
 /** Un cambio de pasos retirados que hizo el bucle semanal y se exporta (INST, cambios_ayuda.csv; @AYUD-2.1). */
-export interface CambioDeAyuda {
+export interface CambioRegistrado {
   /** Cuándo empezó el bucle que lo hizo. */
   readonly fecha: Date;
   readonly objetivo: string;
@@ -11,7 +11,7 @@ export interface CambioDeAyuda {
 
 /** Los pasos retirados de los ejemplos resueltos de cada objetivo (AYUD; los fija el diagnóstico, @DIAG-2.5). */
 export class PasosRetirados {
-  private readonly ajustes: CambioDeAyuda[] = [];
+  private readonly ajustes: CambioRegistrado[] = [];
 
   private readonly porObjetivo = new Map<string, number>();
   private fijados = 0;
@@ -28,12 +28,12 @@ export class PasosRetirados {
    * Los cambios del bucle semanal, en el orden en que se hicieron: es lo que se exporta y se guarda en
    * `progreso.json`. Los pasos que fija el diagnóstico no están aquí.
    */
-  get cambiosDeAyuda(): readonly CambioDeAyuda[] {
+  get cambiosDeAyuda(): readonly CambioRegistrado[] {
     return this.ajustes;
   }
 
   /** Apunta los cambios que acaba de hacer el bucle semanal; quien llama los ha fijado ya con `fijar`. */
-  registrarCambios(cambios: readonly CambioDeAyuda[]): void {
+  registrarCambios(cambios: readonly CambioRegistrado[]): void {
     this.ajustes.push(...cambios);
   }
 
