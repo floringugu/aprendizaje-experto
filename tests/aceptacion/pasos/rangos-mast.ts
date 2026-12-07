@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import { progresoCompleto, responder } from '../soporte/acciones.ts';
+import { progresoCompleto } from '../soporte/acciones.ts';
 import { fallarExploracion } from '../soporte/bucle.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { sembrarPorAcierto } from '../soporte/examen-final.ts';
@@ -13,6 +13,7 @@ import {
   describirRango,
   dominarEl,
   dominarTodoEl,
+  fallarUnAcertado,
   fechasDeLasPruebas,
   fotoDeLosFicheros,
   hacerPruebaDeRetencion,
@@ -129,15 +130,7 @@ Given('que {objetivo} fue Diamante y volvió a Bronce III el {fecha}', (objetivo
     hacerPruebaDeRetencion(actual, { objetivo, fecha: '2026-03-30' });
     assert.equal(calcularRango(actual, objetivo).rango, 'Diamante', `${objetivo} no llegó a Diamante`);
     irAlDia(actual, fecha);
-    const acertado = actual
-      .contenido()
-      .itemsDe(objetivo)
-      .find((item) => actual.intentos.get(item.id) === true);
-    responder(actual, {
-      item: presente(acertado, `un ítem acertado de ${objetivo}`).id,
-      correcta: false,
-      contexto: 'repaso',
-    });
+    fallarUnAcertado(actual, { objetivo, contexto: 'repaso' });
     assert.equal(describirRango(calcularRango(actual, objetivo)), 'Bronce III', `${objetivo} no volvió a Bronce III`);
   });
 });
@@ -196,15 +189,7 @@ When(
     const actual = mundo();
     actual.listo();
     irAlDia(actual, fecha);
-    const acertado = actual
-      .contenido()
-      .itemsDe(objetivo)
-      .find((item) => actual.intentos.get(item.id) === true);
-    responder(actual, {
-      item: presente(acertado, `un ítem acertado de ${objetivo}`).id,
-      correcta: false,
-      contexto: 'retencion',
-    });
+    fallarUnAcertado(actual, { objetivo, contexto: 'retencion' });
   },
 );
 

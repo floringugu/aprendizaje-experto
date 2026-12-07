@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type { RangoDeObjetivo } from '../../../src/aplicacion/mast/dominio.ts';
 import { dominarObjetivo, llevarAcierto, progresoDe, responder } from './acciones.ts';
+import { presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 import { instanteUtc } from './reloj.ts';
@@ -29,7 +30,9 @@ export function fechasDeLasPruebas(texto: string): readonly string[] {
 export function hacerPruebaDeRetencion(mundo: Mundo, peticion: { objetivo: string; fecha: string }): void {
   irAlDia(mundo, peticion.fecha);
   const app = mundo.listo();
-  mundo.sesion = aceptado(app.iniciarSesion({ dominio: mundo.dominio, tipo: 'retencion', objetivo: peticion.objetivo }));
+  mundo.sesion = aceptado(
+    app.iniciarSesion({ dominio: mundo.dominio, tipo: 'retencion', objetivo: peticion.objetivo }),
+  );
   itemsDe(mundo.sesion).forEach((item) => {
     responder(mundo, { item: item.id, correcta: mundo.intentos.get(item.id) ?? true, contexto: 'retencion' });
   });
@@ -82,4 +85,17 @@ export function fotoDeLosFicheros(mundo: Mundo): string {
   const ficheros = mundo.externos.ficheros;
   const rutas = [...new Set(ficheros.escritos.map((escrito) => escrito.ruta))].sort();
   return JSON.stringify(rutas.map((ruta) => [ruta, Buffer.from(ficheros.leer(ruta) ?? []).toString('base64')]));
+}
+
+/** La persona falla, en ese contexto, un ítem del objetivo que acertó en su último intento. */
+export function fallarUnAcertado(mundo: Mundo, peticion: { objetivo: string; contexto: 'repaso' | 'retencion' }): void {
+  const acertado = mundo
+    .contenido()
+    .itemsDe(peticion.objetivo)
+    .find((item) => mundo.intentos.get(item.id) === true);
+  responder(mundo, {
+    item: presente(acertado, `un ítem acertado de ${peticion.objetivo}`).id,
+    correcta: false,
+    contexto: peticion.contexto,
+  });
 }
