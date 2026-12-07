@@ -167,6 +167,75 @@ describe('RespuestasDelDominio: los intentos posteriores a una fecha', () => {
   });
 });
 
+describe('RespuestasDelDominio: los intentos hasta una fecha', () => {
+  const TOPE = new Date('2026-03-02T11:30:00Z');
+  const ANTES = new Date(TOPE.getTime() - 1);
+  const DESPUES = new Date(TOPE.getTime() + 1);
+
+  /** Un intento del ítem en esa fecha: de la práctica y correcto, salvo que `como` diga otra cosa. */
+  function intentoEn(
+    item: string,
+    fecha: Date,
+    como: { readonly correcta?: boolean; readonly contexto?: ContextoRespuesta } = {},
+  ): Intento {
+    return { ...intento(item, como.contexto ?? 'practica', como.correcta ?? true), fecha };
+  }
+
+  it('@BUCL-4 con `hasta` cuentan los intentos de esa fecha o anteriores: el de la misma fecha sí, el posterior no', () => {
+    const respuestas = conIntentos(
+      intentoEn('I1', ANTES),
+      intentoEn('I2', TOPE),
+      intentoEn('I3', DESPUES),
+      intentoEn('I4', DESPUES, { correcta: false }),
+    );
+    expect(respuestas.ultimoIntentoDeCadaItem(undefined, undefined, TOPE)).toStrictEqual(
+      new Map([
+        ['I1', true],
+        ['I2', true],
+      ]),
+    );
+  });
+
+  it('@BUCL-4 sin `hasta` cuentan todos los intentos, también los posteriores', () => {
+    const respuestas = conIntentos(intentoEn('I1', TOPE), intentoEn('I2', DESPUES));
+    expect(respuestas.ultimoIntentoDeCadaItem()).toStrictEqual(
+      new Map([
+        ['I1', true],
+        ['I2', true],
+      ]),
+    );
+  });
+
+  it('@BUCL-4 el último intento de un ítem con `hasta` es el último de esa fecha o anterior, no el posterior que lo tapa', () => {
+    const respuestas = conIntentos(
+      intentoEn('I1', ANTES, { correcta: false }),
+      intentoEn('I1', TOPE),
+      intentoEn('I1', DESPUES, { correcta: false }),
+    );
+    expect(respuestas.ultimoIntentoDeCadaItem(undefined, undefined, TOPE)).toStrictEqual(new Map([['I1', true]]));
+    // Un ítem que solo se respondió después no existía ese día: no sale.
+    const soloDespues = conIntentos(intentoEn('I1', DESPUES));
+    expect(soloDespues.ultimoIntentoDeCadaItem(undefined, undefined, TOPE)).toStrictEqual(new Map());
+  });
+
+  it('@BUCL-4 `hasta` se combina con el contexto y con `desde`: la misma fecha de `hasta` cuenta y la de `desde` no', () => {
+    const respuestas = conIntentos(
+      intentoEn('I1', ANTES, { contexto: 'retencion' }),
+      intentoEn('I2', TOPE, { contexto: 'retencion' }),
+      intentoEn('I3', DESPUES, { contexto: 'retencion' }),
+      intentoEn('I4', TOPE),
+    );
+    expect(respuestas.ultimoIntentoDeCadaItem('retencion', undefined, TOPE)).toStrictEqual(
+      new Map([
+        ['I1', true],
+        ['I2', true],
+      ]),
+    );
+    expect(respuestas.ultimoIntentoDeCadaItem('retencion', ANTES, TOPE)).toStrictEqual(new Map([['I2', true]]));
+    expect(respuestas.ultimoIntentoDeCadaItem(undefined, TOPE, TOPE)).toStrictEqual(new Map());
+  });
+});
+
 describe('RespuestasDelDominio: la respuesta pendiente', () => {
   it('@CALI-1.1 no hay respuesta pendiente hasta que se guarda una, y es solo del ítem al que se guardó', () => {
     const respuestas = new RespuestasDelDominio();
