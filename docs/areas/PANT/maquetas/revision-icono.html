@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Revisión del material: los nombres y los iconos propuestos</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main class="pantalla">
+  <a class="boton boton--secundario boton--volver" href="material.html">
+    <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    Volver a Material
+  </a>
+  <h1>Nombres e iconos</h1>
+  <p class="texto-suave">Dominio ficticio. La IA propone un nombre corto y un icono para cada objetivo: cámbialos si quieres. Mientras no los apruebes, «Progreso» enseña los propuestos.</p>
+
+  <section class="bloque" aria-labelledby="objetivo-1">
+    <div class="revision__fila">
+      <h2 id="objetivo-1">Objetivo 1 de 3</h2>
+      <span class="marca marca--aviso">Propuesto por la IA</span>
+    </div>
+    <div class="revision__fila">
+      <span class="tema" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="12" height="8" rx="4"/><rect x="9.5" y="8" width="12" height="8" rx="4"/></svg></span>
+      <p class="texto-suave">Así se verá en «Progreso», sin rango todavía.</p>
+    </div>
+    <form class="campo" action="revision-icono.html">
+      <label for="nombre-1">Nombre</label>
+      <input id="nombre-1" type="text" maxlength="30" value="Regla de la cadena" autocomplete="off" aria-describedby="ayuda-nombre-1">
+      <p class="texto-suave" id="ayuda-nombre-1">Hasta 30 caracteres. Ahora, 18.</p>
+    </form>
+    <fieldset>
+      <legend class="etiqueta">Icono</legend>
+      <div class="rejilla">
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="limite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c6 0 12-3 14-14"/><path d="M20 3v18"/></svg><span class="oculto">Límites</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="derivada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19Q12 1 20 19"/><path d="M3 18L13 6.6"/><circle cx="8" cy="12.25" r="1.5"/></svg><span class="oculto">Derivadas</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="cadena" checked><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="12" height="8" rx="4"/><rect x="9.5" y="8" width="12" height="8" rx="4"/></svg><span class="oculto">Cadena de funciones</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="integral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3.5c-2.5 0-3 1.5-3 4V16.5c0 2.5-.5 4-3 4"/></svg><span class="oculto">Integrales</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="serie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5H6l6 7-6 7h12"/></svg><span class="oculto">Series y sucesiones</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="extremo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c0 11 16 11 16 0"/><circle cx="12" cy="16" r="1.5"/><path d="M3 21h18"/></svg><span class="oculto">Máximos y mínimos</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="superficie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l9-5 9 5-9 5z"/><path d="M12 3v7"/><circle cx="12" cy="14.5" r=".6"/></svg><span class="oculto">Varias variables</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="onda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-8 6-8 9 0s6 8 9 0"/><path d="M2 20h20"/></svg><span class="oculto">Ecuaciones diferenciales</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="vector"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M12 4h8v8"/></svg><span class="oculto">Vectores</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="matriz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5v16h3M16 4h3v16h-3"/><path d="M10 9h.01M14 9h.01M10 15h.01M14 15h.01"/></svg><span class="oculto">Matrices</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="dado"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/></svg><span class="oculto">Probabilidad</span></label>
+        <label class="rejilla__opcion"><input type="radio" name="icono-1" value="barras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/></svg><span class="oculto">Estadística</span></label>
+      </div>
+    </fieldset>
+  </section>
+
+  <section class="bloque" aria-labelledby="objetivo-2">
+    <h2 id="objetivo-2">Objetivo 2 de 3</h2>
+    <div class="revision__fila">
+      <span class="objetivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3.5c-2.5 0-3 1.5-3 4V16.5c0 2.5-.5 4-3 4"/></svg><span class="objetivo__nombre">Integrales</span></span>
+      <span class="marca marca--aviso">Propuesto por la IA</span>
+    </div>
+    <a class="boton boton--secundario boton--ancho" href="revision-icono.html" aria-label="Cambiar el nombre y el icono de Integrales">Cambiar</a>
+  </section>
+
+  <section class="bloque" aria-labelledby="objetivo-3">
+    <h2 id="objetivo-3">Objetivo 3 de 3</h2>
+    <div class="revision__fila">
+      <span class="objetivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l9-5 9 5-9 5z"/><path d="M12 3v7"/><circle cx="12" cy="14.5" r=".6"/></svg><span class="objetivo__nombre">Funciones de varias variables</span></span>
+      <span class="marca marca--aviso">Propuesto por la IA</span>
+    </div>
+    <a class="boton boton--secundario boton--ancho" href="revision-icono.html" aria-label="Cambiar el nombre y el icono de Funciones de varias variables">Cambiar</a>
+  </section>
+
+  <button class="boton boton--ancho" type="button">Aprobar los nombres y los iconos</button>
+</main>
+
+<nav class="pestanas" aria-label="Pantallas">
+  <a class="pestana" href="hoy.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    Hoy
+  </a>
+  <a class="pestana" href="material.html" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>
+    Material
+  </a>
+  <a class="pestana" href="ajustes.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    Ajustes
+  </a>
+</nav>
+</body>
+</html>
