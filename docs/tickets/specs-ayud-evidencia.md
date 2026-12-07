@@ -29,15 +29,17 @@ El informe de `revisor-evidencia` sobre AYUD (07-12-2026, en el carril `ayud-cie
 
 ## Notas
 
-- **Hallazgo 1.** La cita de Soderstrom y Bjork (2023) queda marcada como pendiente de comprobar, en AYUD-8 y en la nota de `numero_prepreguntas`, y `seccion` no queda en `[]` (ver «## Dudas»); la nota dice que sus secciones son solo contexto. No se ha buscado el artículo.
+- **Hallazgo 1.** La cita de Soderstrom y Bjork (2023) queda marcada como pendiente de comprobar, en AYUD-8 y en la nota de `numero_prepreguntas`, y `seccion` queda en `["4"]`, no en `[]` (ver «## Dudas»); la nota dice que la sección 4 es solo contexto. No se ha buscado el artículo.
 - **Hallazgo 3.** `nivel_evidencia` pasa a «prometedor» (el nivel permitido más cercano a «indicios»), y `seccion` suma la 6, donde el informe habla de «indicios de interacciones negativas».
 - **Hallazgo 5.** El nivel de `umbral_retirada_ayuda` sigue en «bien establecido», que es el del efecto, y la nota dice que el valor 0,85 es decisión del autor.
 - **Hallazgo 7.** `config/peticion-ia.md:17` no lleva ninguna etiqueta: O1 va allí sin rótulo de respaldo, y no hay nada que cambiar. La etiqueta «Respaldada para novatos» solo está en `docs/plan.md:1158`, que escribe un ticket `ARNES`. Línea de ese ticket, con el texto exacto que se propone (cambia solo la última columna):
 
   `| O1 | Objetivo | La `instruccion` enseña directamente lo que hay que saber o hacer; no propone descubrirlo. | Extrapolación en lo de no descubrir: solo lo apoya Kirschner et al. (†, §2.3). §4, Fase 1: «instrucción explícita» y «Evitar: descubrimiento sin guía»; para novatos, §2.3 (Tetzlaff et al., 2025, d = 0,505). |`
 
+  Esa línea de `docs/plan.md:1158` la escribe el ticket `ARNES` `arnes-plan-peticion-ia`, junto con las filas O2 y O3; lo crea el orquestador.
+
   Con ella, el plan concuerda con la fila O1 de `docs/cobertura-investigacion.md`.
 
 ## Dudas
 
-- **`seccion: []` en `numero_prepreguntas`.** La propuesta del ticket (hallazgo 1) es dejar `seccion: []`, pero `scripts/arnes/comun/parametros.ts` exige una lista no vacía y `make check-specs` falla (««seccion» debe ser una lista no vacía»). Cambiar el validador es del arnés, no de este carril de specs. Opciones: (a) dejar `["2.2", "3", "4"]` con la nota que dice que es solo contexto cercano (lo que hace este PR); (b) un ticket `ARNES` que permita `seccion: []` cuando `nivel_evidencia` sea «extrapolación del autor», y después un PR de specs que la vacíe. Propuesta: (b), porque una lista de secciones aparenta un respaldo que no hay. Respuesta: pendiente.
+- **`seccion: []` en `numero_prepreguntas`.** La propuesta del ticket (hallazgo 1) es dejar `seccion: []`, pero `scripts/arnes/comun/parametros.ts` exige una lista no vacía y `make check-specs` falla (««seccion» debe ser una lista no vacía»). Cambiar el validador es del arnés, no de este carril de specs. Opciones: (a) dejar `["2.2", "3", "4"]` con la nota que dice que es solo contexto cercano (lo que hace este PR); (b) un ticket `ARNES` que permita `seccion: []` cuando `nivel_evidencia` sea «extrapolación del autor», y después un PR de specs que la vacíe. Propuesta: (b), porque una lista de secciones aparenta un respaldo que no hay. Respuesta (dueño, 07-12-2026): solo la sección 4, `["4"]`, como los demás parámetros que son decisión del autor; no hace falta cambiar el validador.
