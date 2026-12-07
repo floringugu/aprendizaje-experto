@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import type { ObjetivoContenido } from '../../../src/aplicacion/comun/contenido.ts';
+import { ejemploPorDefecto } from './contenido.ts';
 import { presente } from './comprobar.ts';
 import {
   APUNTES,
@@ -98,7 +99,9 @@ export function objetivoDelEscenario(actual: Mundo, id: string): ObjetivoConteni
 /** Copia del objetivo sin el nombre, el icono ni los sugeridos: lo que no debe cambiar al aprobarlos (MATE-10.13). */
 export function sinNombreNiIcono(objetivo: ObjetivoConNombre): ObjetivoContenido {
   const propias = new Set(['nombre', 'icono', 'iconos_sugeridos']);
-  return Object.fromEntries(Object.entries(objetivo).filter(([clave]) => !propias.has(clave))) as unknown as ObjetivoContenido;
+  return Object.fromEntries(
+    Object.entries(objetivo).filter(([clave]) => !propias.has(clave)),
+  ) as unknown as ObjetivoContenido;
 }
 
 // --- Los «Dado» -----------------------------------------------------------------------------------------
@@ -108,6 +111,8 @@ export function dejarObjetivoPendiente(actual: Mundo, id: string, datos: DatosDe
   const { material } = actual;
   actual.contenido().objetivos = actual.contenido().objetivos.filter((objetivo) => objetivo.id !== id);
   material.borrador.agregarObjetivo(id);
+  // Su ejemplo resuelto lleva un id propio: el E1 de siempre lo usa ya un ejemplo del contenido aprobado.
+  material.borrador.fijarEjemplo(id, ejemploPorDefecto(`E${id.slice(1)}0`));
   material.borrador.cambiarObjetivo(id, sinIndefinidos(datos) as Partial<ObjetivoContenido>);
   material.dejarBorrador(actual);
   guardarNombre(actual, datos.nombre, id);
@@ -161,9 +166,14 @@ export async function esperarPedido(actual: Mundo): Promise<void> {
   if (pedido === undefined) {
     return;
   }
-  const resultado = await Promise.race([pedido, new Promise<undefined>((cumplir) => setTimeout(() => {
-      cumplir(undefined);
-    }, 100))]);
+  const resultado = await Promise.race([
+    pedido,
+    new Promise<undefined>((cumplir) =>
+      setTimeout(() => {
+        cumplir(undefined);
+      }, 100),
+    ),
+  ]);
   if (resultado?.ok === true) {
     actual.nombresEIconos.apartadas = resultado.valor.apartadas;
   }
@@ -196,9 +206,9 @@ export function nombreDeLongitud(caracteres: number): string {
   return 'a'.repeat(caracteres);
 }
 
-/** Comprueba el nombre y el icono de un objetivo, sea del borrador, del aprobado o de una propuesta. */
+/** Comprueba el nombre y el icono de lo que los lleve: un objetivo, una propuesta, una pieza o una fila. */
 export function comprobarNombreEIcono(
-  objetivo: ObjetivoConNombre | PropuestaDeNombreDelBorrador,
+  objetivo: { readonly nombre?: string; readonly icono?: string },
   nombre: string,
   icono: string,
 ): void {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
+import { conAridad } from '../soporte/aridad.ts';
 import { presente } from '../soporte/comprobar.ts';
 import type { PropuestaDeNombreDelBorrador } from '../soporte/escenario-nombres-iconos.ts';
 import { mundo } from '../soporte/mundo.ts';
@@ -29,9 +30,9 @@ Given(
 
 Given(
   'que contenido\\/borradores\\/ficticio.json tiene el objetivo {objetivo}, pendiente, con el nombre {texto}, el icono {texto} y los iconos sugeridos {textos}',
-  (...[objetivo, nombre, icono, sugeridos]: [string, string, string, string[]]) => {
+  conAridad(4, (...[objetivo, nombre, icono, sugeridos]: [string, string, string, string[]]) => {
     dejarObjetivoPendiente(mundo(), objetivo, { nombre, icono, iconos_sugeridos: sugeridos });
-  },
+  }),
 );
 
 Given('que {objetivo} tiene en el borrador los iconos sugeridos {textos}', (objetivo: string, sugeridos: string[]) => {
@@ -47,17 +48,20 @@ Given(
 
 Given(
   'que contenido\\/borradores\\/ficticio.json tiene una propuesta de nombre y de icono de {objetivo}, con el nombre {texto}, el icono {texto} y los iconos sugeridos {textos}',
-  (...[objetivo, nombre, icono, sugeridos]: [string, string, string, string[]]) => {
+  conAridad(4, (...[objetivo, nombre, icono, sugeridos]: [string, string, string, string[]]) => {
     dejarPropuesta(mundo(), { objetivo, nombre, icono, iconos_sugeridos: sugeridos });
-  },
+  }),
 );
 
 Given(
   'que contenido\\/borradores\\/ficticio.json tiene una propuesta de nombre y de icono de {objetivo}, con el nombre {texto} y el icono {texto}, y otra de {objetivo}, con el nombre {texto} y el icono {texto}',
-  (...[uno, nombre, icono, otro, nombreDelOtro, iconoDelOtro]: [string, string, string, string, string, string]) => {
-    dejarPropuesta(mundo(), { objetivo: uno, nombre, icono });
-    dejarPropuesta(mundo(), { objetivo: otro, nombre: nombreDelOtro, icono: iconoDelOtro });
-  },
+  conAridad(
+    6,
+    (...[uno, nombre, icono, otro, nombreDelOtro, iconoDelOtro]: [string, string, string, string, string, string]) => {
+      dejarPropuesta(mundo(), { objetivo: uno, nombre, icono });
+      dejarPropuesta(mundo(), { objetivo: otro, nombre: nombreDelOtro, icono: iconoDelOtro });
+    },
+  ),
 );
 
 Given(
@@ -73,9 +77,9 @@ Given('que contenido\\/ficticio.json tiene {ids} sin nombre ni icono', (ids: str
 
 Given(
   'que contenido\\/ficticio.json tiene {objetivo} con el nombre {texto} y el icono {texto}, y {ids} sin nombre ni icono',
-  (...[objetivo, nombre, icono, ids]: [string, string, string, string[]]) => {
+  conAridad(4, (...[objetivo, nombre, icono, ids]: [string, string, string, string[]]) => {
     dejarSinNombre(mundo(), ids, { [objetivo]: { nombre, icono } });
-  },
+  }),
 );
 
 Given('que la instrucción de {ids} es {texto}', (ids: string[], instruccion: string) => {
@@ -87,8 +91,12 @@ Given('que la instrucción de {ids} es {texto}', (ids: string[], instruccion: st
 
 Given(
   'que la aplicación ya ha pedido a la IA el nombre y el icono de {objetivo} y aún no tiene la respuesta',
-  () => {
+  (objetivo: string) => {
     const actual = mundo();
+    assert.ok(
+      actual.contenido().objetivos.some((candidato) => candidato.id === objetivo),
+      `Ningún objetivo ${objetivo}`,
+    );
     actual.externos.ia.respuestaSegun = () => new Promise(() => undefined);
     actual.nombresEIconos.previas = 1;
     actual.preparar(() => {
@@ -110,9 +118,9 @@ When(
 
 When(
   'la IA configurada propone para {ids} el nombre {texto}, el icono {texto} y los iconos sugeridos {textos}',
-  async (...[ids, nombre, icono, sugeridos]: [string[], string, string, string[]]) => {
+  conAridad(4, async (...[ids, nombre, icono, sugeridos]: [string[], string, string, string[]]) => {
     await proponer(ids, { nombre, icono, iconos_sugeridos: sugeridos });
-  },
+  }),
 );
 
 When(
