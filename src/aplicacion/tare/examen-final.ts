@@ -4,6 +4,7 @@ import {
   origenDeLaDuracion,
   type CodigoDeFalta,
   type ExamenComprobado,
+  type Falta,
   type PreguntaCorregida,
   type PreguntaDelExamen,
   type ResultadoDePregunta as ResultadoDeLaCorreccion,
@@ -103,17 +104,10 @@ interface PreguntaPresentada {
 }
 
 /** Una falta del examen de la IA, con lo que dicen sus líneas (TARE-2.7): `Falta` del dominio con la fecha en AAAA-MM-DD. */
-export interface FaltaPresentada {
-  readonly codigo: CodigoDeFalta;
-  readonly objetivo?: string;
-  readonly pregunta?: string;
-  /** Solo `abiertas_fuera_de_proporcion`: las abiertas que tiene y entre cuántas debería tener. */
-  readonly abiertas?: number;
-  readonly minimo?: number;
-  readonly maximo?: number;
+export type FaltaPresentada = Omit<Falta, 'examenDel'> & {
   /** Solo `repite_enunciado_de_examen_anterior`: el día, AAAA-MM-DD (UTC), del examen más reciente con ese enunciado. */
   readonly examenDel?: string;
-}
+};
 
 /** Lo que la persona ve al empezar: sin la respuesta correcta ni la rúbrica oculta. */
 export interface ExamenPresentado {
