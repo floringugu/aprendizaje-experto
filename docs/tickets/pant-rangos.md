@@ -19,7 +19,7 @@ Decisiones 7 a 9 y 12 del dueño del 06-12-2026 (`docs/tickets/specs-rangos.md`)
 
 ## Maqueta aprobada
 
-Pendiente del dueño: las maquetas están en `docs/areas/PANT/maquetas/` (se abren desde `index.html`) y son cinco páginas: `hoy-fases.html` (Hoy con el color de cada fase y el gris del diagnóstico), `hoy-primera-vez.html` (el aviso y la tarjeta de los rangos en línea), `progreso.html` (el camino y la lista de O1 a O8 en todos los estados), `tarjeta-rangos.html` (la hoja sobre «Progreso», abierta con el «?») y `bucle-paso-1.html` (los cambios de rango). Decisión del dueño (07-12-2026): «Progreso» no es una pestaña; se llega tocando un dominio en Hoy y la pantalla tiene su flecha para volver. La aprobación de las maquetas la escribe aquí el orquestador cuando el dueño responda.
+Pendiente del dueño: las maquetas están en `docs/areas/PANT/maquetas/` (se abren desde `index.html`) y son siete páginas: `hoy-fases.html` (Hoy con el color de cada fase y el gris del diagnóstico), `hoy-primera-vez.html` (el aviso y la tarjeta de los rangos en línea), `progreso.html` (el camino y la lista de los ocho objetivos, con su icono, su insignia y su nombre corto, en todos los estados), `tarjeta-rangos.html` (la hoja sobre «Progreso», abierta con el «?») `bucle-paso-1.html` (los cambios de rango), `revision-icono.html` (revisar el nombre y el icono de cada objetivo) y `material-aviso-iconos.html` (el aviso «Por revisar» en Material). Decisión del dueño (07-12-2026): «Progreso» no es una pestaña; se llega tocando un dominio en Hoy y la pantalla tiene su flecha para volver. La aprobación de las maquetas la escribe aquí el orquestador cuando el dueño responda.
 
 ## Hallazgo de `pant-maqueta-rangos`
 
