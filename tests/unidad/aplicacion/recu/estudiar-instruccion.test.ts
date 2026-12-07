@@ -1,27 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { EstadoPersona, type Entorno, type EstadoDominio } from '../../../../src/aplicacion/comun/estado.ts';
-import type { ElementoSesion, Sesion } from '../../../../src/aplicacion/comun/sesiones.ts';
+import type { Entorno } from '../../../../src/aplicacion/comun/estado.ts';
+import { crearCasosDeAutoexplicaciones } from '../../../../src/aplicacion/ayud/casos-de-autoexplicaciones.ts';
 import { estudiarInstruccion } from '../../../../src/aplicacion/recu/instrucciones.ts';
 import { iniciarSesion } from '../../../../src/aplicacion/recu/practica.ts';
-import { consultarSesion, sesionEnCursoDe } from '../../../../src/aplicacion/recu/sesion-en-curso.ts';
-import { crearCasosDeAutoexplicaciones } from '../../../../src/aplicacion/ayud/casos-de-autoexplicaciones.ts';
-import { colaInicial } from '../../../../src/dominio/recu/reintentos.ts';
-import { AHORA, dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
-import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
-import { ejemplo, escribirMesa, mesaDe, objetivo, problema } from '../comun/revision-fabricas.ts';
-import { enTexto } from '../../dominio/recu/cola-en-texto.ts';
+import { consultarSesion } from '../../../../src/aplicacion/recu/sesion-en-curso.ts';
+import { AHORA } from '../comun/dependencias-de-prueba.ts';
+import { cola, entornoDeDosObjetivos, ponerSesionEnCurso } from '../comun/sesion-de-dos-objetivos.ts';
 
 const DOMINIO = 'ficticio';
 
 /** El entorno y el estado del dominio; con `diagnosticoTerminado` falso, el diagnóstico sigue pendiente. */
 function montaje(diagnosticoTerminado = true) {
-  const { ficheros } = ficherosEnMemoria();
-  const objetivos = [objetivo('O1', [ejemplo('E1')]), objetivo('O2')];
-  // Tres problemas de O1: el primero es la exploración de su primera sesión y los otros dejan sitio al ejemplo.
-  const items = [problema('P1'), problema('P2'), problema('P3'), problema('Q1', undefined, 'O2')];
-  escribirMesa(ficheros, mesaDe({}, { objetivos, items }), DOMINIO);
-  const dependencias = dependenciasDePrueba(ficheros, () => ({ numero_prepreguntas: { valor: 0 } }));
-  const entorno: Entorno = { dependencias, persona: new EstadoPersona() };
+  const entorno = entornoDeDosObjetivos();
   const estado = entorno.persona.estadoDe(DOMINIO);
   if (diagnosticoTerminado) {
     estado.avance.cambiarFase(AHORA, 'intermedio');
@@ -31,30 +21,6 @@ function montaje(diagnosticoTerminado = true) {
 
 const estudiar = (entorno: Entorno, objetivoPedido = 'O1', dominio = DOMINIO) =>
   estudiarInstruccion(entorno, { dominio, objetivo: objetivoPedido });
-
-/** Una pieza de la sesión: su tipo y el id del objetivo (o del ejemplo). */
-type Pieza = readonly ['instruccion' | 'autoexplicacion' | 'ejemplo', string];
-
-function elementoDe([tipo, id]: Pieza): ElementoSesion {
-  if (tipo === 'instruccion') return { tipo, instruccion: { objetivo: id, texto: `Instrucción de ${id}` } };
-  if (tipo === 'autoexplicacion') return { tipo, objetivo: id };
-  return { tipo, ejemplo: { id, objetivo: 'O1', pasos: ['P1'], instruccionesAutoexplicacion: [] } };
-}
-
-/** Pone en curso la primera sesión de O1 y de O2: sus dos instrucciones y autoexplicaciones, y el ejemplo de O1. */
-function ponerSesionEnCurso(estado: EstadoDominio): void {
-  const piezas: Pieza[] = [
-    ['instruccion', 'O1'],
-    ['autoexplicacion', 'O1'],
-    ['ejemplo', 'E1'],
-    ['instruccion', 'O2'],
-    ['autoexplicacion', 'O2'],
-  ];
-  const sesion: Sesion = { tipo: 'practica', intercalada: false, elementos: piezas.map(elementoDe) };
-  estado.sesion.cambiar(sesionEnCursoDe(sesion));
-}
-
-const cola = (estado: EstadoDominio): string[] => enTexto(estado.sesion.enCurso?.cola ?? colaInicial([]));
 
 const COLA_ENTERA = ['<O1>', '(O1)', '[E1]', '<O2>', '(O2)'];
 

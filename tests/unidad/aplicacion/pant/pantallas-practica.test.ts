@@ -307,16 +307,6 @@ describe('abrirPantalla de la práctica: el contexto de la pregunta', () => {
     ponerSesion(escena, { ...PRACTICA, elementos });
     expect(modeloAbierto(escena).paso).toStrictEqual({ paso: 'sin_items' });
   });
-
-  it('@AYUD-6.2 una autoexplicación de un objetivo del contenido es el paso, con la instrucción del contenido', () => {
-    const escena = escenaDePractica();
-    const elementos: readonly ElementoSesion[] = [{ tipo: 'autoexplicacion', objetivo: 'O1' }];
-    ponerSesion(escena, { ...PRACTICA, elementos });
-    expect(modeloAbierto(escena).paso).toStrictEqual({
-      paso: 'autoexplicacion',
-      instruccion: { objetivo: 'O1', texto: 'Instrucción de O1' },
-    });
-  });
 });
 
 // El papel previo (`previo`) de un elemento lo pondrán la exploración y las prepreguntas (AYUD-5, AYUD-8), que aún

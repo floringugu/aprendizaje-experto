@@ -1,19 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Fuente } from '../../../../src/aplicacion/comun/contenido.ts';
-import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
 import { pantalla } from '../../../../src/interfaz/pantallas/pant-practica.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
-import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
-import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
-import { ejemplo, escribirMesa, mesaDe, objetivo, problema } from '../../aplicacion/comun/revision-fabricas.ts';
-import { DOMINIO_DE_PRUEBA, PARAMETROS_DE_PRUEBA, emparejarOtroMovil } from './peticion-de-prueba.ts';
+import { ejemplo, mesaDe, objetivo, problema } from '../../aplicacion/comun/revision-fabricas.ts';
+import { DOMINIO_DE_PRUEBA } from './peticion-de-prueba.ts';
 import {
-  cerrarElDiagnostico,
   cuerpoDe,
   enviar,
   estudiarLaInstruccion,
   itemActual,
   pedir,
+  peticionConLaPracticaEmpezada,
   RUTA_DE_LA_PRACTICA,
 } from './practica-de-prueba.ts';
 
@@ -31,14 +28,8 @@ const ITEMS = [{ ...problema('I1'), diagnostico: true }, { ...problema('I2'), di
 
 /** Un dominio cuyo objetivo O1 tiene el ejemplo E1 con su diagrama y su fuente, con la práctica recién empezada. */
 function peticionEmpezada(): PeticionDePantalla {
-  const { ficheros } = ficherosEnMemoria();
   const conDiagrama = { ...ejemplo('E1', FUENTE), diagrama: SVG };
-  escribirMesa(ficheros, mesaDe({}, { objetivos: [objetivo('O1', [conDiagrama])], items: ITEMS }), DOMINIO_DE_PRUEBA);
-  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => PARAMETROS_DE_PRUEBA));
-  const base = { aplicacion, dispositivo: emparejarOtroMovil(aplicacion), parametros: new URLSearchParams() };
-  cerrarElDiagnostico(base, 'b');
-  enviar(base, '/practica/empezar', { dominio: DOMINIO_DE_PRUEBA });
-  return base;
+  return peticionConLaPracticaEmpezada(mesaDe({}, { objetivos: [objetivo('O1', [conDiagrama])], items: ITEMS }));
 }
 
 /** Lo mismo, con la instrucción ya estudiada: el primer paso es el ejemplo. */

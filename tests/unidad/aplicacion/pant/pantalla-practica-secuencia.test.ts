@@ -38,39 +38,42 @@ function pasoDe(entorno: Entorno): PasoDePractica {
   return modelo.valor.paso;
 }
 
-describe.each<Fase>(['intermedio', 'avanzado_experto'])('la primera sesión de un objetivo nuevo en la fase %s', (fase) => {
-  it('@AYUD-6.7 enseña la exploración, la instrucción, la autoexplicación y el ejemplo, en ese orden', () => {
-    const { entorno, sesiones, autoexplicaciones } = montaje(fase);
+describe.each<Fase>(['intermedio', 'avanzado_experto'])(
+  'la primera sesión de un objetivo nuevo en la fase %s',
+  (fase) => {
+    it('@AYUD-6.7 enseña la exploración, la instrucción, la autoexplicación y el ejemplo, en ese orden', () => {
+      const { entorno, sesiones, autoexplicaciones } = montaje(fase);
 
-    const exploracion = pasoDe(entorno);
-    expect(exploracion).toMatchObject({ paso: 'pregunta', contexto: 'exploracion', item: { id: 'P1' } });
+      const exploracion = pasoDe(entorno);
+      expect(exploracion).toMatchObject({ paso: 'pregunta', contexto: 'exploracion', item: { id: 'P1' } });
 
-    sesiones.responderItem({ dominio: DOMINIO, item: 'P1', contexto: 'exploracion', respuesta: 'b' });
-    sesiones.declararConfianza({ dominio: DOMINIO, item: 'P1', confianza: 50 });
-    expect(pasoDe(entorno)).toMatchObject({ paso: 'instruccion', instruccion: { objetivo: 'O1' } });
+      sesiones.responderItem({ dominio: DOMINIO, item: 'P1', contexto: 'exploracion', respuesta: 'b' });
+      sesiones.declararConfianza({ dominio: DOMINIO, item: 'P1', confianza: 50 });
+      expect(pasoDe(entorno)).toMatchObject({ paso: 'instruccion', instruccion: { objetivo: 'O1' } });
 
-    sesiones.estudiarInstruccion({ dominio: DOMINIO, objetivo: 'O1' });
-    expect(pasoDe(entorno)).toMatchObject({ paso: 'autoexplicacion', instruccion: { objetivo: 'O1' } });
+      sesiones.estudiarInstruccion({ dominio: DOMINIO, objetivo: 'O1' });
+      expect(pasoDe(entorno)).toMatchObject({ paso: 'autoexplicacion', instruccion: { objetivo: 'O1' } });
 
-    autoexplicaciones.escribirAutoexplicacion({ dominio: DOMINIO, objetivo: 'O1', texto: 'Porque sí.' });
-    expect(pasoDe(entorno)).toMatchObject({ paso: 'ejemplo', ejemplo: { id: 'E1' } });
-  });
+      autoexplicaciones.escribirAutoexplicacion({ dominio: DOMINIO, objetivo: 'O1', texto: 'Porque sí.' });
+      expect(pasoDe(entorno)).toMatchObject({ paso: 'ejemplo', ejemplo: { id: 'E1' } });
+    });
 
-  it('@AYUD-6.7 al volver a entrar con la instrucción estudiada no sale otra vez', () => {
-    const { entorno, sesiones } = montaje(fase);
-    sesiones.responderItem({ dominio: DOMINIO, item: 'P1', contexto: 'exploracion', respuesta: 'b' });
-    sesiones.declararConfianza({ dominio: DOMINIO, item: 'P1', confianza: 50 });
-    sesiones.estudiarInstruccion({ dominio: DOMINIO, objetivo: 'O1' });
+    it('@AYUD-6.7 al volver a entrar con la instrucción estudiada no sale otra vez', () => {
+      const { entorno, sesiones } = montaje(fase);
+      sesiones.responderItem({ dominio: DOMINIO, item: 'P1', contexto: 'exploracion', respuesta: 'b' });
+      sesiones.declararConfianza({ dominio: DOMINIO, item: 'P1', confianza: 50 });
+      sesiones.estudiarInstruccion({ dominio: DOMINIO, objetivo: 'O1' });
 
-    // Abrir la pantalla varias veces, como al entrar desde Hoy: la autoexplicación sigue pendiente y la instrucción no vuelve.
-    const pasos = [pasoDe(entorno), pasoDe(entorno)].map((paso) => paso.paso);
-    expect(pasos).toStrictEqual(['autoexplicacion', 'autoexplicacion']);
-  });
+      // Abrir la pantalla varias veces, como al entrar desde Hoy: la autoexplicación sigue pendiente y la instrucción no vuelve.
+      const pasos = [pasoDe(entorno), pasoDe(entorno)].map((paso) => paso.paso);
+      expect(pasos).toStrictEqual(['autoexplicacion', 'autoexplicacion']);
+    });
 
-  it('@AYUD-6.7 sin estudiarla, la instrucción sigue siendo lo que toca al volver a entrar', () => {
-    const { entorno, sesiones } = montaje(fase);
-    sesiones.responderItem({ dominio: DOMINIO, item: 'P1', contexto: 'exploracion', respuesta: 'b' });
-    sesiones.declararConfianza({ dominio: DOMINIO, item: 'P1', confianza: 50 });
-    expect([pasoDe(entorno).paso, pasoDe(entorno).paso]).toStrictEqual(['instruccion', 'instruccion']);
-  });
-});
+    it('@AYUD-6.7 sin estudiarla, la instrucción sigue siendo lo que toca al volver a entrar', () => {
+      const { entorno, sesiones } = montaje(fase);
+      sesiones.responderItem({ dominio: DOMINIO, item: 'P1', contexto: 'exploracion', respuesta: 'b' });
+      sesiones.declararConfianza({ dominio: DOMINIO, item: 'P1', confianza: 50 });
+      expect([pasoDe(entorno).paso, pasoDe(entorno).paso]).toStrictEqual(['instruccion', 'instruccion']);
+    });
+  },
+);

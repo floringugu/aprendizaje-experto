@@ -6,7 +6,12 @@ import { pantalla } from '../../../../src/interfaz/pantallas/pant-practica.ts';
 import type { FeedbackGuardado } from '../../../../src/interfaz/pantallas/pant-practica.ts';
 import type { Pagina, PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
 import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
-import { DOMINIO_DE_PRUEBA, paginaSincrona } from './peticion-de-prueba.ts';
+import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
+import type { Mesa } from '../../../../src/aplicacion/mate/mesa.ts';
+import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
+import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
+import { escribirMesa } from '../../aplicacion/comun/revision-fabricas.ts';
+import { DOMINIO_DE_PRUEBA, PARAMETROS_DE_PRUEBA, emparejarOtroMovil, paginaSincrona } from './peticion-de-prueba.ts';
 import { TEMA_BASE } from '../../aplicacion/pant/tema-de-prueba.ts';
 
 /** Un texto con los cinco caracteres que el HTML escapa, y cómo queda ya escapado. */
@@ -129,4 +134,18 @@ export function cerrarElDiagnostico(base: PeticionDePantalla, respuesta: string)
     responderYDeclarar(base, item, respuesta);
   }
   enviar(base, '/practica/terminar-diagnostico', { dominio: DOMINIO_DE_PRUEBA });
+}
+
+/**
+ * Escribe `mesa` como el contenido de `DOMINIO_DE_PRUEBA`, cierra el diagnóstico fallando («b») y empieza la práctica:
+ * la petición que sigue es la de una persona con la primera sesión recién abierta.
+ */
+export function peticionConLaPracticaEmpezada(mesa: Mesa): PeticionDePantalla {
+  const { ficheros } = ficherosEnMemoria();
+  escribirMesa(ficheros, mesa, DOMINIO_DE_PRUEBA);
+  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => PARAMETROS_DE_PRUEBA));
+  const base = { aplicacion, dispositivo: emparejarOtroMovil(aplicacion), parametros: new URLSearchParams() };
+  cerrarElDiagnostico(base, 'b');
+  enviar(base, '/practica/empezar', { dominio: DOMINIO_DE_PRUEBA });
+  return base;
 }
