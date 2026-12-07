@@ -81,10 +81,11 @@ describe('un examen entregado por tiempo con abiertas respondidas espera a la IA
         aprobado: false,
         // P1 acertada y P5 sin responder (fallada); la abierta P4, que espera a la IA, no cuenta todavía.
         acierto: { acertadas: 1, cuentan: 2 },
+        aciertoParaAprobar: 70,
         preguntas: [
-          { id: 'P1', objetivo: 'O1', tipo: 'cerrada', resultado: 'acertada' },
-          { id: 'P4', objetivo: 'O2', tipo: 'abierta', resultado: 'corrigiendo' },
-          { id: 'P5', objetivo: 'O3', tipo: 'abierta', resultado: 'fallada' },
+          { id: 'P1', objetivo: 'O1', tipo: 'cerrada', resultado: 'acertada', respondida: true },
+          { id: 'P4', objetivo: 'O2', tipo: 'abierta', resultado: 'corrigiendo', respondida: true },
+          { id: 'P5', objetivo: 'O3', tipo: 'abierta', resultado: 'fallada', respondida: false },
         ],
         objetivosFallados: [],
       }),

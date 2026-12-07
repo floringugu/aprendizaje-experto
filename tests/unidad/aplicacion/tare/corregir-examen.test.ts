@@ -143,6 +143,7 @@ describe('corregirAbiertas: qué sale de las pasadas', () => {
         descriptorDeLaMediana: 'da un argumento, pero no lo apoya en la teoría',
         descriptorDelNivelMasAlto: 'da un argumento apoyado en la teoría',
         dudosa: false,
+        nivelQueBasta: 2,
       },
     ]);
   });

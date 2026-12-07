@@ -176,7 +176,7 @@ describe('un examen de la IA que no cumple', () => {
     expect(resultado).toStrictEqual(
       aceptar({
         presentado: false,
-        faltas: [{ codigo: 'repite_enunciado_de_examen_anterior', pregunta: 'C2' }],
+        faltas: [{ codigo: 'repite_enunciado_de_examen_anterior', pregunta: 'C2', examenDel: '2026-03-02' }],
         ofrece: 'pedirlo_otra_vez',
       }),
     );

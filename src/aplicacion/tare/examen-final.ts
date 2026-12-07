@@ -28,6 +28,7 @@ import {
   resultadoDelUltimo,
   ultimoVisto,
   type CorreccionDePregunta,
+  type CorreccionDelExamen,
   type ResultadoDelExamen,
   type ResultadoDePregunta,
 } from './resultado-examen.ts';
@@ -38,7 +39,7 @@ import {
 // la corrección de las abiertas a la IA, en `corregir-examen.ts`, entregar y corregir lo pendiente, en
 // `entregar-examen.ts`, y el resultado y la corrección de lo entregado, en `resultado-examen.ts`: este fichero no
 // cabe entero en el límite de líneas. Los tipos y `entregarSiSeAcabo` se siguen importando de aquí.
-export type { CorreccionDePregunta, ResultadoDelExamen, ResultadoDePregunta };
+export type { CorreccionDePregunta, CorreccionDelExamen, ResultadoDelExamen, ResultadoDePregunta };
 export { entregarSiSeAcabo };
 
 // --- Lo que devuelve la IA (JSON sin validar; la aplicación lo comprueba) ---------------------------
@@ -97,6 +98,21 @@ interface PreguntaPresentada {
   readonly enunciado: string;
   /** Solo las cerradas. */
   readonly opciones: readonly string[];
+  /** Lo que la persona lleva respondido; sin la propiedad si no la ha respondido. */
+  readonly respuesta?: string;
+}
+
+/** Una falta del examen de la IA, con lo que dicen sus líneas (TARE-2.7): `Falta` del dominio con la fecha en AAAA-MM-DD. */
+export interface FaltaPresentada {
+  readonly codigo: CodigoDeFalta;
+  readonly objetivo?: string;
+  readonly pregunta?: string;
+  /** Solo `abiertas_fuera_de_proporcion`: las abiertas que tiene y entre cuántas debería tener. */
+  readonly abiertas?: number;
+  readonly minimo?: number;
+  readonly maximo?: number;
+  /** Solo `repite_enunciado_de_examen_anterior`: el día, AAAA-MM-DD (UTC), del examen más reciente con ese enunciado. */
+  readonly examenDel?: string;
 }
 
 /** Lo que la persona ve al empezar: sin la respuesta correcta ni la rúbrica oculta. */
@@ -122,11 +138,7 @@ export type ResultadoDeEmpezar =
   | { readonly presentado: true; readonly examen: ExamenPresentado }
   | {
       readonly presentado: false;
-      readonly faltas: readonly {
-        readonly codigo: CodigoDeFalta;
-        readonly objetivo?: string;
-        readonly pregunta?: string;
-      }[];
+      readonly faltas: readonly FaltaPresentada[];
       /** Sin modelos se ofrece subir un examen al material (TARE-2.5); si no, pedir otro a la IA (TARE-2.7). */
       readonly ofrece: 'pedirlo_otra_vez' | 'subir_examen_al_material';
     };
@@ -185,7 +197,7 @@ export interface CasosDeExamenFinal {
   consultarCorreccionDePregunta(peticion: {
     readonly dominio: string;
     readonly pregunta: string;
-  }): Resultado<CorreccionDePregunta>;
+  }): Resultado<CorreccionDelExamen>;
   /**
    * Solo la llaman las pruebas: deja un examen ya corregido, sin pasar por la IA, entregado ahora, con las
    * consecuencias de TARE-5 (los objetivos fallados dejan de estar dominados).
@@ -199,7 +211,7 @@ export interface CasosDeExamenFinal {
  * Los casos del examen, salvo `empezarExamenFinal` (`escribir-examen.ts`). Todos, antes de nada, entregan el examen en
  * curso si ya se acabó su tiempo (`entregarSiSeAcabo`): así el tiempo corre con la aplicación cerrada (TARE-2.10).
  * - `consultarOfertaExamenFinal`: ofrecido si `todosDominados`; si no, con el aviso.
- * - `consultarExamenFinal`: el examen en curso, presentado (`presentar`); si no hay, el último entregado (el por
+ * - `consultarExamenFinal`: el examen en curso, presentado (`presentar`, con las respuestas que lleva); si no hay, el último entregado (el por
  *   corregir, si lo hay: `ultimoVisto`), con `respuestas` (las preguntas con respuesta), `sinResponder` y
  *   `corrigiendo`; si no hay ninguno, rechaza.
  * - `responderPreguntaDelExamen`: guarda la respuesta. Rechaza si no hay examen en curso o la pregunta no es suya.
@@ -259,7 +271,10 @@ function consultarExamen(entorno: Entorno, peticion: PeticionDominio): Resultado
   return alDia(entorno, peticion.dominio, (situacion) => {
     const { enCurso } = situacion.estado.examen;
     if (enCurso !== undefined) {
-      return aceptar<EstadoDelExamen>({ entregado: false, examen: presentar(enCurso.examen, enCurso.empezadoEn) });
+      return aceptar<EstadoDelExamen>({
+        entregado: false,
+        examen: presentar(enCurso.examen, enCurso.empezadoEn, enCurso.respuestas),
+      });
     }
     const ultimo = ultimoVisto(situacion);
     if (ultimo === undefined) {
@@ -298,8 +313,9 @@ function consultarResultado(entorno: Entorno, peticion: PeticionDominio): Result
 }
 
 /**
- * La corrección de `peticion.pregunta` en lo último que entregó la persona (TARE-4.5): cada criterio de sus
- * `criterios` con `nivel` = la mediana, los dos descriptores, la justificación y las `notas`; su `resultado`,
+ * La corrección de `peticion.pregunta` en lo último que entregó la persona (TARE-4.5): su `enunciado`, la `respuesta`
+ * de la persona (sin la propiedad si no la respondió), cada criterio de sus `criterios` con `nivel` = la mediana, los
+ * dos descriptores, el `nivelQueBasta` (si el criterio lo tiene), la justificación y las `notas`; su `resultado`,
  * `notaDudosa` (si es `dudosa`) y siempre el aviso `la_nota_de_la_ia_puede_tener_errores`. Una cerrada o una abierta
  * sin corregir dan `criterios` vacío. En un examen por corregir (`ultimoVisto`), una abierta respondida sale con
  * `criterios` vacío y `corrigiendo`. Rechaza si no hay ningún entregado ni por corregir, o si la pregunta no es suya.
@@ -307,7 +323,7 @@ function consultarResultado(entorno: Entorno, peticion: PeticionDominio): Result
 function consultarCorreccion(
   entorno: Entorno,
   peticion: { readonly dominio: string; readonly pregunta: string },
-): Resultado<CorreccionDePregunta> {
+): Resultado<CorreccionDelExamen> {
   return alDia(entorno, peticion.dominio, (situacion) => {
     const ultimo = ultimoVisto(situacion);
     if (ultimo === undefined) {
@@ -341,13 +357,18 @@ function sembrarExamen(entorno: Entorno, peticion: PeticionDeExamenEntregado): R
 }
 
 /**
- * Lo que ve la persona: cada pregunta con sus `opciones` (vacías en las abiertas), sin `correcta` ni rúbrica; los
- * modelos con solo `documento`, `universidad` y `direccion` (los que tengan); la duración con su origen
- * (`origenDeLaDuracion`); y `empezadoEn` en ISO 8601.
+ * Lo que ve la persona: cada pregunta con sus `opciones` (vacías en las abiertas), sin `correcta` ni rúbrica, y con
+ * su `respuesta` si hay una en `respuestas` (las del examen en curso; sin la propiedad si no); los modelos con solo
+ * `documento`, `universidad` y `direccion` (los que tengan); la duración con su origen (`origenDeLaDuracion`); y
+ * `empezadoEn` en ISO 8601. Un examen recién empezado se presenta con `respuestas` vacío.
  */
-export function presentar(examen: ExamenComprobado, empezadoEn: Date): ExamenPresentado {
+export function presentar(
+  examen: ExamenComprobado,
+  empezadoEn: Date,
+  respuestas: ReadonlyMap<string, string>,
+): ExamenPresentado {
   return {
-    preguntas: examen.preguntas.map(presentarPregunta),
+    preguntas: examen.preguntas.map((pregunta) => presentarPregunta(pregunta, respuestas.get(pregunta.id))),
     modelos: examen.modelos.map(({ documento, universidad, direccion }) =>
       sinIndefinidos({ documento, universidad, direccion }),
     ),
@@ -356,9 +377,17 @@ export function presentar(examen: ExamenComprobado, empezadoEn: Date): ExamenPre
   };
 }
 
-function presentarPregunta(pregunta: PreguntaDelExamen): PreguntaPresentada {
+/** Una pregunta como la ve la persona; `respuesta` es lo que lleva respondido, o `undefined` si nada. */
+function presentarPregunta(pregunta: PreguntaDelExamen, respuesta: string | undefined): PreguntaPresentada {
   const { id, objetivo, tipo, enunciado } = pregunta;
-  return { id, objetivo, tipo, enunciado, opciones: pregunta.tipo === 'cerrada' ? pregunta.opciones : [] };
+  return {
+    id,
+    objetivo,
+    tipo,
+    enunciado,
+    opciones: pregunta.tipo === 'cerrada' ? pregunta.opciones : [],
+    ...sinIndefinidos({ respuesta }),
+  };
 }
 
 /** Los minutos del examen y de dónde salen: de un modelo (con su `documento`, si lo tiene) o propuestos por la IA. */

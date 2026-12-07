@@ -92,11 +92,12 @@ describe('entregarExamenFinal', () => {
         corrigiendo: false,
         aprobado: false,
         acierto: { acertadas: 1, cuentan: 3 },
+        aciertoParaAprobar: 70,
         preguntas: [
-          { id: 'C1', objetivo: 'O1', tipo: 'cerrada', resultado: 'acertada' },
-          { id: 'C2', objetivo: 'O2', tipo: 'cerrada', resultado: 'fallada' },
-          { id: 'C3', objetivo: 'O3', tipo: 'cerrada', resultado: 'fallada' },
-          { id: 'A1', objetivo: 'O1', tipo: 'abierta', resultado: 'dudosa' },
+          { id: 'C1', objetivo: 'O1', tipo: 'cerrada', resultado: 'acertada', respondida: true },
+          { id: 'C2', objetivo: 'O2', tipo: 'cerrada', resultado: 'fallada', respondida: true },
+          { id: 'C3', objetivo: 'O3', tipo: 'cerrada', resultado: 'fallada', respondida: false },
+          { id: 'A1', objetivo: 'O1', tipo: 'abierta', resultado: 'dudosa', respondida: true },
         ],
         objetivosFallados: ['O2', 'O3'],
       }),
@@ -210,7 +211,15 @@ describe('registrarExamenEntregado', () => {
         corrigiendo: false,
         aprobado: false,
         acierto: { acertadas: 2, cuentan: 3 },
-        preguntas: SEMBRADAS.map(({ id, objetivo, resultado }) => ({ id, objetivo, tipo: 'cerrada', resultado })),
+        aciertoParaAprobar: 70,
+        // Una pregunta sembrada cuenta como respondida: su respuesta es `''`, que no es `undefined`.
+        preguntas: SEMBRADAS.map(({ id, objetivo, resultado }) => ({
+          id,
+          objetivo,
+          tipo: 'cerrada',
+          resultado,
+          respondida: true,
+        })),
         objetivosFallados: ['O2'],
       }),
     );

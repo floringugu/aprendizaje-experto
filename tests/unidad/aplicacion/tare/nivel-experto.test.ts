@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { enDominio } from '../../../../src/aplicacion/comun/estado.ts';
-import type { ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
 import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
-import type { ExamenEntregado } from '../../../../src/aplicacion/tare/estado-examen.ts';
 import { evaluarNivelExperto } from '../../../../src/aplicacion/tare/nivel-experto.ts';
 import { EXAMEN_CON_ABIERTAS } from './correccion-auxiliar.ts';
+import { CONFIGURACION, PETICION, conExamenes, conExamenesYCifras, evaluar, examenDel } from './nivel-auxiliar.ts';
 import {
-  DOMINIO,
   EXAMEN_COMPROBADO,
   FIN_DEL_EXAMEN,
   INICIO,
@@ -19,45 +17,11 @@ import {
 // la configuración. La regla de las fechas la prueban los tests del dominio; aquí, que se le den bien los exámenes
 // y las cifras, y lo que lleva la respuesta.
 
-const PETICION = { dominio: DOMINIO };
-
-/** Las cifras de los antecedentes de TARE-3: el 85 %, dos exámenes y 3 meses de separación. */
-const CONFIGURACION: Record<string, { valor: unknown }> = {
-  acierto_examen_final: { valor: 0.85 },
-  examenes_finales_requeridos: { valor: 2 },
-  separacion_minima_examenes_finales_meses: { valor: 3 },
-};
+/** Las cifras de `CONFIGURACION` como las lee la regla: el 85 % como entero, dos exámenes y 3 meses. */
+const REGLA = { examenesRequeridos: 2, aciertoParaAprobar: 85, separacionMinimaMeses: 3 };
 
 const AVISOS = ['nivel_experto_lo_dan_examenes_finales', 'definicion_es_convencion_no_estandar', 'no_da_titulos'];
 
-/** Un examen entregado ese día (a mediodía, en UTC) con ese porcentaje de acierto: 100 cerradas, las primeras acertadas. */
-function examenDel(dia: string, acierto: number): ExamenEntregado {
-  return {
-    entregadoEn: new Date(`${dia}T12:00:00Z`),
-    preguntas: Array.from({ length: 100 }, (_, posicion) => ({
-      id: `P${String(posicion + 1)}`,
-      objetivo: 'O1',
-      tipo: 'cerrada',
-      enunciado: `Enunciado de P${String(posicion + 1)}`,
-      respuesta: 'b',
-      resultado: posicion < acierto ? 'acertada' : 'fallada',
-    })),
-  };
-}
-
-/** Un dominio con esos exámenes entregados, en ese orden, y `CONFIGURACION` con los cambios de `cifras`. */
-function conExamenesYCifras(examenes: readonly ExamenEntregado[], cifras: ParametrosJson): Preparado {
-  const preparado = prepararExamen(INICIO, { ...CONFIGURACION, ...cifras });
-  examenes.forEach((examen) => {
-    preparado.estado.examen.registrar(examen);
-  });
-  return preparado;
-}
-
-/** Un dominio con esos exámenes entregados y la configuración de los antecedentes. */
-const conExamenes = (...examenes: readonly ExamenEntregado[]): Preparado => conExamenesYCifras(examenes, {});
-
-const evaluar = ({ entorno }: Preparado) => evaluarNivelExperto(entorno, PETICION);
 const cumple = (preparado: Preparado): boolean | undefined => {
   const nivel = evaluar(preparado);
   return nivel.ok ? nivel.valor.cumpleDefinicionOperativa : undefined;
@@ -71,7 +35,16 @@ describe('evaluarNivelExperto', () => {
   it('@TARE-3.1 dos exámenes aprobados separados 3 meses dan el nivel, con los tres avisos y sin fecha que esperar', () => {
     const preparado = conExamenes(examenDel('2026-01-15', 85), examenDel('2026-04-15', 92));
     expect(evaluar(preparado)).toStrictEqual(
-      aceptar({ cumpleDefinicionOperativa: true, avisos: AVISOS, otroAprobadoDesde: undefined }),
+      aceptar({
+        cumpleDefinicionOperativa: true,
+        examenesAprobados: [
+          { fecha: '2026-01-15', acierto: { acertadas: 85, cuentan: 100 }, porcentaje: 85 },
+          { fecha: '2026-04-15', acierto: { acertadas: 92, cuentan: 100 }, porcentaje: 92 },
+        ],
+        regla: REGLA,
+        avisos: AVISOS,
+        otroAprobadoDesde: undefined,
+      }),
     );
   });
 
@@ -95,7 +68,13 @@ describe('evaluarNivelExperto', () => {
     preparado.estado.avance.cambiarFase(INICIO, 'avanzado_experto');
     dominarTodos(preparado.estado);
     expect(evaluar(preparado)).toStrictEqual(
-      aceptar({ cumpleDefinicionOperativa: false, avisos: AVISOS, otroAprobadoDesde: undefined }),
+      aceptar({
+        cumpleDefinicionOperativa: false,
+        examenesAprobados: [],
+        regla: REGLA,
+        avisos: AVISOS,
+        otroAprobadoDesde: undefined,
+      }),
     );
   });
 
@@ -150,7 +129,13 @@ describe('evaluarNivelExperto', () => {
   it('@TARE-3.7 tras el primer aprobado dice desde qué día otro daría el nivel, y aún no lo alcanza', () => {
     const preparado = conExamenes(examenDel('2026-01-15', 90));
     expect(evaluar(preparado)).toStrictEqual(
-      aceptar({ cumpleDefinicionOperativa: false, avisos: AVISOS, otroAprobadoDesde: '2026-04-15' }),
+      aceptar({
+        cumpleDefinicionOperativa: false,
+        examenesAprobados: [{ fecha: '2026-01-15', acierto: { acertadas: 90, cuentan: 100 }, porcentaje: 90 }],
+        regla: REGLA,
+        avisos: AVISOS,
+        otroAprobadoDesde: '2026-04-15',
+      }),
     );
   });
 
