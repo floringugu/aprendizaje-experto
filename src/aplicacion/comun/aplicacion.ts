@@ -66,7 +66,12 @@ type GruposDeCasos = [
 
 /** Un objetivo y lo que dice la revisión «Nombres e iconos» de él (MATE-10.11). */
 interface PropuestaDeNombre {
+  /** El id: viaja para las acciones (`corregirNombreEIcono`), pero la pantalla no lo enseña (MATE-10.11). */
   readonly objetivo: string;
+  /** La instrucción del objetivo, con la que la persona lo reconoce mientras no tiene nombre (MATE-10.14). */
+  readonly instruccion: string;
+  /** «Propuesto por la IA» si la propuesta es de la IA y la persona no la ha cambiado (MATE-10.11). */
+  readonly marca: string;
   readonly nombre: string;
   readonly icono: string;
   /** La rejilla de 12 iconos: el elegido y después los 11 sugeridos (MATE-10.17). */

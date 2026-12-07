@@ -51,14 +51,28 @@ export function aPantalla(nombre: string): NombreDePantalla {
 
 /**
  * Pide una pantalla con el móvil emparejado y la guarda como lo último que se abrió. La Sesión de práctica y «Progreso» son de
- * un dominio: el que diga el escenario y, si no dice ninguno, el del mundo.
+ * un dominio: el que diga el escenario y, si no dice ninguno, el del mundo. En los escenarios de MATE-10, abrir cualquier pantalla
+ * del dominio hace además que la aplicación pida los nombres y los iconos que falten (provisional: lo decide `mate-iconos-datos`).
  */
 export function abrirPantalla(actual: Mundo, peticion: { nombre: string; dominio?: string }): void {
-  const pantalla = aPantalla(peticion.nombre);
+  const pantalla = peticion.nombre === 'Material' ? undefined : aPantalla(peticion.nombre);
   const dispositivo = movilEmparejado(actual);
   const dominio = pantalla === 'practica' || pantalla === 'progreso' ? (peticion.dominio ?? actual.dominio) : undefined;
-  actual.pantallas.pantalla = actual.listo().abrirPantalla({ dispositivo, pantalla, dominio });
-  aceptado(actual.pantallas.pantalla);
+  if (pantalla !== undefined) {
+    actual.pantallas.pantalla = actual.listo().abrirPantalla({ dispositivo, pantalla, dominio });
+    aceptado(actual.pantallas.pantalla);
+  }
+  pedirNombresAlAbrir(actual, peticion.dominio ?? actual.dominio);
+}
+
+/** Lanza la petición de nombres y de iconos sin esperarla: puede que la IA no conteste (MATE-10.8). */
+function pedirNombresAlAbrir(actual: Mundo, dominio: string): void {
+  if (!actual.nombresEIconos.enUso) {
+    return;
+  }
+  const pedido = actual.listo().pedirNombresEIconos({ dominio });
+  actual.nombresEIconos.pedido = pedido;
+  pedido.catch(() => undefined);
 }
 
 /** El modelo de la última pantalla que se abrió, que tiene que ser Hoy. */

@@ -139,6 +139,13 @@ export interface PeticionALaIa {
   readonly pdf?: Uint8Array;
   readonly texto?: string;
   readonly reservadosDe?: { readonly objetivo: string; readonly enunciados: readonly string[] };
+  /**
+   * Solo al pedir el nombre y el icono de objetivos ya aprobados (O3, MATE-10.7): cada uno con su instrucción, y
+   * sin PDF, texto ni documento. Formato provisional hasta `mate-iconos-datos`.
+   */
+  readonly nombresDe?: readonly { readonly objetivo: string; readonly instruccion: string }[];
+  /** El catálogo de iconos con el tema de cada uno, en la forma del parámetro `catalogo_iconos_objetivo` (MATE-10.3). */
+  readonly catalogoDeIconos?: unknown;
 }
 
 /**
