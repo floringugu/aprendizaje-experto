@@ -1,5 +1,5 @@
 import { TEXTO_DEL_AVISO } from '../../../aplicacion/pant/aviso.ts';
-import type { NivelExperto } from '../../../aplicacion/tare/tareas.ts';
+import type { ExamenAprobado, NivelExperto } from '../../../aplicacion/tare/tareas.ts';
 import { escapar } from '../../render/documento.ts';
 import { marcoDelExamen } from './marco.ts';
 
@@ -25,6 +25,9 @@ const MESES = [
 
 /** AAAA-MM-DD: cuatro cifras de año, dos de mes y dos de día. */
 const FECHA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/u;
+
+/** El espacio que no se parte: separa la cifra del «%» sin que el porcentaje quede a dos líneas. */
+const ESPACIO_DURO = '\u00a0';
 
 /** Lo que enseña la vista. */
 export interface VistaDelNivelExperto {
@@ -54,15 +57,29 @@ export function fechaEnEspanol(fecha: string): string {
   return `${String(numeroDeDia)} de ${nombreDelMes} de ${anio}`;
 }
 
+/** Un examen aprobado: su fecha en español y la marca con el porcentaje (TARE-3.7). */
+function filaDelExamen(examen: ExamenAprobado): string {
+  const fecha = escapar(fechaEnEspanol(examen.fecha));
+  const porcentaje = escapar(String(examen.porcentaje));
+  return `<li><span>${fecha}</span><span class="marca marca--hecho">${porcentaje}${ESPACIO_DURO}% · Aprobado</span></li>`;
+}
+
+/** La lista de exámenes aprobados, en su orden; vacía (sin `<ul>`) si no hay ninguno. */
+function listaDeExamenes(examenes: readonly ExamenAprobado[]): string {
+  if (examenes.length === 0) {
+    return '';
+  }
+  return `<ul class="lista">${examenes.map(filaDelExamen).join('')}</ul>`;
+}
+
 /** La sección con el dominio y el titular: menta y afirmativo si cumple la definición, neutro y negativo si no. */
 function bloqueDelNivel(vista: VistaDelNivelExperto): string {
   const cumple = vista.nivel.cumpleDefinicionOperativa;
   const clases = cumple ? 'bloque bloque--menta' : 'bloque';
   const titular = cumple ? 'Nivel experto según los exámenes finales de la app' : 'Todavía no tienes el nivel experto';
-  // PENDIENTE(tare-datos-pantallas): aquí irá la lista de exámenes aprobados con su fecha y su porcentaje.
   return (
     `<section class="${clases}" aria-labelledby="titulo-nivel">` +
-    `<p class="etiqueta texto-suave">${escapar(vista.dominio)}</p><h2 id="titulo-nivel">${titular}</h2></section>`
+    `<p class="etiqueta texto-suave">${escapar(vista.dominio)}</p><h2 id="titulo-nivel">${titular}</h2>${listaDeExamenes(vista.nivel.examenesAprobados)}</section>`
   );
 }
 
@@ -76,13 +93,19 @@ function avisoDeLosTitulos(nivel: NivelExperto): string {
   return `${aviso}<p>Otro examen final aprobado te dará el nivel desde el ${fecha}.</p>`;
 }
 
-/** La sección «Cómo se define», sin cifras: `NivelExperto` no las trae. */
-function bloqueDeLaConvencion(): string {
-  // PENDIENTE(tare-datos-pantallas): aquí irán las cifras de la definición («separados al menos 3 meses»).
+/** La separación en meses, en cifras: «1 mes» en singular y «3 meses» en plural. */
+function mesesDeSeparacion(meses: number): string {
+  return meses === 1 ? '1 mes' : `${String(meses)} meses`;
+}
+
+/** La sección «Cómo se define», con las cifras de `nivel.regla`. */
+function bloqueDeLaConvencion(regla: NivelExperto['regla']): string {
+  const examenes = String(regla.examenesRequeridos);
+  const separacion = mesesDeSeparacion(regla.separacionMinimaMeses);
   return (
     '<section class="bloque" aria-labelledby="titulo-convencion"><h2 id="titulo-convencion">Cómo se define</h2>' +
-    '<p>Dos exámenes finales aprobados, con preguntas que no habías visto. Esta definición de nivel experto es una ' +
-    'convención propuesta, no un estándar validado.</p></section>'
+    `<p>${examenes} exámenes finales aprobados, separados al menos ${separacion} y con preguntas que no habías visto. ` +
+    'Esta definición de nivel experto es una convención propuesta, no un estándar validado.</p></section>'
   );
 }
 
@@ -96,13 +119,15 @@ function bloqueDeLaConvencion(): string {
  *    títulos), y debajo, solo si `nivel.otroAprobadoDesde` no es `undefined`, `<p>` «Otro examen final aprobado te dará el nivel desde
  *    el <fecha>.» con `fechaEnEspanol` (decisión del dueño, 07-12-2026);
  * 3. `<section class="bloque" aria-labelledby="titulo-convencion">` con `<h2 id="titulo-convencion">Cómo se define</h2>` y
- *    `<p>` «Dos exámenes finales aprobados, con preguntas que no habías visto. Esta definición de nivel experto es una convención
- *    propuesta, no un estándar validado.» (sin cifras).
+ *    `<p>` «<n> exámenes finales aprobados, separados al menos <m> meses y con preguntas que no habías visto. Esta definición
+ *    de nivel experto es una convención propuesta, no un estándar validado.» con `nivel.regla.examenesRequeridos` (n) y
+ *    `nivel.regla.separacionMinimaMeses` (m), en cifras («1 mes» si m es 1);
+ * 4. en la sección 1, si `nivel.examenesAprobados` no está vacío, tras el `<h2>`, `<ul class="lista">` con un `<li>` por examen,
+ *    en su orden: `<span>` la fecha con `fechaEnEspanol` y `<span class="marca marca--hecho"><porcentaje> % · Aprobado</span>`
+ *    (`porcentaje` de `ExamenAprobado`, con espacio duro antes del «%»), como la maqueta; sin lista si no hay ninguno.
  * Todo texto dinámico escapado con `escapar`.
- * PENDIENTE(tare-datos-pantallas): sin la lista de exámenes aprobados con su fecha y su porcentaje, y sin las cifras de la
- * definición («separados al menos 3 meses»): `NivelExperto` no las trae.
  */
 export function cuerpoDelNivelExperto(vista: VistaDelNivelExperto): string {
-  const contenido = `${bloqueDelNivel(vista)}${avisoDeLosTitulos(vista.nivel)}${bloqueDeLaConvencion()}`;
+  const contenido = `${bloqueDelNivel(vista)}${avisoDeLosTitulos(vista.nivel)}${bloqueDeLaConvencion(vista.nivel.regla)}`;
   return marcoDelExamen('Nivel experto', SALIDA_A_HOY, contenido);
 }

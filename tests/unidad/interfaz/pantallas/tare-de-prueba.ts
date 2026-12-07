@@ -140,6 +140,8 @@ export const ENTREGADO_CORREGIDO: EstadoDelExamen = {
 /** Un nivel experto sin cumplir, con la fecha en que otro aprobado lo daría. */
 export const NIVEL_SIN_CUMPLIR: NivelExperto = {
   cumpleDefinicionOperativa: false,
+  examenesAprobados: [],
+  regla: { examenesRequeridos: 2, aciertoParaAprobar: 85, separacionMinimaMeses: 3 },
   avisos: [],
   otroAprobadoDesde: undefined,
 };
