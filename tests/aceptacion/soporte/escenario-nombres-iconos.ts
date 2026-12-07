@@ -54,8 +54,3 @@ export function catalogoDeLaTabla(filas: readonly Record<string, string>[]): rea
       .map((id) => ({ id, tema: `Tema de ${id}` })),
   }));
 }
-
-/** Los ids de los iconos del catálogo, en su orden. */
-export function idsDelCatalogo(catalogo: readonly AmbitoDelCatalogo[]): readonly string[] {
-  return catalogo.flatMap((ambito) => ambito.iconos.map((icono) => icono.id));
-}
