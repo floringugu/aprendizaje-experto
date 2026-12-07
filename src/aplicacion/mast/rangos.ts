@@ -30,7 +30,10 @@ export function consultarRangoDeObjetivo(entorno: Entorno, peticion: PeticionObj
     if (!situacion.contenido.objetivos.some((candidato) => candidato.id === peticion.objetivo)) {
       return rechazar(`No existe el objetivo ${peticion.objetivo}.`);
     }
-    return aceptar({ objetivo: peticion.objetivo, ...rangoDelObjetivo(entorno, situacion, peticion.objetivo) });
+    return aceptar({
+      objetivo: peticion.objetivo,
+      ...rangoDelObjetivo(entorno, situacion, { objetivo: peticion.objetivo }),
+    });
   });
 }
 
@@ -43,18 +46,15 @@ export function consultarRangoDeObjetivo(entorno: Entorno, peticion: PeticionObj
 export function rangoDelObjetivo(
   entorno: Entorno,
   situacion: Situacion,
-  objetivo: string,
-  hasta?: Date,
+  { objetivo, hasta }: { readonly objetivo: string; readonly hasta?: Date | undefined },
 ): RangoCalculado {
   const parametros = entorno.dependencias.leerParametros();
   const { estado } = situacion;
   // La misma selección de ítems e intentos que usa `reevaluarObjetivo`: el rango y el dominio no pueden discrepar.
-  const { items, ultimoIntento } = itemsEIntentosDelObjetivo(
-    situacion,
-    objetivo,
-    intentosQueCuentanDesde(parametros, situacion, hasta),
+  const { items, ultimoIntento } = itemsEIntentosDelObjetivo(situacion, objetivo, {
+    cuentanDesde: intentosQueCuentanDesde(parametros, situacion, hasta),
     hasta,
-  );
+  });
   const medida = medirAcierto(items, ultimoIntento);
   return rangoDeObjetivo({
     dominadoDesde: estado.avance.dominadoDesde(objetivo, hasta),
