@@ -1,5 +1,13 @@
-import type { PantallaWeb } from '../render/pantalla-web.ts';
+import type { Aplicacion } from '../../aplicacion/comun/aplicacion.ts';
+import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
+import type { Resultado } from '../../aplicacion/comun/resultado.ts';
+import { textoDeLaFalta } from '../../aplicacion/pant/pantalla-examen.ts';
+import type { EstadoDelExamen, ResultadoDeEmpezar } from '../../aplicacion/tare/examen-final.ts';
+import type { AccionDePantalla, Pagina, PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
+import { cuerpoDeEmpezar, cuerpoDeNoCumple } from './tare/empezar.ts';
 import type { VistaDeNoCumple } from './tare/empezar.ts';
+import { cuerpoEnCurso } from './tare/en-curso.ts';
+import { paginaDeCorrigiendo, TITULO_DEL_EXAMEN } from './tare/pagina-de-corrigiendo.ts';
 
 // El examen final: empezarlo, hacerlo y entregarlo (TARE, ticket `tare-examen-pantallas`; decisiones en su «## Diseño»). El
 // estado está en el servidor (el dominio guarda el examen y cada respuesta); las rutas:
@@ -14,6 +22,169 @@ import type { VistaDeNoCumple } from './tare/empezar.ts';
 
 /** Las faltas del último examen que no se presentó, por dispositivo y dominio. Se pierde con un reinicio. La clave es JSON. */
 export const FALTAS = new Map<string, Omit<VistaDeNoCumple, 'dominio'>>();
+
+const RUTA_DE_HOY = '/';
+const AVISO_SIN_OFERTA = 'El examen final aparece al dominar todos los objetivos.';
+
+/** La clave de `FALTAS`: una lista en JSON, porque con un separador suelto dos pares distintos podrían chocar. */
+function claveDeLasFaltas(dispositivo: string, dominio: string): string {
+  return JSON.stringify([dispositivo, dominio]);
+}
+
+/** `/examen?dominio=<d>`, con `&n=<n>` si se dice la pregunta. */
+function rutaDelExamen(dominio: string, n?: number): string {
+  const base = `/examen?dominio=${encodeURIComponent(dominio)}`;
+  return n === undefined ? base : `${base}&n=${String(n)}`;
+}
+
+/** El entero que dice `texto`, o `undefined` si no hay texto o no es un entero (`1.5`, `abc`, vacío). */
+function enteroDe(texto: string | null): number | undefined {
+  return texto !== null && /^-?\d+$/.test(texto.trim()) ? Number(texto) : undefined;
+}
+
+/**
+ * Pide el examen y, si no se presenta, recuerda sus faltas ya redactadas para este dispositivo y dominio. Lo comparten la
+ * página (cuando toca pedirlo) y `/examen/empezar`.
+ */
+async function pedirElExamen(
+  aplicacion: Aplicacion,
+  dispositivo: string,
+  dominio: string,
+): Promise<Resultado<ResultadoDeEmpezar>> {
+  const empezado = await aplicacion.empezarExamenFinal({ dominio });
+  if (empezado.ok && !empezado.valor.presentado) {
+    const { faltas, ofrece } = empezado.valor;
+    FALTAS.set(claveDeLasFaltas(dispositivo, dominio), { faltas: faltas.map(textoDeLaFalta), ofrece });
+  }
+  return empezado;
+}
+
+function paginaDelExamenFinal(cuerpo: string): Resultado<Pagina> {
+  return aceptar({ titulo: TITULO_DEL_EXAMEN, cuerpo });
+}
+
+/** La vista de un examen en curso: la pregunta `n` si es una de las del examen; si no, el resumen que lleva a la primera. */
+function paginaEnCurso(
+  estado: Extract<EstadoDelExamen, { entregado: false }>,
+  dominio: string,
+  n: number | undefined,
+): Resultado<Pagina> {
+  const { examen } = estado;
+  // Las respuestas guardadas no llegan en `ExamenPresentado`: hoy el campo vuelve vacío (PENDIENTE(tare-datos-pantallas)).
+  if (n !== undefined && n >= 1 && n <= examen.preguntas.length) {
+    return paginaDelExamenFinal(cuerpoEnCurso({ dominio, examen, n, ahora: new Date() }));
+  }
+  return paginaDelExamenFinal(cuerpoDeEmpezar(dominio, examen));
+}
+
+/**
+ * Sin examen en curso: las faltas del último que no se presentó, si se recuerdan; si no, pide el examen cuando el dominio lo
+ * ofrece. Un examen que no se presenta deja sus faltas recordadas para la próxima vez.
+ */
+async function paginaSinExamenEnCurso(
+  { aplicacion, dispositivo }: PeticionDePantalla,
+  dominio: string,
+): Promise<Resultado<Pagina>> {
+  const recordadas = FALTAS.get(claveDeLasFaltas(dispositivo, dominio));
+  if (recordadas !== undefined) {
+    return paginaDelExamenFinal(cuerpoDeNoCumple({ dominio, ...recordadas }));
+  }
+  const oferta = aplicacion.consultarOfertaExamenFinal({ dominio });
+  if (!oferta.ok) {
+    return oferta;
+  }
+  if (!oferta.valor.ofrecido) {
+    return rechazar(AVISO_SIN_OFERTA);
+  }
+  const empezado = await pedirElExamen(aplicacion, dispositivo, dominio);
+  if (!empezado.ok) {
+    return empezado;
+  }
+  if (empezado.valor.presentado) {
+    return paginaDelExamenFinal(cuerpoDeEmpezar(dominio, empezado.valor.examen));
+  }
+  const { faltas, ofrece } = empezado.valor;
+  return paginaDelExamenFinal(cuerpoDeNoCumple({ dominio, faltas: faltas.map(textoDeLaFalta), ofrece }));
+}
+
+async function paginaDelExamen(peticion: PeticionDePantalla): Promise<Resultado<Pagina>> {
+  const { aplicacion, parametros } = peticion;
+  const dominio = parametros.get('dominio');
+  if (dominio === null) {
+    return rechazar('Falta el dominio del examen.');
+  }
+  // Un examen que se entregó solo por tiempo se corrige con la IA antes de enseñar nada (TARE-2.10).
+  const corregido = await aplicacion.corregirExamenFinalPendiente({ dominio });
+  if (!corregido.ok) {
+    return corregido;
+  }
+  const estado = aplicacion.consultarExamenFinal({ dominio });
+  if (estado.ok) {
+    if (!estado.valor.entregado) {
+      return paginaEnCurso(estado.valor, dominio, enteroDe(parametros.get('n')));
+    }
+    if (estado.valor.corrigiendo) {
+      return paginaDeCorrigiendo(aplicacion, dominio);
+    }
+  }
+  // Entregado y corregido, o sin ningún examen (el caso de uso rechaza): no hay nada en curso.
+  return await paginaSinExamenEnCurso(peticion, dominio);
+}
+
+/** Una acción que lee el `dominio` del formulario; sin él, redirige a Hoy. */
+function accionDelDominio(
+  hacer: (peticion: PeticionDePantalla, dominio: string) => string | Promise<string>,
+): AccionDePantalla {
+  return (peticion) => {
+    const dominio = peticion.parametros.get('dominio');
+    return dominio === null ? RUTA_DE_HOY : hacer(peticion, dominio);
+  };
+}
+
+/** `/examen/empezar`: borra las faltas de antes y pide el examen otra vez; la página enseña el resultado. */
+async function empezarElExamen({ aplicacion, dispositivo }: PeticionDePantalla, dominio: string): Promise<string> {
+  FALTAS.delete(claveDeLasFaltas(dispositivo, dominio));
+  await pedirElExamen(aplicacion, dispositivo, dominio);
+  return rutaDelExamen(dominio);
+}
+
+/**
+ * Guarda la respuesta de la vista. Una respuesta vacía no se envía: no borra la que ya hay guardada, que la vista aún no
+ * enseña. Si el caso de uso rechaza (no hay examen o la pregunta no es suya) no hay nada que hacer: la página lo dirá.
+ */
+function guardarLaRespuesta({ aplicacion, parametros }: PeticionDePantalla, dominio: string, pregunta: string): void {
+  const respuesta = parametros.get('respuesta') ?? '';
+  if (respuesta !== '') {
+    aplicacion.responderPreguntaDelExamen({ dominio, pregunta, respuesta });
+  }
+}
+
+/** `/examen/responder`: guarda la respuesta y va a la pregunta anterior, la siguiente o la misma, según `va`. */
+function responderLaPregunta(peticion: PeticionDePantalla, dominio: string): string {
+  const { parametros } = peticion;
+  const pregunta = parametros.get('pregunta');
+  if (pregunta === null) {
+    return RUTA_DE_HOY;
+  }
+  guardarLaRespuesta(peticion, dominio, pregunta);
+  const n = enteroDe(parametros.get('n'));
+  if (n === undefined) {
+    return rutaDelExamen(dominio);
+  }
+  const va = parametros.get('va');
+  const destino = va === 'anterior' ? n - 1 : va === 'siguiente' ? n + 1 : n;
+  return rutaDelExamen(dominio, destino);
+}
+
+/** `/examen/entregar`: guarda la respuesta de la vista, si la hay, y entrega; sin examen en curso, vuelve a `/examen`. */
+async function entregarElExamen(peticion: PeticionDePantalla, dominio: string): Promise<string> {
+  const pregunta = peticion.parametros.get('pregunta');
+  if (pregunta !== null) {
+    guardarLaRespuesta(peticion, dominio, pregunta);
+  }
+  const entregado = await peticion.aplicacion.entregarExamenFinal({ dominio });
+  return entregado.ok ? `/examen/resultado?dominio=${encodeURIComponent(dominio)}` : rutaDelExamen(dominio);
+}
 
 /**
  * La pantalla del examen final, `ruta` `/examen`:
@@ -44,18 +215,10 @@ export const FALTAS = new Map<string, Omit<VistaDeNoCumple, 'dominio'>>();
  */
 export const pantalla: PantallaWeb = {
   ruta: '/examen',
-  pagina: () => {
-    throw new Error('sin implementar: /examen');
-  },
+  pagina: paginaDelExamen,
   acciones: {
-    '/examen/empezar': () => {
-      throw new Error('sin implementar: /examen/empezar');
-    },
-    '/examen/responder': () => {
-      throw new Error('sin implementar: /examen/responder');
-    },
-    '/examen/entregar': () => {
-      throw new Error('sin implementar: /examen/entregar');
-    },
+    '/examen/empezar': accionDelDominio(empezarElExamen),
+    '/examen/responder': accionDelDominio(responderLaPregunta),
+    '/examen/entregar': accionDelDominio(entregarElExamen),
   },
 };

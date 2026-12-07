@@ -8,6 +8,9 @@ import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import type {
   CorreccionDePregunta,
   EstadoDelExamen,
+  ExamenPresentado,
+  OfertaDeExamenFinal,
+  ResultadoDeEmpezar,
   ResultadoDelExamen,
 } from '../../../../src/aplicacion/tare/examen-final.ts';
 import type { NivelExperto } from '../../../../src/aplicacion/tare/tareas.ts';
@@ -25,6 +28,10 @@ export interface Escenario {
   readonly resultado?: Resultado<ResultadoDelExamen>;
   readonly correccion?: Resultado<CorreccionDePregunta>;
   readonly nivel?: Resultado<NivelExperto>;
+  readonly oferta?: Resultado<OfertaDeExamenFinal>;
+  readonly empezar?: Resultado<ResultadoDeEmpezar>;
+  readonly responder?: Resultado<null>;
+  readonly entregar?: Resultado<ResultadoDelExamen>;
 }
 
 /** Lo que han recibido los casos de uso: el orden de las llamadas y la petición de cada una. */
@@ -32,7 +39,42 @@ export interface Llamadas {
   readonly orden: string[];
   readonly dominios: string[];
   readonly preguntas: string[];
+  /** Cada respuesta que la pantalla ha guardado con `responderPreguntaDelExamen`. */
+  readonly respuestas: { readonly dominio: string; readonly pregunta: string; readonly respuesta: string }[];
 }
+
+/** El examen que presenta `empezarExamenFinal` por defecto: una cerrada («p1») y una abierta («p2»). */
+export const EXAMEN_PRESENTADO: ExamenPresentado = {
+  preguntas: [
+    {
+      id: 'p1',
+      objetivo: 'Oferta',
+      tipo: 'cerrada',
+      enunciado: 'Primera pregunta',
+      opciones: ['Elástica', 'Inelástica'],
+    },
+    { id: 'p2', objetivo: 'Elasticidad', tipo: 'abierta', enunciado: 'Segunda pregunta', opciones: [] },
+  ],
+  modelos: [],
+  duracion: { minutos: 90, origen: 'ia', preguntas: 2 },
+  empezadoEn: '2026-12-07T10:00:00.000Z',
+};
+
+/** Un examen en curso, con `EXAMEN_PRESENTADO`. */
+export const EN_CURSO: EstadoDelExamen = { entregado: false, examen: EXAMEN_PRESENTADO };
+
+/** `empezarExamenFinal` presenta el examen. */
+export const EMPEZAR_PRESENTADO: ResultadoDeEmpezar = { presentado: true, examen: EXAMEN_PRESENTADO };
+
+/** `empezarExamenFinal` no presenta el examen: le falta una pregunta del objetivo «Oferta», y se puede pedir otra vez. */
+export const EMPEZAR_NO_CUMPLE: ResultadoDeEmpezar = {
+  presentado: false,
+  faltas: [{ codigo: 'sin_pregunta_de_objetivo', objetivo: 'Oferta' }],
+  ofrece: 'pedirlo_otra_vez',
+};
+
+/** Lo que dice el texto de la falta de `EMPEZAR_NO_CUMPLE`. */
+export const TEXTO_DE_LA_FALTA = 'No tiene ninguna pregunta de «Oferta».';
 
 /** Un examen entregado y corregido: aprobado, con una cerrada acertada y una abierta («p2») acertada. */
 export const RESULTADO_CORREGIDO: ResultadoDelExamen = {
@@ -99,7 +141,7 @@ export const NIVEL_SIN_CUMPLIR: NivelExperto = {
 
 /** Una petición con los casos de TARE de `escenario` hechos con dobles, y lo que han recibido. */
 export function peticionDeTare(escenario: Escenario = {}): { peticion: PeticionDePantalla; llamadas: Llamadas } {
-  const llamadas: Llamadas = { orden: [], dominios: [], preguntas: [] };
+  const llamadas: Llamadas = { orden: [], dominios: [], preguntas: [], respuestas: [] };
   const anotar = (nombre: string, dominio: string, pregunta?: string): void => {
     llamadas.orden.push(nombre);
     llamadas.dominios.push(dominio);
@@ -128,6 +170,23 @@ export function peticionDeTare(escenario: Escenario = {}): { peticion: PeticionD
     evaluarNivelExperto: ({ dominio }) => {
       anotar('evaluarNivelExperto', dominio);
       return escenario.nivel ?? aceptar(NIVEL_SIN_CUMPLIR);
+    },
+    consultarOfertaExamenFinal: ({ dominio }) => {
+      anotar('consultarOfertaExamenFinal', dominio);
+      return escenario.oferta ?? aceptar({ ofrecido: true, avisos: [] });
+    },
+    empezarExamenFinal: ({ dominio }) => {
+      anotar('empezarExamenFinal', dominio);
+      return Promise.resolve(escenario.empezar ?? aceptar(EMPEZAR_PRESENTADO));
+    },
+    responderPreguntaDelExamen: (peticion) => {
+      anotar('responderPreguntaDelExamen', peticion.dominio, peticion.pregunta);
+      llamadas.respuestas.push(peticion);
+      return escenario.responder ?? aceptar(null);
+    },
+    entregarExamenFinal: ({ dominio }) => {
+      anotar('entregarExamenFinal', dominio);
+      return Promise.resolve(escenario.entregar ?? aceptar(RESULTADO_CORREGIDO));
     },
   };
   return { peticion: conCasos(peticionEmparejada(), casos), llamadas };
