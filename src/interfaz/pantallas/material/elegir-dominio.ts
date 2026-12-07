@@ -4,8 +4,9 @@ import { RUTA_DE_MATERIAL } from './vista.ts';
 import type { VistaDeMaterial } from './vista.ts';
 
 /**
- * El `<main class="pantalla">` de Material sin dominio (decisión 9 de `pant-pantallas-material`): `<h1>Material</h1>` y
- * un solo bloque `<section class="bloque" aria-labelledby="titulo-dominio">` con `<h2 id="titulo-dominio">Dominio</h2>`
+ * El `<main class="pantalla">` de Material sin dominio (decisión 9 de `pant-pantallas-material`): `<h1>Material</h1>`,
+ * con `vista.avisoDeSubida` el aviso `<div class="bloque bloque--limon" id="aviso-de-subida" role="status"
+ * tabindex="-1"><p>…</p></div>` con el texto escapado (`escapar`) y, si no, nada, y un solo bloque `<section class="bloque" aria-labelledby="titulo-dominio">` con `<h2 id="titulo-dominio">Dominio</h2>`
  * y, en este orden:
  * - los dominios de `vista.dominios` como una `ul.lista` de `<li><a href="/material?dominio=<encodeURIComponent>">`
  *   con el nombre escapado (`escapar`) dentro del enlace y, detrás, lo que dice `descargasDe` (MATE-9); sin dominios, `<p>Aún no hay ningún dominio con contenido
@@ -22,11 +23,19 @@ import type { VistaDeMaterial } from './vista.ts';
 export function cuerpoDeElegirDominio(vista: VistaDeMaterial): string {
   return (
     '<main class="pantalla"><h1>Material</h1>' +
+    avisoDeSubida(vista.avisoDeSubida) +
     '<section class="bloque" aria-labelledby="titulo-dominio"><h2 id="titulo-dominio">Dominio</h2>' +
     listaDeDominios(vista) +
     formularioDelDominio(vista.errorDelDominio) +
     '</section></main>'
   );
+}
+
+/** El aviso de una subida que no ha añadido nada; recibe el foco al redirigir a `#aviso-de-subida`. */
+function avisoDeSubida(texto: string | undefined): string {
+  return texto === undefined
+    ? ''
+    : `<div class="bloque bloque--limon" id="aviso-de-subida" role="status" tabindex="-1"><p>${escapar(texto)}</p></div>`;
 }
 
 /**
