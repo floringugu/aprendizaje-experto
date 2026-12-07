@@ -50,6 +50,15 @@ export class PasosRetirados {
   /** Fija los pasos retirados de cada objetivo del mapa; los demás objetivos no cambian. */
   fijar(pasos: ReadonlyMap<string, number>): void {
     this.fijados += 1;
+    this.escribir(pasos);
+  }
+
+  /** Carga los pasos guardados; no cuenta como cambio, porque no hay nada nuevo que guardar. */
+  restaurar(pasos: ReadonlyMap<string, number>): void {
+    this.escribir(pasos);
+  }
+
+  private escribir(pasos: ReadonlyMap<string, number>): void {
     pasos.forEach((retirados, objetivo) => this.porObjetivo.set(objetivo, retirados));
   }
 }

@@ -83,6 +83,37 @@ describe('PasosRetirados: lo que se guarda en progreso.json', () => {
   });
 });
 
+describe('PasosRetirados: restaurar lo guardado', () => {
+  it('@PANT-2.1 restaurar deja los pasos del mapa y no suma ningún cambio (no hay nada nuevo que guardar)', () => {
+    const ayuda = new PasosRetirados();
+    ayuda.restaurar(
+      new Map([
+        ['O1', 2],
+        ['O2', 0],
+      ]),
+    );
+    expect(ayuda.cambios).toBe(0);
+    expect([...ayuda.todos]).toStrictEqual([
+      ['O1', 2],
+      ['O2', 0],
+    ]);
+  });
+
+  it('@PANT-2.1 restaurar no toca los objetivos que no están en el mapa ni los cambios que ya había', () => {
+    const ayuda = new PasosRetirados();
+    ayuda.fijar(
+      new Map([
+        ['O1', 2],
+        ['O2', 3],
+      ]),
+    );
+    ayuda.restaurar(new Map([['O1', 1]]));
+    expect(ayuda.pasosRetiradosDe('O1')).toBe(1);
+    expect(ayuda.pasosRetiradosDe('O2')).toBe(3);
+    expect(ayuda.cambios).toBe(1);
+  });
+});
+
 describe('PasosRetirados: los cambios del bucle semanal', () => {
   const CAMBIO_1 = {
     fecha: new Date('2026-03-02T10:00:00Z'),
