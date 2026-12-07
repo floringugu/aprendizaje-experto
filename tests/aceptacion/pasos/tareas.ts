@@ -12,7 +12,7 @@ import {
   textoProfesionalPresentado,
 } from '../soporte/tareas.ts';
 
-// Pasos de las tareas representativas (TARE-1). La aplicación no puntúa las tareas.
+// Pasos de las tareas representativas (TARE-1): presentarlas. La corrección de la IA está en `correccion-tareas.ts`.
 
 function tareaActual(): TareaPresentada {
   mundo().listo();
@@ -96,19 +96,4 @@ Then('{tarea} queda marcada como practicada', (tarea: string) => {
     ).practicada,
     true,
   );
-});
-
-Given('que la persona ha hecho la tarea {tarea}', (tarea: string) => {
-  const actual = mundo();
-  actual.preparar(() => {
-    practicarTarea(actual, tarea);
-  });
-});
-
-Then('la aplicación no le asigna ninguna puntuación', () => {
-  assert.doesNotMatch(JSON.stringify(tareaActual()), /puntu|nota|score/i);
-});
-
-Then('no le pide que puntúe su propio trabajo', () => {
-  assert.equal(tareaActual().pideAutoevaluacion, false);
 });

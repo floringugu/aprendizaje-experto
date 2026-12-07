@@ -20,6 +20,7 @@ import {
   PASADAS_POR_DEFECTO,
 } from '../soporte/preguntas-abiertas.ts';
 import { itemsPendientes, responderOtros, vuelve } from '../soporte/reintentos.ts';
+import { esTareaDelContenido, fijarReferenciaDeTarea } from '../soporte/tareas.ts';
 
 // Pasos de las preguntas abiertas de la práctica (RECU-7). Los pasos que comparten texto con TARE-4 y con RECU-6
 // (la nota de un criterio, «nota dudosa», el reintento…) están en sus ficheros, con una rama para la abierta de
@@ -57,7 +58,13 @@ Given('que {abierta_de_practica} con estos niveles:', (abierta: AbiertaDeLaPract
 });
 
 Given('que la respuesta de referencia de {item} es {texto}', (item: string, referencia: string) => {
-  fijarReferencia(mundo(), item, referencia);
+  const actual = mundo();
+  // La referencia de una tarea (TARE-1.9) va en el contenido de la tarea, no en una abierta de la práctica.
+  if (esTareaDelContenido(actual, item)) {
+    fijarReferenciaDeTarea(actual, item, referencia);
+    return;
+  }
+  fijarReferencia(actual, item, referencia);
 });
 
 // --- RECU-7.1: se presenta sin la rúbrica ni la referencia ----------------------------------------------------

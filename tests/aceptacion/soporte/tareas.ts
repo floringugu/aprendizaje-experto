@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import type { Fuente } from '../../../src/aplicacion/comun/contenido.ts';
-import type { TareaPresentada } from '../../../src/aplicacion/tare/tareas.ts';
+import type { TareaContenido } from '../../../src/aplicacion/comun/contenido.ts';
+import type { CorreccionDeTarea, TareaPresentada } from '../../../src/aplicacion/tare/tareas.ts';
 import { llegarAFase } from './acciones.ts';
+import { filasDelDominio } from './csv.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
+import { fotoDelProgreso } from './pantalla-de-calibracion.ts';
 
-// Lo que comparten los pasos del orden de las tareas y del texto profesional (TARE-1.4 y TARE-1.5).
+// Lo que comparten los pasos del orden de las tareas, del texto profesional y de la corrección de la IA (TARE-1).
 // Va aparte de contenido.ts, acciones.ts y mundo.ts, que comparten los pasos de todas las áreas.
 
 const LUGAR_DEL_TEXTO = 'página 1';
@@ -64,4 +67,52 @@ export function practicarTarea(actual: Mundo, tarea: string): void {
     return actual.tareas.tareaPresentada.tarea === tarea;
   });
   assert.ok(encontrada, `La aplicación no presenta ${tarea}`);
+}
+
+// --- La corrección del trabajo de una tarea (TARE-1.2, TARE-1.7 a TARE-1.10) ---------------------------------
+
+const TRABAJO_DE_LA_PERSONA = 'Trabajo de la persona';
+/** Los ficheros que el trabajo de una tarea no debe tocar: las respuestas que cuentan y los cambios de la ayuda. */
+const FICHEROS_DEL_PROGRESO = ['respuestas.csv', 'cambios_ayuda.csv'] as const;
+
+/** Si el contenido de prueba tiene la tarea `id`: así los pasos compartidos con los ítems saben a qué casos llamar. */
+export function esTareaDelContenido(actual: Mundo, id: string): boolean {
+  return actual.contenido().tareas.some((tarea) => tarea.id === id);
+}
+
+/** El progreso de la persona y las filas de los ficheros que cuentan, en un texto para comparar antes y después (TARE-1.10). */
+export function fotoDeLaPersona(actual: Mundo): string {
+  const ficheros = FICHEROS_DEL_PROGRESO.map((fichero) => filasDelDominio(actual, fichero));
+  return JSON.stringify({ progreso: fotoDelProgreso(actual), ficheros });
+}
+
+/**
+ * La tarea trae una respuesta de referencia escrita con ella (TARE-1). `TareaContenido` aún no la admite (lo añade la
+ * implementación de TARE): es el único punto donde el soporte la declara, como `declararAbierta` con las abiertas.
+ */
+export function fijarReferenciaDeTarea(actual: Mundo, tarea: string, referencia: string): void {
+  const campos = { referencia } as unknown as Partial<TareaContenido>;
+  actual.contenido().cambiarTarea(tarea, campos);
+}
+
+/**
+ * La persona practica la tarea y entrega su trabajo: la IA lo corrige con lo que el «Cuando» haya preparado. Antes de
+ * entregar, anota el progreso y los ficheros, para ver después que la corrección no los cambia (TARE-1.10).
+ */
+export async function entregarTrabajoDeTarea(actual: Mundo, tarea: string): Promise<void> {
+  practicarTarea(actual, tarea);
+  actual.tareas.fotoAntesDeEntregar = fotoDeLaPersona(actual);
+  aceptado(
+    await actual
+      .aplicacion()
+      .entregarTrabajoDeTarea({ dominio: actual.dominio, tarea, trabajo: TRABAJO_DE_LA_PERSONA }),
+  );
+}
+
+/** Consulta la corrección de la tarea y la deja donde la leen los pasos de TARE (la de tarea y la vista compartida). */
+export function consultarCorreccionDeTarea(actual: Mundo, tarea: string): CorreccionDeTarea {
+  const correccion = aceptado(actual.listo().consultarCorreccionDeTarea({ dominio: actual.dominio, tarea }));
+  actual.tareas.correccionDeTarea = correccion;
+  actual.tareas.correccion = correccion;
+  return correccion;
 }

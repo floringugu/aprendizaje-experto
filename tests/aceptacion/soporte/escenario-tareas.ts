@@ -1,6 +1,5 @@
 import type {
   CodigoDeFalta,
-  CorreccionDePregunta,
   EstadoDelExamen,
   ExamenDeLaIa,
   OfertaDeExamenFinal,
@@ -9,7 +8,7 @@ import type {
   ResultadoDeEmpezar,
   ResultadoDelExamen,
 } from '../../../src/aplicacion/tare/examen-final.ts';
-import type { NivelExperto, TareaPresentada } from '../../../src/aplicacion/tare/tareas.ts';
+import type { CorreccionDeTarea, NivelExperto, TareaPresentada } from '../../../src/aplicacion/tare/tareas.ts';
 
 /** El examen de modelo que el escenario puso en el material (TARE-2.3): sus cifras las cita el examen. */
 export interface ModeloDelMaterial {
@@ -17,6 +16,21 @@ export interface ModeloDelMaterial {
   readonly cerradas: number;
   readonly abiertas: number;
   readonly minutos: number | undefined;
+}
+
+/**
+ * Lo que los pasos compartidos de la corrección leen de una corrección: la de una pregunta del examen, la de una
+ * abierta de la práctica y la de una tarea la cumplen. El nivel y los textos de un criterio «nota dudosa» no existen.
+ */
+export interface CorreccionVista {
+  readonly criterios: readonly {
+    readonly criterio: string;
+    readonly nivel: number | undefined;
+    readonly descriptorNivel: string | undefined;
+    readonly descriptorNivelMaximo: string;
+    readonly justificacion: string | undefined;
+  }[];
+  readonly avisos: readonly string[];
 }
 
 export type PreguntaDePartida = PreguntaCerradaDeLaIa | PreguntaAbiertaDeLaIa;
@@ -40,7 +54,11 @@ export class EscenarioTareas {
   resultadoEmpezar: ResultadoDeEmpezar | undefined;
   estadoDelExamen: EstadoDelExamen | undefined;
   resultadoDelExamen: ResultadoDelExamen | undefined;
-  correccion: CorreccionDePregunta | undefined;
+  correccion: CorreccionVista | undefined;
+  /** La corrección de la última tarea que la persona consultó (TARE-1.7 a TARE-1.10). */
+  correccionDeTarea: CorreccionDeTarea | undefined;
+  /** El progreso y los ficheros de la persona justo antes de entregar el trabajo de una tarea (TARE-1.10). */
+  fotoAntesDeEntregar: string | undefined;
   /** Id de la pregunta cuya corrección configuró el último «Cuando» (TARE-4.2, TARE-4.3). */
   preguntaEnCurso = '';
   /** Ids de las preguntas que la persona respondió antes de cerrar la aplicación (TARE-2.10). */
