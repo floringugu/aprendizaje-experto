@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Revisión semanal: el paso 1 con los cambios de rango</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main class="pantalla pantalla--sin-pestanas">
+  <div class="cabecera">
+    <a class="boton boton--secundario boton--icono" href="hoy.html" aria-label="Dejar la revisión">
+      <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </a>
+    <h1 class="titulo-barra">Revisión semanal</h1>
+  </div>
+  <ol class="fichas__progreso" aria-hidden="true">
+    <li class="fichas__segmento fichas__segmento--lleno"></li><li class="fichas__segmento"></li><li class="fichas__segmento"></li><li class="fichas__segmento"></li><li class="fichas__segmento"></li>
+  </ol>
+  <article class="ficha">
+    <p class="etiqueta texto-suave">Paso 1 de 5 · Resultados</p>
+    <h2 class="ficha__texto">Acierto sin ayuda en las pruebas de esta semana</h2>
+      <div class="bucle__fila">
+        <div class="bucle__resultado"><span class="bucle__objetivo">O1</span><span class="bucle__valor">58 %</span><progress class="bucle__barra" max="100" value="58" aria-label="O1: 58 %"></progress></div>
+        <p class="bucle__cambio"><span class="punto rango--bronce" aria-hidden="true"></span>O1 vuelve a Bronce II</p>
+      </div>
+      <div class="bucle__fila">
+        <div class="bucle__resultado"><span class="bucle__objetivo">O2</span><span class="bucle__valor">92 %</span><progress class="bucle__barra" max="100" value="92" aria-label="O2: 92 %"></progress></div>
+        <p class="bucle__cambio"><span class="punto rango--oro" aria-hidden="true"></span>O2 sube a Oro</p>
+      </div>
+      <div class="bucle__fila">
+        <div class="bucle__resultado"><span class="bucle__objetivo">O3</span><span class="bucle__valor">88 %</span><progress class="bucle__barra" max="100" value="88" aria-label="O3: 88 %"></progress></div>
+      </div>
+      <div class="bucle__fila">
+        <div class="bucle__resultado"><span class="bucle__objetivo">O4</span><span class="bucle__valor">41 %</span><progress class="bucle__barra" max="100" value="41" aria-label="O4: 41 %"></progress></div>
+        <p class="bucle__cambio"><span class="punto rango--bronce" aria-hidden="true"></span>O4 empieza en Bronce I</p>
+      </div>
+    <details class="desplegable"><summary class="desplegable__titulo"><svg class="desplegable__flecha" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5"/></svg>Qué cuenta aquí</summary><p>Solo los problemas que respondiste sin ayuda esta semana. No cuentan las prepreguntas ni el primer intento de un tema nuevo.</p></details>
+  </article>
+  <div class="fichas__pie">
+    <a class="boton" href="hoy.html">Siguiente</a>
+  </div>
+</main>
+</body>
+</html>
