@@ -38,6 +38,10 @@ export class EscenarioNombresEIconos {
   objetivoEnCurso = '';
   /** Lo último que dijo la pantalla en un «dice «…»» de PANT-14: el «no dice «O2»» de después lo comprueba contra ello. */
   dicho: string | undefined;
+  /** El objetivo de la pantalla que abrió la persona en PANT-14.1: el «dice» de después lee la del suyo. */
+  objetivoActual = '';
+  /** La pieza de sesión que enseñó la pantalla y no tiene modelo propio en `Mundo` (la petición de autoexplicación). */
+  visto: object | undefined;
 }
 
 /** El catálogo de los antecedentes, en el formato del parámetro `catalogo_iconos_objetivo`. */

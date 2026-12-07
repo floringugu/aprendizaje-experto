@@ -149,7 +149,8 @@ export function ponerElDominioEnFase(mundo: Mundo, textoFase: string): void {
 export type FilaConNombre = ObjetivoDeProgreso & {
   readonly nombre?: string | undefined;
   readonly icono?: string | undefined;
-  readonly insignia?: { readonly forma: 'medalla' | 'gema'; readonly rango: string; readonly nivel?: string } | undefined;
+  readonly insignia?:
+    { readonly forma: 'medalla' | 'gema'; readonly rango: string; readonly nivel?: string } | undefined;
 };
 
 /** Las filas de «Progreso» con lo que el feature pide que lleven, en el orden del dominio. */
