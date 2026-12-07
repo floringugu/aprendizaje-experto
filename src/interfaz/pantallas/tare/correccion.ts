@@ -1,5 +1,5 @@
 import { filasDeLasPreguntas, type FilaDePregunta } from '../../../aplicacion/pant/pantalla-examen.ts';
-import type { CorreccionDePregunta, ResultadoDelExamen } from '../../../aplicacion/tare/examen-final.ts';
+import type { CorreccionDelExamen, ResultadoDelExamen } from '../../../aplicacion/tare/examen-final.ts';
 import { escapar } from '../../render/documento.ts';
 import { marcoDelExamen, rutaDelDominio } from './marco.ts';
 
@@ -11,7 +11,7 @@ const RUTA_DE_LA_CORRECCION = '/examen/correccion';
 const NOTA_DUDOSA = 'Nota dudosa: no cuenta para el aprobado';
 
 /** Un criterio de la corrección, como lo trae la API. */
-type CriterioCorregido = CorreccionDePregunta['criterios'][number];
+type CriterioCorregido = CorreccionDelExamen['criterios'][number];
 
 /** Lo que enseña la vista. */
 export interface VistaDeCorreccion {
@@ -20,7 +20,8 @@ export interface VistaDeCorreccion {
   readonly resultado: ResultadoDelExamen;
   /** El `id` de la pregunta (existe en `resultado.preguntas`). */
   readonly pregunta: string;
-  readonly correccion: CorreccionDePregunta;
+  /** Con `enunciado` y `respuesta` (sin la propiedad si no la respondió) y, por criterio, `nivelQueBasta` si lo tiene. */
+  readonly correccion: CorreccionDelExamen;
   /** El criterio que se ve, de 1 a `correccion.criterios.length`; fuera de rango se lleva al primero o al último. */
   readonly criterio: number;
 }
@@ -57,12 +58,20 @@ function bloqueDeLaNotaDudosa(): string {
   );
 }
 
-/** La sección con la etiqueta y el objetivo de la pregunta. */
-function bloqueDeLaPregunta(fila: FilaDePregunta): string {
-  // PENDIENTE(tare-datos-pantallas): aquí irán el enunciado y «Tu respuesta» (`<blockquote class="cita cita--respuesta">`).
+/** Lo que contestó la persona; sin respuesta (la propiedad no existe), no hay cita. */
+function citaDeLaRespuesta(respuesta: string | undefined): string {
+  if (respuesta === undefined) {
+    return '';
+  }
+  return `<blockquote class="cita cita--respuesta"><p>Tu respuesta</p><p>${escapar(respuesta)}</p></blockquote>`;
+}
+
+/** La sección con la etiqueta y el objetivo de la pregunta, su enunciado y la respuesta de la persona. */
+function bloqueDeLaPregunta(fila: FilaDePregunta, correccion: CorreccionDelExamen): string {
   return (
     '<section class="bloque" aria-labelledby="titulo-pregunta">' +
-    `<p class="etiqueta texto-suave" id="titulo-pregunta">${escapar(fila.etiqueta)} · ${escapar(fila.objetivo)} · abierta</p></section>`
+    `<p class="etiqueta texto-suave" id="titulo-pregunta">${escapar(fila.etiqueta)} · ${escapar(fila.objetivo)} · abierta</p>` +
+    `<p class="enunciado">${escapar(correccion.enunciado)}</p>${citaDeLaRespuesta(correccion.respuesta)}</section>`
   );
 }
 
@@ -74,22 +83,34 @@ function datoDeLaFicha(nombre: string, marca: string, texto: string): string {
   );
 }
 
-/** La ficha de un criterio: su texto, la nota dudosa si la hay y los tres datos. */
+/** La marca del nivel del criterio: verde si llega al nivel que basta, roja si no, y sin color si el criterio no lo tiene. */
+function marcaDelNivel(criterio: CriterioCorregido): string {
+  const { nivel, nivelQueBasta } = criterio;
+  const color = nivelQueBasta === undefined ? '' : ` marca--${nivel >= nivelQueBasta ? 'hecho' : 'fallo'}`;
+  return `<p><span class="marca${color}">Nivel ${String(nivel)}</span></p>`;
+}
+
+/** La línea que dice el nivel que basta en el criterio; sin `nivelQueBasta`, nada (no se inventa). */
+function lineaDelNivelQueBasta(criterio: CriterioCorregido): string {
+  if (criterio.nivelQueBasta === undefined) {
+    return '';
+  }
+  return `<p class="texto-suave">Para acertar esta pregunta basta el nivel ${String(criterio.nivelQueBasta)} en este criterio.</p>`;
+}
+
+/** La ficha de un criterio: su texto, la nota dudosa si la hay, los tres datos y el nivel que basta. */
 function fichaDelCriterio(criterio: CriterioCorregido, posicion: string, notaDudosa: boolean): string {
   const aviso = notaDudosa ? `<p><span class="marca marca--aviso">${NOTA_DUDOSA}</span></p>` : '';
-  const marcaDelNivel = `<p><span class="marca">Nivel ${String(criterio.nivel)}</span></p>`;
   const nombreDelNivel = notaDudosa ? 'Nivel que quedó (la nota del medio)' : 'Tu nivel';
-  // PENDIENTE(tare-datos-pantallas): «Tu nivel» irá con `marca--fallo` o `marca--hecho` cuando se sepa el nivel que basta.
-  // PENDIENTE(tare-datos-pantallas): aquí irá «Para acertar esta pregunta basta el nivel N en este criterio».
   return (
     `<article class="ficha" aria-label="${escapar(posicion)}">` +
     `<p class="etiqueta texto-suave">${escapar(posicion)}</p>` +
     `<p class="ficha__texto">${escapar(criterio.criterio)}</p>${aviso}` +
-    datoDeLaFicha(nombreDelNivel, marcaDelNivel, criterio.descriptorNivel) +
+    datoDeLaFicha(nombreDelNivel, marcaDelNivel(criterio), criterio.descriptorNivel) +
     // El número del nivel más alto no viene en la API: sale solo su descriptor, sin marca.
     datoDeLaFicha('El nivel más alto', '', criterio.descriptorNivelMaximo) +
     datoDeLaFicha('Por qué', '', criterio.justificacion) +
-    '</article>'
+    `${lineaDelNivelQueBasta(criterio)}</article>`
   );
 }
 
@@ -110,16 +131,35 @@ function colorDelBloqueFinal(fila: FilaDePregunta, notaDudosa: boolean): string 
   return fila.marca.clase === 'hecho' ? 'menta' : 'melocoton';
 }
 
-/** El bloque del último criterio: la marca de la pregunta y la vuelta al resultado. */
+/**
+ * El motivo de una pregunta fallada: el primer criterio que no llega al nivel que basta. Sin ese criterio, o si la
+ * pregunta no está fallada o es dudosa, no hay motivo (no se inventa).
+ */
+function motivoDeLaFalla(vista: VistaDeCorreccion, fila: FilaDePregunta): string {
+  if (fila.marca.clase !== 'fallo' || vista.correccion.notaDudosa) {
+    return '';
+  }
+  const corto = vista.correccion.criterios.find(
+    ({ nivel, nivelQueBasta }) => nivelQueBasta !== undefined && nivelQueBasta > nivel,
+  );
+  if (corto?.nivelQueBasta === undefined) {
+    return '';
+  }
+  return (
+    `<p>Está fallada porque en «${escapar(corto.criterio)}» tu nivel es el ${String(corto.nivel)} y basta el ${String(corto.nivelQueBasta)}. ` +
+    'Un criterio que no llega al nivel que basta ya la falla.</p>'
+  );
+}
+
+/** El bloque del último criterio: la marca de la pregunta, por qué está fallada y la vuelta al resultado. */
 function bloqueFinal(vista: VistaDeCorreccion, fila: FilaDePregunta): string {
   const color = colorDelBloqueFinal(fila, vista.correccion.notaDudosa);
-  // PENDIENTE(tare-datos-pantallas): aquí irá el motivo de «Está fallada porque…».
   return (
     '<div class="fichas__final">' +
     `<section class="bloque bloque--${color}" aria-labelledby="titulo-resultado">` +
     `<div class="fila"><h2 id="titulo-resultado">La ${escapar(fila.etiqueta)}</h2>` +
     `<span class="marca marca--${fila.marca.clase}">${escapar(fila.marca.texto)}</span></div>` +
-    `${volverAlResultado(vista.dominio)}</section></div>`
+    `${motivoDeLaFalla(vista, fila)}${volverAlResultado(vista.dominio)}</section></div>`
   );
 }
 
@@ -196,17 +236,24 @@ function filaDeLaPregunta(vista: VistaDeCorreccion): FilaDePregunta {
  *    href="/examen/resultado?dominio=<d>">Volver al resultado</a>`;
  * 6. una pregunta que espera a la IA (`correccion.resultado === 'corrigiendo'`) o sin criterios: en vez de las fichas, `<p
  *    role="status">Corrigiendo…</p>` y el enlace «Volver al resultado».
- * Todo texto dinámico escapado con `escapar`; los `href`, escapados.
- * PENDIENTE(tare-datos-pantallas): sin el enunciado ni «Tu respuesta» (`<blockquote class="cita cita--respuesta">`), sin «Para
- * acertar esta pregunta basta el nivel N en este criterio» y sin el motivo de «Está fallada porque…» en el bloque final: la
- * `CorreccionDePregunta` no los trae. Por eso «Tu nivel» no se pinta con `marca--fallo` ni `marca--hecho` (no se sabe si basta).
+ * Todo texto dinámico escapado con `escapar`; los `href`, escapados. Con los datos de `CorreccionDelExamen`, como la
+ * maqueta (`correccion-criterio-2.html`):
+ * 7. en la sección de la pregunta, tras la etiqueta, `<p class="enunciado">` con el `enunciado` y, si hay `respuesta`,
+ *    `<blockquote class="cita cita--respuesta"><p>Tu respuesta</p><p>` la `respuesta` `</p></blockquote>` (sin respuesta, sin el blockquote);
+ * 8. si el criterio trae `nivelQueBasta`: la marca de «Tu nivel» (y de «Nivel que quedó…») es `marca marca--hecho` si
+ *    `nivel >= nivelQueBasta` y `marca marca--fallo` si no (sin `nivelQueBasta`, `marca` a secas, como hoy), y al final de la
+ *    ficha `<p class="texto-suave">Para acertar esta pregunta basta el nivel N en este criterio.</p>`;
+ * 9. en el bloque final, si la pregunta está fallada (`fila.marca.clase === 'fallo'`, no `notaDudosa`) y algún criterio
+ *    tiene `nivelQueBasta` mayor que su `nivel`: tras el `div.fila`, `<p>Está fallada porque en «<criterio>» tu nivel es el
+ *    <nivel> y basta el <nivelQueBasta>. Un criterio que no llega al nivel que basta ya la falla.</p>` con el primero de
+ *    esos criterios; si ninguno lo cumple, sin el párrafo (no se inventa el motivo).
  */
 export function cuerpoDeCorreccion(vista: VistaDeCorreccion): string {
   const fila = filaDeLaPregunta(vista);
   const sinFichas = vista.correccion.resultado === 'corrigiendo' || vista.correccion.criterios.length === 0;
   const contenido =
     (vista.correccion.notaDudosa ? bloqueDeLaNotaDudosa() : '') +
-    bloqueDeLaPregunta(fila) +
+    bloqueDeLaPregunta(fila, vista.correccion) +
     '<p class="bucle__aviso" role="note">La nota de la IA puede tener errores.</p>' +
     (sinFichas ? seccionCorrigiendo(vista.dominio) : seccionDeLasFichas(vista, fila));
   const salida = { href: rutaDelDominio(RUTA_DEL_RESULTADO, vista.dominio), etiqueta: 'Volver al resultado' };

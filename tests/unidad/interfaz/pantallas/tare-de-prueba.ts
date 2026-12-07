@@ -6,7 +6,7 @@ import type { Aplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts'
 import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import type {
-  CorreccionDePregunta,
+  CorreccionDelExamen,
   EstadoDelExamen,
   ExamenPresentado,
   OfertaDeExamenFinal,
@@ -19,14 +19,14 @@ import { conCasos, peticionEmparejada } from './peticion-de-prueba.ts';
 
 /** Un texto con las cinco cosas que `escapar` tiene que neutralizar. */
 export const HOSTIL = `<b a="1" c='2'>&`;
-const HOSTIL_ESCAPADO = '&lt;b a=&quot;1&quot; c=&#39;2&#39;&gt;&amp;';
+export const HOSTIL_ESCAPADO = '&lt;b a=&quot;1&quot; c=&#39;2&#39;&gt;&amp;';
 
 /** Lo que contesta cada caso de uso; lo que falta, la respuesta de un examen entregado y corregido. */
 export interface Escenario {
   readonly estado?: Resultado<EstadoDelExamen>;
   readonly corregir?: Resultado<null>;
   readonly resultado?: Resultado<ResultadoDelExamen>;
-  readonly correccion?: Resultado<CorreccionDePregunta>;
+  readonly correccion?: Resultado<CorreccionDelExamen>;
   readonly nivel?: Resultado<NivelExperto>;
   readonly oferta?: Resultado<OfertaDeExamenFinal>;
   readonly empezar?: Resultado<ResultadoDeEmpezar>;
@@ -81,9 +81,10 @@ const RESULTADO_CORREGIDO: ResultadoDelExamen = {
   corrigiendo: false,
   aprobado: true,
   acierto: { acertadas: 2, cuentan: 2 },
+  aciertoParaAprobar: 85,
   preguntas: [
-    { id: 'p1', objetivo: 'Oferta', tipo: 'cerrada', resultado: 'acertada' },
-    { id: 'p2', objetivo: 'Elasticidad', tipo: 'abierta', resultado: 'acertada' },
+    { id: 'p1', objetivo: 'Oferta', tipo: 'cerrada', resultado: 'acertada', respondida: true },
+    { id: 'p2', objetivo: 'Elasticidad', tipo: 'abierta', resultado: 'acertada', respondida: true },
   ],
   objetivosFallados: [],
 };
@@ -93,21 +94,25 @@ export const RESULTADO_CORRIGIENDO: ResultadoDelExamen = {
   corrigiendo: true,
   aprobado: false,
   acierto: { acertadas: 1, cuentan: 1 },
+  aciertoParaAprobar: 85,
   preguntas: [
-    { id: 'p1', objetivo: 'Oferta', tipo: 'cerrada', resultado: 'acertada' },
-    { id: 'p2', objetivo: 'Elasticidad', tipo: 'abierta', resultado: 'corrigiendo' },
+    { id: 'p1', objetivo: 'Oferta', tipo: 'cerrada', resultado: 'acertada', respondida: true },
+    { id: 'p2', objetivo: 'Elasticidad', tipo: 'abierta', resultado: 'corrigiendo', respondida: true },
   ],
   objetivosFallados: [],
 };
 
 /** La corrección de «p2»: tres criterios, con niveles 1, 2 y 3. */
-const CORRECCION_DE_P2: CorreccionDePregunta = {
+const CORRECCION_DE_P2: CorreccionDelExamen = {
   pregunta: 'p2',
+  enunciado: 'Segunda pregunta',
+  respuesta: 'mi respuesta',
   criterios: ['Argumento', 'Teoría', 'Claridad'].map((criterio, indice) => ({
     criterio,
     nivel: indice + 1,
     descriptorNivel: `descriptor ${criterio}`,
     descriptorNivelMaximo: `máximo ${criterio}`,
+    nivelQueBasta: 1,
     justificacion: `porque ${criterio}`,
     notas: [indice + 1, indice + 1, indice + 1],
   })),

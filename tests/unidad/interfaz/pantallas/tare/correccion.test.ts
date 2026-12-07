@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CorreccionDePregunta, ResultadoDelExamen } from '../../../../../src/aplicacion/tare/examen-final.ts';
+import type { CorreccionDelExamen, ResultadoDelExamen } from '../../../../../src/aplicacion/tare/examen-final.ts';
 import { cuerpoDeCorreccion, rutaDeLaCorreccion } from '../../../../../src/interfaz/pantallas/tare/correccion.ts';
 
 // La vista de la corrección de una pregunta abierta, un criterio por ficha (TARE-4.3, TARE-4.5).
@@ -9,12 +9,13 @@ const HOSTIL_ESCAPADO = '&lt;b a=&quot;1&quot; c=&#39;2&#39;&gt;&amp;';
 const NOTA_DUDOSA = 'Nota dudosa: no cuenta para el aprobado';
 
 type PreguntaDeResultado = ResultadoDelExamen['preguntas'][number];
-type Criterio = CorreccionDePregunta['criterios'][number];
+type Criterio = CorreccionDelExamen['criterios'][number];
 
-function criterio(nombre: string, nivel: number): Criterio {
+function criterio(nombre: string, nivel: number, nivelQueBasta?: number): Criterio {
   return {
     criterio: nombre,
     nivel,
+    ...(nivelQueBasta === undefined ? {} : { nivelQueBasta }),
     descriptorNivel: `descriptor ${nombre}`,
     descriptorNivelMaximo: `máximo ${nombre}`,
     justificacion: `porque ${nombre}`,
@@ -27,21 +28,24 @@ function resultadoCon(resultado: PreguntaDeResultado['resultado']): ResultadoDel
     corrigiendo: false,
     aprobado: false,
     acierto: { acertadas: 1, cuentan: 2 },
+    aciertoParaAprobar: 85,
     preguntas: [
-      { id: 'p1', objetivo: 'Oferta', tipo: 'cerrada', resultado: 'acertada' },
-      { id: 'p2', objetivo: 'Elasticidad', tipo: 'abierta', resultado },
+      { id: 'p1', objetivo: 'Oferta', tipo: 'cerrada', resultado: 'acertada', respondida: true },
+      { id: 'p2', objetivo: 'Elasticidad', tipo: 'abierta', resultado, respondida: true },
     ],
     objetivosFallados: [],
   };
 }
 
 function correccion(
-  resultado: CorreccionDePregunta['resultado'],
+  resultado: CorreccionDelExamen['resultado'],
   criterios: readonly Criterio[],
   notaDudosa = false,
-): CorreccionDePregunta {
+): CorreccionDelExamen {
   return {
     pregunta: 'p2',
+    enunciado: 'Enunciado de la segunda',
+    respuesta: 'Respuesta de la persona',
     criterios,
     resultado,
     avisos: ['la_nota_de_la_ia_puede_tener_errores'],
@@ -53,7 +57,7 @@ const TRES = [criterio('Argumento', 1), criterio('Teoría', 2), criterio('Clarid
 
 function vista(
   numero: number,
-  corr: CorreccionDePregunta = correccion('fallada', TRES),
+  corr: CorreccionDelExamen = correccion('fallada', TRES),
   res: ResultadoDelExamen = resultadoCon('fallada'),
 ): string {
   return cuerpoDeCorreccion({ dominio: 'Micro 1', resultado: res, pregunta: 'p2', correccion: corr, criterio: numero });
@@ -83,7 +87,7 @@ describe('cuerpoDeCorreccion: el marco y la pregunta', () => {
   it('dice la etiqueta, el objetivo y que es abierta (TARE-4.5)', () => {
     expect(html).toContain(
       '<section class="bloque" aria-labelledby="titulo-pregunta">' +
-        '<p class="etiqueta texto-suave" id="titulo-pregunta">P2 · Elasticidad · abierta</p></section>',
+        '<p class="etiqueta texto-suave" id="titulo-pregunta">P2 · Elasticidad · abierta</p><p class="enunciado">',
     );
   });
 
@@ -240,6 +244,13 @@ describe('cuerpoDeCorreccion: nota dudosa', () => {
     expect(html).not.toContain('<p class="dato__nombre">Tu nivel</p>');
   });
 
+  it('«Nivel que quedó…» lleva el color del nivel que basta y el final no da motivo de falla (TARE-4.3)', () => {
+    const corto = correccion('dudosa', [{ ...criterio('Argumento', 1), nivelQueBasta: 2 }], true);
+    const conBasta = vista(1, corto, resultadoCon('dudosa'));
+    expect(conBasta).toContain('<span class="marca marca--fallo">Nivel 1</span>');
+    expect(conBasta).not.toContain('Está fallada porque');
+  });
+
   it('el bloque final es limón, con la marca de nota dudosa de la pregunta (TARE-4.3)', () => {
     expect(html).toContain('<section class="bloque bloque--limon" aria-labelledby="titulo-resultado">');
     expect(html).toContain(`<span class="marca marca--aviso">${NOTA_DUDOSA}</span></div>`);
@@ -277,7 +288,7 @@ describe('cuerpoDeCorreccion: todo texto dinámico va escapado', () => {
     };
     const res: ResultadoDelExamen = {
       ...resultadoCon('fallada'),
-      preguntas: [{ id: 'p2', objetivo: HOSTIL, tipo: 'abierta', resultado: 'fallada' }],
+      preguntas: [{ id: 'p2', objetivo: HOSTIL, tipo: 'abierta', resultado: 'fallada', respondida: true }],
     };
     const html = vista(1, correccion('fallada', [hostil]), res);
     expect(html).toContain(`<p class="ficha__texto">${HOSTIL_ESCAPADO}</p>`);
@@ -291,7 +302,7 @@ describe('cuerpoDeCorreccion: todo texto dinámico va escapado', () => {
   it('escapa los enlaces con un id y un dominio con caracteres especiales (TARE-4.5)', () => {
     const res: ResultadoDelExamen = {
       ...resultadoCon('fallada'),
-      preguntas: [{ id: 'a&b"<c>', objetivo: 'Oferta', tipo: 'abierta', resultado: 'fallada' }],
+      preguntas: [{ id: 'a&b"<c>', objetivo: 'Oferta', tipo: 'abierta', resultado: 'fallada', respondida: true }],
     };
     const html = cuerpoDeCorreccion({
       dominio: 'A&B <x>',
