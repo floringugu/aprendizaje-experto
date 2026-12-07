@@ -61,7 +61,10 @@ export interface ItemContenido {
 }
 
 /** Los ítems de un objetivo, en el orden del contenido. */
-export function itemsDelObjetivo<T extends { readonly objetivo: string }>(items: readonly T[], objetivo: string): readonly T[] {
+export function itemsDelObjetivo<T extends { readonly objetivo: string }>(
+  items: readonly T[],
+  objetivo: string,
+): readonly T[] {
   return items.filter((item) => item.objetivo === objetivo);
 }
 
