@@ -8,6 +8,7 @@
 import type { EntradaInicial } from '../../dominio/recu/reintentos.ts';
 import {
   colaInicial,
+  colaTrasNoContar,
   colaTrasResponder,
   esEjemploPendiente,
   esAutoexplicacionPendiente,
@@ -127,6 +128,22 @@ export function terminarSesion(entorno: Entorno, peticion: PeticionDominio): Res
     estado.sesion.cambiar(undefined);
     return aceptar(null);
   });
+}
+
+/**
+ * La sesión en curso tras una respuesta que no cuenta: una pregunta abierta con la nota dudosa, o que la IA no
+ * pudo corregir. El ítem sale de la cola como tras un intento, pero no vuelve ni suma aciertos (@RECU-7.6,
+ * @RECU-7.8). Sin sesión en curso, o en un contexto que no es de una sesión, no cambia nada.
+ */
+export function sesionTrasNoContar(
+  sesionActual: SesionEnCurso | undefined,
+  respuesta: Pick<IntentoNuevo, 'item' | 'contexto'>,
+): SesionEnCurso | undefined {
+  const clase = QUE_HACE_CADA_CONTEXTO[respuesta.contexto].clase;
+  if (sesionActual === undefined || clase === undefined) {
+    return sesionActual;
+  }
+  return { ...sesionActual, cola: colaTrasNoContar(sesionActual.cola, respuesta.item, clase === 'reintento') };
 }
 
 /**

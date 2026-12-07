@@ -32,7 +32,7 @@ type PeticionConfianza = Parameters<CasosDeSesiones['declararConfianza']>[0];
 const SE_RESPONDE_COMO_ABIERTA = (item: string): string =>
   `El ítem ${item} es una pregunta abierta: se responde con responderPreguntaAbierta.`;
 
-function buscarItem(situacion: Situacion, id: string): ItemValidado | undefined {
+export function buscarItem(situacion: Situacion, id: string): ItemValidado | undefined {
   return situacion.contenido.items.find((item) => item.id === id);
 }
 
@@ -62,7 +62,7 @@ function motivoParaNoResponder(
   return undefined;
 }
 
-function itemQueSePuedeResponder(situacion: Situacion, peticion: PeticionItem): Resultado<ItemValidado> {
+export function itemQueSePuedeResponder(situacion: Situacion, peticion: PeticionItem): Resultado<ItemValidado> {
   const item = buscarItem(situacion, peticion.item);
   if (item === undefined) {
     return rechazar(`No existe el ítem ${peticion.item}.`);
@@ -144,26 +144,33 @@ interface RespuestaACorregir extends RespuestaPendiente {
   readonly confianza?: number;
 }
 
+/** Un intento ya corregido, listo para registrar: del ítem, con la fecha y el contexto en que se respondió. */
+export interface IntentoCorregido {
+  readonly item: ItemValidado;
+  readonly fecha: Date;
+  readonly contexto: ContextoRespuesta;
+  readonly correcta: boolean;
+  /** Solo si se pidió: un reintento no la pide (@RECU-6.3). */
+  readonly confianza?: number;
+}
+
 /**
- * Corrige la respuesta comparándola con el contenido, registra el intento, lo cuenta en la sesión en
- * curso (RECU-6) y devuelve el feedback. El feedback sale siempre, acierte o falle (@RECU-2.1), y su
- * explicación es el `feedback` del autor tal cual (@RECU-2.2); en un ítem numérico fallado dice además
- * qué parte falla (@RECU-5.11); en un reintento es el mismo (@RECU-6.3).
+ * Registra el intento, lo cuenta en la sesión en curso (RECU-6) y programa su repaso (PLAN). Lo comparten los
+ * ítems cerrados y las preguntas abiertas (RECU-7.5): un intento es el mismo, lo corrija el contenido o la IA.
  * El intento de un reservado se registra como `transferencia`, sea cual sea el contexto en que se
- * respondió (@MAST-8.4, @INTE-5.4). La sesión que queda y el repaso que deja el intento (PLAN) se
- * calculan antes de tocar el estado, para que un parámetro que falte no deje el intento registrado y la
- * sesión o el repaso sin cambiar.
+ * respondió (@MAST-8.4, @INTE-5.4). La sesión que queda y el repaso que deja el intento se calculan antes
+ * de tocar el estado, para que un parámetro que falte no deje el intento registrado y la sesión o el
+ * repaso sin cambiar.
  */
-function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: RespuestaACorregir): Feedback {
-  const { item } = respuesta;
-  const correccion = corregir(entorno, respuesta.respuesta, item.respuesta);
+export function registrarIntento(entorno: Entorno, situacion: Situacion, corregido: IntentoCorregido): void {
+  const { item } = corregido;
   const intento: IntentoNuevo = sinIndefinidos({
-    fecha: respuesta.fecha,
-    contexto: esReservado(item) ? 'transferencia' : respuesta.contexto,
+    fecha: corregido.fecha,
+    contexto: esReservado(item) ? 'transferencia' : corregido.contexto,
     item: item.id,
     objetivo: item.objetivo,
-    correcta: correccion.correcta,
-    confianza: respuesta.confianza,
+    correcta: corregido.correcta,
+    confianza: corregido.confianza,
   });
   const sesion = sesionTrasElIntento(entorno, situacion.estado.sesion.enCurso, intento);
   const repaso = repasoTrasElIntento(entorno, situacion, { intento, item });
@@ -172,6 +179,28 @@ function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: R
   if (repaso !== undefined) {
     situacion.estado.repasos.programar(item.id, repaso);
   }
+}
+
+/**
+ * Corrige la respuesta comparándola con el contenido, registra el intento (`registrarIntento`) y devuelve
+ * el feedback. El feedback sale siempre, acierte o falle (@RECU-2.1), y su explicación es el `feedback`
+ * del autor tal cual (@RECU-2.2); en un ítem numérico fallado dice además qué parte falla (@RECU-5.11);
+ * en un reintento es el mismo (@RECU-6.3).
+ */
+function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: RespuestaACorregir): Feedback {
+  const { item } = respuesta;
+  const correccion = corregir(entorno, respuesta.respuesta, item.respuesta);
+  registrarIntento(
+    entorno,
+    situacion,
+    sinIndefinidos({
+      item,
+      fecha: respuesta.fecha,
+      contexto: respuesta.contexto,
+      correcta: correccion.correcta,
+      confianza: respuesta.confianza,
+    }),
+  );
   return { ...correccion, respuestaCorrecta: respuestaMostrada(item.respuesta), explicacion: item.feedback };
 }
 
