@@ -129,6 +129,14 @@ Then('la persona ve, en este orden, los pasos:', (tabla: DataTable) => {
     (fila) => PASOS_EN_ORDEN.find(([inicio]) => (fila['contenido'] ?? '').startsWith(inicio))?.[1],
   );
   assert.deepEqual(bucleActual().pasos, esperados);
+  // La fila del paso 1 dice también los cambios de rango por objetivo (BUCL-4): el resultado los trae, vacíos si no hay ninguno.
+  if ((filas[0]?.['contenido'] ?? '').includes('cambios de rango por objetivo')) {
+    assert.notEqual(
+      bucleActual().resultados.cambiosDeRangoPorObjetivo,
+      undefined,
+      'Falta el campo de cambios de rango',
+    );
+  }
 });
 
 Given(

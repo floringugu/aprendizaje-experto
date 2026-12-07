@@ -12,4 +12,10 @@ export class EscenarioBucle {
   intencionAnterior: string | undefined;
   /** Lo que debe seguir igual tras terminar el bucle: el progreso antes de ello (BUCL-3.4). */
   foto: string | undefined;
+  /** Cómo estaban los objetivos en el bucle anterior y cuándo (BUCL-4); `conBucle` es falso si solo hubo diagnóstico. */
+  rangosAntes:
+    | { readonly fecha: string; readonly estados: Readonly<Record<string, string>>; readonly conBucle: boolean }
+    | undefined;
+  /** Lo que la aplicación devolvió al responder los ítems con los que se prepararon los rangos (BUCL-4.6). */
+  readonly avisos: unknown[] = [];
 }
