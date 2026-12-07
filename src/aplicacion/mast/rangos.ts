@@ -34,19 +34,30 @@ export function consultarRangoDeObjetivo(entorno: Entorno, peticion: PeticionObj
   });
 }
 
-/** El rango de un objetivo que existe, con la configuración de ahora y sin escribir nada en el estado. */
-function rangoDelObjetivo(entorno: Entorno, situacion: Situacion, objetivo: string): RangoCalculado {
+/**
+ * El rango de un objetivo que existe, con la configuración de ahora y sin escribir nada en el estado. Con `hasta`,
+ * el que tenía ese día: solo cuentan los intentos, los cambios de dominio, los exámenes finales entregados y las
+ * pruebas de retención de esa fecha o anteriores (la misma sí cuenta); sin él, el de ahora. `bucl-rangos` lo usa para
+ * decir qué cambió desde el bucle anterior (BUCL-4).
+ */
+export function rangoDelObjetivo(
+  entorno: Entorno,
+  situacion: Situacion,
+  objetivo: string,
+  hasta?: Date,
+): RangoCalculado {
   const parametros = entorno.dependencias.leerParametros();
   const { estado } = situacion;
   // La misma selección de ítems e intentos que usa `reevaluarObjetivo`: el rango y el dominio no pueden discrepar.
   const { items, ultimoIntento } = itemsEIntentosDelObjetivo(
     situacion,
     objetivo,
-    intentosQueCuentanDesde(parametros, situacion),
+    intentosQueCuentanDesde(parametros, situacion, hasta),
+    hasta,
   );
   const medida = medirAcierto(items, ultimoIntento);
   return rangoDeObjetivo({
-    dominadoDesde: estado.avance.dominadoDesde(objetivo),
+    dominadoDesde: estado.avance.dominadoDesde(objetivo, hasta),
     hayIntentos: medida.itemsSinIntento < items.length,
     aciertoSinAyuda: medida.aciertoSinAyuda,
     cortes: {
@@ -55,7 +66,12 @@ function rangoDelObjetivo(entorno: Entorno, situacion: Situacion, objetivo: stri
     },
     semanasDeRetencion: parametroListaNumerica(parametros, 'retencion_diferida_semanas'),
     pruebasDeRetencion: estado.respuestas.intentos
-      .filter((intento) => intento.objetivo === objetivo && intento.contexto === 'retencion')
+      .filter(
+        (intento) =>
+          intento.objetivo === objetivo &&
+          intento.contexto === 'retencion' &&
+          (hasta === undefined || intento.fecha.getTime() <= hasta.getTime()),
+      )
       .map((intento) => intento.fecha),
   });
 }

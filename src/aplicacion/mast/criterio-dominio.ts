@@ -42,8 +42,15 @@ interface UmbralYMomento {
  * que lo falló, con `acierto_examen_final`. Sin exámenes entregados no hay ninguno suspendido: el mapa va vacío y el
  * acierto mínimo no se lee.
  */
-export function intentosQueCuentanDesde(parametros: ParametrosJson, { estado }: Situacion): ReadonlyMap<string, Date> {
-  const { entregados } = estado.examen;
+export function intentosQueCuentanDesde(
+  parametros: ParametrosJson,
+  { estado }: Situacion,
+  hasta?: Date,
+): ReadonlyMap<string, Date> {
+  // Con `hasta`, solo los exámenes entregados en esa fecha o antes: los de después no existían (BUCL-4).
+  const entregados = estado.examen.entregados.filter(
+    (examen) => hasta === undefined || examen.entregadoEn.getTime() <= hasta.getTime(),
+  );
   return entregados.length === 0
     ? new Map()
     : intentosCuentanDesde(entregados, parametroNumerico(parametros, 'acierto_examen_final'));
@@ -51,17 +58,18 @@ export function intentosQueCuentanDesde(parametros: ParametrosJson, { estado }: 
 
 /**
  * Los ítems no reservados del objetivo y el último intento de cada uno, solo con los que cuentan desde
- * `cuentanDesde` (@MAST-1.2, @MAST-1.8, @MAST-4.2, TARE-5). Es la misma selección para decidir el dominio y para
- * calcular el rango (MAST-9, MAST-10).
+ * `cuentanDesde` (@MAST-1.2, @MAST-1.8, @MAST-4.2, TARE-5) y, si se da `hasta`, hasta esa fecha incluida. Es la misma
+ * selección para decidir el dominio y para calcular el rango (MAST-9, MAST-10), hoy o en otra fecha (BUCL-4).
  */
 export function itemsEIntentosDelObjetivo(
   { contenido, estado }: Situacion,
   objetivo: string,
   cuentanDesde: ReadonlyMap<string, Date>,
+  hasta?: Date,
 ): { readonly items: readonly string[]; readonly ultimoIntento: ReadonlyMap<string, boolean> } {
   return {
     items: itemsDelObjetivo(sinReservados(contenido.items), objetivo).map((item) => item.id),
-    ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(undefined, cuentanDesde.get(objetivo)),
+    ultimoIntento: estado.respuestas.ultimoIntentoDeCadaItem(undefined, cuentanDesde.get(objetivo), hasta),
   };
 }
 
