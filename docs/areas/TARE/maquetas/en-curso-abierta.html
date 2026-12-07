@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Examen final: una pregunta abierta, con el tiempo que queda</title>
+<link rel="stylesheet" href="examen.css">
+</head>
+<body>
+<main class="pantalla pantalla--sin-pestanas">
+  <div class="cabecera">
+    <a class="boton boton--secundario boton--icono" href="dominio-listo.html" aria-label="Salir del examen: el tiempo sigue contando">
+      <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </a>
+    <h1 class="titulo-barra">Examen final</h1>
+  </div>
+
+  <p class="tiempo" role="timer" aria-label="Tiempo que queda"><span class="tiempo__nombre">Tiempo que queda</span><span class="tiempo__valor">0:48:05</span></p>
+
+  <ol class="fichas__progreso" aria-hidden="true">
+    <li class="fichas__segmento fichas__segmento--lleno"></li><li class="fichas__segmento fichas__segmento--lleno"></li><li class="fichas__segmento fichas__segmento--lleno"></li><li class="fichas__segmento fichas__segmento--lleno"></li><li class="fichas__segmento fichas__segmento--lleno"></li><li class="fichas__segmento fichas__segmento--lleno"></li><li class="fichas__segmento"></li><li class="fichas__segmento"></li><li class="fichas__segmento"></li><li class="fichas__segmento"></li>
+  </ol>
+
+  <form class="pregunta" action="en-curso-abierta.html">
+    <p class="etiqueta texto-suave">Pregunta 7 de 10 · Elasticidad · abierta</p>
+    <h2 class="enunciado">Una panadería sube un 15 % el precio del pan. Explica si le conviene, según la elasticidad de la demanda.</h2>
+    <div class="campo">
+      <label for="respuesta-abierta">Tu respuesta</label>
+      <textarea id="respuesta-abierta" name="respuesta" rows="8">Le conviene si la demanda del pan es inelástica: la cantidad baja menos de lo que sube el precio y los ingresos aumentan. Como el pan es un bien básico y con pocos sustitutos cercanos, es lo más probable.</textarea>
+    </div>
+    <div class="fichas__pie">
+      <a class="boton boton--secundario" href="en-curso-cerrada.html">Anterior</a>
+      <button class="boton" type="submit">Siguiente</button>
+    </div>
+  </form>
+
+  <p class="texto-suave">El tiempo sigue contando aunque salgas de la aplicación. Al acabarse, se entrega lo que haya.</p>
+</main>
+</body>
+</html>
