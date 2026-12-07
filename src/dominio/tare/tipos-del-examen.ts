@@ -21,6 +21,14 @@ export interface Falta {
   readonly objetivo?: string;
   /** El `id` de la pregunta que falla, si la falta es de una pregunta y la pregunta tiene `id`. */
   readonly pregunta?: string;
+  /** Solo `abiertas_fuera_de_proporcion`: las preguntas abiertas que tiene el examen. */
+  readonly abiertas?: number;
+  /** Solo `abiertas_fuera_de_proporcion`: el mínimo de abiertas que debería tener (lo esperado menos uno, sin bajar de 0). */
+  readonly minimo?: number;
+  /** Solo `abiertas_fuera_de_proporcion`: lo esperado más uno. */
+  readonly maximo?: number;
+  /** Solo `repite_enunciado_de_examen_anterior`: cuándo se entregó el examen más reciente que tuvo ese enunciado. */
+  readonly examenDel?: Date;
 }
 
 export interface ModeloDelExamen {
@@ -74,5 +82,6 @@ export interface ContextoDelExamen {
   /** Los ids de los objetivos del dominio: cada uno necesita al menos una pregunta. */
   readonly objetivos: readonly string[];
   readonly enunciadosDelContenido: readonly string[];
-  readonly enunciadosDeExamenes: readonly string[];
+  /** Los enunciados de los exámenes ya entregados, cada uno con la fecha en que se entregó su examen. */
+  readonly enunciadosDeExamenes: readonly { readonly enunciado: string; readonly entregadoEn: Date }[];
 }

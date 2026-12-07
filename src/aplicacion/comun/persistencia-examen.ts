@@ -28,7 +28,8 @@ import type { Registro } from './persistencia-lectura.ts';
 //
 // `criterios` solo lo lleva una abierta que corrigió la IA (TARE-4.5, INST-1.4): una lista de `CriterioCorregido`,
 // [ { "criterio", "notas": [<número>, …], "mediana", "justificacion", "descriptorDeLaMediana",
-//     "descriptorDelNivelMasAlto", "dudosa" }, … ], con los mismos nombres que el tipo.
+//     "descriptorDelNivelMasAlto", "dudosa", "nivelQueBasta"? }, … ], con los mismos nombres que el tipo. `nivelQueBasta`
+// es opcional (un criterio de una tarea no lo tiene, y un guardado anterior al campo tampoco): si está, es un número.
 //
 // `examen` va con los nombres del formato de la IA, tal cual lo dio `comprobarExamen`, y se vuelve a leer con
 // `leerExamen`. Es opcional: quien nunca ha empezado un examen no la tiene.
@@ -125,6 +126,8 @@ function criterioCorregidoDe(campos: Registro, prefijo: string): CriterioCorregi
     descriptorDeLaMediana: texto(campos, 'descriptorDeLaMediana', prefijo),
     descriptorDelNivelMasAlto: texto(campos, 'descriptorDelNivelMasAlto', prefijo),
     dudosa: booleano(campos, 'dudosa', prefijo),
+    // Opcional: sin él la propiedad no está (`exactOptionalPropertyTypes` no admite `undefined`); si está, un número.
+    ...(ausente(campos, 'nivelQueBasta') ? {} : { nivelQueBasta: cifra(campos, 'nivelQueBasta', prefijo) }),
   };
 }
 
