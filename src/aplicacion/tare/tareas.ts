@@ -54,8 +54,28 @@ export interface CorreccionDeTarea {
 export type CodigoAviso =
   'nivel_experto_lo_dan_examenes_finales' | 'definicion_es_convencion_no_estandar' | 'no_da_titulos';
 
+/** Un examen final aprobado, tal como lo lista el nivel experto. */
+export interface ExamenAprobado {
+  /** El día de su entrega, AAAA-MM-DD (UTC, como `otroAprobadoDesde`). */
+  readonly fecha: string;
+  readonly acierto: { readonly acertadas: number; readonly cuentan: number };
+  /** El acierto por cien, entero de 0 a 100. */
+  readonly porcentaje: number;
+}
+
+/** Las cifras de la regla del nivel experto que citan sus textos, de `config/parametros/`. */
+export interface ReglaDelNivel {
+  readonly examenesRequeridos: number;
+  /** `acierto_examen_final` en porcentaje entero, de 0 a 100. */
+  readonly aciertoParaAprobar: number;
+  readonly separacionMinimaMeses: number;
+}
+
 export interface NivelExperto {
   readonly cumpleDefinicionOperativa: boolean;
+  /** Todos los exámenes finales aprobados, del más antiguo al más reciente, aunque no cuenten para la separación. */
+  readonly examenesAprobados: readonly ExamenAprobado[];
+  readonly regla: ReglaDelNivel;
   readonly avisos: readonly CodigoAviso[];
   /** AAAA-MM-DD: desde cuándo un examen final aprobado da el nivel; `undefined` si no hay un aprobado que lo fije (TARE-3.7). */
   readonly otroAprobadoDesde: string | undefined;

@@ -51,13 +51,30 @@ describe('consultarOfertaExamenFinal', () => {
 });
 
 describe('consultarExamenFinal', () => {
-  it('@TARE-2.6 con un examen en curso lo da presentado, sin las respuestas que lleva y como entregado: false', () => {
+  it('@TARE-2.6 con un examen en curso lo da presentado, con las respuestas que lleva y como entregado: false', () => {
     const { casos, estado } = prepararExamen();
     estado.examen.empezar(EXAMEN_COMPROBADO, INICIO);
     estado.examen.responder('C1', 'b');
     expect(casos.consultarExamenFinal(PETICION)).toStrictEqual(
-      aceptar({ entregado: false, examen: presentar(EXAMEN_COMPROBADO, INICIO) }),
+      aceptar({ entregado: false, examen: presentar(EXAMEN_COMPROBADO, INICIO, new Map([['C1', 'b']])) }),
     );
+  });
+
+  it('@TARE-2.6 una respuesta guardada con responderPreguntaDelExamen aparece al consultar el examen', () => {
+    const { casos, estado } = prepararExamen();
+    estado.examen.empezar(EXAMEN_COMPROBADO, INICIO);
+    casos.responderPreguntaDelExamen({ dominio: DOMINIO, pregunta: 'C2', respuesta: 'a' });
+    casos.responderPreguntaDelExamen({ dominio: DOMINIO, pregunta: 'C2', respuesta: 'c' });
+    const estadoDelExamen = casos.consultarExamenFinal(PETICION);
+    const preguntas =
+      estadoDelExamen.ok && !estadoDelExamen.valor.entregado ? estadoDelExamen.valor.examen.preguntas : [];
+    // La última respuesta sustituye a la anterior; las preguntas sin responder no llevan la propiedad.
+    expect(preguntas.map(({ id, respuesta }) => [id, respuesta])).toStrictEqual([
+      ['C1', undefined],
+      ['C2', 'c'],
+      ['C3', undefined],
+      ['A1', undefined],
+    ]);
   });
 
   it('@TARE-2.10 sin examen en curso da el último entregado: cuántas preguntas tienen respuesta y cuántas no', async () => {
@@ -84,7 +101,7 @@ describe('consultarExamenFinal', () => {
     estado.examen.registrar({ entregadoEn: INICIO, preguntas: [] });
     estado.examen.empezar(EXAMEN_COMPROBADO, INICIO);
     expect(casos.consultarExamenFinal(PETICION)).toStrictEqual(
-      aceptar({ entregado: false, examen: presentar(EXAMEN_COMPROBADO, INICIO) }),
+      aceptar({ entregado: false, examen: presentar(EXAMEN_COMPROBADO, INICIO, new Map()) }),
     );
   });
 

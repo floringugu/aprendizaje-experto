@@ -1,4 +1,5 @@
-import { comprobarExamen, type ContextoDelExamen } from '../../dominio/tare/examen-final.ts';
+import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
+import { comprobarExamen, type ContextoDelExamen, type Falta } from '../../dominio/tare/examen-final.ts';
 import { enDominio, type Entorno, type Situacion } from '../comun/estado.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type {
@@ -10,7 +11,14 @@ import type {
 } from '../comun/puertos.ts';
 import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
 import { documentosDelMaterial, lecturaDelDocumento } from '../mate/material-guardado.ts';
-import { entregarSiSeAcabo, presentar, todosDominados, type ResultadoDeEmpezar } from './examen-final.ts';
+import {
+  entregarSiSeAcabo,
+  presentar,
+  todosDominados,
+  type FaltaPresentada,
+  type ResultadoDeEmpezar,
+} from './examen-final.ts';
+import { soloElDia } from './formato-de-datos.ts';
 
 // Empezar el «Examen final»: la IA reconoce los exámenes del material, escribe el examen con ellos de modelo (o
 // con los que busque en internet, si no hay ninguno), y la aplicación lo comprueba antes de presentarlo (TARE-2.3
@@ -31,8 +39,12 @@ import { entregarSiSeAcabo, presentar, todosDominados, type ResultadoDeEmpezar }
  * 6. Si la IA da `null` (no encontró modelos en internet): no presentado, con la falta `sin_modelos` y la oferta
  *    `subir_examen_al_material` (TARE-2.5).
  * 7. Lo comprueba con `comprobarExamen` (los mismos enunciados, separados en los del contenido y los de los
- *    exámenes). Con faltas: no presentado, con ellas y la oferta `pedirlo_otra_vez` (TARE-2.7, TARE-3.3).
- * 8. Si no, empieza el examen con la hora del reloj y lo presenta (`presentar`).
+ *    exámenes; a estos últimos, con la fecha en que se entregó su examen, `entregadoEn`, que la IA no recibe). Con
+ *    faltas: no presentado, con ellas y la oferta `pedirlo_otra_vez` (TARE-2.7, TARE-3.3). Cada falta lleva sus
+ *    números (`abiertas`, `minimo` y `maximo` en `abiertas_fuera_de_proporcion`) y, en
+ *    `repite_enunciado_de_examen_anterior`, `examenDel`: el día AAAA-MM-DD (UTC) del examen más reciente con ese
+ *    enunciado (`soloElDia`).
+ * 8. Si no, empieza el examen con la hora del reloj y lo presenta (`presentar`, sin respuestas).
  * Si la IA rechaza su promesa, la promesa de este caso se rechaza con el mismo error, sin cambiar nada: la pantalla
  * dice el motivo, como en la redacción del material.
  */
@@ -132,13 +144,16 @@ async function reconocerModelos(
   });
 }
 
-/** Lo que ya ha visto la persona (los ítems del contenido y los exámenes entregados) y lo que el examen tiene que cubrir. */
+/**
+ * Lo que ya ha visto la persona (los ítems del contenido y los exámenes entregados, cada enunciado con la fecha de su
+ * examen) y lo que el examen tiene que cubrir.
+ */
 function contextoDelExamen({ contenido, estado }: Situacion): ContextoDelExamen {
   return {
     objetivos: contenido.objetivos.map(({ id }) => id),
     enunciadosDelContenido: contenido.items.map(({ enunciado }) => enunciado),
-    enunciadosDeExamenes: estado.examen.entregados.flatMap(({ preguntas }) =>
-      preguntas.map(({ enunciado }) => enunciado),
+    enunciadosDeExamenes: estado.examen.entregados.flatMap(({ entregadoEn, preguntas }) =>
+      preguntas.map(({ enunciado }) => ({ enunciado, entregadoEn })),
     ),
   };
 }
@@ -152,18 +167,24 @@ function peticionDeExamen(situacion: Situacion, modelos: readonly ModeloConLectu
     documentosDeLosModelos: modelos.map(({ lectura }) => lectura),
     // Con algún modelo en el material, la IA no busca otros fuera (TARE-2.3, TARE-2.4).
     puedeBuscarEnInternet: modelos.length === 0,
-    enunciadosVistos: [...enunciadosDelContenido, ...enunciadosDeExamenes],
+    // A la IA solo le llegan los textos: la fecha de cada examen es para las líneas de las faltas, no para ella.
+    enunciadosVistos: [...enunciadosDelContenido, ...enunciadosDeExamenes.map(({ enunciado }) => enunciado)],
   };
+}
+
+/** Una falta del dominio como la ve la pantalla: con `examenDel` (si lo tiene) como día AAAA-MM-DD en UTC, no como `Date`. */
+function faltaPresentada({ examenDel, ...resto }: Falta): FaltaPresentada {
+  return { ...resto, ...sinIndefinidos({ examenDel: examenDel === undefined ? undefined : soloElDia(examenDel) }) };
 }
 
 /** Los pasos 7 y 8: lo comprueba y, si cumple, empieza a contar el tiempo desde ahora y lo presenta. */
 function comprobarYEmpezar(entorno: Entorno, situacion: Situacion, examen: unknown): Resultado<ResultadoDeEmpezar> {
   const lectura = comprobarExamen(examen, contextoDelExamen(situacion));
   if (!lectura.ok) {
-    return aceptar({ presentado: false, faltas: lectura.faltas, ofrece: 'pedirlo_otra_vez' });
+    return aceptar({ presentado: false, faltas: lectura.faltas.map(faltaPresentada), ofrece: 'pedirlo_otra_vez' });
   }
   // La hora se lee ahora y no al empezar: lo que tarda la IA en escribir el examen no cuenta como tiempo de la persona.
   const empezadoEn = entorno.dependencias.reloj.ahora();
   situacion.estado.examen.empezar(lectura.examen, empezadoEn);
-  return aceptar({ presentado: true, examen: presentar(lectura.examen, empezadoEn) });
+  return aceptar({ presentado: true, examen: presentar(lectura.examen, empezadoEn, new Map()) });
 }
