@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cuerpoDeElegirDominio } from '../../../../src/interfaz/pantallas/material/elegir-dominio.ts';
+import { botonDeAnadir, hojaDeAnadir } from '../../../../src/interfaz/pantallas/material/hoja-de-anadir.ts';
 import type { VistaDeMaterial } from '../../../../src/interfaz/pantallas/material/vista.ts';
 import { cuerpoDeMaterial } from '../../../../src/interfaz/pantallas/mate-material.ts';
 
@@ -11,9 +12,14 @@ function vistaDe(cambios: Partial<VistaDeMaterial> = {}): VistaDeMaterial {
   return { dominios: [], documentos: [], borrador: { estado: 'ninguno' }, ...cambios };
 }
 
+const CABECERA = '<main class="pantalla"><h1>Material</h1>';
+// El botón «Añadir archivos» va antes del bloque del dominio y la hoja, tras él, al final del `<main>`.
 const ABRIR =
-  '<main class="pantalla"><h1>Material</h1>' +
+  CABECERA +
+  botonDeAnadir() +
   '<section class="bloque" aria-labelledby="titulo-dominio"><h2 id="titulo-dominio">Dominio</h2>';
+/** El cierre del bloque, la hoja con los dominios dados y el cierre del `<main>`. */
+const cerrar = (dominios: readonly string[] = []): string => `</section>${hojaDeAnadir(dominios)}</main>`;
 const SIN_DOMINIOS = '<p>Aún no hay ningún dominio con contenido aprobado.</p>';
 const INPUT =
   '<input id="dominio" name="dominio" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required';
@@ -31,12 +37,12 @@ describe('cuerpoDeElegirDominio: la página entera', () => {
         '<ul class="lista"><li><a href="/material?dominio=ficticio">ficticio</a></li>' +
         '<li><a href="/material?dominio=otro">otro</a></li></ul>' +
         FORMULARIO +
-        '</section></main>',
+        cerrar(['ficticio', 'otro']),
     );
   });
 
   it('sin dominios dice que aún no hay ninguno, en lugar de la lista, y deja el formulario', () => {
-    expect(cuerpoDeElegirDominio(vistaDe())).toBe(ABRIR + SIN_DOMINIOS + FORMULARIO + '</section></main>');
+    expect(cuerpoDeElegirDominio(vistaDe())).toBe(ABRIR + SIN_DOMINIOS + FORMULARIO + cerrar());
   });
 
   it('con dominios no dice que no haya ninguno, y sin ellos no deja una lista vacía', () => {
@@ -60,7 +66,8 @@ describe('cuerpoDeElegirDominio: los enlaces de los dominios', () => {
 
 describe('cuerpoDeElegirDominio: el formulario', () => {
   it('sin error es un GET a /material sin marcas de error', () => {
-    const cuerpo = cuerpoDeElegirDominio(vistaDe());
+    // La hoja de añadir lleva sus propios `aria-describedby`: se mira solo el bloque del dominio.
+    const cuerpo = cuerpoDeElegirDominio(vistaDe()).split('</section>')[0] ?? '';
     expect(cuerpo).toContain('<form method="get" action="/material">');
     expect(cuerpo).toContain('<label for="dominio">Nombre del dominio</label>');
     expect(cuerpo).not.toContain('aria-invalid');
@@ -142,12 +149,12 @@ describe('cuerpoDeElegirDominio: el aviso de una subida que no añadió nada', (
   it('va tras el título y antes del bloque del dominio, con role status y tabindex -1', () => {
     const cuerpo = cuerpoDeElegirDominio(vistaDe({ avisoDeSubida: 'No se ha añadido nada.' }));
     expect(cuerpo).toBe(
-      '<main class="pantalla"><h1>Material</h1>' +
+      CABECERA +
         '<div class="bloque bloque--limon" id="aviso-de-subida" role="status" tabindex="-1"><p>No se ha añadido nada.</p></div>' +
-        ABRIR.slice('<main class="pantalla"><h1>Material</h1>'.length) +
+        ABRIR.slice(CABECERA.length) +
         SIN_DOMINIOS +
         FORMULARIO +
-        '</section></main>',
+        cerrar(),
     );
   });
 
@@ -159,5 +166,41 @@ describe('cuerpoDeElegirDominio: el aviso de una subida que no añadió nada', (
 
   it('sin aviso no hay bloque', () => {
     expect(cuerpoDeElegirDominio(vistaDe())).not.toContain('aviso-de-subida');
+  });
+});
+
+describe('cuerpoDeElegirDominio: el botón «Añadir archivos» y su hoja', () => {
+  it('sin dominio abierto salen el botón y la hoja, y el botón abre la hoja por su id', () => {
+    const cuerpo = cuerpoDeMaterial(vistaDe());
+    expect(cuerpo).toContain(botonDeAnadir());
+    expect(cuerpo).toContain(hojaDeAnadir([]));
+    expect(cuerpo).toContain('command="show-modal" commandfor="hoja-anadir"');
+    expect(cuerpo).toContain('<dialog class="hoja" id="hoja-anadir"');
+  });
+
+  it('con un dominio abierto, la página del dominio no lleva ni el botón ni la hoja', () => {
+    const cuerpo = cuerpoDeMaterial(vistaDe({ dominio: 'ficticio', dominios: ['ficticio'] }));
+    expect(cuerpo).not.toContain('Añadir archivos');
+    expect(cuerpo).not.toContain('hoja-anadir');
+    expect(cuerpo).not.toContain('<dialog');
+  });
+
+  it('el botón va antes de la lista de dominios y la hoja, al final del main y tras el bloque', () => {
+    const cuerpo = cuerpoDeElegirDominio(vistaDe({ dominios: ['ficticio'] }));
+    expect(cuerpo.indexOf(botonDeAnadir())).toBeLessThan(cuerpo.indexOf('<ul class="lista">'));
+    expect(cuerpo.indexOf(botonDeAnadir())).toBeLessThan(cuerpo.indexOf('<section'));
+    expect(cuerpo.endsWith(`</section>${hojaDeAnadir(['ficticio'])}</main>`)).toBe(true);
+  });
+
+  it('con un aviso de subida, el aviso va antes del botón', () => {
+    const cuerpo = cuerpoDeElegirDominio(vistaDe({ avisoDeSubida: 'No se ha añadido nada.' }));
+    expect(cuerpo.indexOf('aviso-de-subida')).toBeLessThan(cuerpo.indexOf(botonDeAnadir()));
+  });
+
+  it('la hoja ofrece como opciones los dominios de la vista, y es lo único que sube ficheros desde la página', () => {
+    const cuerpo = cuerpoDeElegirDominio(vistaDe({ dominios: ['uno', 'dos'] }));
+    expect(cuerpo).toContain('<option value="uno"><option value="dos"></datalist>');
+    expect(cuerpo.match(/type="file"/g)).toHaveLength(1);
+    expect(cuerpo.match(/enctype="multipart\/form-data"/g)).toHaveLength(1);
   });
 });
