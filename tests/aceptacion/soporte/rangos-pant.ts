@@ -129,6 +129,7 @@ export function ponerElDominioEnFase(mundo: Mundo, textoFase: string): void {
   const fase = aFase(textoFase);
   if (fase === 'diagnostico') {
     mundo.diagnosticoPrevio = false;
+    mundo.descartarPreparacion();
     mundo.preparar(() => {
       aceptado(mundo.aplicacion().abrirDominio({ dominio: mundo.dominio }));
     });
