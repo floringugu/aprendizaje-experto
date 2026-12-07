@@ -99,16 +99,29 @@ export function conCasos(peticion: PeticionDePantalla, casos: Partial<Aplicacion
   return { ...peticion, aplicacion: { ...peticion.aplicacion, ...casos } };
 }
 
-/** La misma petición como el `POST` de un formulario: sus campos y, si los hay, los ficheros de un `multipart`. */
+/**
+ * La misma petición como el `POST` de un formulario: sus campos y, si los hay, los ficheros de un `multipart`. Cada
+ * campo admite un fichero suelto o una lista; se guardan siempre como lista, igual que el servidor.
+ */
 export function conFormulario(
   peticion: PeticionDePantalla,
   campos: Readonly<Record<string, string>>,
-  archivos?: Readonly<Record<string, ArchivoSubido>>,
+  archivos?: Readonly<Record<string, ArchivoSubido | readonly ArchivoSubido[]>>,
 ): PeticionDePantalla {
   const parametros = new URLSearchParams(campos);
-  return archivos === undefined
-    ? { ...peticion, parametros }
-    : { ...peticion, parametros, archivos: new Map(Object.entries(archivos)) };
+  if (archivos === undefined) {
+    return { ...peticion, parametros };
+  }
+  const listas = Object.entries(archivos).map(([campo, valor]): [string, readonly ArchivoSubido[]] => [
+    campo,
+    esLista(valor) ? valor : [valor],
+  ]);
+  return { ...peticion, parametros, archivos: new Map(listas) };
+}
+
+/** Si el valor de un campo de ficheros es una lista y no un fichero suelto. */
+function esLista(valor: ArchivoSubido | readonly ArchivoSubido[]): valor is readonly ArchivoSubido[] {
+  return Array.isArray(valor);
 }
 
 /** Corre la acción `POST` de `ruta` de la pantalla y devuelve adónde redirige; falla si la pantalla no tiene esa acción. */

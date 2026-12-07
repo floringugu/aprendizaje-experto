@@ -2,7 +2,7 @@
 fase: impl
 area: PANT
 depende: [pant-cache-estaticos]
-toca: [src/interfaz/servidor-http.ts, src/interfaz/render/pantalla-web.ts, src/interfaz/pantallas/mate-material.ts, src/interfaz/pantallas/material/, src/interfaz/pantallas/ajustes/acciones-de-temas.ts, src/interfaz/publico/hoja-dialogo.css, tests/unidad/interfaz/servidor-http-subida.test.ts, tests/unidad/interfaz/servidor-de-prueba.ts, tests/unidad/interfaz/pantallas/mate-material-*.test.ts, tests/unidad/interfaz/pantallas/material/, tests/unidad/interfaz/pantallas/ajustes/, tests/unidad/interfaz/pantallas/peticion-de-prueba.ts, src/interfaz/publico/estilo/componentes/hoja.css, docs/areas/PANT/maquetas/, docs/areas/PANT.md, docs/areas/PANT/capturas/, docs/deuda-diseno.md, docs/tickets/pant-anadir-archivos.md]
+toca: [src/interfaz/servidor-http.ts, src/interfaz/formulario-http.ts, src/interfaz/render/pantalla-web.ts, src/interfaz/pantallas/mate-material.ts, src/interfaz/pantallas/material/, src/interfaz/pantallas/ajustes/acciones-de-temas.ts, src/interfaz/publico/hoja-dialogo.css, tests/unidad/interfaz/servidor-http-subida.test.ts, tests/unidad/interfaz/servidor-de-prueba.ts, tests/unidad/interfaz/pantallas/mate-material-*.test.ts, tests/unidad/interfaz/pantallas/material/, tests/unidad/interfaz/pantallas/ajustes/, tests/unidad/interfaz/pantallas/peticion-de-prueba.ts, src/interfaz/publico/estilo/componentes/hoja.css, docs/areas/PANT/maquetas/, docs/areas/PANT.md, docs/areas/PANT/capturas/, docs/deuda-diseno.md, docs/tickets/pant-anadir-archivos.md]
 estado: abierto
 ---
 # PANT: un botón «Añadir archivos» arriba en Material, con varios ficheros y el dominio en el mismo formulario

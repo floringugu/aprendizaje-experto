@@ -1,5 +1,6 @@
 import type { Aplicacion } from '../../aplicacion/comun/aplicacion.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
+import { BYTES_MAXIMOS_DESCARGA_WEB } from '../../dominio/comun/unidades.ts';
 import type { Pestana } from './documento.ts';
 
 // Lo que exporta cada fichero de `src/interfaz/pantallas/` como `pantalla` (PANT, «Una pantalla por fichero»).
@@ -13,11 +14,19 @@ export interface PeticionDePantalla {
   /** La consulta de la URL (`?dominio=…`) en un `GET`, o el cuerpo del formulario en un `POST`. */
   readonly parametros: URLSearchParams;
   /**
-   * Los ficheros de un formulario `multipart/form-data`, por el nombre de su campo (`<input type="file" name="fichero">`).
-   * Solo lo trae un `POST` de ese tipo; un campo de fichero sin fichero elegido no aparece (ticket
-   * `pant-pantallas-material`, «Material y lo que tarda en el PC» de `docs/areas/PANT.md`).
+   * Los ficheros de un formulario `multipart/form-data`, por el nombre de su campo (`<input type="file" name="fichero"
+   * multiple>`): todos los de ese campo, en el orden en que llegaron. Solo lo trae un `POST` de ese tipo; un campo de
+   * fichero sin fichero elegido no aparece (ticket `pant-pantallas-material`, «Material y lo que tarda en el PC» de
+   * `docs/areas/PANT.md`; varios por campo, ticket `pant-anadir-archivos`).
    */
-  readonly archivos?: ReadonlyMap<string, ArchivoSubido>;
+  readonly archivos?: ReadonlyMap<string, readonly ArchivoSubido[]>;
+  /**
+   * `true` si el `POST` era un multipart que pasa de `BYTES_MAXIMOS_DE_UNA_SUBIDA` (más el margen del envoltorio): el
+   * servidor lo ha leído entero para poder contestar, pero no lo guarda, y la acción recibe `parametros` y `archivos`
+   * vacíos. Solo lo trae ese caso (en los demás, el campo no existe). Una acción que no sabe qué decir de él trata la
+   * petición como un formulario vacío.
+   */
+  readonly subidaDemasiadoGrande?: true;
 }
 
 /** Un fichero que sube la persona: su nombre tal como lo manda el navegador (sin validar) y sus bytes. */
@@ -25,6 +34,12 @@ export interface ArchivoSubido {
   readonly nombre: string;
   readonly bytes: Uint8Array;
 }
+
+/** Las descargas que caben en una subida entera. */
+const DESCARGAS_POR_SUBIDA = Number('4');
+
+/** Lo más que admite una subida entera (todos los ficheros de un `POST` multipart): 200 MiB, cuatro descargas. */
+export const BYTES_MAXIMOS_DE_UNA_SUBIDA = DESCARGAS_POR_SUBIDA * BYTES_MAXIMOS_DESCARGA_WEB;
 
 /** Una página ya convertida en HTML, sin el documento: lo pone `documento`. */
 export interface Pagina {
