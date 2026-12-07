@@ -25,14 +25,14 @@ El relevo de una conversación del área no va en este fichero: va en `reports/r
 
 **El servidor.**
 
-- Escucha en `::`, que en Linux admite IPv4 e IPv6 a la vez; una IPv4 llega como `::ffff:192.168.…` y el filtro la normaliza. El filtro rechaza lo que no venga de loopback, de una red privada (10/8, 172.16/12, 192.168/16, enlace local) o de `fc00::/7`. Es una función pura sobre la dirección remota. La dirección del QR sale de la primera IPv4 privada de `os.networkInterfaces()`; `DIRECCION` la sustituye si hay VPN o Docker de por medio.
-- **Host permitido.** Cada petición tiene que traer en `Host` uno de estos: `localhost`, `127.0.0.1`, `[::1]`, la dirección del QR o la de `DIRECCION`, con el puerto del servidor. Si no, 421 sin datos. Esto para el *DNS rebinding*: una web maliciosa abierta en el navegador del PC que hace que su dominio apunte a 127.0.0.1 manda su propio `Host`, así que no puede leer `/emparejar` ni robar la clave.
+- Escucha en `::`, que en Linux admite IPv4 e IPv6 a la vez; una IPv4 llega como `::ffff:192.168.…` y el filtro la normaliza. El filtro rechaza lo que no venga de loopback, de una red privada (10/8, 172.16/12, 192.168/16, enlace local), de `fc00::/7` (donde caben las IPv6 de Tailscale, `fd7a:115c:a1e0::/48`) o de `100.64.0.0/10`, el rango IPv4 de Tailscale, que se acepta siempre, tenga el PC Tailscale o no (ticket `pant-tailscale`, 07-12-2026). Es una función pura sobre la dirección remota. La dirección del QR sale de `os.networkInterfaces()`: la primera IPv4 de Tailscale si el PC tiene una, si no la primera IPv4 privada, si no `localhost`; `DIRECCION` manda sobre las dos (hay VPN o Docker de por medio). Se usa la dirección IP y no el nombre de MagicDNS. La elección está en `nombresDelServidor`, en `src/interfaz/filtro.ts`, que se prueba aparte porque `servidor.ts` arranca el servidor al importarlo.
+- **Host permitido.** Cada petición tiene que traer en `Host` uno de estos: `localhost`, `127.0.0.1`, `[::1]`, la dirección del QR (la de Tailscale, si el PC la tiene) o la de casa, o solo la de `DIRECCION` si está, con el puerto del servidor. Así un móvil emparejado por la dirección de casa sigue entrando en casa después de que el QR pase a llevar la de Tailscale. Si no, 421 sin datos. Esto para el *DNS rebinding*: una web maliciosa abierta en el navegador del PC que hace que su dominio apunte a 127.0.0.1 manda su propio `Host`, así que no puede leer `/emparejar` ni robar la clave.
 - `GET /emparejar` solo responde desde loopback y con `Host` de loopback: es la página del PC con el QR (SVG) y una clave nueva en cada carga. Al arrancar, el servidor escribe en la terminal el enlace `http://localhost:<puerto>/emparejar`.
 - `GET /entrar?clave=…` llama a `emparejar`. Si acepta, pone la cookie `dispositivo` (`HttpOnly`, `SameSite=Lax`, un año) y redirige a `/`; si no, 403 con «Esta clave no vale: abre otro QR en el PC». Es `Lax` y no `Strict` porque el enlace lo abre la cámara, desde otra app: Safari en iOS lo cuenta como navegación entre sitios y, con `Strict`, no mandaría la cookie en la redirección. El móvil vería un 403 con la clave ya gastada. Los `POST` ya los protege `Origin`.
 - **Ficheros estáticos sin emparejar.** El CSS, las fuentes y el código del cliente se sirven a cualquiera que pase el filtro y el `Host`. No llevan nada del progreso, y la página del QR del PC, que nunca se empareja, los necesita.
 - Las páginas y las acciones exigen dispositivo emparejado, y sin él dan el mismo 403, sin datos. Las cabeceras van con `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` y una CSP `default-src 'self'`. Un `POST` exige además un `Origin` cuyo host, una vez quitado el esquema (`new URL(origin).host`), sea igual al `Host` de la petición. `Origin` lleva `http://` y `Host` no, así que compararlos tal cual nunca coincidiría. Con `same-origin` el navegador manda el `Origin` real en un `<form method="post">` al propio servidor; con `no-referrer` mandaba `Origin: null` y todo formulario plano daba 403.
 - Inter (`InterVariable.woff2`, todos los pesos en un fichero; ticket `pant-maquetas`, que sustituye a Selawik del §17.2) va en git, con su `LICENSE.txt`, en `src/interfaz/publico/fuentes/`, y se sirve desde allí.
-- Sigue sin haber HTTPS (§17.5): la clave de un solo uso, el filtro de direcciones y el `Host` permitido son lo único que protege el progreso en la wifi de casa.
+- Sigue sin haber HTTPS (§17.5): la clave de un solo uso, el filtro de direcciones y el `Host` permitido son lo único que protege el progreso en la wifi de casa. Fuera de casa, por Tailscale, el tráfico va cifrado de extremo a extremo (WireGuard), así que la falta de HTTPS sigue valiendo. Quien limita qué dispositivos llegan es la red privada de Tailscale (su cuenta y sus ACL), no el servidor: el filtro acepta todo `100.64.0.0/10`, y a partir de ahí protegen, como en casa, la clave de un solo uso, la cookie del dispositivo emparejado y el `Host`. La frase del §17.5 («el servidor no se abre fuera de ella») la reabre el ticket `arnes-plan-tailscale`.
 
 **Una pantalla por fichero (ticket `pant-pantallas`).** Para que las áreas que añaden pantallas no compartan ningún fichero, y sus carriles puedan ir a la vez:
 
@@ -163,10 +163,25 @@ El dueño eligió las tres propuestas el 31-10-2026. Se pagan en el ticket `pant
 
 No propongo D5, D15 ni D4: cambian la firma de algo que usa `mundo.ts` o los pasos, que en la fase impl no se tocan. Tampoco D8 ni D22 (grandes, y las pantallas funcionan con los textos de hoy). Que no se paguen con PANT no las borra: siguen en `docs/deuda-diseno.md` para otra área. Si prefieres otras, o ninguna, hace falta una línea que diga por qué.
 
+## Usarla fuera de casa
+
+Con Tailscale el móvil llega al PC desde cualquier red, sin abrir ningún puerto del router. Se hace una vez:
+
+1. En el PC, instala Tailscale desde <https://tailscale.com/download> e inicia sesión con tu cuenta.
+2. En el móvil, instala la aplicación de Tailscale e inicia sesión con **la misma cuenta**. Déjala conectada.
+3. Reinicia el servidor (`npm run servidor`) con Tailscale ya conectado en el PC: al arrancar elige la dirección de Tailscale (100.x.y.z) para el QR.
+4. En el PC, abre `http://localhost:<puerto>/emparejar` y escanea el QR con el móvil, con Tailscale conectado. El móvil queda emparejado por la dirección de Tailscale.
+
+Desde entonces el móvil entra por esa misma dirección en casa y fuera. Si ya estaba emparejado por la dirección de casa, sigue entrando en casa sin repetir nada, pero fuera de casa necesita este emparejamiento nuevo, porque la cookie es del nombre del servidor y la de casa no vale para 100.x.y.z.
+
+Nada más cambia: `GET /emparejar` solo responde desde el propio PC (origen y `Host` de loopback, `localhost`), la clave es de un solo uso, la cookie es la misma y no hay HTTPS. Con `DIRECCION`, el servidor solo acepta esa dirección como `Host` y el QR lleva esa: por Tailscale solo se entra si `DIRECCION` es la 100.x.y.z del PC.
+
 ## Interfaces descartadas y por qué
 
 - **Elegida:** la puerta en la aplicación (A de «Dos interfaces»), con el emparejamiento, los ajustes y el guardado como casos de uso.
 - **Descartada:** la puerta en el servidor (B). Motivo: los escenarios no pueden importar `src/interfaz`, no reutilizan los pasos de las otras áreas y no controlan el reloj. Se completa al cerrar el área con lo que enseñe la implementación.
+
+- **Elegida (`pant-tailscale`):** el rango y la elección del nombre dentro de `filtro.ts`, con `nombresDelServidor` como función pura. **Descartada:** ejecutar `tailscale ip -4` desde `servidor.ts` y pasar las redes de fuera al filtro. Pide el binario en el `PATH`, un proceso hijo al arrancar y un fallo que tratar, para una dirección que ya está en `os.networkInterfaces()`; y un filtro parametrizable es lo que el dueño descartó (07-12-2026).
 
 ## Deuda pagada
 
