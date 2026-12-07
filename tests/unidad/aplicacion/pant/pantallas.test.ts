@@ -131,9 +131,7 @@ function ficherosContandoLecturas(ficheros: Ficheros, lecturasQueVen = Number.PO
       lecturas += 1;
       return lecturas <= lecturasQueVen ? ficheros.leer(ruta) : undefined;
     },
-    escribir: (ruta, bytes) => {
-      ficheros.escribir(ruta, bytes);
-    },
+    escribir: ficheros.escribir.bind(ficheros),
   };
   return { ficheros: contando, lecturas: () => lecturas };
 }
@@ -203,6 +201,7 @@ describe('modeloDeHoy: un dominio en curso (@MAST-1.1)', () => {
           { objetivo: 'O2', estado: 'cerrado' },
         ],
         repasosPendientes: false,
+        examenFinal: 'al_dominar_todos',
       },
     ]);
   });
@@ -224,6 +223,7 @@ describe('modeloDeHoy: un dominio en curso (@MAST-1.1)', () => {
         ],
         // La prueba de retención de O3 es dentro de una semana: todavía no toca.
         repasosPendientes: false,
+        examenFinal: 'al_dominar_todos',
       },
     ]);
   });

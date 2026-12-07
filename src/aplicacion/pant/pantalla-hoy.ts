@@ -3,6 +3,7 @@ import { abrirDominio } from '../diag/diagnostico.ts';
 import { leerDominios } from '../mate/indice-de-dominios.ts';
 import { consultarProgreso } from '../mast/progreso.ts';
 import { consultarRepasos } from '../plan/repasos.ts';
+import { crearCasosDeExamenFinal } from '../tare/examen-final.ts';
 import { tomarElAviso } from './aviso.ts';
 import type { DominioDeHoy, ModeloDeHoy } from './pantallas.ts';
 import { leerTemaElegido } from './selector-de-tema.ts';
@@ -71,5 +72,13 @@ function dominioEnCurso(entorno: Entorno, dominio: string): DominioDeHoy {
     objetivos: progreso.valor.objetivos.map(({ objetivo, estado }) => ({ objetivo, estado })),
     // Una fecha igual a ahora ya toca: «de ahora o anterior».
     repasosPendientes: repasos.valor.some((repaso) => repaso.fecha.getTime() <= ahora),
+    examenFinal: examenFinalDe(entorno, dominio),
   };
+}
+
+// El estado del examen final en Hoy (TARE-2.1, TARE-2.2). Si la consulta rechaza, no se bloquea todo el dominio por
+// ello: se queda en `al_dominar_todos`, que no ofrece nada que no se pueda empezar.
+function examenFinalDe(entorno: Entorno, dominio: string): 'ofrecido' | 'al_dominar_todos' {
+  const oferta = crearCasosDeExamenFinal(entorno).consultarOfertaExamenFinal({ dominio });
+  return oferta.ok && oferta.valor.ofrecido ? 'ofrecido' : 'al_dominar_todos';
 }
