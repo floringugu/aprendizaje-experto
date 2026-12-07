@@ -20,10 +20,6 @@ export type CatalogoDeIconos = readonly AmbitoDeIconos[];
 /** El icono que se enseña si un objetivo no tiene ninguno (PANT-14.2). */
 export const ICONO_DE_RESPALDO = 'tema-general';
 
-// Pendiente de la duda 1 del ticket `mate-iconos-datos`: cuántos sugeridos lleva un objetivo (11) no está en
-// `config/parametros/` y el lint no deja un número suelto en src/. Hasta que se resuelva, `iconosSugeridos` recibe la
-// cantidad como parámetro `cuantos`.
-
 /** Lo que fija la configuración: el largo máximo del nombre y el catálogo. */
 export interface ReglasDeNombre {
   readonly maximo: number;
@@ -61,18 +57,13 @@ export function fallaNombreEIcono(nombre: unknown, icono: unknown, reglas: Regla
 }
 
 /**
- * Los `cuantos` (11) iconos sugeridos de un objetivo con `icono` (que ya vale), a partir de lo que dijo la IA (MATE-10.16):
+ * Los `ICONOS_SUGERIDOS_POR_OBJETIVO` (11) iconos sugeridos de un objetivo con `icono` (que ya vale), a partir de lo que dijo la IA (MATE-10.16):
  * 1. De `dicho` se quita lo que no es un id del catálogo, lo que se repite (se queda el primero) y el propio `icono`.
- * 2. Si quedan menos de `cuantos`, se completa con los demás iconos del ámbito del elegido en el orden del catálogo y después
+ * 2. Si quedan menos de `ICONOS_SUGERIDOS_POR_OBJETIVO`, se completa con los demás iconos del ámbito del elegido en el orden del catálogo y después
  *    con los de los otros ámbitos, también en su orden, sin repetir ninguno ni poner el elegido.
- * 3. Si quedan más, se quedan los `cuantos` primeros.
+ * 3. Si quedan más, se quedan los primeros `ICONOS_SUGERIDOS_POR_OBJETIVO`.
  * `dicho` puede ser cualquier cosa (la IA puede no dar la lista, o dar otra): lo que no es una lista cuenta como vacía.
  */
-export function iconosSugeridos(
-  icono: string,
-  dicho: unknown,
-  catalogo: CatalogoDeIconos,
-  cuantos: number,
-): readonly string[] {
+export function iconosSugeridos(icono: string, dicho: unknown, catalogo: CatalogoDeIconos): readonly string[] {
   throw new Error('Sin implementar');
 }

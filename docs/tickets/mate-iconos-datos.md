@@ -2,7 +2,7 @@
 fase: impl
 area: MATE
 depende: [mate-pasos-iconos, pant-iconos-dibujos]
-toca: [src/aplicacion/comun/contenido.ts, src/aplicacion/comun/aplicacion.ts, src/aplicacion/mate/, src/dominio/mate/, src/infraestructura/mate/, tests/unidad/aplicacion/, tests/unidad/dominio/mate/, tests/unidad/infraestructura/mate/, src/aplicacion/comun/puertos.ts, config/en-rojo/MATE-10.*, docs/areas/MATE.md, docs/deuda-diseno.md, docs/tickets/mate-iconos-datos.md]
+toca: [src/aplicacion/comun/contenido.ts, src/aplicacion/comun/aplicacion.ts, src/aplicacion/mate/, src/dominio/mate/, src/infraestructura/mate/, tests/unidad/aplicacion/, tests/unidad/dominio/mate/, tests/unidad/infraestructura/mate/, src/aplicacion/comun/puertos.ts, src/dominio/comun/unidades.ts, config/en-rojo/MATE-10.*, docs/areas/MATE.md, docs/deuda-diseno.md, docs/tickets/mate-iconos-datos.md]
 estado: abierto
 ---
 # MATE: el nombre y el icono de cada objetivo, en los datos y en la petición a la IA
