@@ -523,13 +523,14 @@ Característica: Calibración de la confianza
     @CALI-8.3 @extrapolacion
     Esquema del escenario: Sin ítems suficientes el experimento no empieza
       Dado que O2 tiene <sin_intento> ítems no reservados sin ningún intento
+      Y que el objetivo O2 se llama «Derivadas»
       Cuando la persona empieza el experimento en O2
       Entonces <resultado>
 
       Ejemplos:
-        | sin_intento | resultado                                                                                     |
-        | 19          | el experimento no empieza y ve «O2 tiene 19 ítems sin practicar y el experimento necesita 20» |
-        | 20          | el experimento empieza con 20 ítems                                                           |
+        | sin_intento | resultado                                                                                            |
+        | 19          | el experimento no empieza y ve «Derivadas tiene 19 ítems sin practicar y el experimento necesita 20» |
+        | 20          | el experimento empieza con 20 ítems                                                                  |
 
     @CALI-8.4 @extrapolacion
     Esquema del escenario: Cada mitad tiene 10 ítems y cada tipo se reparte por igual
@@ -801,8 +802,9 @@ Característica: Calibración de la confianza
     @CALI-11.10 @extrapolacion
     Escenario: El resultado dice que vale solo para esos ítems, de ese objetivo y de una sola prueba
       Dado que el experimento se hizo con 20 ítems de O2
+      Y que el objetivo O2 se llama «Derivadas»
       Cuando responde el último ítem de la prueba
-      Entonces el resultado muestra «Resultado de estos 20 ítems de O2, en una sola prueba»
+      Entonces el resultado muestra «Resultado de estos 20 ítems de Derivadas, en una sola prueba»
 
   @CALI-12 @evidencia-2.5 @extrapolacion
   Regla: Los intentos del experimento no cuentan para el dominio ni para ninguna otra pantalla
