@@ -2,7 +2,7 @@
 fase: aceptacion
 area: MAST
 depende: [specs-rangos]
-toca: [tests/aceptacion/pasos/rangos-mast.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/pasos/dominio.ts, tests/aceptacion/soporte/escenario-maestria.ts, tests/aceptacion/soporte/rangos.ts, tests/aceptacion/soporte/mundo.ts, src/aplicacion/comun/aplicacion.ts, src/aplicacion/mast/, config/en-rojo/MAST-*, docs/areas/MAST.md, docs/tickets/mast-pasos-rangos.md]
+toca: [tests/aceptacion/pasos/rangos-mast.ts, tests/aceptacion/pasos/configuracion.ts, tests/aceptacion/pasos/dominio.ts, tests/aceptacion/pasos/contenido.ts, tests/aceptacion/soporte/escenario-maestria.ts, tests/aceptacion/soporte/rangos.ts, tests/aceptacion/soporte/mundo.ts, src/aplicacion/comun/aplicacion.ts, src/aplicacion/mast/, config/en-rojo/MAST-*, docs/areas/MAST.md, docs/tickets/mast-pasos-rangos.md]
 estado: abierto
 ---
 # Los escenarios de los rangos de MAST (MAST-9 a MAST-12) tienen pasos y fallan en rojo
