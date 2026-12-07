@@ -14,6 +14,8 @@ import { leerTemaElegido } from './selector-de-tema.ts';
  *   dominio sale como `diagnostico_pendiente` y no se consulta nada más;
  * - si no, `consultarProgreso` da la fase y cada objetivo con su estado, en el orden del contenido, y
  *   `consultarRepasos` dice si hay algún repaso con fecha de ahora (`reloj.ahora()`) o anterior;
+ * - en un dominio `en_curso`, `examenFinal` es `ofrecido` si `consultarOfertaExamenFinal` (de `crearCasosDeExamenFinal`,
+ *   `src/aplicacion/tare/examen-final.ts`) dice que se ofrece, y `al_dominar_todos` si no, o si rechaza;
  * - si alguno de ellos rechaza (el contenido falta o no cumple el formato), sale como `no_se_puede_abrir` con
  *   su motivo.
  * Los dominios no cambian el estado, pero la primera vez en una instalación nueva el modelo lleva `aviso` y se da por

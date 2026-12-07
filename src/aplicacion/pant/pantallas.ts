@@ -74,6 +74,11 @@ export type DominioDeHoy =
       readonly objetivos: readonly ObjetivoDeHoy[];
       /** Si tiene algún repaso o prueba de retención con fecha de ahora o anterior. */
       readonly repasosPendientes: boolean;
+      /**
+       * El «Examen final» del dominio (TARE-2.1, TARE-2.2, ticket `tare-examen-pantallas`): `ofrecido` si están dominados todos
+       * sus objetivos, `al_dominar_todos` si no. Opcional: sin él, Hoy no dice nada del examen final.
+       */
+      readonly examenFinal?: 'ofrecido' | 'al_dominar_todos' | undefined;
     }
   | {
       readonly dominio: string;
