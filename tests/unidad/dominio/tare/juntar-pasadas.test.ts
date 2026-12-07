@@ -195,3 +195,33 @@ describe('juntarPasadas con varios criterios', () => {
     expect(juntarPasadas(RUBRICA, conEstiloDudoso, 0).resultado).toBe('dudosa');
   });
 });
+
+describe('juntarPasadas: el nivel que basta de cada criterio', () => {
+  it('@TARE-4.5 cada criterio corregido lleva el nivel que basta de la rúbrica cuando lo tiene', () => {
+    const { criterios } = juntarPasadas([ARGUMENTO], pasadasDeArgumento(2), 1);
+
+    expect(criterios[0]?.nivelQueBasta).toBe(2);
+  });
+
+  it('@TARE-4.5 un criterio sin nivel que basta sale sin la propiedad, no con undefined', () => {
+    const rubrica = [criterioDeDosNiveles('Estilo')];
+    const pasada: Pasada = new Map([['Estilo', { nivel: 1, justificacion: 'Bien escrito' }]]);
+
+    const { criterios } = juntarPasadas(rubrica, [pasada], 1);
+
+    expect(criterios[0]).not.toHaveProperty('nivelQueBasta');
+  });
+
+  it('@TARE-4.5 cada criterio lleva el suyo, aunque otro de la rúbrica no tenga', () => {
+    const rubrica = [criterioDeDosNiveles('Estilo'), criterioDeDosNiveles('Estructura', 1)];
+    const pasada: Pasada = new Map([
+      ['Estilo', { nivel: 1, justificacion: 'a' }],
+      ['Estructura', { nivel: 1, justificacion: 'b' }],
+    ]);
+
+    const { criterios } = juntarPasadas(rubrica, [pasada], 1);
+
+    expect(criterios.map((criterio) => 'nivelQueBasta' in criterio)).toStrictEqual([false, true]);
+    expect(criterios[1]?.nivelQueBasta).toBe(1);
+  });
+});

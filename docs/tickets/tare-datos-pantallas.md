@@ -2,7 +2,7 @@
 fase: impl
 area: TARE
 depende: []
-toca: [src/aplicacion/tare/, src/dominio/tare/, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, src/aplicacion/comun/persistencia-examen.ts, tests/unidad/aplicacion/comun/persistencia-examen-correccion.test.ts, docs/areas/TARE.md, docs/deuda-diseno.md, docs/tickets/tare-datos-pantallas.md]
+toca: [src/aplicacion/tare/, src/dominio/tare/, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, src/aplicacion/comun/persistencia-examen.ts, src/aplicacion/recu/preguntas-abiertas.ts, tests/unidad/aplicacion/comun/persistencia-examen-correccion.test.ts, docs/areas/TARE.md, docs/deuda-diseno.md, docs/tickets/tare-datos-pantallas.md]
 estado: abierto
 ---
 # TARE: las consultas del examen final dan los datos que enseña la maqueta aprobada
@@ -16,7 +16,7 @@ estado: abierto
 ## Diseño
 
 **Elegido: campos opcionales o nuevos en los tipos que ya devuelven las consultas, sin método nuevo de `Aplicacion`.** Cada dato sale de una consulta que ya existe; los campos que pueden faltar son opcionales, para que ningún otro código que construya esos tipos deje de compilar.
-- (a) `CorreccionDePregunta` gana `enunciado` y `respuesta?` (omitida si no la respondió); cada criterio, `nivelQueBasta?`. El nivel que basta solo está en la rúbrica del examen, que se descarta al entregarlo: `CriterioCorregido` (dominio) lo recibe de `juntarPasadas` (`nivel_que_basta` del `CriterioACorregir`) y `persistencia-examen.ts` lo guarda y lo lee, opcional (un guardado anterior se sigue leyendo). Las abiertas de la práctica y las tareas no llevan `nivel_que_basta`: no cambian.
+- (a) `CorreccionDePregunta` gana `enunciado` y `respuesta?` (omitida si no la respondió); cada criterio, `nivelQueBasta?`. El nivel que basta solo está en la rúbrica del examen, que se descarta al entregarlo: `CriterioCorregido` (dominio) lo recibe de `juntarPasadas` (`nivel_que_basta` del `CriterioACorregir`) y `persistencia-examen.ts` lo guarda y lo lee, opcional (un guardado anterior se sigue leyendo). `CorreccionDeAbierta` (RECU, práctica) deriva de `CorreccionDePregunta`: su `Omit` se amplía con `enunciado` y `respuesta` (una línea) y no cambia.
 - (b) `NivelExperto.examenesAprobados`: `{ fecha (AAAA-MM-DD, UTC, como `otroAprobadoDesde`), acierto { acertadas, cuentan }, porcentaje (entero 0 a 100) }`, del más antiguo al más reciente. Son todos los aprobados, aunque no cuenten para la cadena de separación.
 - (c) `ResultadoDelExamen.aciertoParaAprobar` y `NivelExperto.regla { examenesRequeridos, aciertoParaAprobar, separacionMinimaMeses }`, leídos con `parametroNumerico` en cada consulta (el acierto, en porcentaje entero 0 a 100). Se añade `examenes_finales_requeridos` porque el texto «Dos exámenes finales aprobados» lo cita.
 - (d) `ExamenPresentado.preguntas[].respuesta?`, del mapa de respuestas del examen en curso (`presentar` lo recibe).
