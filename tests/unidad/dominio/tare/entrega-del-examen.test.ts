@@ -4,6 +4,7 @@ import {
   corregirEntrega,
   type ResultadoDePregunta,
 } from '../../../../src/dominio/tare/examen-final.ts';
+import type { AbiertaCorregida, CriterioCorregido } from '../../../../src/dominio/tare/correccion-abierta.ts';
 import { abiertaComprobada, cerradaComprobada, examenComprobado, modelo } from './examen-auxiliar.ts';
 
 describe('corregirEntrega', () => {
@@ -15,6 +16,23 @@ describe('corregirEntrega', () => {
     abiertaComprobada('A1', 'O1'),
     abiertaComprobada('A2', 'O2'),
   ]);
+  /** Ninguna abierta corregida por la IA: la entrega se hizo sin ella. */
+  const SIN_CORREGIR = new Map<string, AbiertaCorregida>();
+
+  const CRITERIO: CriterioCorregido = {
+    criterio: 'Argumento',
+    notas: [2, 2, 1],
+    mediana: 2,
+    justificacion: 'Cita la teoría.',
+    descriptorDeLaMediana: 'da un argumento apoyado en la teoría',
+    descriptorDelNivelMasAlto: 'da un argumento apoyado en la teoría',
+    dudosa: false,
+  };
+  const ACERTADA: AbiertaCorregida = { resultado: 'acertada', criterios: [CRITERIO] };
+  const FALLADA: AbiertaCorregida = {
+    resultado: 'fallada',
+    criterios: [{ ...CRITERIO, mediana: 1, notas: [1, 1, 1] }],
+  };
 
   it('@TARE-2.10 cada pregunta, en su orden, con su respuesta y su resultado', () => {
     const respuestas = new Map([
@@ -23,7 +41,7 @@ describe('corregirEntrega', () => {
       ['A1', 'Mi respuesta abierta'],
     ]);
 
-    expect(corregirEntrega(examen, respuestas)).toStrictEqual([
+    expect(corregirEntrega(examen, respuestas, SIN_CORREGIR)).toStrictEqual([
       {
         id: 'C1',
         objetivo: 'O1',
@@ -61,7 +79,7 @@ describe('corregirEntrega', () => {
   });
 
   it('@TARE-2.10 las preguntas sin responder cuentan como falladas, también las abiertas', () => {
-    const corregidas = corregirEntrega(examen, new Map());
+    const corregidas = corregirEntrega(examen, new Map(), SIN_CORREGIR);
 
     expect(corregidas.map(({ resultado }) => resultado)).toStrictEqual([
       'fallada',
@@ -86,7 +104,7 @@ describe('corregirEntrega', () => {
       ['C3', 'b'],
     ]);
 
-    expect(corregirEntrega(examen, respuestas).map(({ resultado }) => resultado)).toStrictEqual([
+    expect(corregirEntrega(examen, respuestas, SIN_CORREGIR).map(({ resultado }) => resultado)).toStrictEqual([
       'fallada',
       'fallada',
       'acertada',
@@ -96,10 +114,83 @@ describe('corregirEntrega', () => {
   });
 
   it('@TARE-2.10 las respuestas de ids que no son del examen no cuentan, y el examen tampoco cambia', () => {
-    const corregidas = corregirEntrega(examen, new Map([['X9', 'b']]));
+    const corregidas = corregirEntrega(examen, new Map([['X9', 'b']]), SIN_CORREGIR);
 
     expect(corregidas).toHaveLength(examen.preguntas.length);
     expect(corregidas.every(({ resultado }) => resultado === 'fallada')).toBe(true);
+  });
+
+  it('@TARE-4.2 una abierta respondida y corregida toma su resultado y sus criterios de `abiertas`', () => {
+    const respuestas = new Map([
+      ['A1', 'Mi respuesta'],
+      ['A2', 'Otra respuesta'],
+    ]);
+    const corregidas = corregirEntrega(
+      examen,
+      respuestas,
+      new Map([
+        ['A1', ACERTADA],
+        ['A2', FALLADA],
+      ]),
+    );
+    const [a1, a2] = corregidas.slice(-2);
+
+    expect(a1).toStrictEqual({
+      id: 'A1',
+      objetivo: 'O1',
+      tipo: 'abierta',
+      enunciado: 'Enunciado de A1',
+      respuesta: 'Mi respuesta',
+      resultado: 'acertada',
+      criterios: ACERTADA.criterios,
+    });
+    expect(a2?.resultado).toBe('fallada');
+    expect(a2?.criterios).toStrictEqual(FALLADA.criterios);
+  });
+
+  it('@TARE-4.3 una abierta corregida con nota dudosa queda dudosa, con sus criterios', () => {
+    const dudosa: AbiertaCorregida = {
+      resultado: 'dudosa',
+      criterios: [{ ...CRITERIO, notas: [0, 2, 1], dudosa: true }],
+    };
+    const corregidas = corregirEntrega(examen, new Map([['A1', 'Mi respuesta']]), new Map([['A1', dudosa]]));
+
+    expect(corregidas[3]?.resultado).toBe('dudosa');
+    expect(corregidas[3]?.criterios).toStrictEqual(dudosa.criterios);
+  });
+
+  it('@TARE-4.3 una abierta respondida que no está en `abiertas` queda dudosa y sin la clave `criterios`', () => {
+    const corregidas = corregirEntrega(examen, new Map([['A1', 'Mi respuesta']]), new Map([['A2', ACERTADA]]));
+
+    expect(corregidas[3]).toStrictEqual({
+      id: 'A1',
+      objetivo: 'O1',
+      tipo: 'abierta',
+      enunciado: 'Enunciado de A1',
+      respuesta: 'Mi respuesta',
+      resultado: 'dudosa',
+    });
+    expect('criterios' in (corregidas[3] ?? {})).toBe(false);
+  });
+
+  it('@TARE-2.10 una abierta sin responder sigue fallada y sin criterios, aunque esté en `abiertas`', () => {
+    const corregidas = corregirEntrega(examen, new Map(), new Map([['A1', ACERTADA]]));
+
+    expect(corregidas[3]?.resultado).toBe('fallada');
+    expect('criterios' in (corregidas[3] ?? {})).toBe(false);
+  });
+
+  it('@TARE-4.1 las cerradas no llevan criterios, ni siquiera si su id está en `abiertas`', () => {
+    const corregidas = corregirEntrega(examen, new Map([['C1', 'b']]), new Map([['C1', FALLADA]]));
+
+    expect(corregidas[0]).toStrictEqual({
+      id: 'C1',
+      objetivo: 'O1',
+      tipo: 'cerrada',
+      enunciado: 'Enunciado de C1',
+      respuesta: 'b',
+      resultado: 'acertada',
+    });
   });
 });
 

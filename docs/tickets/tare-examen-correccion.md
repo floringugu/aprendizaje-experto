@@ -2,7 +2,7 @@
 fase: impl
 area: TARE
 depende: [tare-examen, inst-pasos-examen]
-toca: [src/aplicacion/tare/examen-final.ts, src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/corregir-examen.ts, src/aplicacion/tare/estado-examen.ts, src/aplicacion/tare/nivel-experto.ts, src/aplicacion/tare/tareas.ts, src/dominio/tare/, src/infraestructura/tare/, src/aplicacion/inst/csv.ts, src/aplicacion/inst/exportacion.ts, src/dominio/mast/criterio-dominio.ts, src/aplicacion/mast/criterio-dominio.ts, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, tests/unidad/infraestructura/tare/, tests/unidad/aplicacion/inst/, tests/unidad/dominio/mast/criterio-dominio*.test.ts, tests/unidad/aplicacion/mast/criterio-dominio*.test.ts, config/en-rojo/TARE-3.*, config/en-rojo/TARE-4.*, config/en-rojo/TARE-5.*, config/en-rojo/INST-1.4, config/en-rojo/INST-2.1, docs/tickets/tare-examen-correccion.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/tare/examen-final.ts, src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/corregir-examen.ts, src/aplicacion/tare/estado-examen.ts, src/aplicacion/tare/nivel-experto.ts, src/aplicacion/tare/tareas.ts, src/dominio/tare/, src/infraestructura/tare/, src/aplicacion/inst/csv.ts, src/aplicacion/inst/exportacion.ts, src/dominio/mast/criterio-dominio.ts, src/aplicacion/mast/criterio-dominio.ts, src/aplicacion/diag/estado-respuestas.ts, src/aplicacion/comun/persistencia-examen.ts, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, tests/unidad/infraestructura/tare/, tests/unidad/aplicacion/inst/, tests/unidad/dominio/mast/criterio-dominio*.test.ts, tests/unidad/aplicacion/mast/criterio-dominio*.test.ts, tests/unidad/aplicacion/diag/estado-respuestas*.test.ts, tests/unidad/aplicacion/comun/persistencia-examen*.test.ts, tests/unidad/aplicacion/comun/persistencia-aplicacion.test.ts, config/en-rojo/TARE-3.*, config/en-rojo/TARE-4.*, config/en-rojo/TARE-5.*, config/en-rojo/INST-1.4, config/en-rojo/INST-2.1, docs/tickets/tare-examen-correccion.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # TARE: corregir el examen final, el nivel experto y el suspenso
@@ -16,3 +16,43 @@ estado: abierto
 ## Por qué
 
 Es la segunda mitad del examen final que pidió el dueño el 06-12-2026 (`docs/tickets/specs-examen-final.md`, decisiones 1, 7, 9 y 10). Depende de `inst-pasos-examen` porque saca del rojo INST-1.4 e INST-2.1, que necesitan sus pasos. El cambio del criterio de dominio va aquí y no en un ticket de MAST: lo prueba TARE-5.2, y MAST se queda sin pendientes cuando `mast-pasos-examen` saca MAST-6.5 del rojo, así que un ticket impl de MAST no se podría abrir (plan §6, estado «listo»).
+
+## Diseño
+
+**La interfaz elegida.** La corrección de una abierta sin la IA va en el dominio, en dos funciones de
+`src/dominio/tare/correccion-abierta.ts`: `leerPasada(json, rubrica)`, que lee una pasada de la IA con el formato de
+R2 o da `undefined` (esa pasada no cuenta), y `juntarPasadas(rubrica, pasadas, diferenciaMaxima)`, que esconde la
+mediana (con un número par, la menor de las dos del medio), la nota dudosa por criterio, la justificación de la
+primera pasada con la mediana, los dos descriptores y el resultado de la pregunta. RECU-7 y las tareas la reutilizan
+(las tareas, sin `nivel_que_basta`). La aplicación (`src/aplicacion/tare/corregir-examen.ts`) solo pide las pasadas a
+la IA, `correcciones_por_pregunta_abierta` por pregunta, y le pasa a `corregirEntrega` del dominio el mapa id →
+`AbiertaCorregida`; una abierta sin corregir queda `dudosa`. Las notas se guardan con la pregunta (`criterios`), así
+que la corrección de TARE-4.5 y `examenes_finales.csv` se leen del examen entregado, sin volver a la IA.
+
+El nivel experto es `nivelSegunExamenes(examenes, { requeridos, separacionMeses })` (`src/dominio/tare/nivel-experto.ts`):
+encadena los aprobados del más antiguo al más reciente, tomando cada vez el primero que llega a la separación, en
+meses de calendario UTC con recorte al último día del mes. TARE-5 es `intentosCuentanDesde(entregados, aciertoMinimo)`
+(`src/dominio/tare/examen-final.ts`): por objetivo, la entrega del último examen suspendido que lo falló. El criterio
+de dominio de la aplicación (`src/aplicacion/mast/criterio-dominio.ts`) le pasa a `evaluarDominio` solo los intentos
+posteriores a ese instante (`ultimoIntentoDeCadaItem(contexto, desde)`); el dominio de MAST no cambia. Al suspender,
+la entrega quita el dominio de cada objetivo fallado con `cambiarDominado`, y la fase no cambia.
+
+**La descartada.** Exportar primitivas sueltas, `mediana(notas)` y `esDudosa(notas, max)`, y que cada llamador las
+combine: la regla «dudosa si algún criterio lo es; acertada si todos llegan» se repetiría en el examen, en RECU-7 y en
+las tareas. Y un corrector con el puerto de la IA dentro del dominio: sería asíncrono e impuro, y el ticket pide el
+cálculo sin la IA. Para TARE-5 se descartó borrar o marcar los intentos anteriores al examen: `respuestas.csv` los
+tiene que seguir exportando, y el progreso de MAST, AYUD-2 y BUCL-2 los cuentan (deuda en `docs/deuda-diseno.md`).
+
+## Dudas
+
+**¿Qué pasa con las abiertas respondidas de un examen que se entrega solo al acabarse el tiempo?** Respuesta: pendiente.
+- **Hallazgo.** La entrega por tiempo (`entregarSiSeAcabo`, `src/aplicacion/tare/examen-final.ts`) corre al principio
+  de casos síncronos (consultar la oferta, el examen o el resultado), que no pueden esperar a la IA. Este carril la deja
+  con `new Map()`: las abiertas respondidas quedan `dudosa` y no cuentan para el aprobado (TARE-2.10 no dice nada de
+  cómo se corrigen).
+- **Propuesta (recomendada).** Que, al reabrir, la pantalla llame a un caso asíncrono (por ejemplo
+  `corregirExamenPendiente`) que corrija con la IA las abiertas respondidas que quedaron sin corregir en el último
+  entregado, y vuelva a calcular su resultado y TARE-5. Es un cambio pequeño: `corregirAbiertas` ya existe y la entrega
+  por tiempo solo pasaría a marcar el examen como pendiente de corregir. Necesita un escenario nuevo en `features/`.
+- **Alternativa.** Dejarlas `dudosa` para siempre: el examen entregado por tiempo cuenta solo con las cerradas, y si
+  todo eran abiertas, se suspende sin preguntas que cuenten.
