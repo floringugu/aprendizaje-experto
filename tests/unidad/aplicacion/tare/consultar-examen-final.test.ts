@@ -66,7 +66,7 @@ describe('consultarExamenFinal', () => {
     estado.examen.responder('C2', 'a');
     await casos.entregarExamenFinal(PETICION);
     expect(casos.consultarExamenFinal(PETICION)).toStrictEqual(
-      aceptar({ entregado: true, respuestas: 1, sinResponder: 3 }),
+      aceptar({ entregado: true, respuestas: 1, sinResponder: 3, corrigiendo: false }),
     );
   });
 
@@ -75,7 +75,7 @@ describe('consultarExamenFinal', () => {
     estado.examen.empezar(EXAMEN_COMPROBADO, INICIO);
     await casos.entregarExamenFinal(PETICION);
     expect(casos.consultarExamenFinal(PETICION)).toStrictEqual(
-      aceptar({ entregado: true, respuestas: 0, sinResponder: 4 }),
+      aceptar({ entregado: true, respuestas: 0, sinResponder: 4, corrigiendo: false }),
     );
   });
 
@@ -108,7 +108,7 @@ describe('consultarExamenFinal', () => {
     });
     estado.examen.registrar({ entregadoEn: INICIO, preguntas: [{ ...pregunta, respuesta: undefined }] });
     expect(casos.consultarExamenFinal(PETICION)).toStrictEqual(
-      aceptar({ entregado: true, respuestas: 0, sinResponder: 1 }),
+      aceptar({ entregado: true, respuestas: 0, sinResponder: 1, corrigiendo: false }),
     );
   });
 
@@ -126,7 +126,7 @@ describe('consultarExamenFinal', () => {
     });
     fijarAhora(new Date(INICIO.getTime() + 105 * UN_MINUTO));
     expect(casos.consultarExamenFinal(PETICION)).toStrictEqual(
-      aceptar({ entregado: true, respuestas: 7, sinResponder: 3 }),
+      aceptar({ entregado: true, respuestas: 7, sinResponder: 3, corrigiendo: false }),
     );
     const entregado = estado.examen.entregados[0];
     expect(entregado?.preguntas.map(({ resultado }) => resultado)).toStrictEqual([

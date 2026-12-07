@@ -148,8 +148,7 @@ function resultadoDeLaPregunta(pregunta: PreguntaDelExamen, respuesta: string | 
  * Las preguntas del examen, en su orden, con la respuesta de `respuestas` (id → texto) y su resultado: sin
  * responder, `fallada` (TARE-2.10); una cerrada, `acertada` si la respuesta es su `correcta` y si no `fallada`
  * (TARE-4.1); una abierta respondida, el resultado y los `criterios` de su corrección en `abiertas` (id →
- * `juntarPasadas`) o, si no está, `dudosa` y sin `criterios`: la IA no la pudo corregir, o el examen se entregó solo
- * al acabarse el tiempo, y no cuenta.
+ * `juntarPasadas`) o, si no está, `dudosa` y sin `criterios`: la IA no la pudo corregir, y no cuenta.
  */
 export function corregirEntrega(
   examen: ExamenComprobado,

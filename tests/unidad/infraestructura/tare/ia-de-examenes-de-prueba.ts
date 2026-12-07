@@ -1,5 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import type { IaDeExamenes, LecturaDelDocumento, PeticionDeExamen } from '../../../../src/aplicacion/comun/puertos.ts';
+import type {
+  IaDeExamenes,
+  LecturaDelDocumento,
+  PeticionDeCorreccion,
+  PeticionDeExamen,
+} from '../../../../src/aplicacion/comun/puertos.ts';
 import { crearIaDeExamenesEnPc } from '../../../../src/infraestructura/tare/ia-de-examenes-en-pc.ts';
 import type { OpcionesClaudeCode } from '../../../../src/infraestructura/mate/claude-code-en-pc.ts';
 import { crearPega, enCarpeta, leer, PETICION_DE_PRUEBA } from '../mate/claude-code-de-prueba.ts';
@@ -77,3 +82,31 @@ export const PETICION_SIN_MODELOS: PeticionDeExamen = {
   puedeBuscarEnInternet: true,
   enunciadosVistos: [],
 };
+
+/** Una petición de corrección: una pregunta abierta con dos criterios, su respuesta de referencia y dos ejemplos. */
+export const PETICION_DE_CORRECCION: PeticionDeCorreccion = {
+  pregunta: 'Argumenta B.',
+  rubrica: [
+    {
+      criterio: 'Argumento',
+      niveles: [
+        { nivel: 1, descriptor: 'da un argumento' },
+        { nivel: 2, descriptor: 'lo apoya en la teoría' },
+      ],
+    },
+    { criterio: 'Ejemplo', niveles: [{ nivel: 0, descriptor: 'no pone ejemplo' }] },
+  ],
+  respuestaDeReferencia: 'Porque C, como dice la teoría.',
+  ejemplosPorNivel: [
+    { nivel: 1, ejemplo: 'Porque C.' },
+    { nivel: 2, ejemplo: 'Porque C, como dice la teoría.' },
+  ],
+  respuesta: 'Porque D.',
+};
+
+/** Las tres tareas de la IA, cada una con su petición de prueba: lo que comparten (los rechazos) se prueba con las tres. */
+export const tareasDeLaIa = (ia: IaDeExamenes): (() => Promise<unknown>)[] => [
+  () => ia.escribirExamen(PETICION_CON_MODELOS),
+  () => ia.reconocerExamenes([PDF, WEB]),
+  () => ia.corregirRespuesta(PETICION_DE_CORRECCION),
+];

@@ -105,6 +105,68 @@ describe('RespuestasDelDominio: los intentos', () => {
   });
 });
 
+describe('RespuestasDelDominio: los intentos posteriores a una fecha', () => {
+  const EXAMEN = new Date('2026-03-02T11:30:00Z');
+  const ANTES = new Date(EXAMEN.getTime() - 1);
+  const DESPUES = new Date(EXAMEN.getTime() + 1);
+
+  /** Un intento del ítem en esa fecha: de la práctica y correcto, salvo que `como` diga otra cosa. */
+  function intentoEn(
+    item: string,
+    fecha: Date,
+    como: { readonly correcta?: boolean; readonly contexto?: ContextoRespuesta } = {},
+  ): Intento {
+    return { ...intento(item, como.contexto ?? 'practica', como.correcta ?? true), fecha };
+  }
+
+  it('@TARE-5.2 con `desde` solo cuentan los intentos de fecha estrictamente posterior: el de la misma fecha no', () => {
+    const respuestas = conIntentos(
+      intentoEn('I1', ANTES),
+      intentoEn('I2', EXAMEN),
+      intentoEn('I3', DESPUES),
+      intentoEn('I4', DESPUES, { correcta: false }),
+    );
+    expect(respuestas.ultimoIntentoDeCadaItem(undefined, EXAMEN)).toStrictEqual(
+      new Map([
+        ['I3', true],
+        ['I4', false],
+      ]),
+    );
+  });
+
+  it('@TARE-5.2 sin `desde` cuentan todos los intentos, también los de antes', () => {
+    const respuestas = conIntentos(intentoEn('I1', ANTES), intentoEn('I2', EXAMEN));
+    expect(respuestas.ultimoIntentoDeCadaItem()).toStrictEqual(
+      new Map([
+        ['I1', true],
+        ['I2', true],
+      ]),
+    );
+  });
+
+  it('@TARE-5.2 el último intento de un ítem con `desde` es el último posterior, no el de antes que lo tapaba', () => {
+    const respuestas = conIntentos(intentoEn('I1', ANTES), intentoEn('I1', DESPUES, { correcta: false }));
+    expect(respuestas.ultimoIntentoDeCadaItem(undefined, EXAMEN)).toStrictEqual(new Map([['I1', false]]));
+    // Un ítem sin intentos posteriores no sale: el acierto de antes ya no cuenta.
+    const soloDeAntes = conIntentos(intentoEn('I1', ANTES));
+    expect(soloDeAntes.ultimoIntentoDeCadaItem(undefined, EXAMEN)).toStrictEqual(new Map());
+  });
+
+  it('@TARE-5.2 `desde` se combina con el contexto: cuentan los intentos de ese contexto posteriores a la fecha', () => {
+    const respuestas = conIntentos(
+      intentoEn('I1', ANTES, { contexto: 'retencion' }),
+      intentoEn('I2', DESPUES, { contexto: 'retencion' }),
+      intentoEn('I3', DESPUES),
+    );
+    expect(respuestas.ultimoIntentoDeCadaItem('retencion', EXAMEN)).toStrictEqual(new Map([['I2', true]]));
+  });
+
+  it('@TARE-5.2 con `desde` siguen sin contar los contextos que no son intentos del ítem', () => {
+    const respuestas = conIntentos(intentoEn('I1', DESPUES, { contexto: 'reintento' }));
+    expect(respuestas.ultimoIntentoDeCadaItem(undefined, EXAMEN)).toStrictEqual(new Map());
+  });
+});
+
 describe('RespuestasDelDominio: la respuesta pendiente', () => {
   it('@CALI-1.1 no hay respuesta pendiente hasta que se guarda una, y es solo del ítem al que se guardó', () => {
     const respuestas = new RespuestasDelDominio();

@@ -115,3 +115,23 @@ export const ESQUEMA_DEL_EXAMEN = {
   properties: { examen: { anyOf: [EXAMEN, { type: 'null' }] } },
   required: ['examen'],
 };
+
+/**
+ * Una nota de una pasada de corrección: el criterio de la rúbrica, el nivel que se le da y por qué (R2). Que el criterio
+ * y el nivel sean los de la rúbrica de la pregunta no lo puede decir el esquema: lo mira la aplicación (`leerPasada`).
+ */
+const NOTA_DE_LA_CORRECCION = {
+  type: 'object',
+  properties: { criterio: TEXTO, nivel: { type: 'number' }, justificacion: TEXTO },
+  required: ['criterio', 'nivel', 'justificacion'],
+};
+
+/**
+ * `{ "criterios": [ { "criterio", "nivel", "justificacion" }, … ] }`: una pasada de corrección de una pregunta abierta,
+ * con una nota por criterio (R2). Es el formato que lee `leerPasada` (`src/dominio/tare/correccion-abierta.ts`).
+ */
+export const ESQUEMA_DE_LA_CORRECCION = {
+  type: 'object',
+  properties: { criterios: { type: 'array', minItems: 1, items: NOTA_DE_LA_CORRECCION } },
+  required: ['criterios'],
+};

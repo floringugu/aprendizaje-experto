@@ -171,3 +171,108 @@ describe('ExamenDelDominio', () => {
     expect(examen.cambios).toBe(1);
   });
 });
+
+describe('ExamenDelDominio con un examen que espera a la IA', () => {
+  /** Un examen en curso con C1 respondida, listo para dejarlo por corregir. */
+  function conC1Respondida(): ExamenDelDominio {
+    const examen = new ExamenDelDominio();
+    examen.empezar(EXAMEN, EMPEZADO);
+    examen.responder('C1', 'b');
+    return examen;
+  }
+
+  it('@TARE-2.10 al principio no hay examen por corregir', () => {
+    expect(new ExamenDelDominio().porCorregir).toBeUndefined();
+  });
+
+  it('@TARE-2.10 dejar por corregir quita el examen en curso y lo guarda con sus respuestas y la fecha de entrega', () => {
+    const examen = conC1Respondida();
+    examen.dejarPorCorregir(ENTREGADO);
+    expect(examen.enCurso).toBeUndefined();
+    expect(examen.porCorregir).toStrictEqual({
+      examen: EXAMEN,
+      empezadoEn: EMPEZADO,
+      respuestas: new Map([['C1', 'b']]),
+      entregadoEn: ENTREGADO,
+    });
+    // Todavía no es un entregado: su acierto no cuenta para nada hasta que la IA lo corrija.
+    expect(examen.entregados).toStrictEqual([]);
+  });
+
+  it('@TARE-2.10 dejar por corregir suma un cambio', () => {
+    const examen = conC1Respondida();
+    const antes = examen.cambios;
+    examen.dejarPorCorregir(ENTREGADO);
+    expect(examen.cambios).toBe(antes + 1);
+  });
+
+  it('@TARE-2.10 dejar por corregir sin examen en curso no inventa uno por corregir ni cuenta cambio', () => {
+    const examen = new ExamenDelDominio();
+    examen.dejarPorCorregir(ENTREGADO);
+    expect(examen.porCorregir).toBeUndefined();
+    expect(examen.cambios).toBe(0);
+  });
+
+  it('@TARE-2.10 dejar por corregir no cambia el examen en curso que se tenía de antes', () => {
+    const examen = conC1Respondida();
+    const antes = examen.enCurso;
+    examen.dejarPorCorregir(ENTREGADO);
+    expect(antes?.respuestas).toStrictEqual(new Map([['C1', 'b']]));
+    expect(examen.porCorregir).not.toBe(antes);
+  });
+
+  it('@TARE-2.10 con el examen por corregir ya no hay examen en curso al que responder', () => {
+    const examen = conC1Respondida();
+    examen.dejarPorCorregir(ENTREGADO);
+    const cambios = examen.cambios;
+    examen.responder('A1', 'Mi argumento');
+    expect(examen.porCorregir?.respuestas).toStrictEqual(new Map([['C1', 'b']]));
+    expect(examen.cambios).toBe(cambios);
+  });
+
+  it('@TARE-2.10 corregir deja de tener el examen por corregir y añade su corrección al final de los entregados', () => {
+    const examen = new ExamenDelDominio();
+    const anterior = entregado('S1', 'a');
+    examen.registrar(anterior);
+    examen.empezar(EXAMEN, EMPEZADO);
+    examen.dejarPorCorregir(ENTREGADO);
+    const corregido = entregado('C1', 'b');
+    const antes = examen.cambios;
+    examen.corregir(corregido);
+    expect(examen.porCorregir).toBeUndefined();
+    expect(examen.entregados).toStrictEqual([anterior, corregido]);
+    expect(examen.cambios).toBe(antes + 1);
+  });
+
+  it('@TARE-2.10 corregir no cambia la lista de entregados que se tenía de antes', () => {
+    const examen = conC1Respondida();
+    examen.dejarPorCorregir(ENTREGADO);
+    const antes = examen.entregados;
+    examen.corregir(entregado('C1', 'b'));
+    expect(antes).toStrictEqual([]);
+    expect(examen.entregados).toHaveLength(1);
+  });
+
+  it('@TARE-2.10 restaurar pone también el examen por corregir que se guardó, sin contar cambio', () => {
+    const examen = new ExamenDelDominio();
+    const porCorregir = {
+      examen: EXAMEN,
+      empezadoEn: EMPEZADO,
+      respuestas: new Map([['A1', 'Mi argumento']]),
+      entregadoEn: ENTREGADO,
+    };
+    const guardados = [entregado('S1', 'a')];
+    examen.restaurar(undefined, guardados, porCorregir);
+    expect(examen.porCorregir).toBe(porCorregir);
+    expect(examen.enCurso).toBeUndefined();
+    expect(examen.entregados).toStrictEqual(guardados);
+    expect(examen.cambios).toBe(0);
+  });
+
+  it('@TARE-2.10 restaurar sin examen por corregir quita el que hubiera', () => {
+    const examen = conC1Respondida();
+    examen.dejarPorCorregir(ENTREGADO);
+    examen.restaurar(undefined, []);
+    expect(examen.porCorregir).toBeUndefined();
+  });
+});
