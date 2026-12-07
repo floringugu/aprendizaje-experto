@@ -46,7 +46,9 @@ cambiosDeRango(entorno, situacion, entonces: Date): Readonly<Record<string, stri
 
 ## Notas
 
-- Pendiente: ver «## Dudas».
+- Este PR deja el cálculo (`hasta` hasta el rango, `anterior` en el bucle guardado, `cambioDeRango` y `cambiosDeRango`) y sus tests. BUCL-2.1 sale de `config/en-rojo/`; BUCL-4.1 a 4.6 siguen en rojo.
+- `make cerrar-area A=BUCL` se niega mientras BUCL-4.x esté en rojo: no se fuerza. El ticket sigue `abierto` hasta que se responda la duda de «## Dudas».
+- `cambiosDeRangoPorObjetivo` sigue opcional en `ResultadoBucle`: dos dobles de prueba de otros carriles (`tests/unidad/aplicacion/pant/pantalla-bucle.test.ts`, `tests/unidad/interfaz/pantallas/bucl-bucle-de-prueba.ts`) no lo llevan.
 
 ## Dudas
 

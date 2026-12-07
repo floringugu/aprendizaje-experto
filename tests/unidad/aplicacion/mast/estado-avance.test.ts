@@ -101,6 +101,33 @@ describe('AvanceDelDominio: los objetivos dominados', () => {
   });
 });
 
+describe('AvanceDelDominio: el dominio hasta una fecha', () => {
+  it('@BUCL-4 dominadoDesde con `hasta` ignora los cambios posteriores: lo dominado después aparece sin dominar', () => {
+    const avance = avanceEn('novato', [cambio(DIA_3, 'O1', true)]);
+    expect(avance.dominadoDesde('O1')).toBe(DIA_3);
+    expect(avance.dominadoDesde('O1', DIA_2)).toBeUndefined();
+  });
+
+  it('@BUCL-4 dominadoDesde con `hasta` cuenta el cambio de la misma fecha', () => {
+    const avance = avanceEn('novato', [cambio(DIA_2, 'O1', true)]);
+    expect(avance.dominadoDesde('O1', DIA_2)).toBe(DIA_2);
+  });
+
+  it('@BUCL-4 dominadoDesde con `hasta` da cómo estaba entonces: dominado antes de perderlo, o desde el último cambio anterior', () => {
+    const avance = avanceEn('novato', [
+      cambio(DIA_1, 'O1', true),
+      cambio(DIA_2, 'O1', false),
+      cambio(DIA_3, 'O1', true),
+    ]);
+    expect(avance.dominadoDesde('O1', DIA_1)).toBe(DIA_1);
+    expect(avance.dominadoDesde('O1', DIA_2)).toBeUndefined();
+    expect(avance.dominadoDesde('O1', DIA_3)).toBe(DIA_3);
+    // Sin `hasta` es el de ahora, y los cambios de otros objetivos no se mezclan.
+    expect(avance.dominadoDesde('O1')).toBe(DIA_3);
+    expect(avance.dominadoDesde('O2', DIA_3)).toBeUndefined();
+  });
+});
+
 describe('AvanceDelDominio: la ruta', () => {
   it('@DIAG-1.1 durante el diagnóstico todos los objetivos están cerrados, aunque haya alguno dominado', () => {
     const avance = new AvanceDelDominio();
