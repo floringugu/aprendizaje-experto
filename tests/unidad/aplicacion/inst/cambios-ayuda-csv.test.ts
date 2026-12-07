@@ -52,7 +52,7 @@ describe('exportarCsv de cambios_ayuda.csv', () => {
   it('@AYUD-2.1 una fila por cambio, con la fecha ISO sin la Z, el dominio, el objetivo, los pasos y el acierto', () => {
     const entorno = entornoVacio();
     apuntar(entorno, 'ficticio', ['2026-03-02T10:00:00Z', 'O1', 0, 2, 0.85]);
-    expect(exportar(entorno)).toBe(`${CABECERA}2026-03-02T10:00:00.000,ficticio,O1,0,2,0.85\n`);
+    expect(exportar(entorno)).toBe(`${CABECERA}2026-03-02T10:00:00,ficticio,O1,0,2,0.85\n`);
   });
 
   it('@AYUD-2.2 un cambio que devuelve pasos y un acierto de 0 o de 1 salen como números', () => {
@@ -60,8 +60,8 @@ describe('exportarCsv de cambios_ayuda.csv', () => {
     apuntar(entorno, 'ficticio', ['2026-03-02T10:00:00Z', 'O1', 3, 1, 0]);
     apuntar(entorno, 'ficticio', ['2026-03-02T10:00:01Z', 'O2', 1, 3, 1]);
     expect(exportar(entorno).split('\n').slice(1, 3)).toStrictEqual([
-      '2026-03-02T10:00:00.000,ficticio,O1,3,1,0',
-      '2026-03-02T10:00:01.000,ficticio,O2,1,3,1',
+      '2026-03-02T10:00:00,ficticio,O1,3,1,0',
+      '2026-03-02T10:00:01,ficticio,O2,1,3,1',
     ]);
   });
 
@@ -73,9 +73,9 @@ describe('exportarCsv de cambios_ayuda.csv', () => {
     expect(exportar(entorno)).toBe(
       [
         CABECERA.trim(),
-        '2026-03-01T10:00:00.000,ficticio,O2,0,2,0.85',
-        '2026-03-02T10:00:00.000,otro,P1,0,1,1',
-        '2026-03-09T10:00:00.000,ficticio,O1,2,3,0.9',
+        '2026-03-01T10:00:00,ficticio,O2,0,2,0.85',
+        '2026-03-02T10:00:00,otro,P1,0,1,1',
+        '2026-03-09T10:00:00,ficticio,O1,2,3,0.9',
         '',
       ].join('\n'),
     );
@@ -86,8 +86,8 @@ describe('exportarCsv de cambios_ayuda.csv', () => {
     apuntar(entorno, 'ficticio', ['2026-03-02T10:00:00Z', 'O2', 0, 1, 0.9]);
     apuntar(entorno, 'ficticio', ['2026-03-02T10:00:00Z', 'O1', 0, 2, 0.95]);
     expect(exportar(entorno).split('\n').slice(1, 3)).toStrictEqual([
-      '2026-03-02T10:00:00.000,ficticio,O2,0,1,0.9',
-      '2026-03-02T10:00:00.000,ficticio,O1,0,2,0.95',
+      '2026-03-02T10:00:00,ficticio,O2,0,1,0.9',
+      '2026-03-02T10:00:00,ficticio,O1,0,2,0.95',
     ]);
   });
 });
