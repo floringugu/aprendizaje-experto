@@ -419,11 +419,11 @@ Característica: Material del dominio y borradores
       Y la petición lleva el nombre del documento «<documento>»
 
       Ejemplos:
-        | documento                                   |
-        | apuntes.pdf                                 |
-        | clase2.pptx                                 |
-        | resumen.docx                                |
-        | https://ejemplo.org/guia.pdf                 |
+        | documento                    |
+        | apuntes.pdf                  |
+        | clase2.pptx                  |
+        | resumen.docx                 |
+        | https://ejemplo.org/guia.pdf |
 
     @MATE-2.23 @extrapolacion
     Escenario: Una cita copiada del texto que recibe la IA se encuentra aunque el PDF use ligaduras
@@ -439,6 +439,66 @@ Característica: Material del dominio y borradores
       Cuando la IA configurada redacta a partir de las páginas 21 a 40 de «libro.pdf» un borrador con un ítem de O1, que cita la página 25
       Entonces contenido/borradores/ficticio.json tiene un ítem de O1 con la fuente «libro.pdf», página 25, «La regla R2 vale para las listas ordenadas.»
       Y al abrir la revisión, ese ítem no tiene la marca «Cita no encontrada»
+
+    @MATE-2.25 @extrapolacion
+    Esquema del escenario: Material dice lo redactado de cada documento, con los trozos juntos
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que la IA configurada ha redactado de «libro.pdf» las páginas <trozos>
+      Cuando la persona abre la pantalla «Material»
+      Entonces Material enseña de «libro.pdf»: «Redactado: págs. <redactado>»
+
+      Ejemplos:
+        | trozos           | redactado   |
+        | 1 a 20            | 1–20        |
+        | 1 a 20 y 21 a 40  | 1–40        |
+        | 21 a 40 y 1 a 20  | 1–40        |
+        | 1 a 20 y 10 a 30  | 1–30        |
+        | 1 a 20 y 41 a 50  | 1–20, 41–50 |
+
+    @MATE-2.26 @extrapolacion
+    Esquema del escenario: Material propone el trozo siguiente, desde la primera página sin redactar y hasta 20 páginas más
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que la IA configurada ha redactado de «libro.pdf» las páginas <trozos>
+      Cuando la persona abre la pantalla «Material»
+      Entonces Material propone de «libro.pdf» las páginas <desde> a <hasta>
+
+      Ejemplos:
+        | trozos            | desde | hasta |
+        | 1 a 20            | 21    | 40    |
+        | 1 a 40            | 41    | 50    |
+        | 1 a 20 y 41 a 50  | 21    | 40    |
+        | 11 a 30           | 1     | 20    |
+
+    @MATE-2.27 @extrapolacion
+    Escenario: Un trozo cuenta como redactado cuando llega el borrador, aunque después se descarten sus piezas
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Cuando la IA configurada redacta de «libro.pdf» las páginas 1 a 20 un borrador con un ítem de O1
+      Y la persona descarta todas las piezas de ese borrador
+      Y la persona abre la pantalla «Material»
+      Entonces Material enseña de «libro.pdf»: «Redactado: págs. 1–20»
+
+    @MATE-2.28 @extrapolacion
+    Esquema del escenario: Si la IA falla o se corta a los 10 minutos, el trozo no cuenta como redactado
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que la IA configurada <fallo>
+      Cuando la persona pide un borrador a partir de las páginas 1 a 20 de «libro.pdf»
+      Y la persona abre la pantalla «Material»
+      Entonces Material no enseña ninguna página redactada de «libro.pdf»
+      Y Material propone de «libro.pdf» las páginas 1 a 20
+
+      Ejemplos:
+        | fallo                         |
+        | falla                         |
+        | no entrega nada en 10 minutos |
+
+    @MATE-2.29 @extrapolacion
+    Escenario: Volver a añadir un documento vacía lo redactado, porque puede ser otra edición
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que la IA configurada ha redactado de «libro.pdf» las páginas 1 a 40
+      Cuando la persona vuelve a añadir «libro.pdf» al material de «ficticio»
+      Y la persona abre la pantalla «Material»
+      Entonces Material no enseña ninguna página redactada de «libro.pdf»
+      Y Material propone de «libro.pdf» las páginas 1 a 20
 
   @MATE-3 @extrapolacion
   Regla: Las marcas las pone la aplicación, no la IA
