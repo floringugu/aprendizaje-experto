@@ -11,7 +11,7 @@ describe('paginaDeEmparejamiento', () => {
     const html = paginaDeEmparejamiento('<svg id="qr"></svg>', 'http://x/entrar?clave=a&b="<c>', HUELLA);
     expect(html).toContain('<svg id="qr"></svg>');
     expect(html).toContain('<p>http://x/entrar?clave=a&amp;b=&quot;&lt;c&gt;</p>');
-    expect(html).toContain('<title>Emparejar el móvil</title>');
+    expect(html).toContain('<title>Emparejar el móvil · Periciapp</title>');
   });
 
   it('es una página móvil en español, con el tema automático', () => {
@@ -35,7 +35,7 @@ describe('paginaSinEmparejar', () => {
   const html = paginaSinEmparejar(HUELLA);
 
   it('dice que el dispositivo no está emparejado y los pasos para hacerlo, en una lista numerada', () => {
-    expect(html).toContain('<title>Este dispositivo no está emparejado</title>');
+    expect(html).toContain('<title>Este dispositivo no está emparejado · Periciapp</title>');
     expect(html).toContain('<h1>Este dispositivo no está emparejado</h1>');
     expect(html).toContain('<ol class="pasos"><li>En el PC, abre el enlace');
     expect(html).toContain('<li>Lee el QR de esa página con la cámara del móvil.</li>');

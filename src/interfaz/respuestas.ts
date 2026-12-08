@@ -13,6 +13,7 @@ const { HTTP_STATUS_INTERNAL_SERVER_ERROR, HTTP_STATUS_METHOD_NOT_ALLOWED, HTTP_
 
 const TEXTO = 'text/plain; charset=utf-8';
 const HTML = 'text/html; charset=utf-8';
+const MANIFIESTO = 'application/manifest+json';
 
 /** Las cabeceras de seguridad de cada respuesta, también las de error. */
 const CABECERAS_DE_SEGURIDAD: Readonly<Record<string, string>> = {
@@ -75,6 +76,11 @@ export function enviarEstatico(respuesta: ServerResponse, { tipo, cuerpo, versio
     respuesta.setHeader('Cache-Control', CACHE_DE_UN_ANO);
   }
   enviar(respuesta, { estado: HTTP_STATUS_OK, tipo, cuerpo });
+}
+
+/** El manifiesto de la app instalable: 200 con `application/manifest+json` y el `no-store` de siempre (la huella va dentro). */
+export function enviarManifiesto(respuesta: ServerResponse, json: string): void {
+  enviar(respuesta, { estado: HTTP_STATUS_OK, tipo: MANIFIESTO, cuerpo: json });
 }
 
 /**

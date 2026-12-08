@@ -47,7 +47,7 @@ describe('GET /practica', () => {
     expect(respuesta.status).toBe(200);
     expect(respuesta.headers.get('speculation-rules')).toBeNull();
     const html = await respuesta.text();
-    expect(html).toContain('<title>Diagnóstico</title>');
+    expect(html).toContain('<title>Diagnóstico · Periciapp</title>');
     expect(html).toContain('<form class="pregunta" method="post" action="/practica/responder">');
     expect(html).not.toContain('<nav');
   });

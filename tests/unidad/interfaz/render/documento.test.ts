@@ -36,7 +36,7 @@ describe('documento', () => {
       ),
     ).toBe(true);
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');
-    expect(html).toContain('<title>Hoy</title>');
+    expect(html).toContain('<title>Hoy · Periciapp</title>');
     expect(html).toContain(`<link rel="stylesheet" href="${ESTILO_VERSIONADO}">`);
     expect(html).toContain(`<link rel="stylesheet" href="/v/${HUELLA}/hoja-dialogo.css">`);
     expect(html.endsWith('<body><main>x</main></body></html>')).toBe(true);
@@ -63,9 +63,16 @@ describe('documento', () => {
     expect(html.match(/<script/g)).toHaveLength(1);
   });
 
+  it('enlaza el manifiesto de la app, sin versión, antes de la hoja de estilo (@PANT-3.2)', () => {
+    const html = documento({ ...BASE, titulo: 'Hoy', cuerpo: '<main>x</main>' });
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest">');
+    expect(html.indexOf('rel="manifest"')).toBeLessThan(html.indexOf('rel="stylesheet"'));
+    expect(html.match(/rel="manifest"/g)).toHaveLength(1);
+  });
+
   it('escapa el título y deja el cuerpo tal cual, que ya es HTML', () => {
     const html = documento({ ...BASE, titulo: 'a <b> & "c"', cuerpo: '<p class="x">&amp;</p>' });
-    expect(html).toContain('<title>a &lt;b&gt; &amp; &quot;c&quot;</title>');
+    expect(html).toContain('<title>a &lt;b&gt; &amp; &quot;c&quot; · Periciapp</title>');
     expect(html).toContain('<body><p class="x">&amp;</p></body>');
   });
 
