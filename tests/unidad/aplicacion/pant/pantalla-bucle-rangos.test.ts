@@ -14,6 +14,7 @@ function resultadoDePrueba(cambios: Record<string, string> | undefined): Resulta
     resultados: {
       aciertoSinAyudaPorObjetivo: { O1: 0.58, O2: 0.9 },
       ...(cambios === undefined ? {} : { cambiosDeRangoPorObjetivo: cambios }),
+      nombresPorObjetivo: { O1: 'Límites', O2: 'Derivadas' },
       pideAutoevaluacion: false,
     },
     calibracion: {

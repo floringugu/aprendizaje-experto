@@ -48,6 +48,11 @@ export interface ModeloDeBucle {
   readonly paso: ClavePaso;
   /** Los cinco pasos, en orden (`ResultadoBucle.pasos`). */
   readonly pasos: readonly ClavePaso[];
+  /**
+   * El nombre con que se enseña cada objetivo (`ResultadoBucle.resultados.nombresPorObjetivo`, PANT-14.1): lo usan las frases
+   * y las tarjetas de los pasos 1 a 3 en vez del id. Un id que no está aquí se escribe tal cual.
+   */
+  readonly nombres: Readonly<Record<string, string>>;
   /** Un objetivo por clave de `aciertoSinAyudaPorObjetivo`, en su orden. */
   readonly resultados: readonly ResultadoDeObjetivo[];
   /** Tal como lo da `ejecutarBucle`: la ficha enseña lo que traiga. */
@@ -67,13 +72,14 @@ export interface ModeloDeBucle {
  * - `ajuste.cambios`: cada `AjusteAyuda` de `ajustes`, en su orden: `menos` si `pasosRetiradosDespues` es mayor que
  *   `pasosRetiradosAntes` (retira más pasos, o sea, menos ayuda) y `mas` si es menor;
  * - `ajuste.siguenIgual` y `ajuste.primerBucle`, como dicen sus comentarios;
- * - `paso`, `pasos`, `calibracion`, `repasos` y `plan`, tal cual.
+ * - `paso`, `pasos`, `nombres`, `calibracion`, `repasos` y `plan`, tal cual.
  */
 export function modeloDelBucle(resultado: ResultadoBucle, progreso?: ModeloDeProgreso): ModeloDeBucle {
   const cambios = resultado.ajustes.map(cambioDeAyuda);
   return {
     paso: resultado.pasoActual,
     pasos: resultado.pasos,
+    nombres: resultado.resultados.nombresPorObjetivo,
     resultados: resultadosPorObjetivo(resultado, progreso),
     calibracion: resultado.calibracion,
     ajuste: {

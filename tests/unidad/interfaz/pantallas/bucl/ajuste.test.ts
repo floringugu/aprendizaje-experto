@@ -11,10 +11,15 @@ const HOSTIL_ESCAPADO = '&lt;b a=&quot;1&quot; c=&#39;2&#39;&gt;&amp;';
 const FRASE_MENOS = '<p>Un paso menos: el último paso de cada ejemplo lo resuelves tú.</p>';
 const FRASE_MAS = '<p>Un paso más: el ejemplo vuelve a enseñarte el último paso.</p>';
 
-function modelo(ajuste: Partial<ModeloDeBucle['ajuste']>, resultados: ModeloDeBucle['resultados'] = []): ModeloDeBucle {
+function modelo(
+  ajuste: Partial<ModeloDeBucle['ajuste']>,
+  resultados: ModeloDeBucle['resultados'] = [],
+  nombres: ModeloDeBucle['nombres'] = {},
+): ModeloDeBucle {
   return {
     paso: 'ajuste_ayuda',
     pasos: PASOS_DEL_BUCLE,
+    nombres,
     resultados,
     calibracion: { hayRespuestas: false, siluetas: [], tarjetas: [], textos: [] },
     ajuste: { primerBucle: false, cambios: [], siguenIgual: [], ...ajuste },
@@ -44,6 +49,23 @@ describe('cuerpoDeAjuste', () => {
       expect(primero).toContain('<p>Un ejemplo resuelto te enseña un problema paso a paso.');
       expect(primero).toContain('Si te cuesta, vuelve a enseñártelo.</p>');
       expect(despues).not.toContain('Un ejemplo resuelto te enseña');
+    });
+  });
+
+  describe('los nombres de los objetivos (@PANT-14.1)', () => {
+    const NOMBRES = { limites: 'Límites', derivadas: 'Derivadas', integrales: 'Integrales' };
+
+    it('un cambio nombra el objetivo por su nombre y no por su id', () => {
+      const html = cuerpoDeAjuste(modelo({ cambios: [{ objetivo: 'limites', cambio: 'menos' }] }, [], NOMBRES));
+
+      expect(html).toContain('<span class="bucle__objetivo">Límites</span>');
+      expect(html).not.toContain('>limites<');
+    });
+
+    it('la frase de los que siguen igual los nombra por su nombre, y un id sin nombre sale tal cual', () => {
+      const html = cuerpoDeAjuste(modelo({ siguenIgual: ['limites', 'derivadas', 'sin-nombre'] }, [], NOMBRES));
+
+      expect(html).toContain('<p>Límites, Derivadas y sin-nombre siguen igual.</p>');
     });
   });
 

@@ -7,6 +7,7 @@ import { PASOS_DEL_BUCLE } from '../../../../src/dominio/bucl/pasos.ts';
 
 interface Variaciones {
   readonly aciertos?: Record<string, number>;
+  readonly nombres?: Record<string, string>;
   readonly ajustes?: readonly AjusteAyuda[];
   readonly puedeConfirmarAnterior?: boolean;
 }
@@ -16,7 +17,11 @@ function resultadoDePrueba(variaciones: Variaciones = {}): ResultadoBucle {
   return {
     pasos: PASOS_DEL_BUCLE,
     pasoActual: 'ajuste_ayuda',
-    resultados: { aciertoSinAyudaPorObjetivo: variaciones.aciertos ?? {}, pideAutoevaluacion: false },
+    resultados: {
+      aciertoSinAyudaPorObjetivo: variaciones.aciertos ?? {},
+      nombresPorObjetivo: variaciones.nombres ?? {},
+      pideAutoevaluacion: false,
+    },
     calibracion: {
       hayRespuestas: true,
       confianzaMedia: 70,
@@ -37,6 +42,13 @@ function resultadoDePrueba(variaciones: Variaciones = {}): ResultadoBucle {
     },
   };
 }
+
+describe('modeloDelBucle: nombres', () => {
+  it('@PANT-14.1 lleva los nombres con que se enseña cada objetivo, tal cual los da el bucle', () => {
+    const nombres = { O1: 'Límites', O2: 'Derivadas' };
+    expect(modeloDelBucle(resultadoDePrueba({ nombres })).nombres).toEqual(nombres);
+  });
+});
 
 describe('modeloDelBucle: resultados', () => {
   it('redondea el porcentaje al entero más cercano, con sus bordes', () => {

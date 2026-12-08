@@ -64,6 +64,8 @@ describe('ejecutarBucle: paso 1, resultados', () => {
     expect(resultados).toStrictEqual({
       aciertoSinAyudaPorObjetivo: { O1: 0.9, O2: 0.25 },
       cambiosDeRangoPorObjetivo: {},
+      // Con el nombre con que se enseña cada objetivo del contenido, aunque no tenga intentos (PANT-14.1).
+      nombresPorObjetivo: { O1: 'Límites', O2: 'Derivadas', O3: 'Integrales' },
       pideAutoevaluacion: false,
     });
   });

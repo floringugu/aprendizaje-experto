@@ -27,6 +27,11 @@ export function etiquetaDelPaso(pasos: readonly ClavePaso[], paso: ClavePaso): s
   return `Paso ${String(numeroDePaso(pasos, paso))} de ${String(pasos.length)} · ${NOMBRE_DEL_PASO[paso]}`;
 }
 
+/** El nombre con que se enseña un objetivo (`ModeloDeBucle.nombres`, PANT-14.1); sin nombre, el id tal cual. Sin escapar. */
+export function nombreDelObjetivo(nombres: Readonly<Record<string, string>>, objetivo: string): string {
+  return nombres[objetivo] ?? objetivo;
+}
+
 /**
  * Un desplegable como el de `verEnTuDocumento` de `src/interfaz/render/fichas.ts` (que no se cambia):
  * `<details class="desplegable"[ open]>` con `<summary class="desplegable__titulo">` que lleva el
