@@ -34,6 +34,8 @@ const TIPOS_POR_EXTENSION: ReadonlyMap<string, string> = new Map([
   ['.woff2', 'font/woff2'],
   ['.txt', 'text/plain; charset=utf-8'],
   ['.svg', 'image/svg+xml'],
+  // Los iconos de la app instalable (`/app/icono-192.png`…): sin tipo, `servirEstatico` no los daría.
+  ['.png', 'image/png'],
   ['.js', 'text/javascript; charset=utf-8'],
   // La regla de precarga (`reglas/precarga.json`): con otro tipo, Chrome la ignora sin avisar (decisión 4).
   ['.json', 'application/speculationrules+json'],

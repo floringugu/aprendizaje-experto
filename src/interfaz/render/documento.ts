@@ -6,6 +6,12 @@ import { paletaDelTema, RUTA_DE_LA_HOJA_DEL_TEMA } from './hoja-de-tema.ts';
 // Las piezas comunes de las páginas (PANT, «Una pantalla por fichero»): el documento y la barra de pestañas,
 // con las clases del CSS de `src/interfaz/publico/estilo/`, copiado de las maquetas.
 
+/** El nombre comercial, siempre así escrito (`pant-pantalla-completa`, decisión 4): el título de cada página y el `name` del manifiesto. */
+export const NOMBRE_COMERCIAL = 'Periciapp';
+
+/** La ruta del manifiesto de la app instalable; la sirve el servidor sin emparejar y cada página la enlaza. */
+export const RUTA_DEL_MANIFIESTO = '/manifest.webmanifest';
+
 /** Las tres pestañas de la barra (§17.6). */
 export type Pestana = 'hoy' | 'material' | 'ajustes';
 
@@ -69,7 +75,8 @@ function enlaceDeLaHojaDelTema(tema: TemaVisible | undefined): string {
 
 /**
  * La página completa, en español: `<html lang="es" data-tema="…" data-vibracion="si|no">` (PANT-3.2, §17.4),
- * `viewport` con `viewport-fit=cover`, `<title>`, la hoja `/estilo/estilo.css`, `/hoja-dialogo.css`, el módulo del cliente
+ * `viewport` con `viewport-fit=cover`, `<title>` (`<título> · Periciapp`, con `NOMBRE_COMERCIAL`; el título se escapa),
+ * `<link rel="manifest" href="/manifest.webmanifest">` (`RUTA_DEL_MANIFIESTO`, sin versión: la huella va dentro del manifiesto), la hoja `/estilo/estilo.css`, `/hoja-dialogo.css`, el módulo del cliente
  * (`<script type="module" src="/cliente/principal.ts">`) y el cuerpo. Las tres rutas salen de `rutaDeEstatico(huella, …)`
  * (`/v/<huella>/estilo/estilo.css`…): la página no escribe ninguna sin la versión. Con `pestana`, detrás del cuerpo va la barra
  * de pestañas (`barraDePestanas`).
@@ -85,7 +92,8 @@ export function documento(partes: PartesDelDocumento): string {
     '<!doctype html>' +
     `<html lang="es" data-tema="${escapar(partes.tema)}"${atributoDeLaPaleta(partes.temaElegido)} data-vibracion="${partes.vibracion ? 'si' : 'no'}"><head><meta charset="utf-8">` +
     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    `<title>${escapar(partes.titulo)}</title><link rel="stylesheet" href="${rutaDeEstatico(partes.huella, '/estilo/estilo.css')}">${enlaceDeLaHojaDelTema(partes.temaElegido)}` +
+    `<title>${escapar(partes.titulo)} · ${NOMBRE_COMERCIAL}</title><link rel="manifest" href="${RUTA_DEL_MANIFIESTO}">` +
+    `<link rel="stylesheet" href="${rutaDeEstatico(partes.huella, '/estilo/estilo.css')}">${enlaceDeLaHojaDelTema(partes.temaElegido)}` +
     // La hoja de la fuente como `<dialog>` y el diagrama como `<img>`: lo que la hoja de las maquetas no tiene.
     `<link rel="stylesheet" href="${rutaDeEstatico(partes.huella, '/hoja-dialogo.css')}">` +
     // Un módulo se carga diferido: no bloquea el pintado, y el cliente (§17.4) lee `data-vibracion` ya con el DOM listo.

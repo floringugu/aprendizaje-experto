@@ -7,9 +7,9 @@ import { dispositivoEmparejado } from '../aplicacion/pant/emparejamiento.ts';
 import { huellaDeLosEstaticos, servirEstatico } from './estaticos.ts';
 import type { CarpetasEstaticas } from './estaticos.ts';
 import { direccionPermitida, esLoopback } from './filtro.ts';
-import { paginaSinEmparejar } from './paginas.ts';
+import { manifiesto, paginaSinEmparejar } from './paginas.ts';
 import { leerFormulario } from './formulario-http.ts';
-import { documento } from './render/documento.ts';
+import { documento, RUTA_DEL_MANIFIESTO } from './render/documento.ts';
 import type { PantallaWeb, RecursoDePantalla } from './render/pantalla-web.ts';
 import {
   dispositivoDeLaPeticion,
@@ -17,6 +17,7 @@ import {
   enviarFallo,
   enviarHostNoPermitido,
   enviarHtml,
+  enviarManifiesto,
   enviarMetodoNoPermitido,
   enviarNoEncontrado,
   enviarProhibido,
@@ -222,8 +223,25 @@ async function darEstatico(contexto: Contexto, ruta: string, respuesta: ServerRe
   enviarEstatico(respuesta, estatico);
 }
 
-async function atenderGet(contexto: Contexto, intercambio: Intercambio): Promise<void> {
+/**
+ * Lo que el servidor contesta por sí mismo, sin pantalla ni recurso que lo capture: el emparejamiento, el manifiesto
+ * (sin emparejar, como los estáticos; no lleva nada del progreso) y, si no es ninguno, un estático.
+ */
+async function atenderRutaDelServidor(contexto: Contexto, intercambio: Intercambio): Promise<void> {
   const { respuesta, url } = intercambio;
+  if (url.pathname === '/emparejar') {
+    emparejarEnElPc(contexto, intercambio);
+  } else if (url.pathname === '/entrar') {
+    entrar(contexto, url, respuesta);
+  } else if (url.pathname === RUTA_DEL_MANIFIESTO) {
+    enviarManifiesto(respuesta, manifiesto(contexto.huella));
+  } else {
+    await darEstatico(contexto, url.pathname, respuesta);
+  }
+}
+
+async function atenderGet(contexto: Contexto, intercambio: Intercambio): Promise<void> {
+  const { url } = intercambio;
   const { pantallas } = contexto.opciones;
   const pantalla = pantallas.find((candidata) => candidata.ruta === url.pathname);
   const recurso = pantallas
@@ -233,12 +251,8 @@ async function atenderGet(contexto: Contexto, intercambio: Intercambio): Promise
     await mostrarPantalla(contexto, pantalla, intercambio);
   } else if (recurso !== undefined) {
     mostrarRecurso(contexto, recurso, intercambio);
-  } else if (url.pathname === '/emparejar') {
-    emparejarEnElPc(contexto, intercambio);
-  } else if (url.pathname === '/entrar') {
-    entrar(contexto, url, respuesta);
   } else {
-    await darEstatico(contexto, url.pathname, respuesta);
+    await atenderRutaDelServidor(contexto, intercambio);
   }
 }
 

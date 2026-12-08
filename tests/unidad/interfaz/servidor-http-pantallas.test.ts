@@ -42,7 +42,7 @@ describe('las pantallas del registro', () => {
     expect(respuesta.status).toBe(200);
     expect(respuesta.headers.get('content-type')).toBe('text/html; charset=utf-8');
     const html = await respuesta.text();
-    expect(html).toContain('<title>Hola &lt;b&gt;</title>');
+    expect(html).toContain('<title>Hola &lt;b&gt; · Periciapp</title>');
     expect(html).toContain('<body><main>Ana</main></body>');
     expect(llamadas).toEqual([token]);
   });
@@ -52,7 +52,7 @@ describe('las pantallas del registro', () => {
     const { url } = await arrancar({ pantallas: [hola] });
     const respuesta = await fetch(`${url}/hola`);
     expect(respuesta.status).toBe(403);
-    expect(await respuesta.text()).toContain('<title>Este dispositivo no está emparejado</title>');
+    expect(await respuesta.text()).toContain('<title>Este dispositivo no está emparejado · Periciapp</title>');
     expect(llamadas).toEqual([]);
   });
 
