@@ -500,6 +500,42 @@ Característica: Material del dominio y borradores
       Entonces Material no enseña ninguna página redactada de «libro.pdf»
       Y Material propone de «libro.pdf» las páginas 1 a 20
 
+    @MATE-2.30 @extrapolacion
+    Escenario: Cada documento de Material lleva su «Redactar un borrador» y no hay un desplegable para elegirlo
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que el material de «ficticio» incluye «https://ejemplo.org/tema3», cuya página dice «El paso P1 va antes que el paso P2.»
+      Cuando la persona abre la pantalla «Material»
+      Entonces cada documento de la lista de material lleva su «Redactar un borrador»
+      Y Material no enseña ningún desplegable para elegir el documento
+
+    @MATE-2.31 @extrapolacion
+    Escenario: Un PDF de más de 20 páginas lleva cuántas tiene, lo redactado y los campos «Desde» y «Hasta» ya rellenos
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que la IA configurada ha redactado de «libro.pdf» las páginas 1 a 40
+      Cuando la persona abre la pantalla «Material»
+      Entonces «libro.pdf» enseña que tiene 50 páginas y «Redactado: págs. 1–40»
+      Y «libro.pdf» enseña los campos «Desde» con 41 y «Hasta» con 50, junto a su «Redactar un borrador»
+
+    @MATE-2.32 @extrapolacion
+    Esquema del escenario: Un PDF de 20 páginas o menos y una página web no llevan campos de páginas
+      Dado que el material de «ficticio» incluye «corto.pdf», un PDF de 20 páginas
+      Y que el material de «ficticio» incluye «https://ejemplo.org/tema3», cuya página dice «El paso P1 va antes que el paso P2.»
+      Cuando la persona abre la pantalla «Material»
+      Entonces «<documento>» lleva su «Redactar un borrador» y no lleva los campos «Desde» y «Hasta»
+
+      Ejemplos:
+        | documento                 |
+        | corto.pdf                 |
+        | https://ejemplo.org/tema3 |
+
+    @MATE-2.33 @extrapolacion
+    Escenario: Sin JavaScript, la persona redacta el trozo de un documento con los campos de su «Redactar un borrador»
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que el navegador no ejecuta JavaScript
+      Cuando la persona abre la pantalla «Material»
+      Y escribe en «libro.pdf» «Desde» 21 y «Hasta» 30 y pulsa su «Redactar un borrador»
+      Entonces la petición a la IA lleva un PDF con solo las páginas 21 a 30 de «libro.pdf»
+
   @MATE-3 @extrapolacion
   Regla: Las marcas las pone la aplicación, no la IA
     La aplicación las calcula a partir del borrador y del material. Al comparar una cita con su
