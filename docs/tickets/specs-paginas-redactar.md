@@ -53,8 +53,8 @@ Escritas al hacer el ticket (08-12-2026). Ningún escenario depende de ellas: lo
 1. **¿El trozo propuesto se corta donde empieza lo ya redactado?** La decisión 4 dice «empieza en la primera página aún sin redactar y llega hasta 20 páginas más, sin pasar del final del documento». Con las páginas 1–20 y 31–50 redactadas, eso da 21–40, que repite las 31–40.
    - Opciones: (a) leerlo tal cual, 21–40; (b) cortarlo donde empieza lo redactado, 21–30.
    - Propuesta: (b), para no repetir lo ya redactado; el trozo sigue siendo editable.
-   - Respuesta: pendiente.
+   - Respuesta (dueño, 08-12-2026): el trozo propuesto se corta donde empieza lo ya redactado: con 1–20 y 31–50 redactadas, propone 21–30 (opción b).
 2. **¿Qué propone Material cuando ya está todo el documento redactado?** La decisión 4 no lo dice.
    - Opciones: (a) vuelve a proponer 1 a 20, como al volver a añadir el documento (decisión 11); (b) deja «Desde» y «Hasta» vacíos; (c) no enseña los campos.
    - Propuesta: (a): los campos siempre llevan un trozo válido y la persona puede querer redactar otra vez.
-   - Respuesta: pendiente.
+   - Respuesta (dueño, 08-12-2026): con todo el documento redactado, Material vuelve a proponer 1 a 20, como al volver a añadirlo (opción a).

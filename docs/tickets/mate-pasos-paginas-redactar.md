@@ -30,12 +30,12 @@ Para `mate-paginas-redactar`. Los 17 escenarios `@MATE-2.19` a `@MATE-2.36` que 
 
 ## Dudas
 
-**¿Quién comprueba el HTML de la pantalla Material (un botón por documento, ningún desplegable, los campos «Desde» y «Hasta», el formulario sin JavaScript)?** Respuesta: pendiente.
+**¿Quién comprueba el HTML de la pantalla Material (un botón por documento, ningún desplegable, los campos «Desde» y «Hasta», el formulario sin JavaScript)?** Respuesta (dueño, 08-12-2026): la propuesta recomendada. Lo cubre `mate-paginas-redactar` con tests unitarios de `src/interfaz/`: un botón por documento, ningún desplegable, los campos «Desde» y «Hasta» y el formulario que funciona sin JavaScript. Sin costura nueva en la capa de aplicación.
 - **Hallazgo.** Los escenarios 2.30, 2.31, 2.32 y 2.33 hablan de HTML, que los pasos no ven: la regla de capas `aceptacion-contra-la-capa-de-aplicacion` les prohíbe `src/interfaz`. Los pasos solo comprueban el modelo `documentosDeMaterial` y que, sin JavaScript, la aplicación recibe lo mismo.
 - **Propuesta (recomendada).** Que `mate-paginas-redactar` cubra el HTML con tests unitarios de `src/interfaz/`.
 - **Alternativa.** Un paso de aceptación que lea el HTML por una costura nueva de la capa de aplicación; añade una capa solo para esto.
 
-**¿Vale simular «no entrega nada en 10 minutos» (MATE-2.28) como una IA que rechaza?** Respuesta: pendiente.
+**¿Vale simular «no entrega nada en 10 minutos» (MATE-2.28) como una IA que rechaza?** Respuesta (dueño, 08-12-2026): sí, se deja así; el corte de 10 minutos ya tiene sus tests en el adaptador.
 - **Hallazgo.** El corte a los 10 minutos es del adaptador de Claude Code, no del caso de uso, así que el paso hace que la IA de prueba rechace.
 - **Propuesta (recomendada).** Dejarlo así.
 - **Alternativa.** Un reloj falso en la IA de prueba; solo prueba el adaptador, que ya tiene sus tests.

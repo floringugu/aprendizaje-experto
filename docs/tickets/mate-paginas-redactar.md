@@ -2,7 +2,7 @@
 fase: impl
 area: MATE
 depende: [mate-pasos-paginas-redactar, mate-dominio-nuevo]
-toca: [src/aplicacion/mate/material.ts, src/aplicacion/mate/material-guardado.ts, src/aplicacion/mate/paginas-pdf.ts, src/aplicacion/comun/puertos.ts, src/infraestructura/mate/claude-code-en-pc.ts, src/interfaz/pantallas/mate-material.ts, src/interfaz/pantallas/material/, tests/unidad/, config/en-rojo/MATE-2.*, docs/areas/MATE.md, docs/tickets/mate-paginas-redactar.md]
+toca: [src/aplicacion/mate/material.ts, src/aplicacion/mate/material-guardado.ts, src/aplicacion/mate/paginas-pdf.ts, src/aplicacion/comun/puertos.ts, src/infraestructura/mate/claude-code-en-pc.ts, src/interfaz/pantallas/mate-material.ts, src/interfaz/pantallas/material/, tests/unidad/, config/en-rojo/MATE-2.*, docs/areas/MATE.md, docs/tickets/mate-paginas-redactar.md, docs/tickets/specs-paginas-redactar.md, docs/tickets/mate-pasos-paginas-redactar.md]
 estado: abierto
 ---
 # MATE: redactar un PDF largo por trozos de páginas, con su texto, y recordar lo redactado
@@ -40,6 +40,15 @@ La medición del 08-12-2026, en `docs/tickets/specs-paginas-redactar.md`, «## P
 - **Descartada: pasarle al adaptador el PDF entero y el trozo, y que corte él.** La IA de prueba no vería el corte, y el adaptador necesitaría Poppler además de Claude Code.
 - **Lo redactado va en la entrada del documento en `material/<dominio>/indice.json`.** Volver a añadir el mismo documento sustituye su entrada (`guardarDocumento`), así que lo vacía, como pide la decisión 11.
 - **Descartada: deducirlo de las `fuente` del borrador y del aprobado.** Una pieza descartada borraría su página, y la decisión 6 cuenta el trozo cuando llega el borrador, aunque después se descarten sus piezas.
+
+## Decisiones del dueño (08-12-2026)
+
+Respuestas a las dudas de `specs-paginas-redactar` y de `mate-pasos-paginas-redactar` (PR #304), escritas también en esos tickets.
+
+1. **El trozo propuesto se corta donde empieza lo ya redactado.** Con 1–20 y 31–50 redactadas, propone 21–30.
+2. **Con todo el documento redactado, Material vuelve a proponer 1 a 20,** como al volver a añadirlo.
+3. **El HTML de Material (MATE-2.30 a 2.33) lo cubre este ticket,** con tests unitarios de `src/interfaz/`: un botón por documento, ningún desplegable, los campos «Desde» y «Hasta» y el formulario que funciona sin JavaScript. Sin costura nueva en la capa de aplicación.
+4. **«No entrega nada en 10 minutos» (MATE-2.28) se simula como una IA que rechaza.** El corte de 10 minutos ya tiene sus tests en el adaptador.
 
 ## Dudas
 
