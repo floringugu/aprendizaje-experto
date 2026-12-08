@@ -45,7 +45,7 @@ interface PiezaPendiente {
   readonly icono?: string;
 }
 
-export interface GrupoRevision {
+interface GrupoRevision {
   /** Objetivo del que cuelgan las piezas; ausente en las que no cuelgan de ninguno, como las tareas. */
   readonly objetivo?: string;
   /**
