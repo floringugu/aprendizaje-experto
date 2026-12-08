@@ -23,20 +23,16 @@ function fichero(tareas?: unknown): Uint8Array {
   return new TextEncoder().encode(JSON.stringify({ version: 1, dominios: { ficticio: dominio } }));
 }
 
-/** Carga el fichero y devuelve el resultado, comprobando que quien carga no escribe nada. */
-function cargar(bytes: Uint8Array) {
-  const escribir = vi.fn();
-  const resultado = cargarProgreso({ leer: () => bytes, escribir });
-  expect(escribir).not.toHaveBeenCalled();
-  return resultado;
-}
+/** Lo que da cargar el fichero. Cargar nunca escribe: el `escribir` falso lo vigila el test de más abajo. */
+const cargar = (bytes: Uint8Array, escribir = vi.fn()) => cargarProgreso({ leer: () => bytes, escribir });
 
+/** Las tareas del dominio «ficticio» de un fichero que debe cargar bien. */
 function tareasCargadas(bytes: Uint8Array) {
   const resultado = cargar(bytes);
-  if (!resultado.ok) {
-    throw new Error(`Se esperaba cargar el fichero y se rechazó: ${resultado.motivo}`);
+  if (resultado.ok) {
+    return resultado.valor.estadoDe('ficticio').tareas;
   }
-  return resultado.valor.estadoDe('ficticio').tareas;
+  throw new Error(`Se esperaba cargar el fichero y se rechazó: ${resultado.motivo}`);
 }
 
 describe('guardarProgreso: escribe las tareas practicadas de cada dominio', () => {
@@ -73,6 +69,12 @@ describe('cargarProgreso: recarga las tareas practicadas', () => {
     const tareas = tareasCargadas(fichero());
     expect([...tareas.practicadas]).toStrictEqual([]);
     expect(tareas.cambios).toBe(0);
+  });
+
+  it('@TARE-1.1 cargar no escribe el fichero', () => {
+    const escribir = vi.fn();
+    expect(cargar(fichero(['T1']), escribir).ok).toBe(true);
+    expect(escribir).not.toHaveBeenCalled();
   });
 
   it('@TARE-1.1 una lista vacía carga sin ninguna practicada', () => {
