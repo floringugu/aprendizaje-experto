@@ -180,6 +180,19 @@ describe('verTodosLosIconos', () => {
   });
 });
 
+describe('un objetivo aprobado sin nombre ni icono y sin propuesta (sin IA)', () => {
+  it('@MATE-10.14 tiene rejilla vacía y «Ver todos» con el catálogo entero y el icono de respaldo elegido', () => {
+    const { casos } = entorno();
+
+    const rejilla = casos.verRejillaDeIconos({ ...PETICION, objetivo: 'O2' });
+    const todos = casos.verTodosLosIconos({ ...PETICION, objetivo: 'O2' });
+
+    expect(rejilla).toMatchObject({ ok: true, valor: { iconos: [], elegido: 'tema-general', verTodos: true } });
+    expect(todos.ok && todos.valor.elegido).toBe('tema-general');
+    expect(todos.ok && todos.valor.ambitos.length).toBeGreaterThan(0);
+  });
+});
+
 describe('apartadosDeMaterial', () => {
   it('@MATE-10.9 con una propuesta en el borrador sale el apartado «Nombres e iconos de los objetivos» «Por revisar»', () => {
     const { casos, escrituras } = entorno(undefined, CON_PROPUESTA);
