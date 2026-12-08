@@ -3,7 +3,7 @@ fase: impl
 area: MATE
 depende: [mate-pasos-paginas-redactar, mate-dominio-nuevo]
 toca: [src/aplicacion/mate/material.ts, src/aplicacion/mate/material-guardado.ts, src/aplicacion/mate/paginas-pdf.ts, src/aplicacion/mate/paginas-a-redactar.ts, src/aplicacion/mate/trozos-de-paginas.ts, src/aplicacion/mate/casos-de-material.ts, src/aplicacion/comun/puertos.ts, src/infraestructura/mate/claude-code-en-pc.ts, src/interfaz/pantallas/mate-material.ts, src/interfaz/pantallas/material/, tests/unidad/, config/en-rojo/MATE-2.*, docs/deuda-diseno.md, docs/areas/MATE.md, docs/tickets/mate-paginas-redactar.md, docs/tickets/specs-paginas-redactar.md, docs/tickets/mate-pasos-paginas-redactar.md]
-estado: abierto
+estado: hecho
 ---
 # MATE: redactar un PDF largo por trozos de páginas, con su texto, y recordar lo redactado
 
