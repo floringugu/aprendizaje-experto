@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { aceptar, rechazar } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { ModeloDeProgreso, ObjetivoDeProgreso } from '../../../../src/aplicacion/pant/pantallas.ts';
 import { ICONO_GENERAL, iconoDeObjetivo } from '../../../../src/interfaz/iconos/icono.ts';
@@ -251,6 +251,19 @@ describe('la pantalla Progreso', () => {
     const peticion = peticionDeProgreso('dominio=ficticio', llamadas);
     paginaSincrona(pantalla, peticion);
     expect(llamadas).toEqual([{ dispositivo: peticion.dispositivo, pantalla: 'progreso', dominio: 'ficticio' }]);
+  });
+
+  it('al abrirse pide los nombres y los iconos del dominio, sin esperarlos, y la página sale aunque la IA falle (@MATE-10.7)', () => {
+    const pedir = vi.fn(() => Promise.reject(new Error('IA caída')));
+    const peticion = conCasos(peticionDeProgreso('dominio=ficticio'), { pedirNombresEIconos: pedir });
+    expect(paginaSincrona(pantalla, peticion).ok).toBe(true);
+    expect(pedir).toHaveBeenCalledExactlyOnceWith({ dominio: 'ficticio' });
+  });
+
+  it('sin dominio no pide nombres ni iconos (@MATE-10.7)', () => {
+    const pedir = vi.fn(() => Promise.resolve());
+    paginaSincrona(pantalla, conCasos(peticionDeProgreso(''), { pedirNombresEIconos: pedir }));
+    expect(pedir).not.toHaveBeenCalled();
   });
 
   it('sin dominio rechaza, sin llamar a la aplicación', () => {

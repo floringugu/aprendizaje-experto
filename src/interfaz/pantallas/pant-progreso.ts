@@ -3,6 +3,7 @@ import type { ModeloDeProgreso, ObjetivoDeProgreso } from '../../aplicacion/pant
 import { ICONO_GENERAL, iconoDeObjetivo } from '../iconos/icono.ts';
 import { hojaDeLaTarjeta } from '../render/bloque-de-la-tarjeta.ts';
 import { escapar } from '../render/documento.ts';
+import { pedirNombresAlAbrir } from '../render/pedir-nombres.ts';
 import type { PantallaWeb } from '../render/pantalla-web.ts';
 import { claseDeColor, paradaDeObjetivo } from '../render/parada-de-objetivo.ts';
 
@@ -121,7 +122,8 @@ export function cuerpoDeProgreso(modelo: ModeloDeProgreso, tarjeta: string): str
 }
 
 /**
- * La pantalla «Progreso», en `/progreso`: lee `dominio` de la consulta (sin él, rechaza con «Falta el dominio de Progreso.»), pide
+ * La pantalla «Progreso», en `/progreso`: lee `dominio` de la consulta (sin él, rechaza con «Falta el dominio de Progreso.»),
+ * pide sin esperarla los nombres y los iconos que falten (`pedirNombresAlAbrir`, MATE-10.7), pide
  * `aplicacion.abrirPantalla({ dispositivo, pantalla: 'progreso', dominio })` y `aplicacion.tarjetaDeRangos({ dispositivo })`, y
  * rechaza con su motivo si alguna rechaza; si `abrirPantalla` devuelve el modelo de otra pantalla, rechaza «La aplicación no devolvió
  * el modelo de Progreso.». La página lleva el título «Progreso» y la pestaña Hoy marcada. Como no cambia nada del estado, no lleva
@@ -134,6 +136,7 @@ export const pantalla: PantallaWeb = {
     if (dominio === null) {
       return rechazar('Falta el dominio de Progreso.');
     }
+    pedirNombresAlAbrir(aplicacion, dominio);
     const modelo = aplicacion.abrirPantalla({ dispositivo, pantalla: 'progreso', dominio });
     if (!modelo.ok) {
       return modelo;
