@@ -3,11 +3,12 @@ import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import { codificarJson, leerJson } from './mesa-guardada.ts';
 import type { Ficheros, LecturaDelDocumento } from '../comun/puertos.ts';
 import { aceptar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
+import { juntarTrozos, type TrozoDePaginas } from './trozos-de-paginas.ts';
 
 // El material guardado de un dominio (plan §0, «Material guardado»), a través del puerto `Ficheros`, que
 // no sabe listar carpetas: por eso hay un índice. Las rutas son relativas a la carpeta de datos:
 //
-//   material/<dominio>/indice.json             el material, en el orden en que se añadió
+//   material/<dominio>/indice.json             el material, en el orden en que se añadió, y de cada PDF lo redactado
 //   material/<dominio>/originales/<nombre>     cada fichero tal como llegó
 //   material/<dominio>/<nombre>.pdf            el PDF que sacó LibreOffice de un PPTX o un DOCX
 //   material/<dominio>/web-<n>.html o .pdf     la copia de una URL (@MATE-1.5)
@@ -108,6 +109,75 @@ export function lecturaDelDocumento(
   return pdf === undefined ? ficheroPerdido(`El PDF de «${documento}»`) : aceptar({ pdf });
 }
 
+/** Un documento del material tal como lo ve la lista de Material (MATE-2.25 a 2.32). */
+export interface DocumentoDeLaLista {
+  readonly documento: string;
+  /** Cuántas páginas tiene, solo si es un PDF (los de LibreOffice y los de una URL también): una página web no lleva. */
+  readonly paginas?: number;
+  /** Los trozos ya redactados, juntos y en orden de páginas; vacío si no se ha redactado nada o no es un PDF. */
+  readonly redactado: readonly TrozoDePaginas[];
+}
+
+/**
+ * Los documentos del material en el orden del índice, con las páginas de cada PDF (las del fichero de su texto: si el
+ * fichero no está, el documento va sin `paginas`) y lo que se ha redactado de él (`apuntarRedactado`).
+ */
+export function documentosDeLaLista(ficheros: Ficheros, dominio: string): readonly DocumentoDeLaLista[] {
+  return leerIndice(ficheros, dominio).map((entrada) => {
+    const texto = entrada.pdf === undefined ? undefined : ficheros.leer(entrada.texto);
+    return {
+      documento: entrada.documento,
+      ...(texto === undefined ? {} : { paginas: leerPaginas(texto).length }),
+      redactado: entrada.redactado ?? [],
+    };
+  });
+}
+
+/**
+ * Lo que hace falta para redactar un trozo de un documento (MATE-2.20): su PDF, si lo tiene (`pdf` en su entrada del
+ * índice: una página HTML no lo lleva), y el texto de cada página, tal como se sacó al añadirlo. El documento se busca
+ * por su nombre o su URL, tal como está en el índice. Rechaza con `causa` `documento_no_encontrado` si no está en el
+ * índice o si el fichero de su PDF o el de su texto ya no están.
+ */
+export function documentoParaRedactar(
+  ficheros: Ficheros,
+  dominio: string,
+  documento: string,
+): Resultado<{ readonly pdf?: Uint8Array; readonly paginas: readonly string[] }> {
+  const entrada = leerIndice(ficheros, dominio).find((candidata) => candidata.documento === documento);
+  if (entrada === undefined) {
+    return rechazarPorCausa('documento_no_encontrado', `No hay ningún documento «${documento}» en el material.`);
+  }
+  const texto = ficheros.leer(entrada.texto);
+  if (texto === undefined) {
+    return ficheroPerdido(`El texto de «${documento}»`);
+  }
+  if (entrada.pdf === undefined) {
+    return aceptar({ paginas: leerPaginas(texto) });
+  }
+  const pdf = ficheros.leer(entrada.pdf);
+  return pdf === undefined ? ficheroPerdido(`El PDF de «${documento}»`) : aceptar({ pdf, paginas: leerPaginas(texto) });
+}
+
+/**
+ * Apunta en la entrada del documento que se ha redactado `trozo` (`juntarTrozos` con lo que ya había). Solo cambia el
+ * índice, y lo escribe el último. Un documento que no está en el índice no hace nada. Volver a añadir el documento
+ * (`guardarDocumento`) sustituye su entrada y vacía lo redactado (MATE-2.29).
+ */
+export function apuntarRedactado(
+  ficheros: Ficheros,
+  { dominio, documento }: { readonly dominio: string; readonly documento: string },
+  trozo: TrozoDePaginas,
+): void {
+  const indice = leerIndice(ficheros, dominio);
+  const entrada = indice.find((candidata) => candidata.documento === documento);
+  if (entrada === undefined) {
+    return;
+  }
+  const redactado = juntarTrozos(entrada.redactado ?? [], trozo);
+  ficheros.escribir(rutaDelIndice(dominio), codificarJson(conEntrada(indice, { ...entrada, redactado })));
+}
+
 // El índice apunta a un fichero que ya no está (alguien lo ha borrado): para la persona es como si no existiera.
 function ficheroPerdido(que: string): Resultado<never> {
   return rechazarPorCausa('documento_no_encontrado', `${que} ya no está en el material: vuelve a añadirlo.`);
@@ -115,11 +185,13 @@ function ficheroPerdido(que: string): Resultado<never> {
 
 // Una entrada del índice (`indice.json`, una lista de entradas). Las rutas son completas, relativas a la
 // carpeta de datos, para que quien las lea (MATE-2) no tenga que reconstruirlas. `pdf` falta en una página HTML.
+// `redactado` son los trozos de páginas de los que la IA entregó un borrador, juntos y en orden; falta si no hay ninguno.
 interface EntradaDelIndice {
   readonly documento: string;
   readonly original: string;
   readonly texto: string;
   readonly pdf?: string;
+  readonly redactado?: readonly TrozoDePaginas[];
 }
 
 // Lo que hay que guardar de un documento, además de su texto: la entrada del índice y los ficheros con sus
