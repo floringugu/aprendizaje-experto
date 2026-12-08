@@ -25,7 +25,8 @@ export interface ObjetivoSinNombre {
 }
 
 /** Al objetivo aprobado le falta el `nombre` o el `icono`: la única regla de «sin nombre» (MATE-10.7, 10.14). */
-const leFaltaNombreOIcono = ({ nombre, icono }: ObjetivoContenido): boolean => nombre === undefined || icono === undefined;
+const leFaltaNombreOIcono = ({ nombre, icono }: ObjetivoContenido): boolean =>
+  nombre === undefined || icono === undefined;
 
 /**
  * Los objetivos del aprobado, en su orden, que no tienen `nombre` o no tienen `icono` y que no tienen propuesta en
