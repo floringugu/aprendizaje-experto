@@ -62,7 +62,8 @@ Dos detalles que vio el orquestador al revisar las capturas:
 
 ## Dudas
 
-**¿Cómo llegan los colores de rango y de fase a `tema.colores` para que PANT-13.1 pase?** Respuesta: pendiente.
+**¿Cómo llegan los colores de rango y de fase a `tema.colores` para que PANT-13.1 pase?** Respuesta (dueño, 08-12-2026): los colores quedan fuera de `tema.colores`; los pasos de PANT-13 los leerán de `COLORES_DE_RANGO` en `pant-pasos-rangos-soporte`, que arregla también el soporte de PANT-10.1 a 10.3, 11.4 y 11.5.
 - **Hallazgo.** Los pasos de PANT-13 leen los colores con `colorDelTema(tema, 'rango-bronce', modo)` (`tests/aceptacion/soporte/rangos-pant.ts`), o sea de `tema.colores`. Pero `tests/aceptacion/pasos/temas.ts:79` y `:91` y `tests/aceptacion/soporte/temas-de-fabrica.ts:20` exigen que `tema.colores` tenga exactamente los 25 colores de siempre: con los 18 nuevos dentro fallan 5 escenarios de PANT-4 a 6, que hoy pasan. Una fase impl no puede tocar `tests/aceptacion/`.
 - **Propuesta (recomendada).** Los 18 colores quedan fuera de `tema.colores` (`COLORES_DE_RANGO` y `comprobarColoresDeRango` en `src/dominio/pant/`, ya hechos y con pruebas unitarias; coinciden con `rangos.css`). PANT-13.1 se queda en rojo en `config/en-rojo/`, y un ticket de la fase aceptacion pasa los 18 colores al soporte de temas (25 + 18) o hace que los pasos de PANT-13 los lean de `COLORES_DE_RANGO`; con eso, un ticket impl los mete en `tema.colores` si se quiere.
 - **Alternativa.** Meter los 18 en `tema.colores` ahora y ampliar a mano el soporte de aceptación: exige que el dueño autorice a este carril a tocar `tests/aceptacion/`.
+- **Hallazgo de PANT-10 y PANT-11.4/11.5.** De los 49 escenarios de PANT-10 a PANT-13, 39 pasan con los casos de uso; los 10 que fallan caen en el soporte de aceptación (`externos.ts` no escribe `dominios.json`; `dominarEl` deja O1 «abierto»), no en `src/`. Los arregla `pant-pasos-rangos-soporte`.
