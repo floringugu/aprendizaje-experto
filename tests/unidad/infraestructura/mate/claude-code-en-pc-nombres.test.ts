@@ -28,12 +28,14 @@ import {
 usarCarpetaDePrueba();
 
 describe('redactor.redactar con una petición de redacción: el catálogo de iconos', () => {
-  it('@MATE-10.3 la entrada es la petición, una línea en blanco y el JSON con documento, fichero, aprobado y catálogo', async () => {
+  it('@MATE-10.3 la entrada es la petición, una línea en blanco y el JSON con documento, fichero, texto, páginas, aprobado y catálogo', async () => {
     await crear(pegaDeRedaccion(RESPUESTA_BUENA)).redactor.redactar(peticionPdf);
     const { catalogoDeIconos } = peticionPdf;
     expect(bloqueDeLaEntrada()).toEqual({
       documento: 'apuntes.pdf',
       fichero: 'documento.pdf',
+      texto: 'documento.txt',
+      paginas: { desde: 11, hasta: 12 },
       aprobado,
       catalogoDeIconos,
     });

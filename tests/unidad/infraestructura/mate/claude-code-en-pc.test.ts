@@ -240,8 +240,10 @@ describe('redactor.redactar', () => {
     expect(await crear(pegaDeRedaccion(RESPUESTA_BUENA)).redactor.redactar(peticionPdf)).toEqual(ENTREGA);
     const cwd = leer('cwd.txt').trim();
     expect(cwd.startsWith(tmpdir())).toBe(true);
-    expect(leer('listado.txt').trim()).toBe('documento.pdf');
+    expect(leer('listado.txt').trim().split('\n')).toEqual(['documento.pdf', 'documento.txt']);
     expect(Array.from(readFileSync(enCarpeta('copia-pdf.bin')))).toEqual(Array.from(BYTES_PDF));
+    // @MATE-2.19 el texto de las páginas va aparte, con «--- Página N ---», y es el que cita la IA.
+    expect(bytesATexto(readFileSync(enCarpeta('copia-txt.bin')))).toBe(peticionPdf.texto);
     expect(existsSync(cwd)).toBe(false);
   });
 
