@@ -118,7 +118,7 @@ When(
 );
 
 When(
-  'la persona escribe en {texto} «Desde» {int} y «Hasta» {int} y pulsa su «Redactar un borrador»',
+  'escribe en {texto} «Desde» {int} y «Hasta» {int} y pulsa su «Redactar un borrador»',
   async (documento: string, desde: number, hasta: number) => {
     // Sin JavaScript, los dos campos viajan en el formulario del propio documento: la aplicación recibe lo mismo.
     await redactarTrozo(mundo(), { documento, desde, hasta });
