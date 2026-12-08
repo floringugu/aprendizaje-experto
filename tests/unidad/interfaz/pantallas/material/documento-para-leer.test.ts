@@ -11,7 +11,15 @@ const FUENTE = { documento: 'apuntes.pdf', lugar: 'página 12' };
 
 /** Un objetivo sin ejemplos ni preguntas; cada prueba añade lo suyo. */
 function objetivoDe(cambios: Partial<ObjetivoParaLeer> = {}): ObjetivoParaLeer {
-  return { id: 'O1', instruccion: 'Instrucción de O1', ejemplos: [], preguntas: [], ...cambios };
+  return {
+    id: 'O1',
+    nombre: 'Fracciones',
+    icono: 'limites',
+    instruccion: 'Instrucción de O1',
+    ejemplos: [],
+    preguntas: [],
+    ...cambios,
+  };
 }
 
 /** Un documento sin tareas ni solucionario con estos objetivos. */
@@ -29,6 +37,8 @@ const DOCUMENTO_CON_PREGUNTAS = documentoDe(
   }),
   objetivoDe({
     id: 'O2',
+    nombre: 'Decimales',
+    icono: 'derivadas',
     instruccion: 'Instrucción de O2',
     preguntas: [{ numero: 3, id: 'I3', enunciado: 'Tercera' }],
   }),
@@ -63,11 +73,20 @@ describe('cuerpoDelDocumento: los objetivos', () => {
   it('@MATE-9.1 cada objetivo es su sección con su cabecera y su instrucción, en el orden del documento', () => {
     const cuerpo = cuerpoDelDocumento(DOCUMENTO_CON_PREGUNTAS);
     expect(cuerpo).toContain(
-      '<section class="para-leer__objetivo" aria-labelledby="objetivo-O1"><h2 id="objetivo-O1">Objetivo O1</h2>' +
-        '<p class="para-leer__texto">Instrucción de O1</p>',
+      '<section class="para-leer__objetivo" aria-labelledby="objetivo-O1"><h2 id="objetivo-O1" class="objetivo">',
     );
-    expect(cuerpo).toContain('<h2 id="objetivo-O2">Objetivo O2</h2><p class="para-leer__texto">Instrucción de O2</p>');
-    expect(cuerpo.indexOf('Objetivo O1')).toBeLessThan(cuerpo.indexOf('Objetivo O2'));
+    expect(cuerpo).toContain('</h2><p class="para-leer__texto">Instrucción de O1</p>');
+    expect(cuerpo).toContain('</h2><p class="para-leer__texto">Instrucción de O2</p>');
+    expect(cuerpo.indexOf('Fracciones')).toBeLessThan(cuerpo.indexOf('Decimales'));
+  });
+
+  it('@PANT-14.1 el título de cada objetivo es su nombre con su icono, escapado, y el id no sale como texto', () => {
+    const cuerpo = cuerpoDelDocumento(documentoDe(objetivoDe({ id: 'OBJ-7', nombre: 'Sumar <a> & "b"' })));
+    const titulo = /<h2 id="objetivo-OBJ-7"[^>]*>(.*?)<\/h2>/.exec(cuerpo)?.[1];
+    expect(titulo).toContain('<span class="objetivo__nombre">Sumar &lt;a&gt; &amp; &quot;b&quot;</span>');
+    expect(titulo).toContain('data-icono="limites"');
+    expect(titulo?.replace(/<svg[\s\S]*?<\/svg>/, '').replace(/<[^>]*>/g, '')).not.toContain('OBJ-7');
+    expect(cuerpo).not.toContain('Objetivo OBJ-7');
   });
 
   it('sin ejemplos ni preguntas, el objetivo no lleva sus cabeceras', () => {
@@ -149,7 +168,7 @@ describe('cuerpoDelDocumento: los diagramas', () => {
     const cuerpo = cuerpoDelDocumento(documentoDe(objetivoDe({ diagrama: SVG })));
     expect(cuerpo).toContain(
       '<div class="diagrama"><img src="/material/descargar/diagrama?dominio=ficticio&amp;objetivo=O1" ' +
-        'alt="Diagrama de la instrucción de O1"></div>',
+        'alt="Diagrama de la instrucción de Fracciones"></div>',
     );
     expect(cuerpo).not.toContain('<svg xmlns');
   });

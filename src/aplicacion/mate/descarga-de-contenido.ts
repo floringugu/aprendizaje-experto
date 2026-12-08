@@ -3,10 +3,10 @@ import type {
   EjemploResueltoContenido,
   Fuente,
   ItemValidado,
-  ObjetivoContenido,
   TareaContenido,
 } from '../comun/contenido.ts';
 import { esAbierto } from '../comun/contenido.ts';
+import type { Dependencias } from '../comun/dependencias.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { enDominio } from '../comun/estado.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
@@ -14,6 +14,7 @@ import { rechazarPorCausa, aceptar, type Resultado } from '../comun/resultado.ts
 import { diagnosticoPendiente } from '../diag/regla-del-diagnostico.ts';
 import { respuestaMostrada } from '../../dominio/recu/correccion.ts';
 import { sinReservados } from '../../dominio/mast/transferencia.ts';
+import { objetivosConNombre, type ObjetivoConNombre } from './nombres-del-contenido.ts';
 import type {
   DocumentoParaLeer,
   FuenteCitada,
@@ -84,10 +85,10 @@ function rechazoPorDiagnostico(situacion: Situacion): Resultado<never> | undefin
 function descargando<T>(
   entorno: Entorno,
   peticion: PeticionDominio,
-  construir: (contenido: ContenidoValidado) => T,
+  construir: (contenido: ContenidoValidado, dependencias: Dependencias) => T,
 ): Resultado<T> {
   return enDominio(entorno, peticion.dominio, (situacion) => {
-    return rechazoPorDiagnostico(situacion) ?? aceptar(construir(situacion.contenido));
+    return rechazoPorDiagnostico(situacion) ?? aceptar(construir(situacion.contenido, entorno.dependencias));
   });
 }
 
@@ -116,9 +117,11 @@ function ejemploParaLeer(ejemplo: EjemploResueltoContenido): ObjetivoParaLeer['e
   return { id: ejemplo.id, pasos: ejemplo.pasos, ...conDiagrama(ejemplo.diagrama), ...conFuente(ejemplo.fuente) };
 }
 
-function objetivoParaLeer(objetivo: ObjetivoContenido, numeradas: readonly PreguntaNumerada[]): ObjetivoParaLeer {
+function objetivoParaLeer(objetivo: ObjetivoConNombre, numeradas: readonly PreguntaNumerada[]): ObjetivoParaLeer {
   return {
     id: objetivo.id,
+    nombre: objetivo.nombre,
+    icono: objetivo.icono,
     instruccion: objetivo.instruccion,
     ...conDiagrama(objetivo.diagrama),
     ...conFuente(objetivo.fuente),
@@ -148,11 +151,12 @@ function solucionarioDe(
 }
 
 /** El documento entero. El orden de sus claves es el de la página: dominio, objetivos, tareas y solucionario. */
-function documentoDe(contenido: ContenidoValidado): DocumentoParaLeer {
+function documentoDe(contenido: ContenidoValidado, dependencias: Dependencias): DocumentoParaLeer {
   const numeradas = preguntasNumeradas(contenido);
+  const objetivos = objetivosConNombre(dependencias, contenido.dominio, contenido.objetivos);
   return {
     dominio: contenido.dominio,
-    objetivos: contenido.objetivos.map((objetivo) => objetivoParaLeer(objetivo, numeradas)),
+    objetivos: objetivos.map((objetivo) => objetivoParaLeer(objetivo, numeradas)),
     tareas: contenido.tareas.map(tareaParaLeer),
     solucionario: solucionarioDe(contenido, numeradas),
   };

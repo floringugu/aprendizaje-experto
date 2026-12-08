@@ -27,6 +27,8 @@ const DOCUMENTO: DocumentoParaLeer = {
   objetivos: [
     {
       id: 'O1',
+      nombre: 'Fracciones',
+      icono: 'limites',
       instruccion: 'Instrucción de O1',
       diagrama: SVG_DEL_OBJETIVO,
       ejemplos: [
@@ -35,7 +37,14 @@ const DOCUMENTO: DocumentoParaLeer = {
       ],
       preguntas: [],
     },
-    { id: 'O2', instruccion: 'Instrucción de O2', ejemplos: [], preguntas: [] },
+    {
+      id: 'O2',
+      nombre: 'Decimales',
+      icono: 'derivadas',
+      instruccion: 'Instrucción de O2',
+      ejemplos: [],
+      preguntas: [],
+    },
   ],
   tareas: [],
   solucionario: { respuestas: [], rubricas: [] },

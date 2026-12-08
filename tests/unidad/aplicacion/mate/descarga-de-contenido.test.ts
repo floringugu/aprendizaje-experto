@@ -58,6 +58,28 @@ const tarjetasDe = (aprobado: Partial<ContenidoDominio>) =>
 const preguntasDe = (documento: DocumentoParaLeer): readonly PreguntaParaLeer[] =>
   documento.objetivos.flatMap((o) => o.preguntas);
 
+describe('descargarParaLeer: el nombre y el icono de cada objetivo (PANT-14.1)', () => {
+  it('@PANT-14.1 cada objetivo lleva el nombre y el icono con que se enseña, que son los del contenido aprobado', () => {
+    const aprobado = { objetivos: [{ ...objetivo('O1'), nombre: 'Fracciones', icono: 'limites' }] };
+    expect(documentoDe(aprobado).objetivos[0]).toMatchObject({ nombre: 'Fracciones', icono: 'limites' });
+  });
+
+  it('@PANT-14.1 sin nombre ni icono, el respaldo: la instrucción con «tema-general»', () => {
+    expect(documentoDe({ objetivos: [objetivo('O1')] }).objetivos[0]).toMatchObject({
+      nombre: 'Instrucción de O1',
+      icono: 'tema-general',
+    });
+  });
+
+  it('@PANT-14.1 el nombre aprobado manda sobre el de respaldo en un objetivo y no en otro', () => {
+    const aprobado = { objetivos: [{ ...objetivo('O1'), nombre: 'Fracciones', icono: 'limites' }, objetivo('O2')] };
+    expect(documentoDe(aprobado).objetivos.map(({ nombre }) => nombre)).toStrictEqual([
+      'Fracciones',
+      'Instrucción de O2',
+    ]);
+  });
+});
+
 describe('descargarParaLeer: orden y numeración', () => {
   // Los ítems van en otro orden que los objetivos: el documento sigue el de los objetivos.
   const aprobado = {
@@ -89,7 +111,14 @@ describe('descargarParaLeer: orden y numeración', () => {
   it('@MATE-9.1 un objetivo lleva su instrucción y sus ejemplos con sus pasos', () => {
     const { objetivos } = documentoDe({ objetivos: [objetivo('O1', [ejemplo('E1')])], items: [] });
     expect(objetivos).toStrictEqual([
-      { id: 'O1', instruccion: 'Instrucción de O1', ejemplos: [{ id: 'E1', pasos: ['P1'] }], preguntas: [] },
+      {
+        id: 'O1',
+        nombre: 'Instrucción de O1',
+        icono: 'tema-general',
+        instruccion: 'Instrucción de O1',
+        ejemplos: [{ id: 'E1', pasos: ['P1'] }],
+        preguntas: [],
+      },
     ]);
   });
 

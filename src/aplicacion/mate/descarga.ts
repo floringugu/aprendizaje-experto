@@ -33,6 +33,9 @@ interface EjemploParaLeer {
 /** Un objetivo aprobado: su instrucción, sus ejemplos resueltos y sus preguntas (sin los ítems reservados). */
 export interface ObjetivoParaLeer {
   readonly id: string;
+  /** El nombre y el icono con que se enseña el objetivo (PANT-14.1), de la respuesta única de MATE; el id no se enseña. */
+  readonly nombre: string;
+  readonly icono: string;
   readonly instruccion: string;
   /** El SVG de la instrucción, aparte del texto: la interfaz lo enseña como imagen. */
   readonly diagrama?: string;

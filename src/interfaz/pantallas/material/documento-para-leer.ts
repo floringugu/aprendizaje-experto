@@ -4,6 +4,7 @@ import type {
   ObjetivoParaLeer,
   PreguntaParaLeer,
 } from '../../../aplicacion/mate/descarga.ts';
+import { iconoDeObjetivo } from '../../iconos/icono.ts';
 import { escapar } from '../../render/documento.ts';
 import { FLECHA_DE_VOLVER } from './cuerpo-de-revision.ts';
 import { RUTA_DEL_DIAGRAMA_DE_DESCARGA } from './vista-descarga.ts';
@@ -75,9 +76,11 @@ function objetivoDe(dominio: string, objetivo: ObjetivoParaLeer): string {
   const diagrama =
     objetivo.diagrama === undefined
       ? ''
-      : diagramaDe({ dominio, objetivo: objetivo.id }, `Diagrama de la instrucción de ${objetivo.id}`);
+      : diagramaDe({ dominio, objetivo: objetivo.id }, `Diagrama de la instrucción de ${objetivo.nombre}`);
+  // El título es el nombre con su icono (PANT-14.1); el id queda en el ancla.
+  const titulo = `<h2 id="objetivo-${id}" class="objetivo">${iconoDeObjetivo(objetivo.icono)}<span class="objetivo__nombre">${escapar(objetivo.nombre)}</span></h2>`;
   return (
-    `<section class="para-leer__objetivo" aria-labelledby="objetivo-${id}"><h2 id="objetivo-${id}">Objetivo ${id}</h2>` +
+    `<section class="para-leer__objetivo" aria-labelledby="objetivo-${id}">${titulo}` +
     `${texto(objetivo.instruccion)}${diagrama}${fuenteDe(objetivo.fuente)}` +
     `${ejemplos === '' ? '' : `<h3>Ejemplos resueltos</h3>${ejemplos}`}${preguntasDe(objetivo.preguntas)}</section>`
   );
@@ -135,7 +138,7 @@ function solucionarioDe(solucionario: DocumentoParaLeer['solucionario']): string
  *    `/material`) y `<button class="boton" type="button" data-imprimir>Guardar como PDF</button>`, que el cliente
  *    conecta con el imprimir del navegador;
  * 2. `<h1>` con el dominio y «, para leer»;
- * 3. por objetivo, en el orden del documento, `section.para-leer__objetivo` con `<h2>Objetivo <id></h2>`, la
+ * 3. por objetivo, en el orden del documento, `section.para-leer__objetivo` con `<h2 id="objetivo-<id>" class="objetivo">` con el icono y el nombre del objetivo (PANT-14.1), la
  *    instrucción, su diagrama como `<div class="diagrama"><img>`, su fuente, los «Ejemplos resueltos» y las «Preguntas»
  *    (`ol` con `value` el número de cada una), estas sin su respuesta y con sus opciones sin señalar la correcta;
  * 4. si hay tareas, `section.para-leer__tareas` con cada enunciado y sin su rúbrica;
