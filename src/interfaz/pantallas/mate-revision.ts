@@ -40,13 +40,15 @@ function piezasDelGrupo(
   fichas: ReadonlyMap<string, FichaDePieza>,
   fuentePara: (id: string) => FuenteDeLaPieza,
 ): readonly PiezaDeRevision[] {
-  return piezas.flatMap(({ id, marcas, reservado }) => {
+  return piezas.flatMap(({ id, marcas, reservado, nombre, icono }) => {
     const ficha = fichas.get(id);
     if (ficha === undefined) {
       return [];
     }
     const fuente = ficha.tieneFuente ? { fuente: fuentePara(id) } : {};
-    return [{ ficha, marcas, reservado, ...fuente }];
+    // Un objetivo de un borrador viejo no trae nombre ni icono: entonces la pieza va sin ellos.
+    const propios = { ...(nombre === undefined ? {} : { nombre }), ...(icono === undefined ? {} : { icono }) };
+    return [{ ficha, marcas, reservado, ...propios, ...fuente }];
   });
 }
 
@@ -129,7 +131,8 @@ function deshacerLaUltima({ aplicacion }: PeticionDePantalla, dominio: string): 
  * - `abrirRevision({ dominio, filtro })` con el `filtro` de la consulta si es `pendientes`, `sin_fuente`,
  *   `cita_no_encontrada` o `un_solo_paso`, y `pendientes` en los demás casos; sin `dominio`, o si la aplicación rechaza,
  *   la página es un 404 (rechazo tal cual);
- * - `fichasDelBorrador({ dominio })`, unidas a cada pieza por `id` (una pieza sin ficha no se pinta);
+ * - `fichasDelBorrador({ dominio })`, unidas a cada pieza por `id` (una pieza sin ficha no se pinta), con el `nombre` y el
+ *   `icono` que `abrirRevision` trae de un objetivo (MATE-10.4);
  * - a cada pieza con `tieneFuente`, su `fuente` de `verFuente({ dominio, pieza })`: `{ ok: true, …fuente }` o
  *   `{ ok: false, motivo }`;
  * - `accion`: el último aviso del dominio, que no se consume al leer: dura hasta la siguiente acción o `deshacer`.

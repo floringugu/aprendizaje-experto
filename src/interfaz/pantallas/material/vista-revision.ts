@@ -25,6 +25,9 @@ export interface PiezaDeRevision {
   readonly ficha: FichaDePieza;
   readonly marcas: readonly Marca[];
   readonly reservado: boolean;
+  /** Solo en un objetivo del borrador que ya trae nombre o icono (MATE-10.4): los de un borrador viejo no están. */
+  readonly nombre?: string;
+  readonly icono?: string;
   /** Solo si la ficha tiene fuente (`tieneFuente`). */
   readonly fuente?: FuenteDeLaPieza;
 }

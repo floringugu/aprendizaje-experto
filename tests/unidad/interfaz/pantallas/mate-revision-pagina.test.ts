@@ -241,3 +241,16 @@ describe('GET /material/diagrama', () => {
     expect(recurso({ ...peticion, parametros })).toStrictEqual(aceptar({ tipo: 'image/svg+xml', cuerpo: svg }));
   });
 });
+
+describe('GET /material/revision: el nombre y el icono de un objetivo del borrador', () => {
+  // @MATE-10.4
+  it('enseña el nombre y el icono de un objetivo pendiente, y un objetivo viejo sale como antes', () => {
+    const borrador = {
+      objetivos: [{ ...objetivo('O4'), nombre: 'Derivadas', icono: 'derivadas' }, objetivo('O5')],
+    };
+    const cuerpo = cuerpoDe(peticionConBorrador('nombres-real', borrador), 'dominio=nombres-real');
+    expect(cuerpo).toContain('<span class="objetivo__nombre">Derivadas</span>');
+    expect(cuerpo).toContain('data-icono="derivadas"');
+    expect(cuerpo.match(/class="objetivo"/g)).toHaveLength(1);
+  });
+});

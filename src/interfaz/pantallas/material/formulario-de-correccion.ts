@@ -7,6 +7,7 @@ import type { Pendiente } from '../../../aplicacion/mate/mesa.ts';
 /**
  * Lo que hay en cada campo del formulario, como texto y por el `name` del campo. Es el cuerpo del `POST` tal como llega, y
  * lo que se escribe al abrir la pantalla a partir de la pieza. Los campos, según la pieza:
+ * - objetivo: `nombre` e `icono` (MATE-10.4), solo si la pieza los trae: un objetivo de un borrador viejo no tiene esos campos;
  * - `texto`: la instrucción (objetivo), el enunciado (ítem y tarea) o la descripción (categoría);
  * - `pasos` (ejemplo): un paso por línea;
  * - ítem: `feedback`; `reservado` (`'on'` si está marcada la casilla, `''` si no); y la respuesta, según su forma
@@ -57,8 +58,14 @@ function valoresDeLaRespuesta(respuesta: Respuesta): Record<string, string> {
 /** Los campos de la pieza que no son la cita, según su tipo. */
 function valoresPropios(pendiente: Pendiente): Record<string, string> {
   switch (pendiente.tipo) {
-    case 'objetivo':
-      return { texto: pendiente.pieza.instruccion };
+    case 'objetivo': {
+      const { nombre, icono, instruccion } = pendiente.pieza;
+      return {
+        ...(nombre === undefined ? {} : { nombre }),
+        ...(icono === undefined ? {} : { icono }),
+        texto: instruccion,
+      };
+    }
     case 'ejemplo':
       return { pasos: comoLineas(pendiente.pieza.pasos) };
     case 'item': {
@@ -148,8 +155,16 @@ function respuestaEditada(respuesta: Respuesta, campo: Lector): Record<string, u
 /** Las partes de la pieza que el formulario edita, según su tipo; con `undefined` donde la propiedad debe quitarse. */
 function camposEditados(pendiente: Pendiente, campo: Lector): Record<string, unknown> {
   switch (pendiente.tipo) {
-    case 'objetivo':
-      return { instruccion: texto(campo, 'texto') };
+    case 'objetivo': {
+      const { nombre, icono } = pendiente.pieza;
+      // El nombre o el icono que la pieza ya trae y la persona deja vacío se mandan vacíos: `corregirPieza` los rechaza
+      // (MATE-10.5). Si la pieza no los trae (un borrador viejo), el formulario no los tiene y siguen sin estar.
+      return {
+        instruccion: texto(campo, 'texto'),
+        nombre: nombre === undefined ? undefined : texto(campo, 'nombre'),
+        icono: icono === undefined ? undefined : texto(campo, 'icono'),
+      };
+    }
     case 'ejemplo':
       return { pasos: lineas(campo, 'pasos') };
     case 'item':
@@ -187,6 +202,7 @@ function sinIndefinidos(propiedades: Record<string, unknown>): Record<string, un
  * numérica, los `ejemplos_resueltos` y el `diagrama` de un objetivo, la `rubrica` de una tarea, el `objetivo` de un ejemplo
  * que va aparte…) queda como estaba. No valida nada: eso es de `corregirPieza`, y lo que no sirva se manda tal cual para que
  * lo rechace.
+ * - `nombre` e `icono` de un objetivo: solo si la pieza ya los traía, sin espacios de los lados; vacíos se mandan vacíos.
  * - Los campos que el formulario enseña para esa pieza, si faltan en `valores`, valen `''`.
  * - Los textos van sin espacios de los lados. Las listas (`pasos`, `opciones`, `aceptadas`, `unidades`) se parten por
  *   líneas (`\r\n` o `\n`), sin espacios de los lados y sin las líneas vacías; un `unidades` sin ninguna línea quita la
@@ -213,6 +229,8 @@ export function piezaCorregida(pendiente: Pendiente, valores: ValoresDelFormular
 const CAMPOS_DEL_TEXTO: readonly string[] = ['enunciado', 'instruccion', 'descripcion'];
 /** Los campos del rechazo que llevan en el formulario el mismo nombre. */
 const CAMPOS_CON_SU_NOMBRE: readonly string[] = [
+  'nombre',
+  'icono',
   'feedback',
   'pasos',
   'antes_de',
@@ -251,7 +269,7 @@ function nombreDelControl(campo: string, pendiente: Pendiente): string | undefin
  * El `name` del campo junto al que sale un rechazo de `corregirPieza`, según su `campo`; `undefined` si el campo no es de
  * ninguno del formulario y el motivo va arriba, sin campo:
  * - `enunciado`, `instruccion` y `descripcion`: `texto`;
- * - `feedback`, `pasos`, `antes_de`, `documento`, `lugar`, `fragmento`: el mismo nombre; `fuente`: `documento`;
+ * - `nombre`, `icono`, `feedback`, `pasos`, `antes_de`, `documento`, `lugar`, `fragmento`: el mismo nombre; `fuente`: `documento`;
  * - `opciones`, `correcta`, `aceptadas`, `valor` y `unidades`: el mismo nombre, si el ítem tiene ese campo; `respuesta` (y
  *   `tolerancia`), el primer campo de su respuesta (`opciones`, `aceptadas` o `valor`, según su forma).
  * Si la pieza no tiene el campo que dice el rechazo (por ejemplo `feedback` en una tarea), `undefined`.

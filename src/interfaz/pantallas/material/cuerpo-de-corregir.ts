@@ -1,11 +1,14 @@
+import type { RejillaDeIconos } from '../../../aplicacion/mate/nombres-e-iconos-tipos.ts';
 import type { FiltroRevision } from '../../../aplicacion/mate/revision.ts';
 import { escapar } from '../../render/documento.ts';
+import { rejillaDeIconos } from './rejilla-de-iconos.ts';
 import { revisionDe } from './avisos-de-revision.ts';
 import { formaDeLaRespuesta, valoresDeLaPieza } from './formulario-de-correccion.ts';
 import type { FormaDeLaRespuesta } from './formulario-de-correccion.ts';
 import { CON_ARTICULO } from './pieza-de-revision.ts';
 import { RUTA_DE_CORREGIR } from './vista-corregir.ts';
 import type { VistaDeCorregir } from './vista-corregir.ts';
+import { enlaceDeVerTodos } from './vista-iconos.ts';
 
 // El cuerpo de Corregir una pieza, sin la aplicación: lo pinta `../mate-corregir.ts`. Sin CSS nuevo salvo los `textarea`
 // (`hoja-dialogo.css`): son las clases de la hoja servida (`.campo`, `.campo__error`, `.interruptor`, `.fila`, `.boton`).
@@ -18,6 +21,8 @@ interface CampoDelFormulario {
   readonly control: 'textarea' | 'input';
   /** La ayuda tras la etiqueta (`id="ayuda-<nombre>"`): el control la enlaza con `aria-describedby`, haya o no error. */
   readonly ayuda?: string;
+  /** El máximo de caracteres de un `input` (`maxlength`). */
+  readonly maximo?: number;
 }
 
 const enunciado: CampoDelFormulario = { nombre: 'texto', etiqueta: 'Enunciado', control: 'textarea' };
@@ -27,6 +32,23 @@ const feedback: CampoDelFormulario = {
   control: 'textarea',
   ayuda: 'Por qué la respuesta es correcta y qué regla o paso lleva a ella; sin elogios ni notas.',
 };
+/**
+ * El nombre corto de un objetivo (MATE-10.4): con el máximo de caracteres de la aplicación (`longitudMaximaDelNombre` de la
+ * rejilla) como `maxlength` y como ayuda; sin rejilla, un campo sin tope.
+ */
+function campoDelNombre(rejilla: RejillaDeIconos | undefined): CampoDelFormulario {
+  if (rejilla === undefined) {
+    return { nombre: 'nombre', etiqueta: 'Nombre', control: 'input' };
+  }
+  const maximo = rejilla.longitudMaximaDelNombre;
+  return {
+    nombre: 'nombre',
+    etiqueta: 'Nombre',
+    control: 'input',
+    ayuda: `Hasta ${String(maximo)} caracteres.`,
+    maximo,
+  };
+}
 const UNA_POR_LINEA = 'Una por línea.';
 const AYUDA_DE_RESERVADO = 'No se practica; sirve para medir si lo aprendido vale en casos nuevos.';
 
@@ -103,7 +125,8 @@ function controlDe(campo: CampoDelFormulario, valor: string, hayError: boolean):
   }
   // Ni el autocompletado ni el corrector tocan ids, valores o nombres de documento; el valor, con teclado decimal.
   const decimal = nombre === 'valor' ? ' inputmode="decimal"' : '';
-  return `<input type="text" id="${nombre}" name="${nombre}" value="${escapar(valor)}" autocomplete="off" spellcheck="false"${decimal}${atributos}>`;
+  const maximo = campo.maximo === undefined ? '' : ` maxlength="${String(campo.maximo)}"`;
+  return `<input type="text" id="${nombre}" name="${nombre}" value="${escapar(valor)}" autocomplete="off" spellcheck="false"${decimal}${maximo}${atributos}>`;
 }
 
 /** Un campo: etiqueta, ayuda de las listas, control y, si el rechazo es de él, el motivo tras el control. */
@@ -118,6 +141,48 @@ function campoDelFormulario(campo: CampoDelFormulario, vista: VistaDeCorregir): 
       : `<p class="campo__error" id="error-${nombre}" role="alert" tabindex="-1">${escapar(motivo)}</p>`;
   const control = controlDe(campo, vista.valores[nombre] ?? '', motivo !== undefined);
   return `<div class="${clase}"><label for="${nombre}">${campo.etiqueta}</label>${ayuda}${control}${error}</div>`;
+}
+
+/** Los iconos que ofrece el formulario: los de la rejilla o, sin ellos, solo el actual; el elegido siempre está. */
+function iconosDelFormulario(vista: VistaDeCorregir, elegido: string): readonly string[] {
+  const sugeridos = vista.rejilla?.iconos ?? [];
+  const iconos = sugeridos.length === 0 ? [elegido] : sugeridos;
+  return iconos.includes(elegido) ? iconos : [elegido, ...iconos];
+}
+
+/** El motivo de un rechazo del icono, tras el grupo de la rejilla. */
+function errorDelIcono(vista: VistaDeCorregir): string {
+  return vista.rechazo?.control === 'icono'
+    ? `<p class="campo__error" id="error-icono" role="alert" tabindex="-1">${escapar(vista.rechazo.motivo)}</p>`
+    : '';
+}
+
+/** El botón «Ver todos», solo si la rejilla lo pide. */
+function botonVerTodos(vista: VistaDeCorregir): string {
+  if (vista.rejilla?.verTodos !== true) {
+    return '';
+  }
+  const direccion = enlaceDeVerTodos(vista.dominio, vista.pendiente.pieza.id, {
+    desde: 'corregir',
+    filtro: vista.filtro,
+  });
+  return `<a class="boton boton--secundario boton--ancho" href="${escapar(direccion)}">Ver todos</a>`;
+}
+
+/**
+ * El icono de un objetivo con icono (MATE-10.4 y 10.17): `<fieldset><legend class="etiqueta">Icono</legend>` con la rejilla
+ * (`rejillaDeIconos`, campo `icono`: los de `vista.rejilla.iconos`, o solo el actual si no hay; el valor del campo marcado y
+ * añadido si no está) y, tras él, el motivo si el rechazo es del icono y el enlace «Ver todos» si la rejilla lo pide.
+ */
+function apartadoDelIcono(vista: VistaDeCorregir): string {
+  const elegido = vista.valores['icono'] ?? '';
+  const rejilla = rejillaDeIconos({
+    campo: 'icono',
+    iconos: iconosDelFormulario(vista, elegido),
+    elegido,
+    nombresDeLosIconos: vista.rejilla?.nombresDeLosIconos ?? {},
+  });
+  return `<fieldset><legend class="etiqueta">Icono</legend>${rejilla}</fieldset>${errorDelIcono(vista)}${botonVerTodos(vista)}`;
 }
 
 /** La casilla de reservado de un ítem, fuera de `.campo`: marcada si el valor es `'on'`. */
@@ -139,8 +204,21 @@ function apartadoDeLaCita(vista: VistaDeCorregir): string {
   return `<fieldset><legend>Cita</legend>${campos}</fieldset>`;
 }
 
+/** Un objetivo con nombre e icono: el nombre, el icono y después la instrucción. */
+function camposDelObjetivoNombrado(vista: VistaDeCorregir): string {
+  const instruccion: CampoDelFormulario = { nombre: 'texto', etiqueta: 'Instrucción', control: 'textarea' };
+  return (
+    campoDelFormulario(campoDelNombre(vista.rejilla), vista) +
+    apartadoDelIcono(vista) +
+    campoDelFormulario(instruccion, vista)
+  );
+}
+
 /** Los campos de la pieza por orden: los suyos, la casilla de reservado (solo ítems) y la cita. */
 function camposDelFormulario(vista: VistaDeCorregir): string {
+  if (vista.pendiente.tipo === 'objetivo' && 'nombre' in vista.valores) {
+    return camposDelObjetivoNombrado(vista) + apartadoDeLaCita(vista);
+  }
   const propios = camposPropios(vista)
     .map((campo) => campoDelFormulario(campo, vista))
     .join('');
@@ -165,6 +243,13 @@ function errorGeneral(vista: VistaDeCorregir): string {
  * 3. `<form method="post" action="<RUTA_DE_CORREGIR>">` con `dominio`, `pieza` (el id) y `filtro` ocultos
  *    (`<input type="hidden" name="…" value="…">`) y, por este orden, los campos que la pieza tiene (`valoresDeLaPieza`
  *    de `formulario-de-correccion.ts` dice cuáles; el valor de cada uno es el de `vista.valores`, y uno que falte vale `''`):
+ *    - objetivo con nombre e icono (hay `nombre` en los valores, MATE-10.4): `nombre` «Nombre» (input con `maxlength="30"` y su
+ *      ayuda «Hasta 30 caracteres.»); luego `<fieldset><legend class="etiqueta">Icono</legend>` con la rejilla de radios
+ *      `icono` (`rejillaDeIconos`: `vista.rejilla.iconos`, o solo el actual si no hay; el de `valores.icono` marcado, y
+ *      añadido si no está) y, tras el `fieldset`, el motivo si el rechazo es del `icono` (`<p class="campo__error"
+ *      id="error-icono" role="alert" tabindex="-1">`) y el enlace «Ver todos» (`enlaceDeVerTodos(dominio, id, 'corregir',
+ *      filtro)`, `boton boton--secundario boton--ancho`) si `rejilla.verTodos`; y después `texto` «Instrucción». Un objetivo
+ *      sin nombre (de un borrador viejo) solo tiene `texto`;
  *    - objetivo: `texto`, «Instrucción»; ejemplo: `pasos`, «Pasos» (una por línea); categoría: `texto`, «Descripción»;
  *      tarea: `texto`, «Enunciado» y `antes_de` «Va antes de» (input de texto);
  *    - ítem: `texto` «Enunciado»; luego, según `formaDeLaRespuesta`: de opciones, `opciones` «Opciones» (una por línea) y

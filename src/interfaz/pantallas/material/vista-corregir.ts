@@ -1,5 +1,6 @@
 import type { FiltroRevision } from '../../../aplicacion/mate/revision.ts';
 import type { Pendiente } from '../../../aplicacion/mate/mesa.ts';
+import type { RejillaDeIconos } from '../../../aplicacion/mate/nombres-e-iconos-tipos.ts';
 import type { ValoresDelFormulario } from './formulario-de-correccion.ts';
 
 // Lo que comparten Corregir una pieza (`../mate-corregir.ts`) y su cuerpo (`cuerpo-de-corregir.ts`): la ruta y la vista ya
@@ -24,6 +25,11 @@ export interface VistaDeCorregir {
   readonly pendiente: Pendiente;
   /** Lo que lleva cada campo: los de la pieza al abrir, o lo que escribió la persona si la corrección se rechazó. */
   readonly valores: ValoresDelFormulario;
+  /**
+   * Solo en un objetivo con icono (MATE-10.17): los sugeridos y el nombre de cada icono para su rejilla. Sin ella, el
+   * formulario ofrece solo el icono que tiene.
+   */
+  readonly rejilla?: RejillaDeIconos;
   /** Solo si la corrección se rechazó. */
   readonly rechazo?: RechazoDeLaCorreccion;
 }

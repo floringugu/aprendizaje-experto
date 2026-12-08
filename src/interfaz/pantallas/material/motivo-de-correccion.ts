@@ -4,6 +4,8 @@
 
 /** La etiqueta del formulario de cada propiedad que un rechazo puede nombrar y que tiene un campo. */
 const ETIQUETA_DE_LA_PROPIEDAD: Readonly<Record<string, string>> = {
+  nombre: 'Nombre',
+  icono: 'Icono',
   instruccion: 'Instrucción',
   enunciado: 'Enunciado',
   descripcion: 'Descripción',

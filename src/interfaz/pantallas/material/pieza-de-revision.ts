@@ -1,5 +1,6 @@
 import type { FiltroRevision, Marca } from '../../../aplicacion/mate/revision.ts';
 import type { FichaDePieza } from '../../../aplicacion/pant/fichas-del-borrador.ts';
+import { ICONO_GENERAL, iconoDeObjetivo } from '../../iconos/icono.ts';
 import { escapar } from '../../render/documento.ts';
 import { hojaDeFuente, idDeLaHoja } from './hoja-de-fuente.ts';
 import { enlaceDeCorregir } from './vista-corregir.ts';
@@ -39,6 +40,15 @@ const MARCAS = {
 
 function marca(clase: string, texto: string): string {
   return `<span class="${clase}">${escapar(texto)}</span>`;
+}
+
+/** El nombre y el icono del objetivo (MATE-10.4), si la pieza los trae: sin ninguno de los dos, nada. */
+function nombreEIcono({ nombre, icono }: PiezaDeRevision): string {
+  if (nombre === undefined && icono === undefined) {
+    return '';
+  }
+  const texto = nombre === undefined ? '' : `<span class="objetivo__nombre">${escapar(nombre)}</span>`;
+  return `<div class="objetivo">${iconoDeObjetivo(icono ?? ICONO_GENERAL)}${texto}</div>`;
 }
 
 /** Las marcas, por este orden: las de la aplicación, «Reservado» y, en una tarea, a qué otra va antes. */
@@ -113,25 +123,28 @@ function formularioDeLaPieza(
 /**
  * `<article class="bloque" aria-labelledby="pieza-<id>">` con, por este orden:
  * 1. `<h3 id="pieza-<id>">` «<NOMBRE_DEL_TIPO> <id>»;
- * 2. si hay marcas: `<div class="marcas">` con un `<span class="marca …">` por cada una, en este orden: las de
+ * 2. si la pieza trae `nombre` o `icono` (un objetivo del borrador, MATE-10.4): `<div class="objetivo">` con
+ *    `iconoDeObjetivo(icono)` (`ICONO_GENERAL` si solo trae el nombre) y, si hay nombre, `<span class="objetivo__nombre">` con
+ *    el nombre escapado;
+ * 3. si hay marcas: `<div class="marcas">` con un `<span class="marca …">` por cada una, en este orden: las de
  *    `marcas` (`sin_fuente` «No está en tu material» y `cita_no_encontrada` «Cita no encontrada», con `marca marca--aviso`;
  *    `un_solo_paso` «Un solo paso», con `marca`), `reservado` «Reservado» y, en una tarea con `antesDe`, «Va antes de <antesDe>»;
- * 3. el contenido de la ficha: objetivo, categoría y tarea, `<p>texto</p>`; ejemplo, un `<ol>` con un `<li>` por paso;
+ * 4. el contenido de la ficha: objetivo, categoría y tarea, `<p>texto</p>`; ejemplo, un `<ol>` con un `<li>` por paso;
  *    ítem, `<p>texto</p>`, `<p><span class="etiqueta">Respuesta:</span> «<respuesta>»</p>` y
  *    `<p><span class="etiqueta">Feedback:</span> <feedback></p>`;
- * 4. si `tieneDiagrama`: `<div class="diagrama"><img src="<RUTA_DEL_DIAGRAMA>?dominio=…&pieza=…" alt="Diagrama de <id>"></div>`
+ * 5. si `tieneDiagrama`: `<div class="diagrama"><img src="<RUTA_DEL_DIAGRAMA>?dominio=…&pieza=…" alt="Diagrama de <id>"></div>`
  *    (URL con `encodeURIComponent`, `&` escapado como `&amp;` en el atributo; el `alt` lleva también el texto de la
  *    ficha si lo tiene: «Diagrama de O2: <texto>»);
- * 5. `<div class="botones botones--pieza">` con, solo botones HIJOS DIRECTOS (la hoja servida los coloca con `.botones--pieza > .boton`):
+ * 6. `<div class="botones botones--pieza">` con, solo botones HIJOS DIRECTOS (la hoja servida los coloca con `.botones--pieza > .boton`):
  *    - si `tieneFuente`: `<button class="boton boton--secundario" type="button" command="show-modal" commandfor="<idDeLaHoja>"
  *      aria-label="Ver fuente de <id>">Ver fuente</button>`;
  *    - `<a class="boton boton--secundario" href="<enlaceDeCorregir(dominio, id, filtro)>" aria-label="Corregir <CON_ARTICULO> <id>">Corregir <CON_ARTICULO>…</a>`
  *      (un enlace, no un botón: lleva a la pantalla de Corregir; el `&` del `href` va como `&amp;`);
  *    - `<button class="boton boton--secundario" type="submit" form="descartar-<id>" aria-label="Descartar <CON_ARTICULO> <id>">Descartar <CON_ARTICULO></button>`;
  *    - `<button class="boton" type="submit" form="aprobar-<id>" aria-label="Aprobar <CON_ARTICULO> <id>">Aprobar <CON_ARTICULO></button>`;
- * 6. detrás del `div`, los dos formularios `<form id="aprobar-<id>" method="post" action="<RUTA_DE_APROBAR>">` y
+ * 7. detrás del `div`, los dos formularios `<form id="aprobar-<id>" method="post" action="<RUTA_DE_APROBAR>">` y
  *    `descartar-<id>` (`RUTA_DE_DESCARTAR`), cada uno con `dominio`, `pieza` (el id) y `filtro` ocultos;
- * 7. si `tieneFuente`: `hojaDeFuente(id, fuente)` (si la pieza no trae `fuente`, un rechazo con «No se ha podido abrir la
+ * 8. si `tieneFuente`: `hojaDeFuente(id, fuente)` (si la pieza no trae `fuente`, un rechazo con «No se ha podido abrir la
  *    fuente.»).
  */
 export function articuloDePieza(pieza: PiezaDeRevision, dominio: string, filtro: FiltroRevision): string {
@@ -141,6 +154,7 @@ export function articuloDePieza(pieza: PiezaDeRevision, dominio: string, filtro:
   return (
     `<article class="bloque" aria-labelledby="pieza-${id}">` +
     `<h3 id="pieza-${id}">${NOMBRE_DEL_TIPO[ficha.tipo]} ${id}</h3>` +
+    nombreEIcono(pieza) +
     marcasDeLaPieza(pieza) +
     contenidoDeLaFicha(ficha) +
     diagramaDeLaFicha(ficha, dominio) +
