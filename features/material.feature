@@ -536,6 +536,40 @@ Característica: Material del dominio y borradores
       Y escribe en «libro.pdf» «Desde» 21 y «Hasta» 30 y pulsa su «Redactar un borrador»
       Entonces la petición a la IA lleva un PDF con solo las páginas 21 a 30 de «libro.pdf»
 
+    @MATE-2.34 @extrapolacion
+    Escenario: Pedir más reservados a partir de un PDF de más de 20 páginas lleva el trozo elegido, el PDF cortado y su texto
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que contenido/ficticio.json tiene los ítems I1 e I2 de O1
+      Cuando la persona pide más problemas reservados de O1 a partir de las páginas 31 a 50 de «libro.pdf»
+      Entonces la petición a la IA pide solo ítems reservados de O1
+      Y la petición a la IA lleva un PDF con solo las páginas 31 a 50 de «libro.pdf»
+      Y la petición lleva el texto de esas páginas y no el de las demás
+      Y la petición dice que son las páginas 31 a 50 de «libro.pdf»
+
+    @MATE-2.35 @extrapolacion
+    Escenario: El trozo que se elige para pedir más reservados no cuenta como redactado
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que la IA configurada ha redactado de «libro.pdf» las páginas 1 a 20
+      Y que contenido/ficticio.json tiene los ítems I1 e I2 de O1
+      Cuando la persona pide más problemas reservados de O1 a partir de las páginas 21 a 40 de «libro.pdf»
+      Y la persona abre la pantalla «Material»
+      Entonces Material enseña de «libro.pdf»: «Redactado: págs. 1–20»
+      Y Material propone de «libro.pdf» las páginas 21 a 40
+
+    @MATE-2.36 @extrapolacion
+    Esquema del escenario: Pedir más reservados con un trozo que pasa del máximo, que sale del documento o que va al revés se rechaza
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que contenido/ficticio.json tiene los ítems I1 e I2 de O1
+      Cuando la persona pide más problemas reservados de O1 a partir de las páginas <desde> a <hasta> de «libro.pdf»
+      Entonces la aplicación no pide ningún reservado e indica que <motivo>
+      Y la aplicación no hace ninguna petición a la IA
+
+      Ejemplos:
+        | desde | hasta | motivo                                  |
+        | 1     | 21    | el máximo es de 20 páginas por borrador |
+        | 20    | 10    | «desde» es mayor que «hasta»            |
+        | 41    | 51    | el documento va de la página 1 a la 50  |
+
   @MATE-3 @extrapolacion
   Regla: Las marcas las pone la aplicación, no la IA
     La aplicación las calcula a partir del borrador y del material. Al comparar una cita con su
