@@ -1,5 +1,5 @@
 import type { TareasDelDominio } from '../tare/estado-tareas.ts';
-import { ausente, falla } from './persistencia-lectura.ts';
+import { ausente, listaDeTextos } from './persistencia-lectura.ts';
 import type { Registro } from './persistencia-lectura.ts';
 
 // Las tareas practicadas en `progreso.json` (TARE-1): la propiedad `tareas` de cada dominio,
@@ -14,18 +14,6 @@ import type { Registro } from './persistencia-lectura.ts';
  */
 export function cargarTareas(tareas: TareasDelDominio, dominio: Registro, prefijo: string): void {
   tareas.restaurar(ausente(dominio, 'tareas') ? [] : listaDeTextos(dominio, 'tareas', prefijo));
-}
-
-/** Una lista de textos; cualquier otra cosa, o un elemento que no sea texto, es un fichero roto. */
-function listaDeTextos(dominio: Registro, propiedad: string, prefijo: string): string[] {
-  const lista: unknown = dominio[propiedad];
-  if (!Array.isArray(lista)) {
-    return falla(prefijo, propiedad);
-  }
-  const elementos: readonly unknown[] = lista;
-  return elementos.map((elemento, posicion) =>
-    typeof elemento === 'string' ? elemento : falla(prefijo, `${propiedad}[${String(posicion)}]`),
-  );
 }
 
 /** Las tareas practicadas como van en el fichero. Sin ninguna no se escribe `tareas`: el fichero es el de antes de TARE-1. */

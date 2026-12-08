@@ -2,7 +2,7 @@
 fase: impl
 area: TARE
 depende: [PANT, mast-pasos-fase-avanzada, tare-pasos, specs-preguntas-abiertas]
-toca: [src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/practica.ts, src/aplicacion/tare/estado-tareas.ts, src/aplicacion/mate/orden-de-las-tareas.ts, src/aplicacion/comun/estado-partes.ts, src/aplicacion/comun/persistencia.ts, src/dominio/tare/, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, tests/unidad/aplicacion/comun/persistencia-tareas.test.ts, config/en-rojo/TARE-1.1, config/en-rojo/TARE-1.4, config/en-rojo/TARE-1.5, config/en-rojo/TARE-1.6, docs/tickets/tare-practica.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/practica.ts, src/aplicacion/tare/estado-tareas.ts, src/aplicacion/mate/orden-de-las-tareas.ts, src/aplicacion/comun/estado-partes.ts, src/aplicacion/comun/persistencia.ts, src/aplicacion/comun/persistencia-tareas.ts, src/aplicacion/comun/persistencia-lectura.ts, src/dominio/tare/, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, tests/unidad/aplicacion/comun/persistencia-tareas.test.ts, config/en-rojo/TARE-1.1, config/en-rojo/TARE-1.4, config/en-rojo/TARE-1.5, config/en-rojo/TARE-1.6, docs/tickets/tare-practica.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # TARE: pedir y listar las tareas de práctica

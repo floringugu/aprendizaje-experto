@@ -88,3 +88,13 @@ export const conFechaEnTexto = <Entrada extends { readonly fecha: Date }>(entrad
   ...entrada,
   fecha: entrada.fecha.toISOString(),
 });
+
+/** Una lista de textos; cualquier otra cosa, o un elemento que no sea texto, es un fichero roto. */
+export function listaDeTextos(registro: Registro, propiedad: string, prefijo: string): string[] {
+  const lista: unknown = registro[propiedad];
+  if (!Array.isArray(lista)) return falla(prefijo, propiedad);
+  const elementosDeLaLista: readonly unknown[] = lista;
+  return elementosDeLaLista.map((elemento, posicion) =>
+    typeof elemento === 'string' ? elemento : falla(prefijo, `${propiedad}[${String(posicion)}]`),
+  );
+}
