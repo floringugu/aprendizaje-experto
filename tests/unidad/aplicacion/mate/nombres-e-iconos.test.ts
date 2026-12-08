@@ -67,9 +67,9 @@ describe('los rechazos comunes, por orden', () => {
 
     const resultado = await casos.pedirNombresEIconos({ dominio: '../etc' });
 
-    expect(resultado).toMatchObject({ ok: false, campo: 'dominio' });
     expect(leerIa).not.toHaveBeenCalled();
     expect([lecturas, escrituras]).toStrictEqual([[], []]);
+    expect(resultado).toMatchObject({ ok: false, campo: 'dominio' });
   });
 });
 

@@ -18,6 +18,12 @@ import {
 describe('incorporarEntrega: lo que cita un id nuevo cambia con él', () => {
   const conObjetivoO1 = mesaDe({}, { objetivos: [objetivo('O1')] });
 
+  /** El borrador de incorporar a `conObjetivoO1` esos objetivos y un ítem que cita el objetivo `O1` de la entrega. */
+  function conUnItemDeO1(objetivos: readonly unknown[]) {
+    const entrega = entregaCon({ objetivos, items: [item('I1', undefined, 'O1')] });
+    return incorporarEntrega(conObjetivoO1, entrega, { reglas: REGLAS_DE_NOMBRE }).borrador;
+  }
+
   it('@MATE-2.2 el objetivo de un ítem sigue al objetivo de la entrega que ha cambiado de id', () => {
     const entrega = entregaCon({ objetivos: [objetivoEntregado('O1')], items: [item('I1', undefined, 'O1')] });
     const { borrador } = incorporarEntrega(conObjetivoO1, entrega, { reglas: REGLAS_DE_NOMBRE });
@@ -55,11 +61,7 @@ describe('incorporarEntrega: lo que cita un id nuevo cambia con él', () => {
 
   // En los tres, la mesa ya tiene el id: la primera pieza de la entrega pasa a «2» y la segunda, a «3».
   it('@MATE-2.2 si dos objetivos válidos usan el mismo id, el objetivo de un ítem sigue solo al primero', () => {
-    const entrega = entregaCon({
-      objetivos: [objetivoEntregado('O1'), objetivoEntregado('O1')],
-      items: [item('I1', undefined, 'O1')],
-    });
-    const { borrador } = incorporarEntrega(conObjetivoO1, entrega, { reglas: REGLAS_DE_NOMBRE });
+    const borrador = conUnItemDeO1([objetivoEntregado('O1'), objetivoEntregado('O1')]);
     expect(borrador.objetivos).toStrictEqual([
       conId(objetivoEntregado('O1'), 'O2'),
       conId(objetivoEntregado('O1'), 'O3'),
@@ -88,11 +90,7 @@ describe('incorporarEntrega: lo que cita un id nuevo cambia con él', () => {
 
   it('@MATE-2.2 si la primera pieza con ese id no es válida, lo citado sigue a la primera válida', () => {
     const apartada = { ...objetivo('O1'), instruccion: '' };
-    const entrega = entregaCon({
-      objetivos: [apartada, objetivoEntregado('O1')],
-      items: [item('I1', undefined, 'O1')],
-    });
-    const { borrador } = incorporarEntrega(conObjetivoO1, entrega, { reglas: REGLAS_DE_NOMBRE });
+    const borrador = conUnItemDeO1([apartada, objetivoEntregado('O1')]);
     expect(borrador.objetivos).toStrictEqual([conId(objetivoEntregado('O1'), 'O2')]);
     expect(borrador.items[0]?.objetivo).toBe('O2');
   });
