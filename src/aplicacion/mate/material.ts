@@ -1,7 +1,7 @@
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import type { Dependencias } from '../comun/dependencias.ts';
 import { dominioValido } from '../comun/dominio-valido.ts';
-import { documentosDelMaterial, guardarDocumento, lecturaDelDocumento } from './material-guardado.ts';
+import { apuntarRedactado, documentosDelMaterial, guardarDocumento } from './material-guardado.ts';
 import type { Mesa } from './mesa.ts';
 import { catalogoDeIconos, reglasDeNombre } from './nombres-de-objetivos.ts';
 import { escribirBorrador, leerMesa } from './mesa-guardada.ts';
@@ -10,6 +10,8 @@ import type { Ficheros, LibreOffice, PaginaDescargada, PeticionDeRedaccion, Rese
 import { aprobadoParaLaIa, incorporarEntrega, peticionDeReservados, type Apartada } from './redaccion.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import { aceptar, rechazarElCampo, rechazarPorCausa } from '../comun/resultado.ts';
+import { lecturaParaRedactar, type DocumentoDeMaterial } from './paginas-a-redactar.ts';
+import type { TrozoDePaginas } from './trozos-de-paginas.ts';
 import type { CasosDeRevision, FuenteAbierta, PeticionPieza } from './revision-del-material.ts';
 import { textoDelHtml } from './texto-html.ts';
 import { paginasSinTexto, textoDelPdf } from './texto-pdf.ts';
@@ -40,10 +42,16 @@ export interface MaterialAnadido {
   readonly paginasSinTexto: readonly number[];
 }
 
-/** Un documento del material del que la IA redacta piezas: su nombre o su URL, tal como se añadió. */
+/**
+ * Un documento del material del que la IA redacta piezas: su nombre o su URL, tal como se añadió. De un PDF, las
+ * páginas `desde` y `hasta` que se redactan (MATE-2.19 a 2.21); sin ellas se redacta entero si cabe en
+ * `maximo_paginas_por_borrador`. Una página web no lleva páginas.
+ */
 interface DocumentoParaRedactar {
   readonly dominio: string;
   readonly documento: string;
+  readonly desde?: number;
+  readonly hasta?: number;
 }
 
 /** Al pedir más reservados: el documento y el objetivo del que se piden (MATE-2.10). */
@@ -72,7 +80,12 @@ export interface CasosDeMaterial extends CasosDeRevision {
    * La IA configurada redacta piezas a partir de un documento del material, y las válidas se añaden al
    * borrador (MATE-2). Rechaza con `causa` `sin_ia` (@MATE-2.4), `documento_no_encontrado` y,
    * como la revisión, si no puede leer el contenido del dominio. De una página web la IA recibe su texto en
-   * vez de un PDF (@MATE-2.15 a 2.17).
+   * vez de un PDF (@MATE-2.15 a 2.17); de un PDF, solo las páginas del trozo, en PDF y con su texto (@MATE-2.19 a
+   * 2.22). Rechaza sin llamar a la IA un trozo que no vale, con `campo` `desde` o `hasta` y un `motivo` que dice el
+   * máximo, que «desde» es mayor que «hasta» o hasta dónde llega el documento (@MATE-2.21), y con `falta_poppler` o
+   * `pdf_ilegible` si no se puede cortar. Cuando la IA entrega el borrador, el trozo se apunta como redactado en el
+   * índice del material, aunque después se descarten sus piezas; si la IA falla, no se apunta nada (@MATE-2.27,
+   * @MATE-2.28).
    */
   redactarBorrador(peticion: DocumentoParaRedactar): Promise<Resultado<BorradorRedactado>>;
   /**
@@ -81,9 +94,17 @@ export interface CasosDeMaterial extends CasosDeRevision {
    * ítems que el objetivo ya tiene, aprobados y pendientes, para que el caso sea otro. Lo que entrega pasa
    * por el mismo formato que `redactarBorrador`; además, un ítem que no trae `reservado: true` se aparta
    * (MATE-2.11), y uno que cuelga de otro objetivo también. Rechaza con `causa` `objetivo_no_encontrado`
-   * (no está ni en el contenido aprobado ni en el borrador) y con las de `redactarBorrador`.
+   * (no está ni en el contenido aprobado ni en el borrador) y con las de `redactarBorrador`. Acepta el mismo trozo
+   * de páginas, con el mismo máximo, el PDF cortado y su texto; ese trozo no se apunta como redactado (@MATE-2.34 a
+   * 2.36).
    */
   pedirMasReservados(peticion: PeticionReservados): Promise<Resultado<BorradorRedactado>>;
+  /**
+   * Los documentos del material del dominio para la pantalla Material, uno por fila y en el orden de
+   * `listarMaterial`: de un PDF de más páginas que el máximo, cuántas tiene, lo redactado («1–20, 41–50») y el trozo
+   * que se propone (MATE-2.25 a 2.32). Rechaza con `campo` `dominio` si el dominio no pasa `dominioValido`.
+   */
+  documentosDeMaterial(peticion: PeticionDominio): Resultado<readonly DocumentoDeMaterial[]>;
   /**
    * «Ver fuente» de una pieza del borrador o de un ítem aprobado. En una sesión, solo después de que la
    * persona responda (MATE-7.1); sin fuente, se rechaza (MATE-7.3).
@@ -320,17 +341,21 @@ const MOTIVO_SIN_IA = 'Para redactar borradores hay que configurar una IA en Aju
  * 3. **Mesa.** `leerMesa`, que rechaza como la revisión (`id_repetido`, un contenido que no cumple el formato…).
  * 4. **Objetivo** (solo con `objetivo`). `peticionDeReservados(mesa, objetivo)`; si da `undefined`, rechaza
  *    con `causa` `objetivo_no_encontrado` y el objetivo en el motivo.
- * 5. **Documento.** `lecturaDelDocumento`, que rechaza con `documento_no_encontrado`: da el PDF o, de una
- *    página web, su texto (@MATE-2.15 a 2.17).
- * 6. **Redacción.** `await ia.redactar({ documento, pdf o texto, aprobado: aprobadoParaLaIa(mesa.aprobado), catalogoDeIconos })`,
+ * 5. **Documento.** `lecturaParaRedactar`, que rechaza con `documento_no_encontrado`, con el trozo que no vale
+ *    (@MATE-2.21) o con `falta_poppler` y `pdf_ilegible`: da, de un PDF, el PDF del trozo, su texto y qué páginas son
+ *    y, de una página web, su texto (@MATE-2.15 a 2.22).
+ * 6. **Redacción.** `await ia.redactar({ documento, pdf y texto y paginas, o texto, aprobado: aprobadoParaLaIa(mesa.aprobado), catalogoDeIconos })`,
  *    con `reservadosDe` si hay objetivo. Si la IA rechaza la promesa, el rechazo se propaga sin capturarlo: qué
  *    ve la persona lo decide PANT (`docs/areas/PANT.md`, «Qué devuelve `leerIa` sin sesión»).
  * 7. **Incorporación.** Vuelve a leer la mesa con `leerMesa`, que rechaza igual que en el paso 3: la IA tarda,
  *    y si la persona aprueba una pieza mientras tanto, incorporar en la mesa de antes la devolvería al
  *    borrador con el mismo id que en el aprobado. `incorporarEntrega(mesa, entrega, { reglas, reservadosDe })`, con `reglas` de `reglasDeNombre(leerParametros())` (MATE-10), y
  *    `escribirBorrador` con lo que devuelve; el aprobado no se escribe (@MATE-2.1).
+ * 8. **Lo redactado.** Sin `objetivo` y de un PDF, `apuntarRedactado` con el trozo: cuenta porque la IA entregó, aunque
+ *    después se descarten las piezas. Con `objetivo` no se apunta (@MATE-2.35).
  *
- * Acepta con las `apartadas` de `incorporarEntrega`. Ningún rechazo escribe nada.
+ * Acepta con las `apartadas` de `incorporarEntrega`. Ningún rechazo escribe nada, y si la IA rechaza la promesa no se
+ * apunta nada (@MATE-2.28).
  */
 async function redactarConLaIa(
   externos: ExternosDeRedaccion,
@@ -345,12 +370,12 @@ async function redactarConLaIa(
   if (ia === undefined) {
     return rechazarPorCausa('sin_ia', MOTIVO_SIN_IA);
   }
-  const paraLaIa = peticionParaLaIa(externos, peticion, objetivo);
+  const paraLaIa = await peticionParaLaIa(externos, peticion, objetivo);
   if (!paraLaIa.ok) {
     return paraLaIa;
   }
   // Si la IA rechaza la promesa, el rechazo se propaga: no se captura aquí (lo decide PANT).
-  const entrega = await ia.redactar(paraLaIa.valor);
+  const entrega = await ia.redactar(paraLaIa.valor.peticion);
   // La mesa se vuelve a leer: durante la espera la persona ha podido aprobar, corregir o descartar piezas, y
   // la entrega tiene que incorporarse a lo que hay ahora, no a lo que había al pedirla.
   const lectura = leerMesa(externos.ficheros, peticion.dominio);
@@ -362,18 +387,28 @@ async function redactarConLaIa(
     ...sinIndefinidos({ reservadosDe: objetivo }),
   });
   escribirBorrador(externos.ficheros, peticion.dominio, borrador);
+  const { trozo } = paraLaIa.valor;
+  if (objetivo === undefined && trozo !== undefined) {
+    apuntarRedactado(externos.ficheros, peticion, trozo);
+  }
   return aceptar({ apartadas });
+}
+
+/** Lo que se le pide a la IA y, de un PDF, el trozo que se apuntará como redactado cuando entregue. */
+interface PeticionConTrozo {
+  readonly peticion: PeticionDeRedaccion;
+  readonly trozo?: TrozoDePaginas;
 }
 
 /**
  * Lo que se le pide a la IA, con los pasos 3 a 5 de `redactarConLaIa`, en ese orden: la mesa, el objetivo (si
- * lo hay) y el PDF o el texto del documento. Un rechazo en cualquiera de ellos no llega a la IA.
+ * lo hay) y lo que lee del documento (`lecturaParaRedactar`). Un rechazo en cualquiera de ellos no llega a la IA.
  */
-function peticionParaLaIa(
+async function peticionParaLaIa(
   externos: ExternosDeRedaccion,
   peticion: DocumentoParaRedactar,
   objetivo: string | undefined,
-): Resultado<PeticionDeRedaccion> {
+): Promise<Resultado<PeticionConTrozo>> {
   const { ficheros } = externos;
   const lectura = leerMesa(ficheros, peticion.dominio);
   if (!lectura.ok) {
@@ -384,17 +419,21 @@ function peticionParaLaIa(
   if (!reservadosDe.ok) {
     return reservadosDe;
   }
-  const documento = lecturaDelDocumento(ficheros, peticion.dominio, peticion.documento);
-  if (!documento.ok) {
-    return documento;
+  const deUnTrozo = await lecturaParaRedactar(externos, peticion);
+  if (!deUnTrozo.ok) {
+    return deUnTrozo;
   }
+  const { lectura: delDocumento, trozo } = deUnTrozo.valor;
   return aceptar({
-    documento: peticion.documento,
-    ...documento.valor,
-    aprobado: aprobadoParaLaIa(mesa.aprobado),
-    // La IA elige el icono de cada objetivo de este catálogo (MATE-10.3).
-    catalogoDeIconos: catalogoDeIconos(externos.leerParametros()),
-    ...sinIndefinidos({ reservadosDe: reservadosDe.valor }),
+    peticion: {
+      documento: peticion.documento,
+      ...delDocumento,
+      aprobado: aprobadoParaLaIa(mesa.aprobado),
+      // La IA elige el icono de cada objetivo de este catálogo (MATE-10.3).
+      catalogoDeIconos: catalogoDeIconos(externos.leerParametros()),
+      ...sinIndefinidos({ reservadosDe: reservadosDe.valor }),
+    },
+    ...sinIndefinidos({ trozo }),
   });
 }
 

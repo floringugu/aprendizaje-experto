@@ -70,16 +70,32 @@ export interface AprobadoParaLaIa {
 }
 
 /**
- * Lo que la IA lee del documento: el PDF, si el documento es un PDF (el original, el que sacó LibreOffice o
- * la copia de una URL que sirve un PDF), con sus imágenes; o el texto, si es una página web, el que se sacó al
- * añadirla (@MATE-2.15). Uno de los dos, nunca los dos: el texto es el mismo con el que la aplicación
- * comprueba las citas (MATE-3), así que una cita sacada de él se puede comprobar.
+ * Lo que lee la IA que examina (TARE): el PDF, si el documento es un PDF (el original, el que sacó LibreOffice o la copia
+ * de una URL que sirve un PDF), con sus imágenes; o el texto, si es una página web, el que se sacó al añadirla
+ * (@MATE-2.15). Uno de los dos, nunca los dos. La IA que redacta borradores lee de un PDF también su texto: ver
+ * `LecturaParaRedactar`.
  */
 export type LecturaDelDocumento =
   { readonly pdf: Uint8Array; readonly texto?: never } | { readonly texto: string; readonly pdf?: never };
 
-/** Lo que la aplicación le pide a la IA: un documento del material, en PDF o en texto, y lo que ya está aprobado. */
-export type PeticionDeRedaccion = LecturaDelDocumento & {
+/** Las páginas del documento entero que lleva una petición: de la `desde` a la `hasta`, las dos incluidas, desde la 1. */
+export interface PaginasDelDocumento {
+  readonly desde: number;
+  readonly hasta: number;
+}
+
+/**
+ * Lo que lee la IA que redacta (MATE-2): de un PDF, un PDF con solo las `paginas` que se redactan y el `texto` de esas
+ * mismas páginas, con «--- Página N ---» delante de cada una (N, la página del documento entero), que es el texto con
+ * el que la aplicación comprueba las citas (MATE-3) y del que la IA copia el fragmento (@MATE-2.19 a 2.22); un PDF de
+ * 20 páginas o menos lleva todas (de 1 a N). De una página web, solo su texto, sin PDF ni páginas (@MATE-2.15).
+ */
+export type LecturaParaRedactar =
+  | { readonly pdf: Uint8Array; readonly texto: string; readonly paginas: PaginasDelDocumento }
+  | { readonly texto: string; readonly pdf?: never; readonly paginas?: never };
+
+/** Lo que la aplicación le pide a la IA: un documento del material, en PDF y texto o solo en texto, y lo que ya está aprobado. */
+export type PeticionDeRedaccion = LecturaParaRedactar & {
   /** El nombre o la URL del documento, tal como está en el material: el `documento` de las `fuente`. */
   readonly documento: string;
   readonly aprobado: AprobadoParaLaIa;

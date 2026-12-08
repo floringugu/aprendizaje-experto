@@ -6,6 +6,7 @@ import {
   redactarBorrador,
   type CasosDeMaterial,
 } from './material.ts';
+import { documentosDeMaterial } from './paginas-a-redactar.ts';
 import { crearRevisionDelMaterial, verFuente } from './revision-del-material.ts';
 
 /**
@@ -17,6 +18,7 @@ export function crearCasosDeMaterial(entorno: Entorno): CasosDeMaterial {
   return {
     anadirMaterial: (peticion) => anadirMaterial(dependencias, peticion),
     listarMaterial: (peticion) => listarMaterial(dependencias.ficheros, peticion),
+    documentosDeMaterial: (peticion) => documentosDeMaterial(dependencias, peticion),
     redactarBorrador: (peticion) => redactarBorrador(dependencias, peticion),
     pedirMasReservados: (peticion) => pedirMasReservados(dependencias, peticion),
     verFuente: (peticion) => verFuente(entorno, peticion),
