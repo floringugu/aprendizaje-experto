@@ -3,7 +3,7 @@ fase: specs
 area: MATE
 depende: [mate-cierre, specs-mate-primer-release, PANT]
 toca: [features/material.feature, config/peticion-ia.md, config/parametros.json]
-estado: abierto
+estado: descartado
 ---
 # Un documento largo se redacta por trozos de páginas, en orden y por tandas
 
@@ -25,3 +25,7 @@ estado: abierto
 - **Cuándo se redacta el siguiente trozo.** ¿A petición de la persona, o al dominar los objetivos del trozo actual (generación justo a tiempo)?
 - **Ejercicios del documento.** Si el trozo trae ejercicios, ¿se pide a la IA que los use como ítems y reservados en vez de inventar? Son citables y los revisó el autor del libro.
 - **Diagnóstico por trozo.** Con un libro entero, la persona no sabe qué ítems marcar para el diagnóstico (la IA nunca los marca, MATE-2). ¿Diagnóstico al empezar cada trozo o capítulo, en vez de uno del dominio entero? Toca DIAG: si se decide, va en un ticket aparte.
+
+## Descartado (dueño, 08-12-2026)
+
+Lo sustituye `specs-paginas-redactar`, que hace lo que pedía este ticket: partir el PDF, redactarlo por trozos en orden y a petición de la persona, con un tamaño medido (20 páginas, en `config/parametros/maximo_paginas_por_borrador.json` cuando se fusione). Sus tres ideas sin cubrir (el solape entre trozos, los ejercicios del libro como ítems y el diagnóstico por trozo) pasan a «## Fuera de este ticket» de `specs-paginas-redactar`.

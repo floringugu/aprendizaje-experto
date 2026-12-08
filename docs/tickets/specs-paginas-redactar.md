@@ -38,6 +38,14 @@ Hay dos fallos, los dos medidos el 08-12-2026 con el libro del dueño (`Introduc
 10. **Más reservados: también desde–hasta, sin contar como redactado.** Al pedir más problemas reservados de un objetivo a partir de un PDF de más de 20 páginas (MATE-2.10, MAST-6.13), la petición lleva el trozo elegido, con el mismo máximo, el PDF cortado y su texto. Ese trozo no cuenta en «Redactado», porque solo pide reservados de un objetivo. Cuando haya una pantalla para pedirlos, propondrá las páginas que cita ese objetivo («Desde–hasta, sin contar (recomendado)»).
 11. **Volver a añadir un documento vacía lo redactado.** Puede ser otra edición, con otras páginas, así que empieza sin nada redactado y propone las páginas 1 a 20 («Se vacía (recomendado)»).
 
+## Fuera de este ticket
+
+Tres ideas que pedía `specs-troceo-material` y que este ticket no cubre. Cada una sigue con su pregunta abierta (de `specs-troceo-material`, descartado el 08-12-2026):
+
+- **Solape entre trozos.** ¿Se repiten una o dos páginas del trozo anterior para no partir una sección por la mitad, además de los objetivos aprobados que ya recibe la IA?
+- **Ejercicios del libro como ítems.** Si el trozo trae ejercicios, ¿se pide a la IA que los use como ítems y reservados en vez de inventarlos? Son citables y los revisó el autor del libro.
+- **Diagnóstico por trozo.** Con un libro entero la persona no sabe qué ítems marcar para el diagnóstico (la IA nunca los marca, MATE-2). ¿Un diagnóstico al empezar cada trozo o capítulo? Tocaría DIAG y iría en un ticket aparte.
+
 ## Dudas
 
 Ninguna por ahora.
