@@ -1,7 +1,21 @@
-import type { Entorno } from '../comun/estado.ts';
+import { CENTESIMAS_POR_UNIDAD } from '../../dominio/comun/unidades.ts';
+import { fechasDeRetencion, pruebaDeRetencionEnCurso } from '../../dominio/mast/criterio-dominio.ts';
+import { ICONO_DE_RESPALDO } from '../../dominio/mate/nombre-e-icono.ts';
+import { nombreDeRespaldo } from '../../dominio/pant/nombre-de-respaldo.ts';
+import type { Entorno, Situacion } from '../comun/estado.ts';
+import { enDominio } from '../comun/estado.ts';
+import { parametroListaNumerica, parametroNumerico } from '../comun/parametros.ts';
 import type { Resultado } from '../comun/resultado.ts';
-import { sinImplementar } from '../comun/sin-implementar.ts';
-import type { ModeloDeProgreso } from './pantallas.ts';
+import { aceptar } from '../comun/resultado.ts';
+import type { ProgresoObjetivo } from '../mast/dominio.ts';
+import { consultarProgreso } from '../mast/progreso.ts';
+import { rangoDelObjetivo } from '../mast/rangos.ts';
+import { leerMesa } from '../mate/mesa-guardada.ts';
+import { reglasDeNombre } from '../mate/nombres-de-objetivos.ts';
+import { nombresDeLosObjetivos, type NombreEIcono } from '../mate/propuestas-de-nombre.ts';
+import type { ModeloDeProgreso, ObjetivoDeProgreso } from './pantallas.ts';
+import { paradaDeUnObjetivo } from './rangos-visibles.ts';
+import { leerTemaElegido } from './selector-de-tema.ts';
 
 /**
  * El modelo de «Progreso» de un dominio (PANT-11): sus objetivos en el orden del contenido, sin cambiar nada del estado.
@@ -19,5 +33,109 @@ import type { ModeloDeProgreso } from './pantallas.ts';
  * El modelo lleva el tema elegido (`leerTemaElegido`) y ninguna clave de clasificación, comparación, comunidad, racha ni puntos (PANT-11.7).
  */
 export function modeloDeProgreso(entorno: Entorno, dominio: string): Resultado<ModeloDeProgreso> {
-  return sinImplementar(entorno, dominio);
+  const progreso = consultarProgreso(entorno, { dominio });
+  if (!progreso.ok) {
+    return progreso;
+  }
+  // `consultarProgreso` ya comprobó que el dominio existe y se lee, así que `enDominio` no rechaza aquí: se usa para tener
+  // la situación (contenido y estado) que piden `rangoDelObjetivo` y la fecha de la próxima prueba.
+  return enDominio(entorno, dominio, (situacion) => {
+    const nombres = nombresDeLosObjetivosDe(entorno, situacion, dominio);
+    return aceptar({
+      pantalla: 'progreso',
+      tema: leerTemaElegido(entorno.dependencias.ficheros),
+      dominio,
+      objetivos: progreso.valor.objetivos.map((fila) => filaDeProgreso({ entorno, situacion, nombres }, fila)),
+    });
+  });
+}
+
+/** Lo que comparten todas las filas de «Progreso»: el entorno, la situación del dominio y el nombre e icono de cada objetivo. */
+interface ContextoDeProgreso {
+  readonly entorno: Entorno;
+  readonly situacion: Situacion;
+  readonly nombres: ReadonlyMap<string, NombreEIcono>;
+}
+
+// El nombre y el icono de cada objetivo (PANT-14.2). Con la mesa leída, los de `nombresDeLosObjetivos` (que ya llevan el respaldo
+// de los objetivos sin nombre). Si la mesa no se puede leer (por ejemplo, un borrador roto), el mapa va vacío y cada fila usa el
+// respaldo de su instrucción (PANT-14.3): «Progreso» no se cae por un fichero de la revisión de MATE.
+function nombresDeLosObjetivosDe(
+  entorno: Entorno,
+  situacion: Situacion,
+  dominio: string,
+): ReadonlyMap<string, NombreEIcono> {
+  const maximo = maximoDelNombre(entorno);
+  const mesa = leerMesa(entorno.dependencias.ficheros, dominio);
+  if (!mesa.ok) {
+    return new Map(situacion.contenido.objetivos.map(({ id, instruccion }) => [id, respaldoDe(instruccion, maximo)]));
+  }
+  return new Map(nombresDeLosObjetivos(mesa.valor.mesa, maximo).map(({ objetivo, ...nombre }) => [objetivo, nombre]));
+}
+
+function maximoDelNombre(entorno: Entorno): number {
+  return reglasDeNombre(entorno.dependencias.leerParametros()).maximo;
+}
+
+function respaldoDe(instruccion: string, maximo: number): NombreEIcono {
+  return { nombre: nombreDeRespaldo(instruccion, maximo), icono: ICONO_DE_RESPALDO };
+}
+
+// Una fila de «Progreso»: el objetivo con su nombre, su icono, su parada y, según su rango, la barra o la fecha de su próxima
+// prueba. Cada clave opcional se añade solo si tiene valor (`exactOptionalPropertyTypes`).
+function filaDeProgreso(contexto: ContextoDeProgreso, fila: ProgresoObjetivo): ObjetivoDeProgreso {
+  const { entorno, situacion, nombres } = contexto;
+  const { objetivo } = fila;
+  const calculado = rangoDelObjetivo(entorno, situacion, { objetivo });
+  const parada = paradaDeUnObjetivo(fila.estado, calculado);
+  const barra = barraDeBronce(entorno, fila, parada.insignia?.rango);
+  const proxima = proximaPrueba(contexto, objetivo, parada.insignia?.rango);
+  return {
+    objetivo,
+    // Todo objetivo del contenido tiene entrada en el mapa; el respaldo evita un `undefined` si el contenido y la mesa discreparan.
+    ...(nombres.get(objetivo) ?? respaldoDe(objetivo, maximoDelNombre(entorno))),
+    ...parada,
+    ...(barra === undefined ? {} : { barra }),
+    ...(proxima === undefined ? {} : { proximaPrueba: proxima }),
+  };
+}
+
+// La barra hacia el umbral de dominio, solo en Bronce (PANT-11.4). Sin acierto medido todavía, empieza en 0.
+function barraDeBronce(
+  entorno: Entorno,
+  fila: ProgresoObjetivo,
+  rango: string | undefined,
+): ObjetivoDeProgreso['barra'] {
+  if (rango !== 'Bronce') {
+    return undefined;
+  }
+  const acierto = fila.aciertoSinAyuda ?? 0;
+  return {
+    acierto,
+    umbral: parametroNumerico(entorno.dependencias.leerParametros(), 'umbral_dominio'),
+    texto: `${String(Math.round(acierto * CENTESIMAS_POR_UNIDAD))} %`,
+  };
+}
+
+// La fecha, `AAAA-MM-DD` en UTC, de la próxima prueba de retención, solo en Plata y en Oro (PANT-11.5). Con `n` pruebas que
+// cuentan hechas, la próxima es la de la posición `n` de las fechas de retención; si ya no hay más, no hay fecha.
+function proximaPrueba(contexto: ContextoDeProgreso, objetivo: string, rango: string | undefined): string | undefined {
+  if (rango !== 'Plata' && rango !== 'Oro') {
+    return undefined;
+  }
+  const { estado } = contexto.situacion;
+  const dominadoDesde = estado.avance.dominadoDesde(objetivo);
+  if (dominadoDesde === undefined) {
+    return undefined;
+  }
+  const semanas = parametroListaNumerica(contexto.entorno.dependencias.leerParametros(), 'retencion_diferida_semanas');
+  const fechas = fechasDeRetencion(dominadoDesde, semanas);
+  // Como en `rangoDeObjetivo`: solo cuentan las pruebas que caen en una ventana; una anterior a la primera fecha no cuenta.
+  const hechas = estado.respuestas.intentos.filter(
+    (intento) =>
+      intento.objetivo === objetivo &&
+      intento.contexto === 'retencion' &&
+      pruebaDeRetencionEnCurso(fechas, intento.fecha) !== undefined,
+  ).length;
+  return fechas[hechas]?.toISOString().split('T', 1)[0];
 }

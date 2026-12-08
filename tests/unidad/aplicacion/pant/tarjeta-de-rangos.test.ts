@@ -84,7 +84,8 @@ describe('tarjetaDeRangos (@PANT-12.6)', () => {
   it('falla si la configuración no trae retencion_diferida_semanas', () => {
     const { ficheros } = ficherosEnMemoria();
     const entorno: Entorno = {
-      dependencias: dependenciasDePrueba(ficheros, () => ({})),
+      // Sin parámetros en absoluto: `dependenciasDePrueba` trae de fondo las semanas de retención, así que se sustituye `leerParametros`.
+      dependencias: { ...dependenciasDePrueba(ficheros, () => ({})), leerParametros: () => ({}) },
       persona: new EstadoPersona(),
     };
     expect(() => tarjetaDeRangos(entorno)).toThrow(/retencion_diferida_semanas/u);

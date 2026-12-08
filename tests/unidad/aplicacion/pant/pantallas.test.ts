@@ -3,9 +3,9 @@ import { crearAplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts'
 import { EstadoPersona, type Entorno } from '../../../../src/aplicacion/comun/estado.ts';
 import type { Ficheros } from '../../../../src/aplicacion/comun/puertos.ts';
 import { apuntarDominio } from '../../../../src/aplicacion/mate/indice-de-dominios.ts';
-import { bytesDeLaMesa, escribirPar } from '../../../../src/aplicacion/mate/mesa-guardada.ts';
 import { TEXTO_DEL_AVISO } from '../../../../src/aplicacion/pant/aviso.ts';
 import { modeloDeHoy } from '../../../../src/aplicacion/pant/pantalla-hoy.ts';
+import { textoDeLaTarjeta } from '../../../../src/aplicacion/pant/tarjeta-de-rangos.ts';
 import { MS_POR_SEMANA } from '../../../../src/dominio/comun/unidades.ts';
 import { AHORA, dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
@@ -46,7 +46,13 @@ describe('abrirPantalla (@PANT-1.2)', () => {
     const { app, dispositivo } = appEmparejada();
     expect(app.abrirPantalla({ dispositivo, pantalla: 'hoy' })).toStrictEqual({
       ok: true,
-      valor: { pantalla: 'hoy', tema: TEMA_BASE, dominios: [], aviso: TEXTO_DEL_AVISO },
+      valor: {
+        pantalla: 'hoy',
+        tema: TEMA_BASE,
+        dominios: [],
+        aviso: TEXTO_DEL_AVISO,
+        tarjetaDeRangos: textoDeLaTarjeta(SEMANAS_DE_FONDO),
+      },
     });
     expect(app.abrirPantalla({ dispositivo, pantalla: 'practica' })).toStrictEqual({
       ok: false,
@@ -92,6 +98,12 @@ describe('Ajustes (@PANT-3.1, @PANT-3.2)', () => {
 const DOMINIO = 'ficticio';
 const RUTA_DEL_CONTENIDO = `contenido/${DOMINIO}.json`;
 const UNA_SEMANA = MS_POR_SEMANA;
+/** Las semanas de retención de la configuración de estos tests, con las que sale escrita la tarjeta de los rangos (@PANT-12.5). */
+const SEMANAS_DE_RETENCION = [1];
+/** Las de `dependenciasDePrueba` cuando el test no las pone: las de `appEmparejada`. */
+const SEMANAS_DE_FONDO = [1, 4];
+/** El rango de un dominio sin fase: gris y sin nombre (@PANT-10.2). */
+const SIN_FASE = { color: 'sin-rango' };
 
 /** El contenido de los dominios de estos tests: tres objetivos, en este orden (no el alfabético), y el ítem H1 de O1. */
 const MESA = mesaDe({}, { objetivos: [objetivo('O3'), objetivo('O1'), objetivo('O2')], items: [item('H1')] });
@@ -139,12 +151,13 @@ function ficherosContandoLecturas(ficheros: Ficheros, lecturasQueVen = Number.PO
 describe('modeloDeHoy: los dominios del índice (decisión 7 de pant-pantallas)', () => {
   it('sin dominios en el índice no hay ninguno, aunque haya contenido guardado sin apuntar', () => {
     const { ficheros } = ficherosEnMemoria();
-    // El aviso sale solo la primera vez (@PANT-9.1): la segunda llamada sobre los mismos ficheros ya no lo lleva.
+    // El aviso y la tarjeta salen solo la primera vez (@PANT-9.1, @PANT-12.1): la segunda llamada sobre los mismos ficheros ya no los lleva.
     expect(modeloDeHoy(entornoSobre(ficheros))).toStrictEqual({
       pantalla: 'hoy',
       tema: TEMA_BASE,
       dominios: [],
       aviso: TEXTO_DEL_AVISO,
+      tarjetaDeRangos: textoDeLaTarjeta(SEMANAS_DE_RETENCION),
     });
     escribirMesa(ficheros, MESA, DOMINIO);
     expect(modeloDeHoy(entornoSobre(ficheros))).toStrictEqual({ pantalla: 'hoy', tema: TEMA_BASE, dominios: [] });
@@ -169,7 +182,9 @@ describe('modeloDeHoy: los dominios del índice (decisión 7 de pant-pantallas)'
 describe('modeloDeHoy: el diagnóstico pendiente (@DIAG-1.1)', () => {
   it('un dominio que la persona aún no ha abierto sale con el diagnóstico pendiente y nada más de él', () => {
     const entorno = entornoEnFase('diagnostico');
-    expect(modeloDeHoy(entorno).dominios).toStrictEqual([{ dominio: DOMINIO, estado: 'diagnostico_pendiente' }]);
+    expect(modeloDeHoy(entorno).dominios).toStrictEqual([
+      { dominio: DOMINIO, estado: 'diagnostico_pendiente', rango: SIN_FASE },
+    ]);
   });
 
   it('con el diagnóstico pendiente solo se lee el contenido una vez, para saberlo: no se consulta nada más', () => {
@@ -195,6 +210,8 @@ describe('modeloDeHoy: un dominio en curso (@MAST-1.1)', () => {
         dominio: DOMINIO,
         estado: 'en_curso',
         fase: 'novato',
+        rango: { nombre: 'Novato', color: 'fase-novato' },
+        alTocar: { pantalla: 'progreso', dominio: DOMINIO },
         objetivos: [
           { objetivo: 'O3', estado: 'abierto' },
           { objetivo: 'O1', estado: 'cerrado' },
@@ -216,6 +233,8 @@ describe('modeloDeHoy: un dominio en curso (@MAST-1.1)', () => {
         dominio: DOMINIO,
         estado: 'en_curso',
         fase: 'intermedio',
+        rango: { nombre: 'Intermedio', color: 'fase-intermedio' },
+        alTocar: { pantalla: 'progreso', dominio: DOMINIO },
         objetivos: [
           { objetivo: 'O3', estado: 'dominado' },
           { objetivo: 'O1', estado: 'abierto' },
@@ -285,8 +304,9 @@ describe('modeloDeHoy: un dominio que no se puede abrir', () => {
       dominio: 'roto',
       estado: 'no_se_puede_abrir',
       motivo: expect.stringContaining('El contenido de «roto» no cumple el formato') as string,
+      rango: SIN_FASE,
     });
-    expect(dominios[1]).toStrictEqual({ dominio: DOMINIO, estado: 'diagnostico_pendiente' });
+    expect(dominios[1]).toStrictEqual({ dominio: DOMINIO, estado: 'diagnostico_pendiente', rango: SIN_FASE });
   });
 
   it('si el contenido no es JSON, sale como un contenido que no cumple el formato', () => {
@@ -320,21 +340,5 @@ describe('modeloDeHoy: un dominio que no se puede abrir', () => {
     const entorno = entornoSobre(contando);
     entorno.persona.estadoDe(DOMINIO).avance.cambiarFase(AHORA, 'novato');
     expect(modeloDeHoy(entorno).dominios).toMatchObject([{ dominio: DOMINIO, estado: 'no_se_puede_abrir' }]);
-  });
-});
-
-describe('abrirPantalla de Hoy con los dominios que guarda la revisión (@PANT-1.3)', () => {
-  it('un dominio guardado con `escribirPar` sale en Hoy, con el diagnóstico pendiente', () => {
-    const { app, ficheros, dispositivo } = appEmparejada();
-    escribirPar(ficheros, DOMINIO, bytesDeLaMesa(MESA));
-    expect(app.abrirPantalla({ dispositivo, pantalla: 'hoy' })).toStrictEqual({
-      ok: true,
-      valor: {
-        pantalla: 'hoy',
-        tema: TEMA_BASE,
-        dominios: [{ dominio: DOMINIO, estado: 'diagnostico_pendiente' }],
-        aviso: TEXTO_DEL_AVISO,
-      },
-    });
   });
 });

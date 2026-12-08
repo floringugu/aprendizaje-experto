@@ -6,7 +6,7 @@ export const AHORA = new Date('2026-01-01T00:00:00Z');
 
 /**
  * Los parámetros del planificador (PLAN). Responder un ítem programa su repaso y eso lee la configuración, y
- * los tests de las sesiones no la traen. Con SM-2 como principal, FSRS (cuyo puerto de este relleno falla si
+ * los tests de las sesiones no la traen. Llevan también las semanas de retención que lee la tarjeta de Hoy. Con SM-2 como principal, FSRS (cuyo puerto de este relleno falla si
  * se usa) sigue sin usarse; el horizonte, «1 semana», solo se lee si el ítem es un problema. Quien necesite
  * otros valores los pasa en `leer`, que gana.
  */
@@ -15,6 +15,8 @@ export const PARAMETROS_DEL_PLANIFICADOR: ParametrosJson = {
   intervalo_repaso_por_horizonte: {
     valor: [{ horizonte: '1 semana', horizonte_dias: 7, fraccion_usada: 0.3 }],
   },
+  // La tarjeta de los rangos que Hoy enseña la primera vez dice las semanas de retención (PANT-12.5): sin ellas, Hoy no abre.
+  retencion_diferida_semanas: { valor: [1, 4] },
 };
 
 const sinUso = (): never => {
