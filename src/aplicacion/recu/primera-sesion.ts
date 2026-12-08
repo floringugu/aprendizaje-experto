@@ -12,6 +12,7 @@ import { itemsDelObjetivo } from '../comun/contenido.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { parametroNumerico } from '../comun/parametros.ts';
 import type { ElementoSesion, InstruccionPresentada, PapelPrevioALaInstruccion } from '../comun/sesiones.ts';
+import type { ObjetivoConNombre } from '../mate/nombres-del-contenido.ts';
 import { ejemplosVisibles } from './ejemplos.ts';
 import { presentar } from './presentacion.ts';
 
@@ -32,10 +33,14 @@ function esPrimeraSesion(situacion: Situacion, objetivo: ObjetivoContenido): boo
 }
 
 /** La instrucción tal como se presenta, con su diagrama y su fuente si el contenido los lleva (AYUD-7.1). */
-export function instruccionPresentada(objetivo: ObjetivoContenido): InstruccionPresentada {
+export function instruccionPresentada(objetivo: ObjetivoConNombre): InstruccionPresentada {
+  const { nombre, icono } = objetivo;
   return {
     objetivo: objetivo.id,
+    nombre,
+    icono,
     texto: objetivo.instruccion,
+    descripcionDelDiagrama: `Diagrama de la instrucción de ${nombre}`,
     ...sinIndefinidos({ diagrama: objetivo.diagrama, fuente: objetivo.fuente }),
   };
 }
@@ -53,7 +58,7 @@ function comoPrevio(papel: PapelPrevioALaInstruccion, item: ItemValidado): Eleme
 export function elementosDePractica(
   entorno: Entorno,
   situacion: Situacion,
-  objetivo: ObjetivoContenido,
+  objetivo: ObjetivoConNombre,
 ): readonly ElementoSesion[] {
   const { contenido, estado } = situacion;
   const { fase } = estado.avance;
@@ -78,7 +83,7 @@ export function elementosDePractica(
     ...(orden.instruccion ? [{ tipo: 'instruccion' as const, instruccion: instruccionPresentada(objetivo) }] : []),
     // La autoexplicación va detrás de la instrucción y antes de cualquier ejemplo (AYUD-6.2, AYUD-6.6, AYUD-6.7).
     ...(orden.instruccion && pideAutoexplicacion(fase)
-      ? [{ tipo: 'autoexplicacion' as const, objetivo: objetivo.id }]
+      ? [{ tipo: 'autoexplicacion' as const, objetivo: objetivo.id, nombre: objetivo.nombre, icono: objetivo.icono }]
       : []),
     ...alternados,
   ];

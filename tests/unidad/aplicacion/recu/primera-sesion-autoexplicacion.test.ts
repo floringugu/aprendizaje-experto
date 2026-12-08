@@ -3,6 +3,7 @@ import { EstadoPersona, enDominio, type Entorno } from '../../../../src/aplicaci
 import type { ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
 import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { ElementoSesion } from '../../../../src/aplicacion/comun/sesiones.ts';
+import type { NombreEIcono } from '../../../../src/aplicacion/mate/propuestas-de-nombre.ts';
 import { elementosDePractica } from '../../../../src/aplicacion/recu/primera-sesion.ts';
 import type { Fase } from '../../../../src/dominio/mast/fases.ts';
 import { AHORA, dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
@@ -12,6 +13,11 @@ import { ejemplo, escribirMesa, item, mesaDe, objetivo, problema } from '../comu
 // La autoexplicación de la instrucción en la primera sesión de un objetivo (AYUD-6.1, 6.2, 6.6, 6.7).
 
 const DOMINIO = 'ficticio';
+// El nombre y el icono llegan ya resueltos a `elementosDePractica` (PANT-14.1): el de cada objetivo lo da quien lo llama.
+const NOMBRES = new Map<string, NombreEIcono>([
+  ['O1', { nombre: 'Límites', icono: 'i1' }],
+  ['O2', { nombre: 'Derivadas', icono: 'i2' }],
+]);
 const PARAMETROS: ParametrosJson = { numero_prepreguntas: { valor: 1 } };
 
 function entornoEn(fase: Fase): Entorno {
@@ -26,11 +32,17 @@ function entornoEn(fase: Fase): Entorno {
   return entorno;
 }
 
+function nombreDe(id: string): NombreEIcono {
+  const nombre = NOMBRES.get(id);
+  if (nombre === undefined) throw new Error(`El test no tiene nombre para ${id}`);
+  return nombre;
+}
+
 function elementosDe(entorno: Entorno, id = 'O1'): readonly ElementoSesion[] {
   const resultado = enDominio(entorno, DOMINIO, (situacion) => {
     const delObjetivo = situacion.contenido.objetivos.find((candidato) => candidato.id === id);
     if (delObjetivo === undefined) throw new Error(`El contenido de prueba no tiene ${id}`);
-    return aceptar(elementosDePractica(entorno, situacion, delObjetivo));
+    return aceptar(elementosDePractica(entorno, situacion, { ...delObjetivo, ...nombreDe(id) }));
   });
   if (!resultado.ok) throw new Error(`Se esperaba éxito y fue un rechazo: ${resultado.motivo}`);
   return resultado.valor;
@@ -48,7 +60,12 @@ describe('elementosDePractica: la autoexplicación de la instrucción', () => {
     (fase) => {
       const elementos = elementosDe(entornoEn(fase));
       const posicion = tipos(elementos).indexOf('instruccion');
-      expect(elementos[posicion + 1]).toStrictEqual({ tipo: 'autoexplicacion', objetivo: 'O1' });
+      expect(elementos[posicion + 1]).toStrictEqual({
+        tipo: 'autoexplicacion',
+        objetivo: 'O1',
+        nombre: 'Límites',
+        icono: 'i1',
+      });
       expect(tipos(elementos).indexOf('ejemplo')).toBeGreaterThan(posicion + 1);
       expect(tipos(elementos).filter((tipo) => tipo === 'autoexplicacion')).toHaveLength(1);
     },
@@ -76,6 +93,11 @@ describe('elementosDePractica: la autoexplicación de la instrucción', () => {
   });
 
   it('lleva el objetivo de su sesión y no el de otro', () => {
-    expect(elementosDe(entornoEn('intermedio'), 'O2')).toContainEqual({ tipo: 'autoexplicacion', objetivo: 'O2' });
+    expect(elementosDe(entornoEn('intermedio'), 'O2')).toContainEqual({
+      tipo: 'autoexplicacion',
+      objetivo: 'O2',
+      nombre: 'Derivadas',
+      icono: 'i2',
+    });
   });
 });

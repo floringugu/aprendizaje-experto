@@ -2,7 +2,7 @@
 fase: impl
 area: PANT
 depende: [pant-pasos-iconos, mate-iconos-revision, pant-rangos]
-toca: [src/interfaz/pantallas/, src/interfaz/render/, src/aplicacion/pant/, src/aplicacion/comun/aplicacion.ts, tests/unidad/interfaz/, tests/unidad/aplicacion/pant/, config/en-rojo/PANT-11.*, config/en-rojo/PANT-14.*, config/en-rojo/MATE-10.12, config/cerradas/PANT, config/cerradas/MATE, docs/areas/PANT.md, docs/deuda-diseno.md, docs/tickets/pant-iconos-nombres.md]
+toca: [src/aplicacion/recu/, src/aplicacion/comun/sesiones.ts, src/aplicacion/mate/, src/aplicacion/bucl/, tests/unidad/aplicacion/recu/, tests/unidad/aplicacion/mate/, tests/unidad/aplicacion/bucl/, tests/unidad/aplicacion/comun/, src/interfaz/pantallas/, src/interfaz/render/, src/aplicacion/pant/, src/aplicacion/comun/aplicacion.ts, tests/unidad/interfaz/, tests/unidad/aplicacion/pant/, config/en-rojo/PANT-11.*, config/en-rojo/PANT-14.*, config/en-rojo/MATE-10.12, config/cerradas/PANT, config/cerradas/MATE, docs/areas/PANT.md, docs/deuda-diseno.md, docs/tickets/pant-iconos-nombres.md]
 estado: abierto
 ---
 # PANT: cada pantalla nombra el objetivo por su nombre, con su icono

@@ -1,11 +1,12 @@
 import type { Dependencias } from '../../../../src/aplicacion/comun/dependencias.ts';
 import type { Ficheros, ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
+import { REGLAS_DE_PRUEBA } from './revision-fabricas.ts';
 
 /** El momento que da el reloj de `dependenciasDePrueba`. */
 export const AHORA = new Date('2026-01-01T00:00:00Z');
 
 /**
- * Los parámetros del planificador (PLAN). Responder un ítem programa su repaso y eso lee la configuración, y
+ * Los parámetros del planificador (PLAN) y las reglas del nombre y del icono de un objetivo (MATE-10). Responder un ítem programa su repaso y eso lee la configuración, y
  * los tests de las sesiones no la traen. Llevan también las semanas de retención que lee la tarjeta de Hoy. Con SM-2 como principal, FSRS (cuyo puerto de este relleno falla si
  * se usa) sigue sin usarse; el horizonte, «1 semana», solo se lee si el ítem es un problema. Quien necesite
  * otros valores los pasa en `leer`, que gana.
@@ -17,6 +18,9 @@ export const PARAMETROS_DEL_PLANIFICADOR: ParametrosJson = {
   },
   // La tarjeta de los rangos que Hoy enseña la primera vez dice las semanas de retención (PANT-12.5): sin ellas, Hoy no abre.
   retencion_diferida_semanas: { valor: [1, 4] },
+  // Las pantallas de la práctica enseñan cada objetivo por su nombre y su icono (PANT-14.1): para ello leen las reglas del nombre.
+  longitud_maxima_nombre_objetivo: { valor: REGLAS_DE_PRUEBA.maximo },
+  catalogo_iconos_objetivo: { valor: REGLAS_DE_PRUEBA.catalogo },
 };
 
 const sinUso = (): never => {

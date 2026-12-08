@@ -1,6 +1,7 @@
 import type { InstruccionPresentada } from '../../../aplicacion/comun/sesiones.ts';
 import { escapar } from '../../render/documento.ts';
 import { fichas, origenDelDiagrama } from '../../render/fichas.ts';
+import { tituloDelObjetivo } from '../../render/titulo-del-objetivo.ts';
 
 // La autoexplicación de un objetivo en la Sesión de práctica (AYUD-6.2, AYUD-6.8): tras la instrucción, en las fases
 // intermedia y avanzada, la persona la explica con sus palabras antes del ejemplo. Es lo que `pant-practica.ts` pone dentro
@@ -13,7 +14,7 @@ export const AVISO_DE_TEXTO_EN_BLANCO = 'Escribe algo con tus palabras para segu
  * El contenido de la Sesión de práctica en el paso `autoexplicacion`, sin la cabecera (la pone `pant-practica.ts`): las
  * `fichas` de `src/interfaz/render/fichas.ts` con:
  * - `nombre` «Autoexplicación» y `rotulo` «Idea»;
- * - `arriba`: `<p class="etiqueta texto-suave">Autoexplicación</p>` y `<h2 class="enunciado"><objetivo></h2>`, escapado;
+ * - `arriba`: `<p class="etiqueta texto-suave">Autoexplicación</p>` y `el título del objetivo (`tituloDelObjetivo`)`, escapado;
  * - una sola ficha, de solo lectura, con la instrucción entera (`instruccion.texto`, sin partir en frases), su diagrama
  *   como `diagramaEnImagen` con el origen `origenDelDiagrama(dominio, 'instruccion')` y la descripción «Diagrama de la
  *   instrucción de <objetivo>», si lo tiene, y su `instruccion.fuente` («Ver en tu documento»), si la tiene;
@@ -31,20 +32,20 @@ export function cuerpoDeLaAutoexplicacion(
   instruccion: InstruccionPresentada,
   enBlanco = false,
 ): string {
-  const { objetivo, texto, diagrama, fuente } = instruccion;
+  const { objetivo, nombre, icono, texto, descripcionDelDiagrama, diagrama, fuente } = instruccion;
   const dibujo =
     diagrama === undefined
       ? {}
       : {
           diagrama: {
             origen: origenDelDiagrama(dominio, 'instruccion'),
-            descripcion: `Diagrama de la instrucción de ${objetivo}`,
+            descripcion: descripcionDelDiagrama,
           },
         };
   return fichas({
     nombre: 'Autoexplicación',
     rotulo: 'Idea',
-    arriba: `<p class="etiqueta texto-suave">Autoexplicación</p><h2 class="enunciado">${escapar(objetivo)}</h2>`,
+    arriba: `<p class="etiqueta texto-suave">Autoexplicación</p>${tituloDelObjetivo(nombre, icono)}`,
     fichas: [{ texto, ...dibujo, ...(fuente === undefined ? {} : { fuente }) }],
     final: formularioDeLaAutoexplicacion(dominio, objetivo, enBlanco),
   });

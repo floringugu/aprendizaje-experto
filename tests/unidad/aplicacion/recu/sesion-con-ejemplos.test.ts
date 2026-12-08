@@ -30,7 +30,14 @@ function porPresentar(entorno: Entorno) {
 }
 
 describe('la sesión en curso con ejemplos resueltos', () => {
-  const presentadoE1 = { id: 'E1', objetivo: 'O1', pasos: ['P1'], instruccionesAutoexplicacion: [] };
+  const presentadoE1 = {
+    id: 'E1',
+    objetivo: 'O1',
+    nombre: 'Nombre de O1',
+    icono: 'i1',
+    pasos: ['P1'],
+    instruccionesAutoexplicacion: [],
+  };
   const presentadoI1 = { id: 'I1', enunciado: 'a', acciones: ['responder'] } as const;
   const presentadoI2 = { id: 'I2', enunciado: 'b', acciones: ['responder'] } as const;
   const sesion: Sesion = {

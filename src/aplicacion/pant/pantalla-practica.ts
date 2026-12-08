@@ -10,6 +10,7 @@ import type {
   InstruccionPresentada,
   Sesion,
 } from '../comun/sesiones.ts';
+import { nombreEIconoDeCadaObjetivo } from '../mate/nombres-del-contenido.ts';
 import { instruccionPresentada } from '../recu/primera-sesion.ts';
 import { presentarItem } from '../recu/respuestas.ts';
 import { consultarSesion } from '../recu/sesion-en-curso.ts';
@@ -50,7 +51,14 @@ function instruccionDelContenido(
   return (objetivo) => {
     const leida = enDominio(entorno, dominio, ({ contenido }) => {
       const encontrado = contenido.objetivos.find((candidato) => candidato.id === objetivo);
-      return encontrado === undefined ? rechazar('No existe el objetivo.') : aceptar(instruccionPresentada(encontrado));
+      return encontrado === undefined
+        ? rechazar('No existe el objetivo.')
+        : aceptar(
+            instruccionPresentada({
+              ...encontrado,
+              ...nombreEIconoDeCadaObjetivo(entorno.dependencias, dominio, contenido.objetivos)(objetivo),
+            }),
+          );
     });
     return leida.ok ? leida.valor : undefined;
   };

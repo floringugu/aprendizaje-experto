@@ -13,14 +13,33 @@ import { escribirMesa, mesaDe, objetivo, problema } from '../comun/revision-fabr
 
 const DOMINIO = 'ficticio';
 
+// Nombres de prueba sencillos: el de cada objetivo y el icono que se enseñan (PANT-14.1).
 const instruccion = (id: string): ElementoSesion => ({
   tipo: 'instruccion',
-  instruccion: { objetivo: id, texto: `Instrucción de ${id}` },
+  instruccion: {
+    objetivo: id,
+    nombre: `Nombre de ${id}`,
+    icono: 'i1',
+    texto: `Instrucción de ${id}`,
+    descripcionDelDiagrama: `Diagrama de la instrucción de Nombre de ${id}`,
+  },
 });
-const autoexplicacion = (id: string): ElementoSesion => ({ tipo: 'autoexplicacion', objetivo: id });
+const autoexplicacion = (id: string): ElementoSesion => ({
+  tipo: 'autoexplicacion',
+  objetivo: id,
+  nombre: `Nombre de ${id}`,
+  icono: 'i1',
+});
 const ejemploDe = (id: string, objetivoDelEjemplo: string): ElementoSesion => ({
   tipo: 'ejemplo',
-  ejemplo: { id, objetivo: objetivoDelEjemplo, pasos: ['P1'], instruccionesAutoexplicacion: [] },
+  ejemplo: {
+    id,
+    objetivo: objetivoDelEjemplo,
+    nombre: `Nombre de ${objetivoDelEjemplo}`,
+    icono: 'i1',
+    pasos: ['P1'],
+    instruccionesAutoexplicacion: [],
+  },
 });
 const itemDe = (id: string): ElementoSesion => ({
   tipo: 'item',
@@ -95,8 +114,8 @@ describe('consultarSesion con autoexplicación', () => {
   it('@AYUD-6.8 cada autoexplicación es la de su objetivo', () => {
     const elementos = consultada(entornoConSesion());
     expect(elementos.filter((elemento) => elemento.tipo === 'autoexplicacion')).toStrictEqual([
-      { tipo: 'autoexplicacion', objetivo: 'O4' },
-      { tipo: 'autoexplicacion', objetivo: 'O5' },
+      autoexplicacion('O4'),
+      autoexplicacion('O5'),
     ]);
   });
 
@@ -114,7 +133,7 @@ describe('consultarSesion con autoexplicación', () => {
       'ejemplo',
       'item',
     ]);
-    expect(consultada(entorno)).toContainEqual({ tipo: 'autoexplicacion', objetivo: 'O5' });
+    expect(consultada(entorno)).toContainEqual(autoexplicacion('O5'));
   });
 
   it('@AYUD-6.8 una petición de la cola que no está en la sesión no devuelve ningún elemento', () => {

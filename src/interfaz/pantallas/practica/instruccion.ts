@@ -2,6 +2,7 @@ import type { InstruccionPresentada } from '../../../aplicacion/comun/sesiones.t
 import { escapar } from '../../render/documento.ts';
 import { fichas, origenDelDiagrama, partirEnFrases } from '../../render/fichas.ts';
 import type { FichaDeEstudio } from '../../render/fichas.ts';
+import { tituloDelObjetivo } from '../../render/titulo-del-objetivo.ts';
 
 // La instrucción de un objetivo en la Sesión de práctica (AYUD-4, AYUD-7.1): una ficha por frase, con su diagrama al lado
 // y «Ver en tu documento». Maqueta: `docs/areas/AYUD/maquetas/Main.dc.html`. Es lo que `pant-practica.ts` pone dentro del
@@ -11,7 +12,7 @@ import type { FichaDeEstudio } from '../../render/fichas.ts';
  * El contenido de la Sesión de práctica en el paso `instruccion`, sin la cabecera (la pone `pant-practica.ts`): las
  * `fichas` de `src/interfaz/render/fichas.ts` con:
  * - `nombre` «Instrucción» y `rotulo` «Idea»;
- * - `arriba`: `<p class="etiqueta texto-suave">Instrucción</p>` y `<h2 class="enunciado"><objetivo></h2>`, escapado;
+ * - `arriba`: `<p class="etiqueta texto-suave">Instrucción</p>` y el título del objetivo con su icono y su nombre, escapado (`tituloDelObjetivo`);
  * - una ficha por cada frase de `partirEnFrases(instruccion.texto)`; si el texto no tiene ninguna frase, una sola ficha
  *   con el texto tal cual. Cada ficha lleva el diagrama de la instrucción, si lo tiene (`instruccion.diagrama`), como
  *   `diagramaEnImagen` con el origen `origenDelDiagrama(dominio, 'instruccion')` y la descripción «Diagrama de la
@@ -21,7 +22,7 @@ import type { FichaDeEstudio } from '../../render/fichas.ts';
  * Todo texto del contenido va escapado. Sin elogios, plazos ni fechas de fin (§17.7).
  */
 export function cuerpoDeLaInstruccion(dominio: string, instruccion: InstruccionPresentada): string {
-  const { objetivo, texto, diagrama, fuente } = instruccion;
+  const { objetivo, nombre, icono, texto, descripcionDelDiagrama, diagrama, fuente } = instruccion;
   const frases = partirEnFrases(texto);
   // Un texto sin ninguna frase (vacío o solo espacios) se enseña igualmente, en una sola ficha: la pantalla no se queda sin
   // contenido por cómo esté escrito.
@@ -31,7 +32,7 @@ export function cuerpoDeLaInstruccion(dominio: string, instruccion: InstruccionP
       ? undefined
       : {
           origen: origenDelDiagrama(dominio, 'instruccion'),
-          descripcion: `Diagrama de la instrucción de ${objetivo}`,
+          descripcion: descripcionDelDiagrama,
         };
   const lista: readonly FichaDeEstudio[] = textos.map((frase) => ({
     texto: frase,
@@ -43,7 +44,7 @@ export function cuerpoDeLaInstruccion(dominio: string, instruccion: InstruccionP
   return fichas({
     nombre: 'Instrucción',
     rotulo: 'Idea',
-    arriba: `<p class="etiqueta texto-suave">Instrucción</p><h2 class="enunciado">${escapar(objetivo)}</h2>`,
+    arriba: `<p class="etiqueta texto-suave">Instrucción</p>${tituloDelObjetivo(nombre, icono)}`,
     fichas: lista,
     final: `<form method="post" action="/practica/instruccion-estudiada">${campos}${boton}</form>`,
   });

@@ -303,7 +303,7 @@ describe('abrirPantalla de la práctica: el contexto de la pregunta', () => {
 
   it('@AYUD-6.2 una autoexplicación de un objetivo que no está en el contenido se salta: sin ella, no hay ítems', () => {
     const escena = escenaDePractica();
-    const elementos: readonly ElementoSesion[] = [{ tipo: 'autoexplicacion', objetivo: 'O9' }];
+    const elementos: ElementoSesion[] = [{ tipo: 'autoexplicacion', objetivo: 'O9', nombre: 'O9', icono: 'i1' }];
     ponerSesion(escena, { ...PRACTICA, elementos });
     expect(modeloAbierto(escena).paso).toStrictEqual({ paso: 'sin_items' });
   });
