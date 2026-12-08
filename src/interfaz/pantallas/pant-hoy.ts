@@ -1,30 +1,13 @@
 import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
-import type { Fase } from '../../aplicacion/mast/dominio.ts';
-import type { DominioDeHoy, ModeloDeHoy, ObjetivoDeHoy } from '../../aplicacion/pant/pantallas.ts';
+import type { DominioDeHoy, ModeloDeHoy } from '../../aplicacion/pant/pantallas.ts';
+import { bloqueDeLaTarjeta } from '../render/bloque-de-la-tarjeta.ts';
 import { cuerpoDelBloqueDelAviso } from '../render/bloque-del-aviso.ts';
 import { escapar } from '../render/documento.ts';
 import type { PantallaWeb } from '../render/pantalla-web.ts';
+import { claseDeColor } from '../render/parada-de-objetivo.ts';
 
-// Hoy (§17.6), en `/`: los dominios, el diagnóstico pendiente, los repasos y la fase. Maqueta:
-// `docs/areas/PANT/maquetas/hoy.html`. Sin elogios, plazos ni fechas de fin (§17.7).
-
-/** Los fondos de los bloques, por turnos: el dominio `n` lleva el color `n` módulo cuatro. */
-const COLORES = ['menta', 'melocoton', 'cielo', 'limon'] as const;
-
-const TEXTO_DE_LA_FASE: Readonly<Record<Fase, string>> = {
-  // Inalcanzable: con el diagnóstico pendiente el dominio sale como `diagnostico_pendiente` (DIAG-1.1). El tipo la pide.
-  diagnostico: 'Fase: diagnóstico',
-  novato: 'Fase: novato',
-  intermedio: 'Fase: intermedio',
-  avanzado_experto: 'Fase: avanzado y experto',
-};
-
-/** Cada estado de un objetivo en la ruta, con su marca: solo «Dominado» lleva el color de «hecho». */
-const MARCA_DEL_OBJETIVO: Readonly<Record<ObjetivoDeHoy['estado'], string>> = {
-  dominado: '<span class="marca marca--hecho">Dominado</span>',
-  abierto: '<span class="marca">En práctica</span>',
-  cerrado: '<span class="marca">Sin empezar</span>',
-};
+// Hoy (§17.6), en `/`: los dominios con su fase, el diagnóstico pendiente y los repasos. Maquetas:
+// `docs/areas/PANT/maquetas/hoy-fases.html` y `hoy-primera-vez.html`. Sin elogios, plazos ni fechas de fin (§17.7).
 
 const SIN_DOMINIOS = '<p>Aún no hay ningún dominio: añade tu material en la pestaña Material.</p>';
 
@@ -62,24 +45,36 @@ function botonDeLaPractica(dominio: string, texto: string): string {
   );
 }
 
-function listaDeObjetivos(objetivos: readonly ObjetivoDeHoy[]): string {
-  const filas = objetivos.map(
-    ({ objetivo, estado }) => `<li><span>${escapar(objetivo)}</span>${MARCA_DEL_OBJETIVO[estado]}</li>`,
-  );
-  return `<ul class="lista">${filas.join('')}</ul>`;
+const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+/**
+ * La cabecera de un dominio: un enlace a su «Progreso» con el nombre, su fase y un chevron (PANT-10.1, PANT-10.3), o un `<div>` sin
+ * enlace si el dominio no se puede abrir. El color de la fase va en la clase de la cabecera y el `id` del `<h2>` sale de la posición.
+ */
+function cabeceraDelDominio(dominio: DominioDeHoy, id: string): string {
+  const titulo = `<h2 id="${id}">${escapar(dominio.dominio)}</h2>`;
+  if (dominio.estado === 'no_se_puede_abrir') {
+    return `<div class="dominio__cabecera">${titulo}</div>`;
+  }
+  const color = dominio.rango === undefined ? '' : claseDeColor(dominio.rango.color);
+  const clase = color === '' ? 'dominio__cabecera' : `dominio__cabecera ${color}`;
+  const nombre = dominio.rango?.nombre;
+  const fase = nombre === undefined ? '' : `<span class="dominio__fase">${escapar(nombre)}</span>`;
+  const enlace = `/progreso?dominio=${escapar(encodeURIComponent(dominio.dominio))}`;
+  return `<a class="${clase}" href="${enlace}">${titulo}${fase}${CHEVRON}</a>`;
 }
 
-/** Lo que va debajo del título de un dominio y su marca, según su estado (DIAG-1.1: con el diagnóstico pendiente, nada más). */
+/** Lo que va debajo de la cabecera de un dominio, según su estado (DIAG-1.1: con el diagnóstico pendiente, solo el diagnóstico). */
 function detalleDelDominio(dominio: DominioDeHoy): string {
   switch (dominio.estado) {
     case 'diagnostico_pendiente':
       return (
+        '<div class="marcas"><span class="marca marca--aviso">Diagnóstico pendiente</span></div>' +
         '<p>Antes de practicar, el diagnóstico mide con preguntas el conocimiento previo de este dominio.</p>' +
         enlaceDelDiagnostico(dominio.dominio, 'Empezar el diagnóstico')
       );
     case 'en_curso':
       return (
-        listaDeObjetivos(dominio.objetivos) +
         (dominio.repasosPendientes ? '<p>Tiene repasos para hoy.</p>' : '') +
         bloqueDelExamenFinal(dominio.dominio, dominio.examenFinal) +
         botonDeLaPractica(dominio.dominio, 'Empezar la práctica')
@@ -89,55 +84,44 @@ function detalleDelDominio(dominio: DominioDeHoy): string {
   }
 }
 
-/** La marca que va a la derecha del título de un dominio; un dominio que no se puede abrir no lleva ninguna. */
-function marcaDelDominio(dominio: DominioDeHoy): string {
-  switch (dominio.estado) {
-    case 'diagnostico_pendiente':
-      return '<span class="marca marca--aviso">Diagnóstico pendiente</span>';
-    case 'en_curso':
-      return `<span class="marca">${TEXTO_DE_LA_FASE[dominio.fase]}</span>`;
-    case 'no_se_puede_abrir':
-      return '';
-  }
-}
-
 function seccionDelDominio(dominio: DominioDeHoy, posicion: number): string {
-  // El color da la vuelta al llegar al último; el `?? 'menta'` solo contenta a `noUncheckedIndexedAccess`.
-  const color = COLORES[posicion % COLORES.length] ?? 'menta';
   // El `id` sale de la posición y no del nombre: un nombre con espacios no vale como `id` ni en `aria-labelledby`.
   const id = `dominio-${String(posicion)}`;
   return (
-    `<section class="bloque bloque--${color}" aria-labelledby="${id}">` +
-    `<div class="fila"><h2 id="${id}">${escapar(dominio.dominio)}</h2>${marcaDelDominio(dominio)}</div>` +
-    `${detalleDelDominio(dominio)}</section>`
+    `<section class="bloque" aria-labelledby="${id}">` +
+    `${cabeceraDelDominio(dominio, id)}${detalleDelDominio(dominio)}</section>`
   );
 }
 
 /**
- * El `<main class="pantalla">` de Hoy, con el `<h1>Hoy</h1>` y un `<section class="bloque bloque--<color>">` por
- * dominio, con los colores menta, melocotón, cielo y limón por turnos, en ese orden. Cada sección lleva el
- * nombre del dominio en su `<h2>` (con `aria-labelledby`) y:
- * - `diagnostico_pendiente`: la marca «Diagnóstico pendiente» (`marca--aviso`), «Antes de practicar, el
- *   diagnóstico mide con preguntas el conocimiento previo de este dominio.» y el botón «Empezar el
- *   diagnóstico»;
- * - `en_curso`: la marca «Fase: novato», «Fase: intermedio» o «Fase: avanzado y experto»; la lista de
- *   objetivos con «Dominado» (`marca--hecho`), «En práctica» (`abierto`) o «Sin empezar» (`cerrado`); «Tiene
- *   repasos para hoy.» si los hay; con `examenFinal` `al_dominar_todos`, `<p>El examen final aparece al dominar todos los
- *   objetivos.</p>`; con `ofrecido`, `<p>Has dominado todos los objetivos.</p>` y el enlace `<a class="boton boton--ancho"
- *   href="/examen?dominio=<dominio>">Examen final</a>` (como `docs/areas/TARE/maquetas/dominio-listo.html`; el dominio con
- *   `encodeURIComponent` y escapado), los dos antes del botón; sin `examenFinal`, nada de esto; y el botón «Empezar la práctica»;
+ * El `<main class="pantalla">` de Hoy, con el `<h1>Hoy</h1>` y, por este orden: el bloque del aviso (`modelo.aviso`), el de la
+ * tarjeta de los rangos (`modelo.tarjetaDeRangos`, `bloqueDeLaTarjeta` de `../render/bloque-de-la-tarjeta.ts`, justo detrás del
+ * aviso; PANT-12.1) y un `<section class="bloque" aria-labelledby="dominio-<n>">` por dominio, todos del mismo color (sin
+ * `bloque--<color>`). Sin `aviso` ni `tarjetaDeRangos`, no sale su bloque. Maqueta: `hoy-fases.html` y `hoy-primera-vez.html`.
+ * La cabecera de cada dominio sale de `dominio.rango` y es, para `diagnostico_pendiente` y `en_curso`:
+ * `<a class="dominio__cabecera <clase>" href="/progreso?dominio=<dominio con encodeURIComponent y escapado>"><h2 id="dominio-<n>">
+ * <dominio escapado></h2>[<span class="dominio__fase"><rango.nombre></span>]<svg viewBox="0 0 24 24" aria-hidden="true"><path
+ * d="M9 5l7 7-7 7"/></svg></a>`. `<clase>` es `claseDeColor(rango.color)` (`../render/parada-de-objetivo.ts`), vacía sin `rango` o con
+ * `sin-rango` (entonces no hay `fase--…` y la clase es solo `dominio__cabecera`), y el `<span class="dominio__fase">` solo sale si
+ * `rango.nombre` existe («Novato», «Intermedio»…, escrito). Para `no_se_puede_abrir`, la cabecera es un `<div
+ * class="dominio__cabecera"><h2 id=…>` sin enlace ni chevron. Ya no hay marca «Fase: …» ni lista de objetivos. Debajo de la cabecera:
+ * - `diagnostico_pendiente`: `<div class="marcas"><span class="marca marca--aviso">Diagnóstico pendiente</span></div>`, «Antes de
+ *   practicar, el diagnóstico mide con preguntas el conocimiento previo de este dominio.» y el botón «Empezar el diagnóstico»;
+ * - `en_curso`: «Tiene repasos para hoy.» si los hay; con `examenFinal` `al_dominar_todos`, `<p>El examen final aparece al dominar
+ *   todos los objetivos.</p>`; con `ofrecido`, `<p>Has dominado todos los objetivos.</p>` y el enlace `<a class="boton
+ *   boton--ancho" href="/examen?dominio=<dominio>">Examen final</a>` (el dominio con `encodeURIComponent` y escapado), los dos antes
+ *   del botón; sin `examenFinal`, nada de esto; y el botón «Empezar la práctica»;
  * - `no_se_puede_abrir`: el motivo, sin botón.
- * «Empezar el diagnóstico» es un enlace `boton boton--ancho` a `/practica?dominio=<dominio>`; «Empezar la práctica»,
- * un formulario `POST /practica/empezar` con `dominio` oculto, porque empieza una sesión. Sin dominios, «Aún no hay
- * ningún dominio: añade tu material en la pestaña Material.».
- * Con `modelo.aviso` (la primera vez en una instalación nueva, PANT-9.1), `cuerpoDelBloqueDelAviso(modelo.aviso)` va justo
- * detrás del `<h1>` y antes de los dominios, o de «Aún no hay ningún dominio…». Sin `aviso`, el cuerpo es el de siempre.
+ * «Empezar el diagnóstico» es un enlace `boton boton--ancho` a `/practica?dominio=<dominio>`; «Empezar la práctica», un formulario
+ * `POST /practica/empezar` con `dominio` oculto, porque empieza una sesión. Sin dominios, «Aún no hay ningún dominio: añade tu
+ * material en la pestaña Material.».
  */
 export function cuerpoDeHoy(modelo: ModeloDeHoy): string {
   const secciones = modelo.dominios.length === 0 ? SIN_DOMINIOS : modelo.dominios.map(seccionDelDominio).join('');
-  // El aviso va delante de los dominios: es lo primero que se lee la primera vez, y sin él el HTML no cambia.
+  // El aviso y, detrás, la tarjeta van delante de los dominios: es lo primero que se lee la primera vez, y sin ellos el HTML no cambia.
   const aviso = modelo.aviso === undefined ? '' : cuerpoDelBloqueDelAviso(modelo.aviso);
-  return `<main class="pantalla"><h1>Hoy</h1>${aviso}${secciones}</main>`;
+  const tarjeta = modelo.tarjetaDeRangos === undefined ? '' : bloqueDeLaTarjeta(modelo.tarjetaDeRangos);
+  return `<main class="pantalla"><h1>Hoy</h1>${aviso}${tarjeta}${secciones}</main>`;
 }
 
 /** La pantalla Hoy: el modelo de `abrirPantalla`, con la pestaña Hoy marcada. */
