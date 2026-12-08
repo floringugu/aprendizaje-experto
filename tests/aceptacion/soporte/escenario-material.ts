@@ -249,10 +249,15 @@ export function listaDeMaterial(actual: Escenario, dominio = actual.dominio): re
   return lista.valor;
 }
 
-/** Un objetivo nuevo con un ejemplo resuelto dentro, los dos con su fuente. */
-export function objetivoDePrueba(id: string, fuente: Fuente): ObjetivoContenido {
+/** Un objetivo nuevo, con nombre e icono (MATE-10.1), y un ejemplo resuelto dentro, los dos con su fuente. */
+export function objetivoDePrueba(
+  id: string,
+  fuente: Fuente,
+): ObjetivoContenido & { readonly nombre: string; readonly icono: string } {
   return {
     id,
+    nombre: `Nombre de ${id}`,
+    icono: 'tema-general',
     instruccion: `Instrucción de ${id}`,
     ejemplos_resueltos: [{ ...ejemploPorDefecto(`E${id.slice(1)}`), fuente }],
     fuente,

@@ -3,7 +3,7 @@ fase: aceptacion
 area: MATE
 depende: [mate-pasos-iconos]
 toca: [tests/aceptacion/soporte/escenario-material.ts, docs/tickets/mate-pasos-objetivo-nombrado.md]
-estado: abierto
+estado: hecho
 ---
 # El objetivo de prueba de los pasos de MATE-2 trae nombre e icono, como pide MATE-10.1
 
