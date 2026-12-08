@@ -77,9 +77,13 @@ export interface Contestacion {
 }
 
 /** Una petición con un `Host` cualquiera (y el método que se pida, `GET` por defecto): `fetch` no deja cambiarlo. */
-export function pedirConHost(url: string, host: string, metodo = 'GET'): Promise<Contestacion> {
+export function pedirConHost(
+  url: string,
+  host: string,
+  { metodo = 'GET', cabeceras = {} }: { metodo?: string; cabeceras?: Readonly<Record<string, string>> } = {},
+): Promise<Contestacion> {
   return new Promise((resolver, rechazar) => {
-    const peticion = request(url, { method: metodo, headers: { Host: host } }, (respuesta) => {
+    const peticion = request(url, { method: metodo, headers: { ...cabeceras, Host: host } }, (respuesta) => {
       const trozos: Buffer[] = [];
       respuesta.on('data', (trozo: Buffer) => trozos.push(trozo));
       respuesta.on('end', () => {

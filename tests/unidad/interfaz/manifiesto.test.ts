@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { aceptar } from '../../../src/aplicacion/comun/resultado.ts';
 import type { Pagina, PantallaWeb } from '../../../src/interfaz/render/pantalla-web.ts';
@@ -138,5 +140,20 @@ describe('cada página enlaza el manifiesto', () => {
     const respuesta = await fetch(`${servidor.url}/hola`);
     expect(respuesta.status).toBe(403);
     expect(await respuesta.text()).toContain(ENLACE);
+  });
+});
+
+describe('los colores del manifiesto y del icono son los de Base', () => {
+  const PUBLICO = path.resolve(import.meta.dirname, '..', '..', '..', 'src', 'interfaz', 'publico');
+
+  // Los tres sitios repiten el literal (el manifiesto en `paginas.ts`, el icono en su SVG, el tema en `tokens.css`):
+  // si Base cambia de papel o de acento, esta prueba obliga a cambiar los otros.
+  it('el fondo es el papel de Base en claro y el acento es el foco de Base en claro', async () => {
+    const tokens = await readFile(path.join(PUBLICO, 'estilo', 'tokens.css'), 'utf8');
+    const icono = await readFile(path.join(PUBLICO, 'app', 'icono.svg'), 'utf8');
+    const datos = JSON.parse(manifiesto(HUELLA)) as { background_color: string; theme_color: string };
+    expect(tokens).toContain(`--papel: light-dark(${datos.background_color},`);
+    expect(tokens).toContain(`--foco: light-dark(${datos.theme_color},`);
+    expect(icono).toContain(`fill="${datos.theme_color}"`);
   });
 });

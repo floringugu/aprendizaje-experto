@@ -6,10 +6,16 @@ import type { Recurso } from './render/pantalla-web.ts';
 // Cómo contesta el servidor (PANT, «El servidor»): las cabeceras de toda respuesta y las respuestas fijas, que no
 // llevan nada del progreso.
 
-const { HTTP_STATUS_FORBIDDEN, HTTP_STATUS_MISDIRECTED_REQUEST, HTTP_STATUS_NOT_FOUND, HTTP_STATUS_SEE_OTHER } =
-  constants;
-const { HTTP_STATUS_MOVED_PERMANENTLY } = constants;
-const { HTTP_STATUS_INTERNAL_SERVER_ERROR, HTTP_STATUS_METHOD_NOT_ALLOWED, HTTP_STATUS_OK } = constants;
+const {
+  HTTP_STATUS_FORBIDDEN,
+  HTTP_STATUS_INTERNAL_SERVER_ERROR,
+  HTTP_STATUS_METHOD_NOT_ALLOWED,
+  HTTP_STATUS_MISDIRECTED_REQUEST,
+  HTTP_STATUS_MOVED_PERMANENTLY,
+  HTTP_STATUS_NOT_FOUND,
+  HTTP_STATUS_OK,
+  HTTP_STATUS_SEE_OTHER,
+} = constants;
 
 const TEXTO = 'text/plain; charset=utf-8';
 const HTML = 'text/html; charset=utf-8';
@@ -30,6 +36,14 @@ const CACHE_DE_UN_ANO = 'public, max-age=31536000, immutable';
 export const FRASE_SIN_EMPAREJAR = 'Este móvil no está emparejado: abre /emparejar en el PC y lee el QR.';
 
 export const FRASE_CLAVE_QUE_NO_VALE = 'Esta clave no vale: abre otro QR en el PC';
+
+/** `Max-Age` de la cookie del dispositivo: un año, en segundos. */
+const SEGUNDOS_DE_UN_ANIO = '31536000';
+
+/** El `Set-Cookie` del dispositivo emparejado; con `seguro` (hay origen HTTPS), también `Secure`. */
+export function cookieDelDispositivo(token: string, seguro: boolean): string {
+  return `dispositivo=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SEGUNDOS_DE_UN_ANIO}${seguro ? '; Secure' : ''}`;
+}
 
 /** El cookie `dispositivo` de la petición, o `undefined` si no lo trae. */
 export function dispositivoDeLaPeticion(peticion: IncomingMessage): string | undefined {
