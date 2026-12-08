@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tarea de práctica: el trabajo escrito, listo para entregar</title>
+<link rel="stylesheet" href="practica.css">
+</head>
+<body>
+<main class="pantalla pantalla--sin-pestanas">
+<div class="cabecera">
+    <a class="boton boton--secundario boton--icono" href="hoy-avanzado.html" aria-label="Volver a Hoy">
+      <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </a>
+    <h1 class="titulo-barra">Tarea de práctica</h1>
+  </div>
+
+  <section class="bloque bloque--cielo" aria-labelledby="titulo-tarea">
+    <p class="etiqueta texto-suave">Microeconomía · tarea 3 de 5</p>
+    <h2 id="titulo-tarea">Tarea T3</h2>
+    <p class="enunciado">Lee el apartado 3 de informe-mercado-2025.pdf, donde una cooperativa de panaderías revisa la subida del precio de su pan. Escribe una recomendación breve: di si conviene subirlo otra vez, apoya tu respuesta en la elasticidad de la demanda y señala qué dato te falta.</p>
+  </section>
+
+  <section class="bloque" aria-labelledby="titulo-texto">
+    <h2 id="titulo-texto">El texto profesional</h2>
+    <p class="texto-suave">«informe-mercado-2025.pdf», apartado 3</p>
+    <blockquote class="cita">
+      <p>Tras la subida del 8 % de febrero, las ventas de pan de molde bajaron un 3 % y las de pan artesano un 11 %. El ingreso total del trimestre fue un 1,2 % superior al del trimestre anterior.</p>
+    </blockquote>
+  </section>
+
+  <section class="bloque" aria-labelledby="titulo-rubrica">
+    <h2 id="titulo-rubrica">La rúbrica</h2>
+    <p class="texto-suave">La IA corrige tu trabajo con estos criterios y niveles. Tú no lo puntúas.</p>
+    <div class="dato">
+      <p class="dato__nombre">Planteamiento</p>
+      <ul class="lista lista--preguntas">
+        <li><span class="marca">Nivel 0</span><span class="pregunta__nombre">no identifica qué se decide</span></li>
+        <li><span class="marca">Nivel 1</span><span class="pregunta__nombre">lo identifica, pero elige mal datos</span></li>
+        <li><span class="marca marca--hecho">Nivel 2</span><span class="pregunta__nombre">lo identifica y elige bien los datos</span></li>
+      </ul>
+    </div>
+    <div class="dato">
+      <p class="dato__nombre">Uso de la elasticidad</p>
+      <ul class="lista lista--preguntas">
+        <li><span class="marca">Nivel 0</span><span class="pregunta__nombre">no la usa</span></li>
+        <li><span class="marca">Nivel 1</span><span class="pregunta__nombre">la nombra, pero no la calcula</span></li>
+        <li><span class="marca marca--hecho">Nivel 2</span><span class="pregunta__nombre">la calcula y la interpreta</span></li>
+      </ul>
+    </div>
+    <div class="dato">
+      <p class="dato__nombre">Recomendación</p>
+      <ul class="lista lista--preguntas">
+        <li><span class="marca">Nivel 0</span><span class="pregunta__nombre">no recomienda nada</span></li>
+        <li><span class="marca">Nivel 1</span><span class="pregunta__nombre">recomienda, pero sin decir qué falta</span></li>
+        <li><span class="marca marca--hecho">Nivel 2</span><span class="pregunta__nombre">recomienda y dice qué dato falta</span></li>
+      </ul>
+    </div>
+    <div class="dato">
+      <p class="dato__nombre">Claridad</p>
+      <ul class="lista lista--preguntas">
+        <li><span class="marca">Nivel 0</span><span class="pregunta__nombre">cuesta entenderlo</span></li>
+        <li><span class="marca">Nivel 1</span><span class="pregunta__nombre">se entiende, pero desordenado</span></li>
+        <li><span class="marca marca--hecho">Nivel 2</span><span class="pregunta__nombre">se entiende a la primera</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <form class="pregunta" action="corrigiendo.html">
+    <div class="campo">
+      <label for="trabajo">Tu trabajo</label>
+      <textarea id="trabajo" name="trabajo" rows="9">Sí conviene subir el precio. Con la subida del 8 % las ventas bajaron, pero la gente sigue comprando pan y el ingreso total del trimestre subió un 1,2 %. La demanda del pan es inelástica, así que subir el precio da más ingresos. Habría que mirar también los costes de la cooperativa.</textarea>
+    </div>
+    <button class="boton boton--ancho" type="submit">Entregar mi trabajo</button>
+    <p class="texto-suave">No tienes que ponerte nota: la corrige la IA, criterio a criterio.</p>
+  </form>
+</main>
+</body>
+</html>

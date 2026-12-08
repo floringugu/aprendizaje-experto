@@ -1,0 +1,14 @@
+/*
+ * Las maquetas de las tareas de práctica de TARE (ticket tare-maqueta-practica): usan la hoja de las del examen, que a su
+ * vez usa la de PANT. Solo añade lo que ninguna de las dos tiene: el borde de error de un campo de texto largo.
+ */
+
+@import url('../examen.css');
+
+@layer componentes {
+  .campo--error textarea {
+    border-color: var(--error);
+    border-width: 3px;
+    padding: 10.5px 12.5px;
+  }
+}
