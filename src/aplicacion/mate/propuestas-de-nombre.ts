@@ -1,7 +1,17 @@
-import { ICONO_DE_RESPALDO } from '../../dominio/mate/nombre-e-icono.ts';
+import {
+  fallaNombreEIcono,
+  ICONO_DE_RESPALDO,
+  iconosSugeridos,
+  nombreLimpio,
+  type FalloDeNombre,
+  type ReglasDeNombre,
+} from '../../dominio/mate/nombre-e-icono.ts';
 import { nombreDeRespaldo } from '../../dominio/pant/nombre-de-respaldo.ts';
+import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import type { ObjetivoContenido } from '../comun/contenido.ts';
+import { aceptar, rechazarElCampo, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
 import type { Mesa, PropuestaDeNombreGuardada } from './mesa.ts';
+import type { PropuestaDeNombre } from './nombres-e-iconos-tipos.ts';
 
 // Las propuestas de nombre y de icono para los objetivos ya aprobados (MATE-10.7 a 10.13): qué objetivos faltan, cómo
 // entran en el borrador, cómo pasan al aprobado y con qué nombre se enseña un objetivo. Lógica pura sobre la mesa:
@@ -98,4 +108,223 @@ export function nombreEIconoDelObjetivo(
     return { nombre: objetivo.nombre, icono: objetivo.icono };
   }
   return { nombre: nombreDeRespaldo(objetivo.instruccion, maximo), icono: ICONO_DE_RESPALDO };
+}
+
+/** Lo que se saca de la respuesta de la IA a la petición de nombres (O3). */
+export interface PropuestasDeLaIa {
+  /** Las que valen, listas para `conPropuestas`: con los 11 iconos sugeridos ya completados (MATE-10.20). */
+  readonly propuestas: readonly PropuestaDeNombreGuardada[];
+  /** Las que no valen, con el `motivo` para la persona (MATE-10.10): no se guardan y el objetivo se vuelve a pedir. */
+  readonly apartadas: readonly { readonly objetivo: string; readonly motivo: string }[];
+}
+
+/**
+ * Lo que dice la IA, tal como llega y sin validar, convertido en propuestas y apartadas. La forma es
+ * `{ objetivos: [{ id, nombre, icono, iconos_sugeridos }] }` (`RedactorIa.redactar`); lo que no tiene esa forma se
+ * ignora, sin lanzar: la respuesta de una IA puede ser cualquier cosa.
+ * - Solo cuentan los `id` que están en `pedidos`: lo que la IA da de más se ignora. Si un `id` sale varias veces, solo
+ *   la primera.
+ * - Cada una se valida con `fallaNombreEIcono(nombre, icono, reglas)`. Si falla, va a `apartadas` con `objetivo` el
+ *   `id` y `motivo` el del fallo o, si no lo trae, `le falta el nombre` / `le falta el icono` (MATE-10.2, 10.10).
+ * - Si vale, la propuesta lleva el nombre limpio (`nombreLimpio`), el icono, y `iconos_sugeridos` de
+ *   `iconosSugeridos(icono, dicho, reglas.catalogo)` (MATE-10.16, 10.20). Nunca `escrita_por_la_persona`.
+ */
+export function propuestasDeLaIa(
+  respuesta: unknown,
+  pedidos: ReadonlySet<string>,
+  reglas: ReglasDeNombre,
+): PropuestasDeLaIa {
+  const propuestas: PropuestaDeNombreGuardada[] = [];
+  const apartadas: { readonly objetivo: string; readonly motivo: string }[] = [];
+  for (const { id, registro } of registrosPedidos(respuesta, pedidos)) {
+    const validado = validarNombreEIcono(registro.nombre, registro.icono, reglas);
+    if (validado.valido) {
+      const sugeridos = iconosSugeridos(validado.icono, registro.iconos_sugeridos, reglas.catalogo);
+      propuestas.push({ objetivo: id, nombre: validado.nombre, icono: validado.icono, iconos_sugeridos: sugeridos });
+    } else {
+      apartadas.push({ objetivo: id, motivo: validado.fallo.motivo ?? `le falta el ${validado.fallo.falta}` });
+    }
+  }
+  return { propuestas, apartadas };
+}
+
+/** Lo que puede traer cada objetivo de la respuesta de la IA: todo sin comprobar. */
+interface CamposDeLaIa {
+  readonly id?: unknown;
+  readonly nombre?: unknown;
+  readonly icono?: unknown;
+  readonly iconos_sugeridos?: unknown;
+}
+
+/** Un objetivo de la respuesta de la IA, con su `id` ya comprobado. */
+interface RegistroDeLaIa {
+  readonly id: string;
+  readonly registro: CamposDeLaIa;
+}
+
+/**
+ * Los objetivos de la respuesta que se pidieron, sin repetir el `id` (vale el primero). Lo que no tiene la forma
+ * `{ objetivos: [{ id, … }] }` no sale: la respuesta de una IA puede ser cualquier cosa.
+ */
+function registrosPedidos(respuesta: unknown, pedidos: ReadonlySet<string>): readonly RegistroDeLaIa[] {
+  const vistos = new Set<string>();
+  return objetivosDeLaRespuesta(respuesta).flatMap((registro) => {
+    const id = registro.id;
+    if (typeof id !== 'string' || !pedidos.has(id) || vistos.has(id)) {
+      return [];
+    }
+    vistos.add(id);
+    return [{ id, registro }];
+  });
+}
+
+/** La lista `objetivos` de la respuesta, solo con los elementos que son objetos. */
+function objetivosDeLaRespuesta(respuesta: unknown): readonly CamposDeLaIa[] {
+  if (!esRegistro(respuesta)) {
+    return [];
+  }
+  const { objetivos } = respuesta as { readonly objetivos?: unknown };
+  return Array.isArray(objetivos) ? (objetivos as unknown[]).filter(esRegistro) : [];
+}
+
+/** Si el valor es un objeto con propiedades (no `null` ni una lista). */
+function esRegistro(valor: unknown): valor is CamposDeLaIa {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+/** El resultado de mirar un nombre y un icono: los valores limpios, o el fallo. */
+type NombreEIconoValidado =
+  | { readonly valido: true; readonly nombre: string; readonly icono: string }
+  | { readonly valido: false; readonly fallo: FalloDeNombre };
+
+/** Valida el par con las reglas y, si vale, lo da ya con el nombre limpio y con tipos de texto. */
+function validarNombreEIcono(nombre: unknown, icono: unknown, reglas: ReglasDeNombre): NombreEIconoValidado {
+  const fallo = fallaNombreEIcono(nombre, icono, reglas);
+  if (fallo !== undefined) {
+    return { valido: false, fallo };
+  }
+  // Sin fallo, `fallaNombreEIcono` ya garantiza que el nombre y el icono son textos: TypeScript no lo sabe.
+  return { valido: true, nombre: String(nombreLimpio(nombre)), icono: icono as string };
+}
+
+/** Lo que pone la marca de una propuesta que es de la IA y que la persona no ha cambiado (MATE-10.11). */
+export const MARCA_DE_LA_IA = 'Propuesto por la IA';
+
+/**
+ * Las filas de la revisión «Nombres e iconos» (MATE-10.11, 10.14, 10.17), en el orden del aprobado: un objetivo
+ * aprobado sale si tiene propuesta en el borrador o si le falta el nombre o el icono (sin propuesta, la persona lo
+ * escribe). Cada fila:
+ * - `objetivo` e `instruccion` los del aprobado;
+ * - `nombre` e `icono` los de la propuesta; sin propuesta, los suyos si los tiene, y si no `''` e `ICONO_DE_RESPALDO`;
+ * - `marca`: `MARCA_DE_LA_IA` si hay propuesta y no lleva `escrita_por_la_persona`; si no, `''`;
+ * - `rejilla`: `[icono, ...iconos_sugeridos]` de la propuesta, o `[]` si no tiene sugeridos (se enseña el catálogo
+ *   entero, MATE-10.14).
+ */
+export function filasDeLaRevision(mesa: Mesa): readonly PropuestaDeNombre[] {
+  return mesa.aprobado.objetivos.flatMap((objetivo) => {
+    const propuesta = propuestaDe(mesa, objetivo.id);
+    const faltaAlgo = objetivo.nombre === undefined || objetivo.icono === undefined;
+    return propuesta !== undefined || faltaAlgo ? [filaDeLaRevision(objetivo, propuesta)] : [];
+  });
+}
+
+/** La propuesta del borrador para ese objetivo, si la hay. */
+function propuestaDe(mesa: Mesa, objetivo: string): PropuestaDeNombreGuardada | undefined {
+  return (mesa.borrador.propuestas_de_nombre ?? []).find((propuesta) => propuesta.objetivo === objetivo);
+}
+
+/** La fila de un objetivo: lo de la propuesta manda sobre lo aprobado, y lo que falta se rellena. */
+function filaDeLaRevision(
+  objetivo: ObjetivoContenido,
+  propuesta: PropuestaDeNombreGuardada | undefined,
+): PropuestaDeNombre {
+  const icono = propuesta?.icono ?? objetivo.icono ?? ICONO_DE_RESPALDO;
+  return {
+    objetivo: objetivo.id,
+    instruccion: objetivo.instruccion,
+    marca: marcaDe(propuesta),
+    nombre: propuesta?.nombre ?? objetivo.nombre ?? '',
+    icono,
+    // Sin sugeridos la rejilla va vacía: la pantalla enseña entonces el catálogo entero (MATE-10.14).
+    rejilla: propuesta?.iconos_sugeridos === undefined ? [] : [icono, ...propuesta.iconos_sugeridos],
+  };
+}
+
+/** La marca solo es para una propuesta de la IA que la persona no ha tocado (MATE-10.11). */
+function marcaDe(propuesta: PropuestaDeNombreGuardada | undefined): string {
+  const esDeLaIa = propuesta !== undefined && propuesta.escrita_por_la_persona === undefined;
+  return esDeLaIa ? MARCA_DE_LA_IA : '';
+}
+
+/**
+ * La mesa con el cambio de la persona en la propuesta de `cambio.objetivo` (MATE-10.12, 10.14). Rechaza con `causa`
+ * `objetivo_no_encontrado` si el aprobado no tiene ese objetivo. La propuesta nueva sale de la que hay (o, sin
+ * ella, del nombre y el icono del objetivo aprobado) con `cambio` encima, y si aún le falta el icono, con
+ * `ICONO_DE_RESPALDO`. Se valida con `fallaNombreEIcono`: rechaza con `campo` `nombre` o `icono` y el motivo del
+ * fallo (o «Le falta el nombre.» / «Le falta el icono.»), y no cambia nada. Si vale: nombre limpio,
+ * `escrita_por_la_persona: true` y, si la propuesta anterior tenía `iconos_sugeridos`, estos con
+ * `iconosSugeridos(icono, sugeridos, catalogo)` para que no repitan el icono nuevo y sigan siendo 11. Sin sugeridos
+ * antes, sin sugeridos ahora. Se guarda con `conPropuestas`.
+ */
+export function corregirLaPropuesta(
+  mesa: Mesa,
+  cambio: { readonly objetivo: string; readonly nombre?: string; readonly icono?: string },
+  reglas: ReglasDeNombre,
+): Resultado<Mesa> {
+  const { objetivo } = cambio;
+  const aprobado = mesa.aprobado.objetivos.find(({ id }) => id === objetivo);
+  if (aprobado === undefined) {
+    return rechazarPorCausa('objetivo_no_encontrado', 'Ese objetivo no está en el contenido aprobado.');
+  }
+  const anterior = propuestaDe(mesa, objetivo);
+  const { nombre, icono } = nombreEIconoConElCambio(aprobado, anterior, cambio);
+  const validado = validarNombreEIcono(nombre, icono, reglas);
+  if (!validado.valido) {
+    return rechazarElCampo(validado.fallo.falta, validado.fallo.motivo ?? `Le falta el ${validado.fallo.falta}.`);
+  }
+  // Los sugeridos se rehacen para que no repitan el icono nuevo y sigan siendo 11; sin sugeridos antes, sin ahora.
+  const sugeridos = anterior?.iconos_sugeridos;
+  const rehechos = sugeridos && iconosSugeridos(validado.icono, sugeridos, reglas.catalogo);
+  return aceptar(conPropuestas(mesa, [propuestaDeLaPersona(objetivo, validado, rehechos)]));
+}
+
+/** El nombre y el icono tras el cambio: parten de la propuesta, o del objetivo aprobado si no la hay. */
+function nombreEIconoConElCambio(
+  aprobado: ObjetivoContenido,
+  anterior: PropuestaDeNombreGuardada | undefined,
+  cambio: { readonly nombre?: string; readonly icono?: string },
+): { readonly nombre: string | undefined; readonly icono: string } {
+  return {
+    nombre: cambio.nombre ?? anterior?.nombre ?? aprobado.nombre,
+    icono: cambio.icono ?? anterior?.icono ?? aprobado.icono ?? ICONO_DE_RESPALDO,
+  };
+}
+
+/** La propuesta que escribe la persona, con el nombre ya limpio y sin marca de la IA. */
+function propuestaDeLaPersona(
+  objetivo: string,
+  validado: Extract<NombreEIconoValidado, { readonly valido: true }>,
+  iconosSugeridosRehechos: readonly string[] | undefined,
+): PropuestaDeNombreGuardada {
+  return {
+    objetivo,
+    nombre: validado.nombre,
+    icono: validado.icono,
+    ...sinIndefinidos({ iconos_sugeridos: iconosSugeridosRehechos }),
+    escrita_por_la_persona: true,
+  };
+}
+
+/**
+ * El nombre y el icono con que se enseña cada objetivo aprobado, en su orden, con `nombreEIconoDelObjetivo` y la
+ * propuesta del borrador de ese objetivo, si la hay.
+ */
+export function nombresDeLosObjetivos(
+  mesa: Mesa,
+  maximo: number,
+): readonly ({ readonly objetivo: string } & NombreEIcono)[] {
+  return mesa.aprobado.objetivos.map((objetivo) => ({
+    objetivo: objetivo.id,
+    ...nombreEIconoDelObjetivo(objetivo, propuestaDe(mesa, objetivo.id), maximo),
+  }));
 }
