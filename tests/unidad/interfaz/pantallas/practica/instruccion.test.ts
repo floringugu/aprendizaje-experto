@@ -22,10 +22,17 @@ describe('cuerpoDeLaInstruccion', () => {
     expect(html).toContain('aria-label="Instrucción"');
   });
 
-  it('lleva arriba la etiqueta y el objetivo como enunciado (AYUD-4)', () => {
+  it('@PANT-14.1 lleva arriba la etiqueta y el nombre del objetivo como enunciado (AYUD-4)', () => {
     const html = cuerpoDeLaInstruccion('mate', instruccion());
 
-    expect(html).toContain('<p class="etiqueta texto-suave">Instrucción</p><h2 class="enunciado">obj-fuerza</h2>');
+    expect(html).toContain('<h2 class="enunciado">La fuerza</h2>');
+  });
+
+  it('@PANT-14.1 el id del objetivo no se enseña: solo va en el campo oculto «objetivo»', () => {
+    const html = cuerpoDeLaInstruccion('mate', instruccion({ diagrama: '<svg></svg>', fuente: FUENTE }));
+
+    expect(cuenta(html, 'obj-fuerza')).toBe(1);
+    expect(html).toContain('<input type="hidden" name="objetivo" value="obj-fuerza">');
   });
 
   it('con diagrama, lo pone en cada ficha como imagen con su origen y su descripción (AYUD-7.1)', () => {
@@ -33,8 +40,18 @@ describe('cuerpoDeLaInstruccion', () => {
 
     expect(cuenta(html, '<div class="diagrama">')).toBe(3);
     expect(html).toContain('src="/practica/diagrama?dominio=mate&amp;pieza=instruccion"');
-    expect(html).toContain('alt="Diagrama de la instrucción de obj-fuerza"');
+    expect(html).toContain('alt="Diagrama de la instrucción de La fuerza"');
     expect(html).not.toContain('<svg></svg>');
+  });
+
+  it('@PANT-14.1 la descripción del diagrama es la de la instrucción, no se arma con el id', () => {
+    const html = cuerpoDeLaInstruccion(
+      'mate',
+      instruccion({ diagrama: '<svg></svg>', descripcionDelDiagrama: 'Dibujo de prueba' }),
+    );
+
+    expect(html).toContain('alt="Dibujo de prueba"');
+    expect(html).not.toContain('Diagrama de la instrucción de');
   });
 
   it('sin diagrama, ninguna ficha lleva imagen (AYUD-7.1)', () => {

@@ -30,9 +30,24 @@ export function entornoDeDosObjetivos(ahora: () => Date = () => AHORA): Entorno 
 type Pieza = readonly ['instruccion' | 'autoexplicacion' | 'ejemplo', string];
 
 function elementoDe([tipo, id]: Pieza): ElementoSesion {
-  if (tipo === 'instruccion') return { tipo, instruccion: { objetivo: id, texto: `Instrucción de ${id}` } };
-  if (tipo === 'autoexplicacion') return { tipo, objetivo: id };
-  return { tipo, ejemplo: { id, objetivo: 'O1', pasos: ['P1'], instruccionesAutoexplicacion: [] } };
+  const nombre = `Nombre de ${id}`;
+  if (tipo === 'instruccion') {
+    const descripcionDelDiagrama = `Diagrama de la instrucción de ${nombre}`;
+    return {
+      tipo,
+      instruccion: { objetivo: id, nombre, icono: 'i1', texto: `Instrucción de ${id}`, descripcionDelDiagrama },
+    };
+  }
+  if (tipo === 'autoexplicacion') return { tipo, objetivo: id, nombre, icono: 'i1' };
+  const ejemplo = {
+    id,
+    objetivo: 'O1',
+    nombre: 'Nombre de O1',
+    icono: 'i1',
+    pasos: ['P1'],
+    instruccionesAutoexplicacion: [],
+  };
+  return { tipo, ejemplo };
 }
 
 /** Pone en curso la primera sesión de O1 y de O2: sus dos instrucciones y autoexplicaciones, y el ejemplo de O1. */

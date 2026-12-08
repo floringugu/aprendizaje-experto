@@ -3,7 +3,12 @@ import type { ItemContenido, ObjetivoContenido } from '../../../../src/aplicacio
 import { EstadoPersona, enDominio, type Entorno } from '../../../../src/aplicacion/comun/estado.ts';
 import type { ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
 import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
-import type { ContextoRespuesta, ElementoSesion } from '../../../../src/aplicacion/comun/sesiones.ts';
+import type {
+  ContextoRespuesta,
+  ElementoSesion,
+  InstruccionPresentada,
+} from '../../../../src/aplicacion/comun/sesiones.ts';
+import type { NombreEIcono } from '../../../../src/aplicacion/mate/propuestas-de-nombre.ts';
 import { elementosDePractica } from '../../../../src/aplicacion/recu/primera-sesion.ts';
 import type { Fase } from '../../../../src/dominio/mast/fases.ts';
 import { AHORA, dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
@@ -21,6 +26,9 @@ import {
 
 const DOMINIO = 'ficticio';
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>';
+
+/** El nombre y el icono con que se enseña O1 en estos tests: llegan a `elementosDePractica` ya resueltos (PANT-14.1). */
+const NOMBRE: NombreEIcono = { nombre: 'Límites', icono: 'i1' };
 
 const PARAMETROS_CON = (prepreguntas: number): ParametrosJson => ({ numero_prepreguntas: { valor: prepreguntas } });
 
@@ -64,11 +72,11 @@ function entornoEn(fase: Fase, montaje: Montaje = {}): Entorno {
 }
 
 /** Los elementos de la sesión de práctica de O1. */
-function elementosDe(entorno: Entorno): readonly ElementoSesion[] {
+function elementosDe(entorno: Entorno, nombre: NombreEIcono = NOMBRE): readonly ElementoSesion[] {
   const resultado = enDominio(entorno, DOMINIO, (situacion) => {
     const o1 = situacion.contenido.objetivos.find(({ id }) => id === 'O1');
     if (o1 === undefined) throw new Error('El contenido de prueba no tiene O1');
-    return aceptar(elementosDePractica(entorno, situacion, o1));
+    return aceptar(elementosDePractica(entorno, situacion, { ...o1, ...nombre }));
   });
   if (!resultado.ok) throw new Error(`Se esperaba éxito y fue un rechazo: ${resultado.motivo}`);
   return resultado.valor;
@@ -203,35 +211,49 @@ describe('elementosDePractica: el parámetro numero_prepreguntas', () => {
 });
 
 describe('elementosDePractica: la instrucción', () => {
-  const instruccionDe = (entorno: Entorno) => elementosDe(entorno).find(({ tipo }) => tipo === 'instruccion');
+  const instruccionDe = (entorno: Entorno, nombre?: NombreEIcono) =>
+    elementosDe(entorno, nombre).find(({ tipo }) => tipo === 'instruccion');
+  /** La instrucción de O1 con el nombre y el icono de `NOMBRE`; `extra` pone o cambia lo que haga falta (PANT-14.1). */
+  const esperada = (extra: Partial<InstruccionPresentada> = {}) => ({
+    tipo: 'instruccion',
+    instruccion: {
+      objetivo: 'O1',
+      nombre: 'Límites',
+      icono: 'i1',
+      texto: 'Instrucción de O1',
+      descripcionDelDiagrama: 'Diagrama de la instrucción de Límites',
+      ...extra,
+    },
+  });
 
   it('@AYUD-7.1 lleva el diagrama y la fuente del objetivo si los tiene', () => {
     const conAmbos = { ...objetivo('O1', [], FUENTE_BUENA), diagrama: SVG };
-    expect(instruccionDe(entornoEn('novato', { objetivoO1: conAmbos }))).toStrictEqual({
-      tipo: 'instruccion',
-      instruccion: { objetivo: 'O1', texto: 'Instrucción de O1', diagrama: SVG, fuente: FUENTE_BUENA },
-    });
+    expect(instruccionDe(entornoEn('novato', { objetivoO1: conAmbos }))).toStrictEqual(
+      esperada({ diagrama: SVG, fuente: FUENTE_BUENA }),
+    );
   });
 
   it('@AYUD-7.1 solo lleva el diagrama si el objetivo no tiene fuente', () => {
-    expect(instruccionDe(entornoEn('novato', { objetivoO1: { ...objetivo('O1'), diagrama: SVG } }))).toStrictEqual({
-      tipo: 'instruccion',
-      instruccion: { objetivo: 'O1', texto: 'Instrucción de O1', diagrama: SVG },
-    });
+    const soloDiagrama = { ...objetivo('O1'), diagrama: SVG };
+    expect(instruccionDe(entornoEn('novato', { objetivoO1: soloDiagrama }))).toStrictEqual(esperada({ diagrama: SVG }));
   });
 
   it('@AYUD-7.1 solo lleva la fuente si el objetivo no tiene diagrama', () => {
-    expect(instruccionDe(entornoEn('novato', { objetivoO1: objetivo('O1', [], FUENTE_BUENA) }))).toStrictEqual({
-      tipo: 'instruccion',
-      instruccion: { objetivo: 'O1', texto: 'Instrucción de O1', fuente: FUENTE_BUENA },
-    });
+    const soloFuente = objetivo('O1', [], FUENTE_BUENA);
+    expect(instruccionDe(entornoEn('novato', { objetivoO1: soloFuente }))).toStrictEqual(
+      esperada({ fuente: FUENTE_BUENA }),
+    );
   });
 
   it('@AYUD-7.1 sin diagrama ni fuente, la instrucción no lleva esas claves', () => {
-    expect(instruccionDe(entornoEn('novato'))).toStrictEqual({
-      tipo: 'instruccion',
-      instruccion: { objetivo: 'O1', texto: 'Instrucción de O1' },
-    });
+    expect(instruccionDe(entornoEn('novato'))).toStrictEqual(esperada());
+  });
+
+  it('@PANT-14.1 lleva el nombre y el icono que se le dan, y la descripción del diagrama con ese nombre', () => {
+    const otro = { nombre: 'Derivadas', icono: 'i2' };
+    expect(instruccionDe(entornoEn('novato'), otro)).toStrictEqual(
+      esperada({ ...otro, descripcionDelDiagrama: 'Diagrama de la instrucción de Derivadas' }),
+    );
   });
 });
 
@@ -282,6 +304,17 @@ describe('elementosDePractica: los elementos previos y los ejemplos', () => {
       'ejemplo:E1',
       'item:P2',
     ]);
+  });
+
+  it('@PANT-14.1 los ejemplos llevan el nombre y el icono del objetivo', () => {
+    const conEjemplo = objetivo('O1', [ejemplo('E1')]);
+    const ejemplos = elementosDe(entornoEn('novato', { objetivoO1: conEjemplo })).filter(
+      ({ tipo }) => tipo === 'ejemplo',
+    );
+    expect(ejemplos.length).toBeGreaterThan(0);
+    for (const elemento of ejemplos) {
+      expect(elemento).toMatchObject({ ejemplo: { id: 'E1', nombre: 'Límites', icono: 'i1' } });
+    }
   });
 
   it('@AYUD-1.3 @DIAG-2.5 con todos los pasos retirados no sale ningún ejemplo', () => {

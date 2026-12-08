@@ -1,7 +1,5 @@
 import { CENTESIMAS_POR_UNIDAD } from '../../dominio/comun/unidades.ts';
 import { fechasDeRetencion, pruebaDeRetencionEnCurso } from '../../dominio/mast/criterio-dominio.ts';
-import { ICONO_DE_RESPALDO } from '../../dominio/mate/nombre-e-icono.ts';
-import { nombreDeRespaldo } from '../../dominio/pant/nombre-de-respaldo.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { enDominio } from '../comun/estado.ts';
 import { parametroListaNumerica, parametroNumerico } from '../comun/parametros.ts';
@@ -10,9 +8,8 @@ import { aceptar } from '../comun/resultado.ts';
 import type { ProgresoObjetivo } from '../mast/dominio.ts';
 import { consultarProgreso } from '../mast/progreso.ts';
 import { rangoDelObjetivo } from '../mast/rangos.ts';
-import { leerMesa } from '../mate/mesa-guardada.ts';
-import { reglasDeNombre } from '../mate/nombres-de-objetivos.ts';
-import { nombresDeLosObjetivos, type NombreEIcono } from '../mate/propuestas-de-nombre.ts';
+import { nombreEIconoDeCadaObjetivo } from '../mate/nombres-del-contenido.ts';
+import type { NombreEIcono } from '../mate/propuestas-de-nombre.ts';
 import type { ModeloDeProgreso, ObjetivoDeProgreso } from './pantallas.ts';
 import { paradaDeUnObjetivo } from './rangos-visibles.ts';
 import { leerTemaElegido } from './selector-de-tema.ts';
@@ -41,7 +38,7 @@ export function modeloDeProgreso(entorno: Entorno, dominio: string): Resultado<M
   // `consultarProgreso` ya comprobó que el dominio existe y se lee, así que `enDominio` no rechaza aquí: se usa para tener
   // la situación (contenido y estado) que piden `rangoDelObjetivo` y la fecha de la próxima prueba.
   return enDominio(entorno, dominio, (situacion) => {
-    const nombres = nombresDeLosObjetivosDe(entorno, situacion, dominio);
+    const nombres = nombreEIconoDeCadaObjetivo(entorno.dependencias, dominio, situacion.contenido.objetivos);
     return aceptar({
       pantalla: 'progreso',
       tema: leerTemaElegido(entorno.dependencias.ficheros),
@@ -55,31 +52,7 @@ export function modeloDeProgreso(entorno: Entorno, dominio: string): Resultado<M
 interface ContextoDeProgreso {
   readonly entorno: Entorno;
   readonly situacion: Situacion;
-  readonly nombres: ReadonlyMap<string, NombreEIcono>;
-}
-
-// El nombre y el icono de cada objetivo (PANT-14.2). Con la mesa leída, los de `nombresDeLosObjetivos` (que ya llevan el respaldo
-// de los objetivos sin nombre). Si la mesa no se puede leer (por ejemplo, un borrador roto), el mapa va vacío y cada fila usa el
-// respaldo de su instrucción (PANT-14.3): «Progreso» no se cae por un fichero de la revisión de MATE.
-function nombresDeLosObjetivosDe(
-  entorno: Entorno,
-  situacion: Situacion,
-  dominio: string,
-): ReadonlyMap<string, NombreEIcono> {
-  const maximo = maximoDelNombre(entorno);
-  const mesa = leerMesa(entorno.dependencias.ficheros, dominio);
-  if (!mesa.ok) {
-    return new Map(situacion.contenido.objetivos.map(({ id, instruccion }) => [id, respaldoDe(instruccion, maximo)]));
-  }
-  return new Map(nombresDeLosObjetivos(mesa.valor.mesa, maximo).map(({ objetivo, ...nombre }) => [objetivo, nombre]));
-}
-
-function maximoDelNombre(entorno: Entorno): number {
-  return reglasDeNombre(entorno.dependencias.leerParametros()).maximo;
-}
-
-function respaldoDe(instruccion: string, maximo: number): NombreEIcono {
-  return { nombre: nombreDeRespaldo(instruccion, maximo), icono: ICONO_DE_RESPALDO };
+  readonly nombres: (objetivo: string) => NombreEIcono;
 }
 
 // Una fila de «Progreso»: el objetivo con su nombre, su icono, su parada y, según su rango, la barra o la fecha de su próxima
@@ -93,8 +66,7 @@ function filaDeProgreso(contexto: ContextoDeProgreso, fila: ProgresoObjetivo): O
   const proxima = proximaPrueba(contexto, objetivo, parada.insignia?.rango);
   return {
     objetivo,
-    // Todo objetivo del contenido tiene entrada en el mapa; el respaldo evita un `undefined` si el contenido y la mesa discreparan.
-    ...(nombres.get(objetivo) ?? respaldoDe(objetivo, maximoDelNombre(entorno))),
+    ...nombres(objetivo),
     ...parada,
     ...(barra === undefined ? {} : { barra }),
     ...(proxima === undefined ? {} : { proximaPrueba: proxima }),

@@ -13,6 +13,8 @@ function ejemplo(extra: Partial<EjemploPresentado> = {}): EjemploPresentado {
   return {
     id: 'ej-1',
     objetivo: 'obj-fuerza',
+    nombre: 'La fuerza',
+    icono: 'i1',
     pasos: ['Primer paso', 'Segundo paso'],
     instruccionesAutoexplicacion: [],
     ...extra,
@@ -33,10 +35,16 @@ describe('cuerpoDelEjemplo', () => {
     expect(html).toContain('aria-label="Ejemplo resuelto"');
   });
 
-  it('lleva arriba la etiqueta y el objetivo como enunciado (AYUD-1)', () => {
+  it('@PANT-14.1 lleva arriba la etiqueta y el nombre del objetivo como enunciado (AYUD-1)', () => {
     const html = cuerpoDelEjemplo('mate', ejemplo());
 
-    expect(html).toContain('<p class="etiqueta texto-suave">Ejemplo resuelto</p><h2 class="enunciado">obj-fuerza</h2>');
+    expect(html).toContain('<h2 class="enunciado">La fuerza</h2>');
+  });
+
+  it('@PANT-14.1 el id del objetivo no se enseña en ninguna parte: el formulario no lo lleva', () => {
+    const html = cuerpoDelEjemplo('mate', ejemplo({ diagrama: '<svg></svg>', fuente: FUENTE }));
+
+    expect(html).not.toContain('obj-fuerza');
   });
 
   it('con diagrama, lo pone una sola vez, arriba, y no en las fichas (AYUD-7.2)', () => {
@@ -45,7 +53,7 @@ describe('cuerpoDelEjemplo', () => {
 
     expect(cuenta(html, '<div class="diagrama">')).toBe(1);
     expect(arriba).toContain('src="/practica/diagrama?dominio=mate&amp;pieza=ejemplo"');
-    expect(arriba).toContain('alt="Diagrama del ejemplo resuelto de obj-fuerza"');
+    expect(arriba).toContain('alt="Diagrama del ejemplo resuelto de La fuerza"');
     expect(html).not.toContain('<svg></svg>');
   });
 
@@ -64,11 +72,11 @@ describe('cuerpoDelEjemplo', () => {
     expect(sin).not.toContain('Ver en tu documento');
   });
 
-  it('escapa el objetivo, los pasos, la descripción y la fuente hostiles', () => {
+  it('escapa el nombre, los pasos, la descripción y la fuente hostiles', () => {
     const html = cuerpoDelEjemplo(
       'mate',
       ejemplo({
-        objetivo: HOSTIL,
+        nombre: HOSTIL,
         pasos: [HOSTIL],
         diagrama: '<svg></svg>',
         fuente: { documento: HOSTIL, lugar: HOSTIL, fragmento: HOSTIL },

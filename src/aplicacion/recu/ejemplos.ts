@@ -2,13 +2,14 @@
 // y estudiarlos (`estudiarEjemplo`).
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import { colaTrasEstudiar } from '../../dominio/recu/reintentos.ts';
-import type { EjemploResueltoContenido, ObjetivoContenido } from '../comun/contenido.ts';
+import type { EjemploResueltoContenido } from '../comun/contenido.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { recorridoDeRuta } from '../comun/estado.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import { aceptar, rechazar } from '../comun/resultado.ts';
 import type { CasosDeSesiones, EjemploPresentado } from '../comun/sesiones.ts';
 import { enDominioSegunLaRegla } from '../diag/regla-del-diagnostico.ts';
+import { objetivosConNombre, type ObjetivoConNombre } from '../mate/nombres-del-contenido.ts';
 
 /**
  * El ejemplo tal como se presenta con `pasosRetirados` pasos retirados: solo los primeros, porque se
@@ -17,7 +18,7 @@ import { enDominioSegunLaRegla } from '../diag/regla-del-diagnostico.ts';
  * fuente si el contenido la lleva. `undefined` si no le queda ningún paso a la vista (AYUD-1.3).
  */
 export function ejemploPresentado(
-  objetivo: ObjetivoContenido,
+  objetivo: ObjetivoConNombre,
   ejemplo: EjemploResueltoContenido,
   pasosRetirados: number,
 ): EjemploPresentado | undefined {
@@ -27,6 +28,8 @@ export function ejemploPresentado(
   return {
     id: ejemplo.id,
     objetivo: objetivo.id,
+    nombre: objetivo.nombre,
+    icono: objetivo.icono,
     // Se retiran los últimos pasos, así que a la vista quedan los primeros.
     pasos: ejemplo.pasos.slice(0, ejemplo.pasos.length - pasosRetirados),
     instruccionesAutoexplicacion: [],
@@ -42,7 +45,7 @@ export function ejemploPresentado(
  * Los ejemplos del objetivo que se ven con `pasosRetirados` pasos retirados, en el orden del contenido;
  * los que se quedan sin pasos no salen.
  */
-export function ejemplosVisibles(objetivo: ObjetivoContenido, pasosRetirados: number): readonly EjemploPresentado[] {
+export function ejemplosVisibles(objetivo: ObjetivoConNombre, pasosRetirados: number): readonly EjemploPresentado[] {
   return objetivo.ejemplos_resueltos.flatMap((ejemplo) => {
     const presentado = ejemploPresentado(objetivo, ejemplo, pasosRetirados);
     return presentado === undefined ? [] : [presentado];
@@ -52,8 +55,12 @@ export function ejemplosVisibles(objetivo: ObjetivoContenido, pasosRetirados: nu
 type PeticionEstudiar = Parameters<CasosDeSesiones['estudiarEjemplo']>[0];
 
 /** El ejemplo del objetivo tal como se ve ahora, o el motivo por el que no se puede estudiar. */
-function ejemploAEstudiar(situacion: Situacion, peticion: PeticionEstudiar): Resultado<EjemploPresentado> {
-  const objetivo = situacion.contenido.objetivos.find((candidato) => candidato.id === peticion.objetivo);
+function ejemploAEstudiar(
+  objetivos: readonly ObjetivoConNombre[],
+  situacion: Situacion,
+  peticion: PeticionEstudiar,
+): Resultado<EjemploPresentado> {
+  const objetivo = objetivos.find((candidato) => candidato.id === peticion.objetivo);
   if (objetivo === undefined) {
     return rechazar(`No existe el objetivo «${peticion.objetivo}» en este dominio.`);
   }
@@ -81,7 +88,8 @@ export function estudiarEjemplo(
   peticion: Parameters<CasosDeSesiones['estudiarEjemplo']>[0],
 ): Resultado<EjemploPresentado> {
   return enDominioSegunLaRegla(entorno, { dominio: peticion.dominio, lado: 'tras_el_diagnostico' }, (situacion) => {
-    const presentado = ejemploAEstudiar(situacion, peticion);
+    const objetivos = objetivosConNombre(entorno.dependencias, peticion.dominio, situacion.contenido.objetivos);
+    const presentado = ejemploAEstudiar(objetivos, situacion, peticion);
     const { enCurso } = situacion.estado.sesion;
     // Solo si va bien: un rechazo no toca la sesión en curso.
     if (presentado.ok && enCurso !== undefined) {

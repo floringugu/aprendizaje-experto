@@ -12,6 +12,7 @@ import { enDominioSegunLaRegla } from '../diag/regla-del-diagnostico.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import { aceptar, rechazar } from '../comun/resultado.ts';
 import type { CasosDeSesiones, ElementoSesion, Sesion } from '../comun/sesiones.ts';
+import { nombreEIconoDeCadaObjetivo } from '../mate/nombres-del-contenido.ts';
 import { sesionEnCursoDe } from './sesion-en-curso.ts';
 import { sinImplementar } from '../comun/sin-implementar.ts';
 
@@ -25,7 +26,11 @@ function comoElementos(items: readonly ItemValidado[]): ElementoSesion[] {
 }
 
 /** Un objetivo se practica solo cuando está abierto o dominado: uno cerrado se abre al dominar el anterior (@MAST-2.2). */
-function sesionDePractica(entorno: Entorno, situacion: Situacion, idObjetivo: string | undefined): Resultado<Sesion> {
+function sesionDePractica(
+  entorno: Entorno,
+  situacion: Situacion,
+  { dominio, idObjetivo }: { readonly dominio: string; readonly idObjetivo: string | undefined },
+): Resultado<Sesion> {
   const { contenido } = situacion;
   const objetivo = contenido.objetivos.find((candidato) => candidato.id === idObjetivo);
   if (objetivo === undefined) {
@@ -37,7 +42,10 @@ function sesionDePractica(entorno: Entorno, situacion: Situacion, idObjetivo: st
   return aceptar({
     tipo: 'practica',
     intercalada: false,
-    elementos: elementosDePractica(entorno, situacion, objetivo),
+    elementos: elementosDePractica(entorno, situacion, {
+      ...objetivo,
+      ...nombreEIconoDeCadaObjetivo(entorno.dependencias, dominio, contenido.objetivos)(objetivo.id),
+    }),
   });
 }
 
@@ -95,14 +103,14 @@ function sesionDeCategoria(situacion: Situacion, categoria: string): Resultado<S
  * tenga (@INTE-1.1); en otra (o sin nada que mezclar), por bloques: el objetivo actual y, con todos
  * dominados, los ítems de todos por categoría (@INTE-1.1, @INTE-1.2).
  */
-function sesionPorDefecto(entorno: Entorno, situacion: Situacion): Resultado<Sesion> {
+function sesionPorDefecto(entorno: Entorno, situacion: Situacion, dominio: string): Resultado<Sesion> {
   const grupo = primerGrupoConMezcla(entorno, situacion);
   if (grupo !== undefined) {
     return sesionIntercalada(entorno, situacion, grupo);
   }
   const { actual } = recorridoDeRuta(situacion);
   if (actual !== undefined) {
-    return sesionDePractica(entorno, situacion, actual);
+    return sesionDePractica(entorno, situacion, { dominio, idObjetivo: actual });
   }
   const items = enBloquesDeCategoria(sinReservados(situacion.contenido.items));
   return items.length === 0
@@ -117,13 +125,13 @@ function sesionDePracticaPedida(
   peticion: PeticionQueSeInicia,
 ): Resultado<Sesion> {
   if (peticion.objetivo !== undefined) {
-    return sesionDePractica(entorno, situacion, peticion.objetivo);
+    return sesionDePractica(entorno, situacion, { dominio: peticion.dominio, idObjetivo: peticion.objetivo });
   }
   if (peticion.categoria !== undefined) {
     return sesionDeCategoria(situacion, peticion.categoria);
   }
   return peticion.grupo === undefined
-    ? sesionPorDefecto(entorno, situacion)
+    ? sesionPorDefecto(entorno, situacion, peticion.dominio)
     : sesionIntercalada(entorno, situacion, peticion.grupo);
 }
 

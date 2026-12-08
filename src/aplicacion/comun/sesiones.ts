@@ -91,6 +91,9 @@ export interface ItemPresentado {
 export interface EjemploPresentado {
   readonly id: string;
   readonly objetivo: string;
+  /** El nombre y el icono con que se enseña el objetivo, no su id (PANT-14.1): los de `nombresDeLosObjetivos` de MATE. */
+  readonly nombre: string;
+  readonly icono: string;
   /** Solo los pasos que no se han retirado (AYUD-1.2). */
   readonly pasos: readonly string[];
   /** Instrucciones de autoexplicación que se le muestran; vacío por defecto (AYUD-3.1). */
@@ -110,9 +113,14 @@ export interface EjemploPresentado {
 /** La instrucción de un objetivo, que se muestra en su primera sesión y no mientras se responde (AYUD-4). */
 export interface InstruccionPresentada {
   readonly objetivo: string;
+  /** El nombre y el icono con que se enseña el objetivo, no su id (PANT-14.1): los de `nombresDeLosObjetivos` de MATE. */
+  readonly nombre: string;
+  readonly icono: string;
   readonly texto: string;
   /** El SVG del objetivo, para mostrarlo junto a su texto (AYUD-7.1); ausente si no tiene diagrama. */
   readonly diagrama?: string;
+  /** Lo que dice el diagrama a quien no lo ve: «Diagrama de la instrucción de <nombre>» (PANT-14.1). Solo se usa con `diagrama`. */
+  readonly descripcionDelDiagrama: string;
   /** De dónde sale la instrucción en el material de la persona; ausente en el contenido escrito a mano. */
   readonly fuente?: Fuente;
 }
@@ -143,7 +151,7 @@ export type ElementoSesion =
    * intermedia y avanzada (AYUD-6.2). Sigue pendiente en `consultarSesion` hasta que la persona escribe una
    * autoexplicación que se acepta (`escribirAutoexplicacion`): hasta entonces la sesión no pasa al ejemplo (AYUD-6.8).
    */
-  | { readonly tipo: 'autoexplicacion'; readonly objetivo: string };
+  | { readonly tipo: 'autoexplicacion'; readonly objetivo: string; readonly nombre: string; readonly icono: string };
 
 export interface Sesion {
   readonly tipo: TipoSesion;
