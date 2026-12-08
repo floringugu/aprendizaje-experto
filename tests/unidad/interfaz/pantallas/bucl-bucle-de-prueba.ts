@@ -5,6 +5,7 @@ import type { AperturaSesion, IntencionDelPlan, ResultadoBucle } from '../../../
 import type { Aplicacion } from '../../../../src/aplicacion/comun/aplicacion.ts';
 import { aceptar, rechazar } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
+import type { ModeloDePantalla } from '../../../../src/aplicacion/pant/pantallas.ts';
 import { PASOS_DEL_BUCLE } from '../../../../src/dominio/bucl/pasos.ts';
 import type { ClavePaso } from '../../../../src/dominio/bucl/pasos.ts';
 import { conCasos, enviarAccion, paginasDe, peticionEmparejada } from './peticion-de-prueba.ts';
@@ -26,19 +27,31 @@ export interface Escenario {
   readonly terminar?: Resultado<null>;
   /** Lo que contesta `avanzarPaso`; por defecto, acepta el paso siguiente. */
   readonly avanzar?: Resultado<ClavePaso>;
+  /** Lo que contesta `abrirPantalla` (el «Progreso» del dominio); por defecto, rechaza. */
+  readonly progreso?: Resultado<ModeloDePantalla>;
+  /** El acierto sin ayuda por objetivo (fracciones de 0 a 1) que presenta `ejecutarBucle`; por defecto, ninguno. */
+  readonly aciertos?: Readonly<Record<string, number>>;
+  /** Los cambios de rango por objetivo que presenta `ejecutarBucle`. */
+  readonly cambiosDeRango?: Readonly<Record<string, string>>;
 }
 
 /** Lo que han recibido los casos de uso, y el orden en que los han llamado. */
 export interface Llamadas {
   readonly orden: string[];
   readonly terminar: { readonly dominio: string; readonly intencion?: IntencionDelPlan }[];
+  /** Lo que ha recibido `abrirPantalla`, que no entra en `orden`. */
+  readonly progreso: Parameters<Aplicacion['abrirPantalla']>[0][];
 }
 
 export function resultadoDelBucle(escenario: Escenario): ResultadoBucle {
   return {
     pasos: PASOS_DEL_BUCLE,
     pasoActual: escenario.pasoActual ?? 'resultados',
-    resultados: { aciertoSinAyudaPorObjetivo: {}, pideAutoevaluacion: false },
+    resultados: {
+      aciertoSinAyudaPorObjetivo: escenario.aciertos ?? {},
+      ...(escenario.cambiosDeRango === undefined ? {} : { cambiosDeRangoPorObjetivo: escenario.cambiosDeRango }),
+      pideAutoevaluacion: false,
+    },
     calibracion: { hayRespuestas: false, siluetas: [], tarjetas: [], textos: [] },
     ajustes: [],
     repasos: { ventanaDias: 7, cantidad: 0 },
@@ -52,9 +65,9 @@ export function resultadoDelBucle(escenario: Escenario): ResultadoBucle {
   };
 }
 
-/** Los cuatro casos de uso del bucle, como dobles que anotan cómo los llaman. */
+/** Los casos de uso del bucle y el de «Progreso», como dobles que anotan cómo los llaman. */
 function casosDoblesDelBucle(escenario: Escenario = {}): { casos: Partial<Aplicacion>; llamadas: Llamadas } {
-  const llamadas: Llamadas = { orden: [], terminar: [] };
+  const llamadas: Llamadas = { orden: [], terminar: [], progreso: [] };
   const apertura: AperturaSesion = {
     bucles: 0,
     proximoBucle: PROXIMO_BUCLE,
@@ -68,6 +81,10 @@ function casosDoblesDelBucle(escenario: Escenario = {}): { casos: Partial<Aplica
     ejecutarBucle: () => {
       llamadas.orden.push('ejecutarBucle');
       return aceptar(resultadoDelBucle(escenario));
+    },
+    abrirPantalla: (peticion) => {
+      llamadas.progreso.push(peticion);
+      return escenario.progreso ?? rechazar('Sin progreso.');
     },
     avanzarPaso: () => {
       llamadas.orden.push('avanzarPaso');

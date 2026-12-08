@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { aceptar, rechazar } from '../../../../src/aplicacion/comun/resultado.ts';
+import type { ModeloDeProgreso } from '../../../../src/aplicacion/pant/pantallas.ts';
 import { pantalla } from '../../../../src/interfaz/pantallas/bucl-bucle.ts';
+import { TEMA_BASE } from '../../aplicacion/pant/tema-de-prueba.ts';
 import { cuerpoDelBucleEn, pedirElBucle, peticionDelBucle } from './bucl-bucle-de-prueba.ts';
 
 // La página del bucle semanal (BUCL, ticket `bucl-pantallas`): qué ficha sale según el paso guardado y la consulta, y
@@ -153,5 +156,67 @@ describe('el aviso de la intención (BUCL-3.1)', () => {
     const { peticion } = peticionDelBucle({ pasoActual: 'revision_plan' });
 
     expect(cuerpoDelBucleEn(peticion, `${CONSULTA_DEL_AVISO}&ver=repasos`)).not.toContain('bucle__aviso');
+  });
+});
+
+describe('la ficha del paso 1 con el «Progreso» del dominio (@PANT-11.9, @PANT-14.2)', () => {
+  const PROGRESO: ModeloDeProgreso = {
+    pantalla: 'progreso',
+    tema: TEMA_BASE,
+    dominio: 'fisica',
+    objetivos: [
+      { objetivo: 'O1', nombre: 'Derivadas', color: 'rango-oro', candado: false, rango: 'Oro' },
+      { objetivo: 'O2', nombre: 'Series', color: 'rango-bronce', candado: false, rango: 'Bronce II' },
+    ],
+  };
+  const ACIERTOS = { O1: 0.92, O2: 0.58 };
+
+  it('pide el «Progreso» del dominio, con el dispositivo, y no cambia los demás casos de uso', () => {
+    const { peticion, llamadas } = peticionDelBucle({ aciertos: ACIERTOS, progreso: aceptar(PROGRESO) });
+    pedirElBucle(peticion, CONSULTA);
+
+    expect(llamadas.progreso).toEqual([{ dispositivo: peticion.dispositivo, pantalla: 'progreso', dominio: 'fisica' }]);
+    expect(llamadas.orden).toEqual(['abrirSesion', 'ejecutarBucle']);
+  });
+
+  it('pone en cada objetivo su parada y su cambio de rango', () => {
+    const { peticion } = peticionDelBucle({
+      aciertos: ACIERTOS,
+      cambiosDeRango: { O1: 'Derivadas sube a Oro' },
+      progreso: aceptar(PROGRESO),
+    });
+    const cuerpo = cuerpoDelBucleEn(peticion, CONSULTA);
+
+    expect(cuerpo).toContain('<span class="tema rango--oro">');
+    expect(cuerpo).toContain('<span class="objetivo__nombre">Derivadas</span>');
+    expect(cuerpo).toContain('<span class="objetivo__nombre">Series</span>');
+    expect(cuerpo).toContain('<span class="punto rango--oro" aria-hidden="true"></span>Derivadas sube a Oro</p>');
+    expect(cuerpo).not.toContain('>O1<');
+  });
+
+  it('si «Progreso» rechaza, la ficha sigue sin parada y con el id como nombre', () => {
+    const { peticion } = peticionDelBucle({ aciertos: ACIERTOS, progreso: rechazar('No se puede abrir.') });
+    const cuerpo = cuerpoDelBucleEn(peticion, CONSULTA);
+
+    expect(cuerpo).toContain('<span class="objetivo__nombre">O1</span>');
+    expect(cuerpo).not.toContain('class="tema');
+  });
+
+  it('si devuelve el modelo de otra pantalla, la ficha sigue sin parada', () => {
+    const { peticion } = peticionDelBucle({
+      aciertos: ACIERTOS,
+      progreso: aceptar({ pantalla: 'hoy', tema: TEMA_BASE, dominios: [] }),
+    });
+    const cuerpo = cuerpoDelBucleEn(peticion, CONSULTA);
+
+    expect(cuerpo).toContain('<span class="objetivo__nombre">O1</span>');
+    expect(cuerpo).not.toContain('class="tema');
+  });
+
+  it('con «Revisión hecha» no pide «Progreso»: no hay ficha de resultados', () => {
+    const { peticion, llamadas } = peticionDelBucle({ progreso: aceptar(PROGRESO) });
+    cuerpoDelBucleEn(peticion, `${CONSULTA}&aviso=hecha`);
+
+    expect(llamadas.progreso).toEqual([]);
   });
 });

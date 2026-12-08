@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ModeloDeBucle } from '../../../../../src/aplicacion/pant/pantalla-bucle.ts';
 import { PASOS_DEL_BUCLE } from '../../../../../src/dominio/bucl/pasos.ts';
+import { paradaDeObjetivo } from '../../../../../src/interfaz/render/parada-de-objetivo.ts';
 import { cuerpoDeResultados } from '../../../../../src/interfaz/pantallas/bucl/resultados.ts';
 
 // El paso 1 del bucle, «Resultados» (BUCL-1): el acierto sin ayuda de cada objetivo en la semana.
@@ -33,7 +34,7 @@ describe('cuerpoDeResultados', () => {
     expect(html).toContain('<h2 class="ficha__texto">Acierto sin ayuda en las pruebas de esta semana</h2>');
   });
 
-  it('por cada objetivo, su nombre, su porcentaje y su barra (BUCL-1)', () => {
+  it('por cada objetivo, su nombre, su porcentaje y su barra dentro de .bucle__resultado, en una fila (BUCL-1)', () => {
     const html = cuerpoDeResultados(
       modelo([
         { objetivo: 'obj-fuerza', porcentaje: 90 },
@@ -41,11 +42,79 @@ describe('cuerpoDeResultados', () => {
       ]),
     );
 
-    expect(html).toContain('<span class="bucle__objetivo">obj-fuerza</span><span class="bucle__valor">90 %</span>');
-    expect(html).toContain('<progress class="bucle__barra" max="100" value="90" aria-label="obj-fuerza: 90 %">');
+    expect(html).toContain(
+      '<div class="bucle__fila"><div class="bucle__resultado">' +
+        '<span class="bucle__objetivo"><span class="objetivo__nombre">obj-fuerza</span></span>' +
+        '<span class="bucle__valor">90 %</span>' +
+        '<progress class="bucle__barra" max="100" value="90" aria-label="obj-fuerza: 90 %"></progress></div></div>',
+    );
     expect(html).toContain('<span class="bucle__valor">0 %</span>');
     expect(html).toContain('value="0" aria-label="obj-energia: 0 %"');
     expect(html.indexOf('obj-fuerza')).toBeLessThan(html.indexOf('obj-energia'));
+  });
+
+  it('con parada, su círculo va delante del nombre, que es el de la parada (@PANT-11.9, @PANT-14.2)', () => {
+    const parada = {
+      nombre: 'Series',
+      icono: 'serie',
+      color: 'rango-bronce',
+      candado: false,
+      insignia: { forma: 'medalla', rango: 'Bronce', nivel: 'II' },
+    } as const;
+    const html = cuerpoDeResultados(modelo([{ objetivo: 'O2', porcentaje: 58, parada }]));
+
+    expect(html).toContain(
+      `<div class="bucle__resultado">${paradaDeObjetivo(parada)}<span class="bucle__objetivo">` +
+        '<span class="objetivo__nombre">Series</span></span><span class="bucle__valor">58 %</span>',
+    );
+    expect(html).toContain('aria-label="Series: 58 %"');
+    expect(html).not.toContain('O2');
+  });
+
+  it('con parada sin nombre, el nombre es el id del objetivo (@PANT-14.2)', () => {
+    const html = cuerpoDeResultados(
+      modelo([{ objetivo: 'O2', porcentaje: 58, parada: { color: 'sin-rango', candado: false } }]),
+    );
+
+    expect(html).toContain('<span class="objetivo__nombre">O2</span>');
+    expect(html).toContain('aria-label="O2: 58 %"');
+  });
+
+  it('el cambio de rango va fuera de .bucle__resultado y dentro de la fila, con el punto del color de la parada (@PANT-11.9)', () => {
+    const parada = { color: 'rango-oro', candado: false } as const;
+    const html = cuerpoDeResultados(
+      modelo([{ objetivo: 'O1', porcentaje: 92, parada, cambioDeRango: 'O1 sube a Oro' }]),
+    );
+
+    expect(html).toContain(
+      '</progress></div><p class="bucle__cambio"><span class="punto rango--oro" aria-hidden="true"></span>O1 sube a Oro</p></div>',
+    );
+  });
+
+  it('el cambio de rango sin parada o con parada sin color, lleva el punto sin clase de color (@PANT-11.9)', () => {
+    const sinParada = cuerpoDeResultados(modelo([{ objetivo: 'O1', porcentaje: 92, cambioDeRango: 'cambio' }]));
+    const sinColor = cuerpoDeResultados(
+      modelo([
+        { objetivo: 'O1', porcentaje: 92, parada: { color: 'sin-rango', candado: false }, cambioDeRango: 'cambio' },
+      ]),
+    );
+
+    expect(sinParada).toContain('<p class="bucle__cambio"><span class="punto" aria-hidden="true"></span>cambio</p>');
+    expect(sinColor).toContain('<p class="bucle__cambio"><span class="punto" aria-hidden="true"></span>cambio</p>');
+  });
+
+  it('sin cambio de rango no hay <p class="bucle__cambio"> (@PANT-11.9)', () => {
+    expect(cuerpoDeResultados(modelo([{ objetivo: 'a', porcentaje: 50 }]))).not.toContain('bucle__cambio');
+  });
+
+  it('el nombre de la parada, el cambio de rango y el aria-label van escapados', () => {
+    const parada = { nombre: HOSTIL, color: 'rango-oro', candado: false } as const;
+    const html = cuerpoDeResultados(modelo([{ objetivo: 'O1', porcentaje: 50, parada, cambioDeRango: HOSTIL }]));
+
+    expect(html).not.toContain('<b a=');
+    expect(html).toContain(`<span class="objetivo__nombre">${HOSTIL_ESCAPADO}</span>`);
+    expect(html).toContain(`aria-label="${HOSTIL_ESCAPADO}: 50 %"`);
+    expect(html).toContain(`aria-hidden="true"></span>${HOSTIL_ESCAPADO}</p>`);
   });
 
   it('un objetivo al cien por cien enseña 100 % (BUCL-1)', () => {
@@ -84,7 +153,7 @@ describe('cuerpoDeResultados', () => {
   it('escapa el objetivo en el texto y en el aria-label (BUCL-1)', () => {
     const html = cuerpoDeResultados(modelo([{ objetivo: HOSTIL, porcentaje: 50 }]));
 
-    expect(html).toContain(`<span class="bucle__objetivo">${HOSTIL_ESCAPADO}</span>`);
+    expect(html).toContain(`<span class="objetivo__nombre">${HOSTIL_ESCAPADO}</span>`);
     expect(html).toContain(`aria-label="${HOSTIL_ESCAPADO}: 50 %"`);
     expect(html).not.toContain('<b a=');
   });
