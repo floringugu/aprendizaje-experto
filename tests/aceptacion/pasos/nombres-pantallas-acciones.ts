@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, When } from '@cucumber/cucumber';
 import { darProblemas, empezarPractica } from '../soporte/ayuda.ts';
+import { conAridad } from '../soporte/aridad.ts';
 import { PROBLEMAS_CON_EXPLORACION, responderIntentosNuevos } from '../soporte/bucle.ts';
 import { ejemploPorDefecto } from '../soporte/contenido.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
@@ -88,10 +89,13 @@ Given('que contenido\\/ficticio.json tiene aprobado {objetivo}', (objetivo: stri
 
 // --- Cuando ----------------------------------------------------------------------------------------------
 
-When('la persona empieza una sesión de práctica de {texto}', () => {
-  const actual = mundo();
-  empezarPractica(actual, actual.objetivoEnCurso);
-});
+When(
+  'la persona empieza una sesión de práctica de {texto}',
+  conAridad(1, () => {
+    const actual = mundo();
+    empezarPractica(actual, actual.objetivoEnCurso);
+  }),
+);
 
 function verLaInstruccion(objetivo: string): void {
   const actual = mundo();

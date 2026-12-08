@@ -3,7 +3,7 @@ fase: aceptacion
 area: PANT
 depende: []
 toca: [tests/aceptacion/pasos/nombres-pantallas-acciones.ts]
-estado: abierto
+estado: hecho
 ---
 # PANT: el paso «empieza una sesión de práctica de {texto}» recibe su parámetro
 
