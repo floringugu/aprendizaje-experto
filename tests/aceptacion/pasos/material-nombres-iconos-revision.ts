@@ -29,6 +29,17 @@ interface ConNombreEIcono {
   readonly icono?: string;
 }
 
+/**
+ * Lee el nombre y el icono de una pieza o de una fila, tenga o no esos campos en su tipo: así vale antes y después de
+ * que el código los añada, sin una aserción de tipo que el lint (`no-unnecessary-type-assertion`) pueda tachar de sobrante.
+ */
+function nombreEIconoDe(objeto: object): ConNombreEIcono {
+  return {
+    ...('nombre' in objeto && typeof objeto.nombre === 'string' ? { nombre: objeto.nombre } : {}),
+    ...('icono' in objeto && typeof objeto.icono === 'string' ? { icono: objeto.icono } : {}),
+  };
+}
+
 /** Comprueba que el escenario habla de la revisión que existe y no de otra. */
 function esLaRevision(nombre: string): void {
   assert.equal(nombre, REVISION);
@@ -53,7 +64,7 @@ function propuestaDe(objetivo: string): RevisionDeNombres['propuestas'][number] 
 function piezaDeLaRevision(objetivo: string): ConNombreEIcono {
   const revision = presente(mundo().material.revision, 'la revisión del material');
   const encontrada = revision.grupos.flatMap((grupo) => grupo.piezas).find((pieza) => pieza.id === objetivo);
-  return presente(encontrada, `${objetivo} en la revisión del material`) as ConNombreEIcono;
+  return nombreEIconoDe(presente(encontrada, `${objetivo} en la revisión del material`));
 }
 
 function corregirNombreEIcono(actual: Mundo, objetivo: string, datos: ConNombreEIcono): void {
@@ -151,7 +162,7 @@ Then(
   'la parada y la fila de {objetivo} llevan el nombre {texto} y el icono {texto}',
   (objetivo: string, nombre: string, icono: string) => {
     const fila = progresoAbierto(mundo()).objetivos.find((candidato) => candidato.objetivo === objetivo);
-    comprobarNombreEIcono(presente(fila, `${objetivo} en «Progreso»`) as ConNombreEIcono, nombre, icono);
+    comprobarNombreEIcono(nombreEIconoDe(presente(fila, `${objetivo} en «Progreso»`)), nombre, icono);
   },
 );
 
@@ -194,7 +205,7 @@ Then(
   '{objetivo} sigue pendiente en contenido\\/borradores\\/ficticio.json, con el nombre {texto} y el icono {texto}',
   (objetivo: string, nombre: string, icono: string) => {
     const pieza = piezaEnElBorrador(mundo(), objetivo);
-    comprobarNombreEIcono(presente(pieza, `${objetivo} en el borrador`) as ConNombreEIcono, nombre, icono);
+    comprobarNombreEIcono(nombreEIconoDe(presente(pieza, `${objetivo} en el borrador`)), nombre, icono);
   },
 );
 

@@ -3,7 +3,7 @@ fase: aceptacion
 area: MATE
 depende: []
 toca: [tests/aceptacion/pasos/material-nombres-iconos-revision.ts, docs/tickets/mate-pasos-nombre-icono-tipos.md]
-estado: abierto
+estado: hecho
 ---
 # Los pasos de MATE-10 leen el nombre y el icono sin una aserción de tipo que el código vuelve innecesaria
 
