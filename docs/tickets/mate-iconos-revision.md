@@ -22,3 +22,7 @@ Es la mitad de pantallas del ticket 3 de «Tickets que hacen falta después» de
 1. **Las pantallas de MATE-10, aparte de los datos** («Dos tickets (recomendado)», en la entrevista de los tickets de iconos).
 2. **Las tres páginas de revisión y aviso de la maqueta son de este ticket, no de `pant-rangos`.**
 3. **Espera a `pant-rangos`.** Los dos tocan `src/interfaz/servidor-http.ts`, `src/interfaz/cliente/` y `src/interfaz/publico/`, y así no se pisan (resumen de la entrevista, confirmado por el dueño).
+
+## Decisiones del dueño (08-12-2026)
+
+1. **La fila «Nombres e iconos de los objetivos» de Material sale también sin IA, cuando algún objetivo aprobado no tiene nombre ni icono, aunque no haya propuesta, y entonces sin la marca «Por revisar», porque no hay nada propuesto.** Con propuestas, todo sigue como dice MATE-10.9. Sin esa fila, MATE-10.14 (el nombre y el icono rellenados a mano, sin IA) no tiene por dónde entrar salvo la dirección a mano. La condición vive en una sola función de la aplicación, `apartadoDeLosNombres` (`src/aplicacion/mate/propuestas-de-nombre.ts`), con su prueba unitaria para los dos casos. Falta el escenario de esta fila en `features/material.feature`: lo añadirá un ticket de specs con el visto bueno del dueño (partida `D-MATE-n` en `docs/deuda-diseno.md`).
