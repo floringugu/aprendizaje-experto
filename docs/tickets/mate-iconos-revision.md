@@ -26,3 +26,10 @@ Es la mitad de pantallas del ticket 3 de «Tickets que hacen falta después» de
 ## Decisiones del dueño (08-12-2026)
 
 1. **La fila «Nombres e iconos de los objetivos» de Material sale también sin IA, cuando algún objetivo aprobado no tiene nombre ni icono, aunque no haya propuesta, y entonces sin la marca «Por revisar», porque no hay nada propuesto.** Con propuestas, todo sigue como dice MATE-10.9. Sin esa fila, MATE-10.14 (el nombre y el icono rellenados a mano, sin IA) no tiene por dónde entrar salvo la dirección a mano. La condición vive en una sola función de la aplicación, `apartadoDeLosNombres` (`src/aplicacion/mate/propuestas-de-nombre.ts`), con su prueba unitaria para los dos casos. Falta el escenario de esta fila en `features/material.feature`: lo añadirá un ticket de specs con el visto bueno del dueño (partida `D-MATE-n` en `docs/deuda-diseno.md`).
+
+## Dudas
+
+**¿Cómo pasa MATE-10.13 con la fila «Nombres e iconos» también sin IA?** Respuesta: pendiente.
+- **Hallazgo.** El último paso del escenario (`features/material.feature:1119`, «la pantalla «Material» ya no enseña «Nombres e iconos de los objetivos»») falla: el contenido base de `tests/aceptacion/soporte/contenido.ts:11` tiene O1, O2 y O3 aprobados y el escenario solo da nombre e icono a O2 y O3. O1 sigue sin nombre ni icono, y por la decisión del dueño del 08-12-2026 la fila sale (sin marca). El código hace lo que dice la decisión; el resto del escenario (el contenido aprobado, la instrucción, los ítems, las propuestas) pasa.
+- **Propuesta (recomendada).** Dejar `config/en-rojo/MATE-10.13` y que un ticket de specs cambie el escenario (por ejemplo, un «Dado que O1 tiene el nombre y el icono» antes de aprobar, o que la última línea diga «sin la marca «Por revisar»»), junto con el escenario de la fila sin IA de `D-MATE-16`. Este carril no toca `features/` ni `tests/aceptacion/`.
+- **Alternativa.** Que la decisión del 08-12 se limite a «sin IA y sin objetivos con propuesta pendiente en ningún caso», lo que dejaría fuera MATE-10.14 con objetivos sin nombre tras aprobar otros; no es lo que pidió el dueño.
