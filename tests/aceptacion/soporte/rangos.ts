@@ -51,8 +51,16 @@ export function hacerPruebaDeRetencion(
   mundo.maestria.pruebasHechas.push(peticion.fecha);
 }
 
-/** El objetivo queda dominado ese día con ese acierto sin ayuda; si no lo estuviera, falla aquí y no al calcular el rango. */
+/** Los ítems de cada objetivo con los que se mide el acierto: los 20 que dice dominio.feature en sus Antecedentes. */
+export const ITEMS_POR_OBJETIVO = 20;
+
+/**
+ * El objetivo queda dominado ese día con ese acierto sin ayuda; si no lo estuviera, falla aquí y no al calcular el rango. Si el
+ * dominio no tiene ítems (pantallas.feature no los pide), se le ponen los 20 de siempre: sin ítems no hay intentos y el objetivo
+ * se queda «abierto».
+ */
 export function dominarEl(mundo: Mundo, peticion: { objetivo: string; fecha: string; acierto: number }): void {
+  mundo.contenido().asegurarItemsPorObjetivo(ITEMS_POR_OBJETIVO);
   irAlDia(mundo, peticion.fecha);
   llevarAcierto(mundo, peticion.objetivo, peticion.acierto);
   comprobarDominado(mundo, peticion.objetivo, true);

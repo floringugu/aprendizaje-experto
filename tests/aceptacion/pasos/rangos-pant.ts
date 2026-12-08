@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { Given, Then, When } from '@cucumber/cucumber';
+import { Before, Given, Then, When } from '@cucumber/cucumber';
 import { TEXTO_DEL_AVISO } from '../../../src/aplicacion/pant/aviso.ts';
 import { umbrales, opcion, aModo } from '../soporte/acciones-de-temas.ts';
 import { distancia, contraste } from '../soporte/color.ts';
@@ -20,7 +20,7 @@ import {
   ponerElDominioEnFase,
   textoDeLaTarjeta,
 } from '../soporte/rangos-pant.ts';
-import { alcanzarElNivelExperto } from '../soporte/rangos.ts';
+import { ITEMS_POR_OBJETIVO, alcanzarElNivelExperto } from '../soporte/rangos.ts';
 import type { ColorDeRango } from '../../../src/aplicacion/pant/pantallas.ts';
 
 // Pasos de los rangos en las pantallas (PANT-10 a PANT-13): Hoy pinta cada dominio con su fase, «Progreso» enseña el camino
@@ -130,6 +130,13 @@ Then(/^la parada de (O\d+) va (.+)$/u, (objetivo: string, parada: string) => {
 
 Then('la lista dice {texto} en la fila de {objetivo}', (texto: string, objetivo: string) => {
   assert.equal(filaDe(mundo(), objetivo).rango, texto);
+});
+
+// PANT-11.4 mide el acierto de O1 con el paso compartido de «el acierto sin ayuda … es del …», que responde los ítems que haya: el
+// dominio de prueba nace sin ítems (pantallas.feature no dice «cada objetivo tiene 20 ítems»), y sin ellos no hay ningún intento y
+// la fila sigue «Sin practicar». Los 20 que lleva el feature de MAST (dominio.feature) hacen que el 45 % y el 70 % sean 9 y 14.
+Before({ tags: '@PANT-11.4' }, function () {
+  mundo().contenido().asegurarItemsPorObjetivo(ITEMS_POR_OBJETIVO);
 });
 
 Then('la fila de {objetivo} enseña una barra llena hasta el {fraccion}', (objetivo: string, acierto: number) => {

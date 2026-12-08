@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { ColorDeRango, ObjetivoDeProgreso } from '../../../src/aplicacion/pant/pantallas.ts';
 import type { ModoDeColor, TemaVisible } from '../../../src/aplicacion/pant/temas.ts';
 import type { Mundo } from './mundo.ts';
-import { dominarEl, hacerPruebaDeRetencion, irAlDia } from './rangos.ts';
+import { ITEMS_POR_OBJETIVO, dominarEl, hacerPruebaDeRetencion, irAlDia } from './rangos.ts';
 import { aFase, llegarAFase, llevarAcierto, progresoDe } from './acciones.ts';
 import { presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';
@@ -36,14 +38,38 @@ export function colorDe(nombre: string): ColorDeRango {
   return presente(COLOR_DE_RANGO[nombre], `ningún color para «${nombre}»`);
 }
 
-/** El color de un tema en un modo, que tiene que existir: los temas llevan los de los rangos y las fases (PANT-13). */
+const RANGOS_CSS = readFileSync(
+  path.join(process.cwd(), 'docs', 'areas', 'PANT', 'maquetas', 'componentes', 'rangos.css'),
+  'utf8',
+);
+
+/** La variable de `rangos.css` de cada color: todos van con `light-dark`, salvo la tinta, que es la misma en claro y en oscuro. */
+function variableDelColor(color: ColorDeRango | `${ColorDeRango}-tinta`): string {
+  if (color.endsWith('-tinta')) {
+    return 'rango-tinta';
+  }
+  return color === 'sin-rango' ? 'rango-sin' : color;
+}
+
+/**
+ * El color de un rango o de una fase en un modo, con o sin tinta (PANT-13). Los colores de los rangos y de las fases no están en
+ * `tema.colores`, que lleva solo los 25 de cada tema (PANT-4 a 6): son los mismos en los cuatro temas y salen de la maqueta
+ * `componentes/rangos.css`, que es lo que `src/interfaz/` reproduce (`COLORES_DE_RANGO` de `temas-de-fabrica.ts`). Como
+ * `soporte/temas-de-fabrica.ts`, la leen de `docs/` porque la aceptación no importa de `src/dominio/` (la capa `aceptacion-contra-la-capa-de-aplicacion`).
+ * El tema va para decir de cuál se habla en el mensaje de error.
+ */
 export function colorDelTema(
   tema: TemaVisible,
   color: ColorDeRango | `${ColorDeRango}-tinta`,
   modo: ModoDeColor,
 ): string {
-  const colores = tema.colores as Readonly<Record<string, Readonly<Record<ModoDeColor, string>> | undefined>>;
-  return presente(colores[color]?.[modo], `el color «${color}» en el modo «${modo}» del tema «${tema.nombre}»`);
+  const variable = variableDelColor(color);
+  const declarado = new RegExp(
+    `--${variable}: (?:light-dark\\((#[\\da-f]{6}), (#[\\da-f]{6})\\)|(#[\\da-f]{6}));`,
+    'u',
+  ).exec(RANGOS_CSS);
+  const hex = declarado?.[3] ?? (modo === 'claro' ? declarado?.[1] : declarado?.[2]);
+  return presente(hex, `el color «${color}» en el modo «${modo}» del tema «${tema.nombre}»`);
 }
 
 const ACIERTO_DE_CADA_NIVEL: Readonly<Record<string, number>> = { I: 0.2, II: 0.6, III: 0.75 };
@@ -53,7 +79,6 @@ const PRUEBAS_DE_CADA_RANGO: Readonly<Record<string, readonly string[]>> = {
   Oro: ['2026-03-09'],
   Diamante: ['2026-03-09', '2026-03-30'],
 };
-const ITEMS_POR_OBJETIVO = 20;
 
 /**
  * Deja al objetivo en el estado que dice el feature: «sin practicar y abierto», «cerrado», «Bronce I» a «Bronce III», «Plata», «Oro»
