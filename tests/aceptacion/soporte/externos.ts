@@ -158,8 +158,11 @@ export class IaDePrueba implements RedactorIa {
   readonly documentosPedidos: string[] = [];
   readonly peticiones: PeticionALaIa[] = [];
 
-  redactar(peticion: PeticionALaIa): Promise<unknown> {
-    this.documentosPedidos.push(peticion.documento);
+  redactar(pedida: Parameters<RedactorIa['redactar']>[0]): Promise<unknown> {
+    const peticion = pedida as PeticionALaIa;
+    if ('documento' in pedida) {
+      this.documentosPedidos.push(pedida.documento);
+    }
     this.peticiones.push(peticion);
     return Promise.resolve(this.respuestaSegun === undefined ? this.respuesta : this.respuestaSegun(peticion));
   }

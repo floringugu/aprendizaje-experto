@@ -18,7 +18,8 @@ function objetivoAprobado(actual: Mundo, id: string): ObjetivoConNombre {
 /** Deja `cambios` en el objetivo aprobado y apunta qué id lleva cada nombre. */
 function cambiarAprobado(actual: Mundo, id: string, cambios: { nombre?: string; icono?: string }): void {
   objetivoAprobado(actual, id);
-  actual.contenido().cambiarObjetivo(id, cambios as Partial<ObjetivoContenido>);
+  const cambiosAlObjetivo: Partial<ObjetivoConNombre> = cambios;
+  actual.contenido().cambiarObjetivo(id, cambiosAlObjetivo);
   if (cambios.nombre !== undefined) {
     actual.nombresEIconos.idsPorNombre.set(cambios.nombre, id);
   }
