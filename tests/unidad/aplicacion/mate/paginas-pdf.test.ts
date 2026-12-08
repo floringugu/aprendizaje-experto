@@ -133,7 +133,12 @@ describe('cortarPdf', () => {
 
   it.each([
     ['sin pdfseparate instalado', () => vi.stubEnv('PATH', carpetaNueva('sin-poppler-'))],
-    ['con pdfseparate pero sin pdfunite y un trozo de varias páginas', () => soloConProgramas('pdfseparate')],
+    [
+      'con pdfseparate pero sin pdfunite y un trozo de varias páginas',
+      () => {
+        soloConProgramas('pdfseparate');
+      },
+    ],
   ])('%s se rechaza con falta_poppler y su motivo', async (_caso, sinPoppler) => {
     sinPoppler();
 
