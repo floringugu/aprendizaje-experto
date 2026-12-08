@@ -139,12 +139,29 @@ Característica: Material del dominio y borradores
     La IA puede ser la API de Claude, la suscripción de Claude Code o un modelo local. Cuál se usa
     por defecto se decide al diseñar el mecanismo del área.
 
-    La IA lee el PDF de un documento que es un PDF, con sus imágenes, y el texto de una página web, el
-    que se sacó al añadirla: es el mismo texto con el que la aplicación comprueba las citas (MATE-3),
-    así que una cita sacada de él se puede comprobar, y un código HTML o una entidad no cambian el
+    De un documento que es un PDF (el original, el que sacó LibreOffice de un PPTX o un DOCX, o la
+    copia de una URL que sirve un PDF), la IA recibe dos cosas a la vez: el PDF, con sus imágenes, y su
+    texto, con «--- Página N ---» delante de cada página. El texto es el mismo con el que la aplicación
+    comprueba las citas (MATE-3), y la IA copia de él el fragmento de cada cita: de un PDF solo, 17 de
+    20 piezas salieron con «Cita no encontrada», porque la IA copia lo que ve («first», «A[i]») y el
+    texto guardado dice «ﬁrst» o «AŒi»; con el texto delante se encontraron 22 de 25 (medido el
+    08-12-2026). De una página web, la IA recibe solo su texto, el que se sacó al añadirla, y ningún PDF:
+    así una cita sacada de él se puede comprobar, y un código HTML o una entidad no cambian el
     fragmento. De un PDF, la IA puede redactar una pieza a partir de una página sin texto, leyendo su
     imagen; su cita no se puede comprobar, y lleva «Cita no encontrada» (MATE-3.2). Nada la prohíbe: la
     persona la ve marcada y decide. Es decisión del autor.
+
+    La IA lee como mucho 20 páginas de un PDF de una vez, y las lee enteras (medido el 08-12-2026 con
+    un libro de 1.313 páginas): ese es el máximo de páginas por borrador
+    (config/parametros/maximo_paginas_por_borrador.json). Un PDF con ese número de páginas o menos se
+    redacta entero. Uno con más se redacta por trozos: la persona elige «Desde» y «Hasta», la IA recibe
+    un PDF con solo esas páginas y su texto, y la petición le dice qué páginas del documento son, para
+    que dé el lugar de cada cita con la numeración del documento entero y no con la del trozo. Una
+    página web no lleva páginas. Material recuerda qué páginas de cada documento se han redactado y
+    propone el trozo siguiente. Un trozo cuenta como redactado cuando la IA entrega el borrador, aunque
+    después se descarten sus piezas; si la IA falla o pasa de 10 minutos, no cuenta. Los escenarios que
+    no dicen cuántas páginas tiene un PDF hablan de uno de 20 páginas o menos. Es decisión del dueño
+    (08-12-2026, ticket specs-paginas-redactar).
 
     La IA nunca marca un ítem para el diagnóstico. Con un solo documento no sabe cuál es el núcleo
     conceptual del dominio, y un ítem trivial marcado haría que un novato diera el objetivo por
@@ -170,7 +187,9 @@ Característica: Material del dominio y borradores
     variante cada reservado, y la persona corrige lo que no le cuadre al revisar (MATE-4.12). Si
     la transferencia falla y no quedan reservados por responder, la persona puede pedir más
     reservados de un objetivo (MAST-6.12, MAST-6.13): el borrador lleva solo ítems reservados, y la petición
-    incluye los enunciados de los ítems que ya tiene el objetivo, para que el caso sea otro.
+    incluye los enunciados de los ítems que ya tiene el objetivo, para que el caso sea otro. De un PDF
+    de más de 20 páginas, la petición lleva también el trozo elegido, con el mismo máximo, el PDF
+    cortado y su texto; ese trozo no cuenta como redactado, porque solo pide reservados de un objetivo.
 
     @MATE-2.1 @extrapolacion
     Esquema del escenario: Cada pieza redactada va al borrador con su fuente
