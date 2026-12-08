@@ -59,3 +59,10 @@ Dos detalles que vio el orquestador al revisar las capturas:
 1. **«Progreso» se construye ya, con el nombre de respaldo.** El nombre y el icono reales llegan después con `mate-iconos-datos` y los pone `pant-iconos-nombres`; los escenarios que los necesitan siguen en rojo hasta entonces («pant-rangos ya, con respaldo (recomendado)»).
 2. **Espera a `pant-iconos-dibujos`**, que pasa los dibujos de los iconos a la aplicación y escribe la regla del recorte («Un ticket pequeño antes (recomendado)»).
 3. **Las páginas de revisión y aviso de la maqueta son de `mate-iconos-revision`, y el cierre de PANT, de `pant-iconos-nombres`** (resumen de la entrevista, confirmado por el dueño).
+
+## Dudas
+
+**¿Cómo llegan los colores de rango y de fase a `tema.colores` para que PANT-13.1 pase?** Respuesta: pendiente.
+- **Hallazgo.** Los pasos de PANT-13 leen los colores con `colorDelTema(tema, 'rango-bronce', modo)` (`tests/aceptacion/soporte/rangos-pant.ts`), o sea de `tema.colores`. Pero `tests/aceptacion/pasos/temas.ts:79` y `:91` y `tests/aceptacion/soporte/temas-de-fabrica.ts:20` exigen que `tema.colores` tenga exactamente los 25 colores de siempre: con los 18 nuevos dentro fallan 5 escenarios de PANT-4 a 6, que hoy pasan. Una fase impl no puede tocar `tests/aceptacion/`.
+- **Propuesta (recomendada).** Los 18 colores quedan fuera de `tema.colores` (`COLORES_DE_RANGO` y `comprobarColoresDeRango` en `src/dominio/pant/`, ya hechos y con pruebas unitarias; coinciden con `rangos.css`). PANT-13.1 se queda en rojo en `config/en-rojo/`, y un ticket de la fase aceptacion pasa los 18 colores al soporte de temas (25 + 18) o hace que los pasos de PANT-13 los lean de `COLORES_DE_RANGO`; con eso, un ticket impl los mete en `tema.colores` si se quiere.
+- **Alternativa.** Meter los 18 en `tema.colores` ahora y ampliar a mano el soporte de aceptación: exige que el dueño autorice a este carril a tocar `tests/aceptacion/`.
