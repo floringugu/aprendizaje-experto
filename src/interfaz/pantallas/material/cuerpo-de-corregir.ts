@@ -9,6 +9,7 @@ import { CON_ARTICULO } from './pieza-de-revision.ts';
 import { RUTA_DE_CORREGIR } from './vista-corregir.ts';
 import type { VistaDeCorregir } from './vista-corregir.ts';
 import { enlaceDeVerTodos } from './vista-iconos.ts';
+import { campoOculto } from './cuerpo-de-revision.ts';
 
 // El cuerpo de Corregir una pieza, sin la aplicación: lo pinta `../mate-corregir.ts`. Sin CSS nuevo salvo los `textarea`
 // (`hoja-dialogo.css`): son las clases de la hoja servida (`.campo`, `.campo__error`, `.interruptor`, `.fila`, `.boton`).
@@ -99,10 +100,6 @@ function camposPropios(vista: VistaDeCorregir): readonly CampoDelFormulario[] {
   }
 }
 
-/** El campo oculto de un formulario: lo que no se ve pero tiene que llegar al servidor. */
-function campoOculto(nombre: string, valor: string): string {
-  return `<input type="hidden" name="${nombre}" value="${escapar(valor)}">`;
-}
 
 /**
  * Los atributos que enlazan el control con lo que lo explica para el lector de pantalla: su ayuda, si la tiene, y con error

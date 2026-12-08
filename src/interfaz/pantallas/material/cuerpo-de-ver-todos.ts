@@ -4,6 +4,7 @@ import { escapar } from '../../render/documento.ts';
 import { rejillaDeIconos } from './rejilla-de-iconos.ts';
 import { RUTA_DE_VER_TODOS } from './vista-iconos.ts';
 import type { DesdeDondeSeVienen } from './vista-iconos.ts';
+import { campoOculto, FLECHA_DE_VOLVER } from './cuerpo-de-revision.ts';
 
 // El cuerpo de «Ver todos» (MATE-10.18 y 10.19), sin la aplicación: lo pinta `../mate-iconos.ts`. Maqueta:
 // `docs/areas/PANT/maquetas/revision-icono-todos.html`. Sin CSS nuevo: `.rejilla` y `.rejilla__opcion` de `revision-iconos.css`.
@@ -22,8 +23,6 @@ export interface VistaDeVerTodos {
   readonly volver: string;
 }
 
-const FLECHA = '<svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-
 /** Lo que dice el enlace de volver, según la pantalla de la que se viene. */
 const TEXTO_DE_VOLVER: Readonly<Record<DesdeDondeSeVienen, string>> = {
   corregir: 'Volver a la corrección',
@@ -32,7 +31,7 @@ const TEXTO_DE_VOLVER: Readonly<Record<DesdeDondeSeVienen, string>> = {
 
 /** El enlace de volver: la flecha y el texto de la pantalla de origen. */
 function enlaceDeVolver(vista: VistaDeVerTodos): string {
-  return `<a class="boton boton--secundario boton--volver" href="${escapar(vista.volver)}">${FLECHA}${TEXTO_DE_VOLVER[vista.desde]}</a>`;
+  return `<a class="boton boton--secundario boton--volver" href="${escapar(vista.volver)}">${FLECHA_DE_VOLVER}${TEXTO_DE_VOLVER[vista.desde]}</a>`;
 }
 
 /** La frase «Para «nombre».»; sin nombre del objetivo no hay frase. */
@@ -40,10 +39,6 @@ function fraseDelObjetivo(nombre: string | undefined): string {
   return nombre === undefined ? '' : `<p class="texto-suave">Para «${escapar(nombre)}».</p>`;
 }
 
-/** Un campo oculto: lo que no se ve pero tiene que llegar al servidor con el icono. */
-function campoOculto(nombre: string, valor: string): string {
-  return `<input type="hidden" name="${nombre}" value="${escapar(valor)}">`;
-}
 
 /**
  * Los campos ocultos del formulario. El filtro solo importa al volver a Corregir, y solo si no es el de por defecto

@@ -34,7 +34,7 @@ export const FLECHA_DE_VOLVER =
   '<svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 /** El campo oculto de un formulario: lo que no se ve pero tiene que llegar al servidor. */
-function campoOculto(nombre: string, valor: string): string {
+export function campoOculto(nombre: string, valor: string): string {
   return `<input type="hidden" name="${nombre}" value="${escapar(valor)}">`;
 }
 

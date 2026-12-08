@@ -10,8 +10,6 @@ import { catalogoDeIconos, reglasDeNombre } from './nombres-de-objetivos.ts';
 import {
   aprobarLasPropuestas,
   apartadoDeLosNombres,
-  MARCA_POR_REVISAR,
-  TITULO_DE_LOS_NOMBRES,
   conPropuestas,
   corregirLaPropuesta,
   filasDeLaRevision,
@@ -40,10 +38,6 @@ interface Pedido {
   readonly dominio: string;
   readonly pedir: readonly ObjetivoSinNombre[];
 }
-
-// El apartado de «Material» de los nombres y los iconos y su marca (MATE-10.9) viven con su condición, en
-// `propuestas-de-nombre.ts`; se reexportan aquí para quien ya los importaba de este módulo.
-export { MARCA_POR_REVISAR, TITULO_DE_LOS_NOMBRES };
 
 const MOTIVO_SIN_RESPUESTA_DE_LA_IA = 'No se pudieron pedir los nombres y los iconos a la IA.';
 
@@ -88,7 +82,7 @@ const MOTIVO_SIN_RESPUESTA_DE_LA_IA = 'No se pudieron pedir los nombres y los ic
  *   `nombresDeLosIconos(catalogo)` con el catálogo de `catalogoDeIconos(leerParametros())`.
  * - `verTodosLosIconos({ dominio, objetivo })`: igual de rechazo y de `elegido`; `ambitos` es el catálogo configurado,
  *   cada ámbito con los ids de sus iconos, en su orden, y `nombresDeLosIconos` como arriba.
- * - `apartadosDeMaterial({ dominio })`: `[apartadoDeLosNombres(mesa)]` si lo hay, y `[]` si no: con la marca «Por revisar»
+ * - `apartadosDeMaterial({ dominio })`: `[apartadoDeLosNombres(mesa, hayIa)]` si lo hay, y `[]` si no: con la marca «Por revisar»
  *   si el borrador tiene alguna propuesta, sin marca si no la hay, no hay IA configurada y algún objetivo aprobado no
  *   tiene nombre o icono (MATE-10.14), y `[]` en los demás casos (con IA y sin propuestas, o con todos con nombre e
  *   icono, también tras aprobar las propuestas).

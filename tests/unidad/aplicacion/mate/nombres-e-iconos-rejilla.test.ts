@@ -1,11 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
-import {
-  crearCasosDeNombresEIconos,
-  MARCA_POR_REVISAR,
-  TITULO_DE_LOS_NOMBRES,
-} from '../../../../src/aplicacion/mate/nombres-e-iconos.ts';
+import { crearCasosDeNombresEIconos } from '../../../../src/aplicacion/mate/nombres-e-iconos.ts';
+import { MARCA_POR_REVISAR, TITULO_DE_LOS_NOMBRES } from '../../../../src/aplicacion/mate/propuestas-de-nombre.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
 import { escribirMesa, mesaDe, objetivo } from '../comun/revision-fabricas.ts';
 import { entorno, iaQueContesta, MESA, nombrado, PETICION, propuesta } from './nombres-e-iconos-fabricas.ts';

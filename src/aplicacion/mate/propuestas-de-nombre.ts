@@ -24,15 +24,18 @@ export interface ObjetivoSinNombre {
   readonly instruccion: string;
 }
 
+/** Al objetivo aprobado le falta el `nombre` o el `icono`: la única regla de «sin nombre» (MATE-10.7, 10.14). */
+const leFaltaNombreOIcono = ({ nombre, icono }: ObjetivoContenido): boolean => nombre === undefined || icono === undefined;
+
 /**
  * Los objetivos del aprobado, en su orden, que no tienen `nombre` o no tienen `icono` y que no tienen propuesta en
  * `propuestas_de_nombre` del borrador (MATE-10.7, 10.9). Los pendientes del borrador no cuentan: su nombre lo da la
  * redacción (MATE-10.1).
  */
 export function objetivosSinNombre(mesa: Mesa): readonly ObjetivoSinNombre[] {
-  const conPropuesta = new Set((mesa.borrador.propuestas_de_nombre ?? []).map(({ objetivo }) => objetivo));
+  const conPropuesta = new Set(propuestasDe(mesa).map(({ objetivo }) => objetivo));
   return mesa.aprobado.objetivos
-    .filter(({ id, nombre, icono }) => (nombre === undefined || icono === undefined) && !conPropuesta.has(id))
+    .filter((objetivo) => leFaltaNombreOIcono(objetivo) && !conPropuesta.has(objetivo.id))
     .map(({ id, instruccion }) => ({ objetivo: id, instruccion }));
 }
 
@@ -53,7 +56,7 @@ export const MARCA_POR_REVISAR = 'Por revisar';
  * IA, sin propuestas no sale: la aplicación pide los nombres que faltan al abrir (MATE-10.7).
  */
 export function apartadoDeLosNombres(mesa: Mesa, hayIa: boolean): ApartadoDeLosNombres | undefined {
-  if ((mesa.borrador.propuestas_de_nombre ?? []).length > 0) {
+  if (propuestasDe(mesa).length > 0) {
     return { titulo: TITULO_DE_LOS_NOMBRES, marca: MARCA_POR_REVISAR };
   }
   const faltan = !hayIa && objetivosSinNombre(mesa).length > 0;
@@ -66,7 +69,7 @@ export function apartadoDeLosNombres(mesa: Mesa, hayIa: boolean): ApartadoDeLosN
  */
 export function conPropuestas(mesa: Mesa, nuevas: readonly PropuestaDeNombreGuardada[]): Mesa {
   // Una a una, para que también se sustituya si la misma lista nueva repite un objetivo.
-  const propuestas = nuevas.reduce(anadirOSustituir, mesa.borrador.propuestas_de_nombre ?? []);
+  const propuestas = nuevas.reduce(anadirOSustituir, propuestasDe(mesa));
   return { ...mesa, borrador: { ...mesa.borrador, propuestas_de_nombre: propuestas } };
 }
 
@@ -86,7 +89,7 @@ function anadirOSustituir(
  * `propuestas_de_nombre` entera, no la deja vacía.
  */
 export function aprobarLasPropuestas(mesa: Mesa): Mesa {
-  const propuestas = mesa.borrador.propuestas_de_nombre ?? [];
+  const propuestas = propuestasDe(mesa);
   const objetivos = mesa.aprobado.objetivos.map((objetivo) => {
     const propuesta = propuestas.find(({ objetivo: id }) => id === objetivo.id);
     return propuesta === undefined ? objetivo : conLaPropuesta(objetivo, propuesta);
@@ -241,14 +244,16 @@ export const MARCA_DE_LA_IA = 'Propuesto por la IA';
 export function filasDeLaRevision(mesa: Mesa): readonly PropuestaDeNombre[] {
   return mesa.aprobado.objetivos.flatMap((objetivo) => {
     const propuesta = propuestaDe(mesa, objetivo.id);
-    const faltaAlgo = objetivo.nombre === undefined || objetivo.icono === undefined;
-    return propuesta !== undefined || faltaAlgo ? [filaDeLaRevision(objetivo, propuesta)] : [];
+    return propuesta !== undefined || leFaltaNombreOIcono(objetivo) ? [filaDeLaRevision(objetivo, propuesta)] : [];
   });
 }
 
+/** Las propuestas de nombre del borrador, vacías si no hay ninguna. */
+const propuestasDe = (mesa: Mesa): readonly PropuestaDeNombreGuardada[] => mesa.borrador.propuestas_de_nombre ?? [];
+
 /** La propuesta del borrador para ese objetivo, si la hay. */
 function propuestaDe(mesa: Mesa, objetivo: string): PropuestaDeNombreGuardada | undefined {
-  return (mesa.borrador.propuestas_de_nombre ?? []).find((propuesta) => propuesta.objetivo === objetivo);
+  return propuestasDe(mesa).find((propuesta) => propuesta.objetivo === objetivo);
 }
 
 /** La fila de un objetivo: lo de la propuesta manda sobre lo aprobado, y lo que falta se rellena. */
@@ -305,9 +310,7 @@ export function rejillaDelObjetivo(mesa: Mesa, objetivo: string): IconosDelObjet
 
 /** El objetivo aprobado con ese id al que le falta el nombre o el icono, si lo hay (MATE-10.14). */
 function aprobadoSinNombre(mesa: Mesa, objetivo: string): ObjetivoContenido | undefined {
-  return mesa.aprobado.objetivos.find(
-    ({ id, nombre, icono }) => id === objetivo && (nombre === undefined || icono === undefined),
-  );
+  return mesa.aprobado.objetivos.find((aprobado) => aprobado.id === objetivo && leFaltaNombreOIcono(aprobado));
 }
 
 /**
