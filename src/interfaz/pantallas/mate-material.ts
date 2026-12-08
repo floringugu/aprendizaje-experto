@@ -3,7 +3,9 @@ import { aceptar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { LimiteDeUsoDeLaIa } from '../../aplicacion/mate/limite-de-uso.ts';
 import { escapar } from '../render/documento.ts';
+import { pedirNombresAlAbrir } from '../render/pedir-nombres.ts';
 import type { PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
+import { itemsDeLosApartados } from './material/apartados-de-material.ts';
 import { accionDeLaUrl, accionDeSubir, accionSobreElDominio } from './material/acciones-de-material.ts';
 import { gastarElAvisoDeSubida, gastarLosAnadidos } from './material/anadidos.ts';
 import { dominiosDeHoy } from './material/dominios-de-hoy.ts';
@@ -93,10 +95,12 @@ function formularioDeRedactar(dominio: string, documentos: readonly string[]): s
 
 /** El bloque del material. Mientras se redacta no se ofrece redactar otra vez: la aplicación lo ignoraría. */
 function bloqueDelMaterial(vista: VistaDeMaterial, dominio: string): string {
+  const apartados = itemsDeLosApartados(dominio, vista.apartados);
+  const sinDocumentos = apartados === '' ? '' : `<ul class="lista">${apartados}</ul>`;
   const lista =
     vista.documentos.length === 0
-      ? '<p>Aún no hay material de este dominio.</p>'
-      : `<ul class="lista">${vista.documentos.map(itemDelDocumento).join('')}</ul>`;
+      ? `<p>Aún no hay material de este dominio.</p>${sinDocumentos}`
+      : `<ul class="lista">${vista.documentos.map(itemDelDocumento).join('')}${apartados}</ul>`;
   const redactar =
     vista.documentos.length === 0 || vista.borrador.estado === 'redactando'
       ? ''
@@ -185,7 +189,11 @@ function bloqueDeAnadir(dominio: string, anadidos: readonly ResultadoDeAnadir[])
  *    mayúsculas: PDF, PPTX, DOCX), o «Aún no hay material de este dominio.» sin documentos. Con documentos y sin
  *    `redactando`, el formulario `POST` a `RUTA_DE_REDACTAR` con el `dominio` oculto, el documento (un `input` oculto si
  *    solo hay uno; si hay varios, un `select name="documento"` con su `label` «Documento») y el botón
- *    `boton boton--secundario boton--ancho` «Redactar un borrador».
+ *    `boton boton--secundario boton--ancho` «Redactar un borrador». Tras los documentos, en la misma lista, los apartados con
+ *    aviso (`apartados`, `material/apartados-de-material.ts`): «Nombres e iconos de los objetivos», enlace a la revisión, con
+ *    la marca «Por revisar» si hay una propuesta (MATE-10.9) y sin marca si no (MATE-10.14); sin documentos, van en su
+ *    propia lista bajo «Aún no hay material…». Abrir esta pantalla pide a la IA los nombres que faltan sin esperarla
+ *    (`pedirNombresAlAbrir`, MATE-10.7).
  * 3. El bloque «Añadir material» (`titulo-anadir`), con lo de `anadidos` y, en este orden:
  *    - si hay resultados de origen `fichero`, su resumen (`material/resumen-de-anadidos.ts`): `<div
  *      id="anadido-ficheros" role="status" tabindex="-1">` con un `<p>` de titular y una `ul.lista` con una `li` por
@@ -295,11 +303,15 @@ function vistaDelDominio(
     return material.campo === 'dominio' ? aceptar({ ...sinDominio, errorDelDominio: material.motivo }) : material;
   }
   const anadidos = gastarLosAnadidos(dominio);
+  // MATE-10.7: abrir Material pide a la IA los nombres que faltan; lo que conteste se verá en la siguiente apertura.
+  pedirNombresAlAbrir(aplicacion, dominio);
+  const apartados = aplicacion.apartadosDeMaterial({ dominio });
   return aceptar({
     ...indice,
     dominio,
     documentos: material.valor,
     borrador: borradorDe(aplicacion, dominio),
+    ...(apartados.ok && apartados.valor.length > 0 ? { apartados: apartados.valor } : {}),
     ...(anadidos.length === 0 ? {} : { anadidos }),
   });
 }
