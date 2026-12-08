@@ -100,7 +100,6 @@ function camposPropios(vista: VistaDeCorregir): readonly CampoDelFormulario[] {
   }
 }
 
-
 /**
  * Los atributos que enlazan el control con lo que lo explica para el lector de pantalla: su ayuda, si la tiene, y con error
  * `aria-invalid` y el error, que se lee primero.

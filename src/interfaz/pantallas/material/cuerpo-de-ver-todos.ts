@@ -39,7 +39,6 @@ function fraseDelObjetivo(nombre: string | undefined): string {
   return nombre === undefined ? '' : `<p class="texto-suave">Para «${escapar(nombre)}».</p>`;
 }
 
-
 /**
  * Los campos ocultos del formulario. El filtro solo importa al volver a Corregir, y solo si no es el de por defecto
  * (`pendientes`): sin él, el servidor lo lee como `pendientes`.

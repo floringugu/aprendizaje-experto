@@ -45,7 +45,6 @@ const FRASE_CON_IA =
 const FRASE_SIN_IA =
   'Escribe un nombre corto y elige un icono para cada objetivo. «Progreso» enseña lo que escribas mientras no lo apruebes.';
 
-
 /** El motivo de un rechazo, con el `id` al que apunta el ancla de la redirección (`#error-<id>`). */
 function motivoDelRechazo(id: string, motivo: string): string {
   return `<p class="campo__error" id="error-${id}" role="alert" tabindex="-1">${escapar(motivo)}</p>`;
