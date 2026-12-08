@@ -21,3 +21,16 @@ estado: abierto
 
 1. **TARE en cuatro partes**: esta, `tare-evaluaciones`, `tare-pantallas` y `tare-cierre`.
 2. **Una tras otra**: `tare-evaluaciones` espera a esta, porque necesita las tareas practicadas y comparte `casos-de-tareas.ts`.
+
+## Diseño
+
+**Interfaz elegida: un conjunto de ids practicados, y la siguiente se calcula en cada petición.**
+
+- `src/dominio/tare/orden-de-practica.ts`: `siguienteTareaPorPracticar(ids, practicadas)` (pura): el primer id de `ids` (el orden del contenido aprobado) que no está en `practicadas`, o `undefined` si no queda ninguno. El borrador no entra porque `ids` sale solo del contenido aprobado.
+- `src/aplicacion/tare/estado-tareas.ts`: `TareasDelDominio`, la parte `tareas` de `estado-partes.ts`. Guarda los ids practicados en el orden en que se practicaron. Métodos: `practicadas` (lectura), `marcar(id)` (cuenta como cambio de `progreso.json`, PANT-2, y es idempotente), `restaurar(ids)` (sin contar cambio) y `cambios`. No sabe de contenido ni de fases.
+- `src/aplicacion/tare/practica.ts`: los dos casos. `pedirTarea` rechaza fuera de `avanzado_experto` (`causa` `fase_no_avanzada`) y cuando no queda ninguna (`causa` `sin_tareas_por_practicar`); si no, presenta la siguiente con su enunciado, su rúbrica, su `fuente` (el texto profesional, TARE-1.5) y `pideAutoevaluacion: false`, y la marca. `consultarTareas` lista todas las del contenido en su orden con `practicada`.
+- `src/aplicacion/comun/persistencia-tareas.ts`: `"tareas"?: ["T1", …]` en cada dominio, con el patrón de `persistencia-examen.ts`: una lista vacía no se escribe y un fichero anterior carga sin ninguna practicada. Un id que ya no está en el contenido se conserva en el fichero (no se pierde si el contenido cambia) y no cuenta al listar.
+
+La interfaz es pequeña y oculta el orden y el cálculo de «la siguiente»: quien llama no sabe si hay cursor, y `tare-evaluaciones` solo lee `practicadas`.
+
+**Descartada: un cursor (el índice de la siguiente tarea), con `pedirTarea` avanzándolo.** Es lo más corto de guardar (un número) y `consultarTareas` saldría de «las primeras `n`». Se descarta porque el contenido cambia: al aprobar una tarea de la revisión del material con `antes_de` (MATE-4.11) entra en medio del orden, y el índice haría pasar por practicada una tarea nueva o repetir otra ya hecha. Un conjunto de ids no depende del orden del contenido. Además `tare-evaluaciones` necesita saber si una tarea concreta se practicó, y con un cursor tendría que repetir la cuenta del orden.
