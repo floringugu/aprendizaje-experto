@@ -37,7 +37,7 @@ La interfaz es pequeña y oculta el orden y el cálculo de «la siguiente»: qui
 
 ## Dudas
 
-**¿Quién arregla el paso de TARE-1.6, que no pasa por el soporte y no por el código?** Respuesta: pendiente.
+**¿Quién arregla el paso de TARE-1.6, que no pasa por el soporte y no por el código?** Respuesta: la arregla `tare-pasos-tareas-agotadas` (08-12-2026).
 - **Hallazgo.** `config/en-rojo/TARE-1.6` sigue en el rojo. El paso «Cuando pide tareas de práctica hasta que no quedan más» (`tests/aceptacion/pasos/borradores-en-sesiones.ts:148`) llama a `actual.aplicacion()` en vez de `actual.listo()`: la preparación pendiente de los «Dado» (la fase «avanzado_experto») no se ejecuta, `pedirTarea` rechaza con `fase_no_avanzada` y el «Entonces» falla con «No se le presentó nada a la persona» (`borradores-en-sesiones.ts:70`). Con `listo()` en esa línea, el escenario pasa (comprobado en local y revertido: este carril no toca `tests/aceptacion/`).
 - **Propuesta (recomendada).** Un carril de aceptación cambia esa línea a `actual.listo()` y, con él, se borra `config/en-rojo/TARE-1.6`. El código de TARE ya cumple el escenario (T9, solo del borrador, nunca sale).
 - **Alternativa.** Que `pedirTarea` no exija la fase `avanzado_experto`: se descarta, porque la regla dice «en la fase avanzada» y el escenario TARE-1.1 la pone a propósito.

@@ -145,7 +145,7 @@ When('pide tareas de práctica hasta que no quedan más', () => {
   const actual = mundo();
   const pedidas: string[] = [];
   for (let vez = 0; vez < MAXIMO_DE_TAREAS; vez += 1) {
-    const pedida = actual.aplicacion().pedirTarea({ dominio: actual.dominio });
+    const pedida = actual.listo().pedirTarea({ dominio: actual.dominio });
     // Cuando no quedan más, la aplicación dice que no o vuelve a presentar una que ya presentó.
     if (!pedida.ok || pedidas.includes(pedida.valor.tarea)) {
       break;
