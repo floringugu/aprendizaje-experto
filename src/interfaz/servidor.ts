@@ -11,13 +11,13 @@ import { crearTemporizadorDelSistema } from '../infraestructura/mate/temporizado
 import { crearWebConFetch } from '../infraestructura/mate/web-con-fetch.ts';
 import { crearPlanificadorFsrs } from '../infraestructura/plan/planificador-fsrs.ts';
 import { crearIaDeExamenesEnPc } from '../infraestructura/tare/ia-de-examenes-en-pc.ts';
-import { nombresDelServidor } from './filtro.ts';
+import { direccionParaElMovil, nombresDelServidor, origenIndicado } from './filtro.ts';
 import { paginaDeEmparejamiento } from './paginas.ts';
 import { qrEnSvg } from './qr.ts';
 import { cargarPantallas } from './registro-de-pantallas.ts';
 import { iniciarServidor } from './servidor-http.ts';
 
-// La raíz de composición (PANT, «El servidor»): lee `DATOS`, `PUERTO` y `DIRECCION`, compone las `Dependencias` con los
+// La raíz de composición (PANT, «El servidor»): lee `DATOS`, `PUERTO`, `DIRECCION` y `ORIGEN`, compone las `Dependencias` con los
 // adaptadores, abre la aplicación y arranca `node:http`. No lleva lógica: lo que la lleva está en los módulos que
 // llama y se prueba allí. Se arranca con `npm run servidor`.
 
@@ -38,6 +38,13 @@ function carpetaDeDatos(entorno: NodeJS.ProcessEnv): string {
 
 const puerto = Number(process.env['PUERTO'] ?? PUERTO_POR_DEFECTO);
 const { nombre, propios } = nombresDelServidor(process.env['DIRECCION'], networkInterfaces());
+// `ORIGEN` mal escrito no arranca: sin él el dueño creería tener la redirección y `Secure` que no hay.
+const origenLeido = origenIndicado(process.env['ORIGEN']);
+if (!origenLeido.ok) {
+  process.stderr.write(`No arranco: ${origenLeido.motivo}\n`);
+  process.exit(1);
+}
+const origen = origenLeido.valor;
 const carpeta = carpetaDeDatos(process.env);
 const ficheros = crearFicherosEnDisco(carpeta);
 const opcionesDeClaudeCode = { rutaPeticion: path.join(RAIZ, 'config', 'peticion-ia.md') };
@@ -49,7 +56,7 @@ await claudeCode.estado();
 const dependencias: Dependencias = {
   reloj: crearRelojDelSistema(),
   leerParametros: crearLectorDeParametros(path.join(RAIZ, 'config', 'parametros')),
-  direccion: `http://${nombre}:${String(puerto)}`,
+  direccion: direccionParaElMovil(origen, nombre, puerto),
   planificadorFsrs: crearPlanificadorFsrs(),
   ficheros,
   leerIa: () => (claudeCode.haySesion() ? claudeCode.redactor : undefined),
@@ -67,6 +74,7 @@ if (aplicacion.ok) {
     ficheros,
     puerto,
     nombresPropios: propios,
+    ...(origen === undefined ? {} : { origen }),
     carpetas: {
       publica: path.join(import.meta.dirname, 'publico'),
       cliente: path.join(import.meta.dirname, 'cliente'),

@@ -26,6 +26,7 @@ import {
   FRASE_SIN_EMPAREJAR,
   ponerCabecerasDeSeguridad,
   redirigir,
+  redirigirParaSiempre,
 } from './respuestas.ts';
 
 // El servidor `node:http` (PANT, «El servidor»). Traduce HTTP a las llamadas de `Aplicacion` y un modelo de pantalla
@@ -41,6 +42,16 @@ export interface OpcionesServidor {
   /** Los `Host` que valen además de `localhost`, `127.0.0.1` y `[::1]`, sin puerto: la dirección del QR y `DIRECCION`. */
   readonly nombresPropios: readonly string[];
   readonly carpetas: CarpetasEstaticas;
+  /**
+   * El origen HTTPS (`origenIndicado`, de `ORIGEN`), sin barra final; sin él, todo igual que antes. Con él:
+   * - el `Host` del origen (`new URL(origen).host`, sin puerto) vale además de los de loopback, y los de `nombresPropios`
+   *   dejan de valer;
+   * - un `GET` o `HEAD` con otro `Host` que no sea de loopback (`localhost`, `127.0.0.1`, `[::1]`, con cualquier puerto) da
+   *   301 a `<origen><ruta><consulta>`; el resto de peticiones con un `Host` que no vale, el 421 de siempre;
+   * - la cookie `dispositivo` lleva `Secure`.
+   * `/emparejar` no cambia: sigue pidiendo `Host` de loopback con su puerto, y `tailscale serve` llega con el `Host` del origen.
+   */
+  readonly origen?: string;
   /** El QR de un texto, como `<svg>`. */
   readonly dibujarQr: (texto: string) => string;
   /**
@@ -72,8 +83,9 @@ const SEGUNDOS_DE_UN_ANIO = '31536000';
 const CABECERA_DE_PRECARGA = 'Speculation-Rules';
 const REGLAS_DE_PRECARGA = '"/reglas/precarga.json"';
 
-const COOKIE_DEL_DISPOSITIVO = (token: string): string =>
-  `dispositivo=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SEGUNDOS_DE_UN_ANIO}`;
+/** La cookie del dispositivo; con `seguro` (hay `origen` HTTPS), también `Secure`. */
+const COOKIE_DEL_DISPOSITIVO = (token: string, seguro: boolean): string =>
+  `dispositivo=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SEGUNDOS_DE_UN_ANIO}${seguro ? '; Secure' : ''}`;
 
 /** Una petición, la respuesta que se le da y su URL ya leída (la ruta y la consulta). */
 interface Intercambio {
@@ -87,6 +99,8 @@ interface Contexto {
   readonly puerto: () => number;
   /** La huella de los estáticos, calculada una vez al arrancar. */
   readonly huella: string;
+  /** El `Host` del origen (`new URL(origen).host`), calculado una vez; `undefined` si no hay origen. */
+  readonly hostDelOrigen: string | undefined;
 }
 
 function direccionDe(opciones: OpcionesServidor, peticion: IncomingMessage): string | undefined {
@@ -95,6 +109,24 @@ function direccionDe(opciones: OpcionesServidor, peticion: IncomingMessage): str
 
 function hostPermitido(contexto: Contexto, host: string | undefined, nombres: readonly string[]): boolean {
   return host !== undefined && nombres.some((nombre) => host === `${nombre}:${String(contexto.puerto())}`);
+}
+
+/** Si el `Host` es de loopback, con cualquier puerto o sin él: el del PC, que nunca se redirige. */
+function hostEsDeLoopback(host: string): boolean {
+  return NOMBRES_DE_LOOPBACK.some((nombre) => host.startsWith(nombre) && /^(:\d+)?$/.test(host.slice(nombre.length)));
+}
+
+/**
+ * Si el `Host` vale para este servidor. Sin origen: loopback y `nombresPropios`, con el puerto del servidor. Con origen:
+ * loopback con el puerto del servidor, o exactamente el host del origen (`tailscale serve` no pone puerto); los
+ * `nombresPropios` dejan de valer, para que la dirección vieja lleve a la nueva.
+ */
+function hostValeParaElServidor(contexto: Contexto, host: string | undefined): boolean {
+  const { hostDelOrigen, opciones } = contexto;
+  if (hostDelOrigen === undefined) {
+    return hostPermitido(contexto, host, [...NOMBRES_DE_LOOPBACK, ...opciones.nombresPropios]);
+  }
+  return host === hostDelOrigen || hostPermitido(contexto, host, NOMBRES_DE_LOOPBACK);
 }
 
 function emparejarEnElPc(contexto: Contexto, { peticion, respuesta }: Intercambio): void {
@@ -116,7 +148,9 @@ function entrar(contexto: Contexto, url: URL, respuesta: ServerResponse): void {
     enviarProhibido(respuesta, FRASE_CLAVE_QUE_NO_VALE);
     return;
   }
-  redirigir(respuesta, '/', { 'Set-Cookie': COOKIE_DEL_DISPOSITIVO(emparejado.valor.dispositivo) });
+  redirigir(respuesta, '/', {
+    'Set-Cookie': COOKIE_DEL_DISPOSITIVO(emparejado.valor.dispositivo, contexto.hostDelOrigen !== undefined),
+  });
 }
 
 /**
@@ -251,20 +285,48 @@ function intercambioDe(peticion: IncomingMessage, respuesta: ServerResponse): In
   return { peticion, respuesta, url: new URL(peticion.url ?? '/', 'http://servidor') };
 }
 
-/** Filtro de direcciones, `Host` permitido y, después, el reparto por método. */
-async function atender(contexto: Contexto, peticion: IncomingMessage, respuesta: ServerResponse): Promise<void> {
-  const { opciones } = contexto;
-  ponerCabecerasDeSeguridad(respuesta);
-  if (!direccionPermitida(direccionDe(opciones, peticion))) {
-    enviarProhibido(respuesta, FRASE_SIN_EMPAREJAR);
-  } else if (!hostPermitido(contexto, peticion.headers.host, [...NOMBRES_DE_LOOPBACK, ...opciones.nombresPropios])) {
+/**
+ * Un `Host` que no vale. Con origen, un `GET` o `HEAD` cuyo `Host` no es de loopback (la dirección vieja, la de la wifi,
+ * un nombre ajeno) va con 301 a la misma ruta y consulta bajo el origen: se construye con la `url` ya leída y con el
+ * origen de la configuración, así que ningún texto de la petición saca al navegador de él. El resto, el 421 de siempre.
+ */
+function responderAHostQueNoVale(contexto: Contexto, peticion: IncomingMessage, respuesta: ServerResponse): void {
+  const { origen } = contexto.opciones;
+  const { method } = peticion;
+  const { host } = peticion.headers;
+  const esLectura = method === 'GET' || method === 'HEAD';
+  if (origen === undefined || !esLectura || host === undefined || hostEsDeLoopback(host)) {
     enviarHostNoPermitido(respuesta);
-  } else if (peticion.method === 'GET') {
+    return;
+  }
+  const { pathname, search } = intercambioDe(peticion, respuesta).url;
+  redirigirParaSiempre(respuesta, `${origen}${pathname}${search}`);
+}
+
+/** El reparto por método, ya con la dirección y el `Host` aceptados. */
+async function repartirPorMetodo(
+  contexto: Contexto,
+  peticion: IncomingMessage,
+  respuesta: ServerResponse,
+): Promise<void> {
+  if (peticion.method === 'GET') {
     await atenderGet(contexto, intercambioDe(peticion, respuesta));
   } else if (peticion.method === 'POST') {
     await atenderPost(contexto, intercambioDe(peticion, respuesta));
   } else {
     enviarMetodoNoPermitido(respuesta);
+  }
+}
+
+/** Filtro de direcciones, `Host` permitido y, después, el reparto por método. */
+async function atender(contexto: Contexto, peticion: IncomingMessage, respuesta: ServerResponse): Promise<void> {
+  ponerCabecerasDeSeguridad(respuesta);
+  if (!direccionPermitida(direccionDe(contexto.opciones, peticion))) {
+    enviarProhibido(respuesta, FRASE_SIN_EMPAREJAR);
+  } else if (!hostValeParaElServidor(contexto, peticion.headers.host)) {
+    responderAHostQueNoVale(contexto, peticion, respuesta);
+  } else {
+    await repartirPorMetodo(contexto, peticion, respuesta);
   }
 }
 
@@ -281,7 +343,13 @@ function escuchar(servidor: Server, puerto: number): Promise<void> {
 /** Arranca el servidor en `::` (IPv4 e IPv6 a la vez en Linux) y espera a que escuche. */
 export async function iniciarServidor(opciones: OpcionesServidor): Promise<ServidorEnMarcha> {
   const huella = await huellaDeLosEstaticos(opciones.carpetas);
-  const contexto: Contexto = { opciones, huella, puerto: () => (servidor.address() as AddressInfo).port };
+  const hostDelOrigen = opciones.origen === undefined ? undefined : new URL(opciones.origen).host;
+  const contexto: Contexto = {
+    opciones,
+    huella,
+    hostDelOrigen,
+    puerto: () => (servidor.address() as AddressInfo).port,
+  };
   const servidor = createServer((peticion, respuesta) => {
     atender(contexto, peticion, respuesta).catch(() => {
       // Un fallo no previsto no cuenta nada de dentro: 500 sin detalle, y el servidor sigue.

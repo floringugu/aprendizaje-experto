@@ -36,6 +36,8 @@ export interface AjustesDelServidor {
   readonly puerto?: number;
   /** Los nombres (`Host`) propios del PC, además de los de loopback; por defecto, solo `NOMBRE_PROPIO`. */
   readonly nombresPropios?: readonly string[];
+  /** El origen HTTPS (`ORIGEN`), ya normalizado; por defecto, no hay y el servidor se comporta como sin él. */
+  readonly origen?: string;
 }
 
 async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<ServidorDePrueba> {
@@ -53,6 +55,7 @@ async function arrancarServidor(ajustes: AjustesDelServidor = {}): Promise<Servi
     pantallas: ajustes.pantallas ?? (await cargarPantallas(path.join(RAIZ, 'pantallas'))),
     paginaDeEmparejamiento,
     ...(ajustes.direccionRemota === undefined ? {} : { direccionRemota: ajustes.direccionRemota }),
+    ...(ajustes.origen === undefined ? {} : { origen: ajustes.origen }),
   });
   return {
     ...enMarcha,
@@ -73,10 +76,10 @@ export interface Contestacion {
   readonly cuerpo: string;
 }
 
-/** Una petición con un `Host` cualquiera: `fetch` no deja cambiarlo. */
-export function pedirConHost(url: string, host: string): Promise<Contestacion> {
+/** Una petición con un `Host` cualquiera (y el método que se pida, `GET` por defecto): `fetch` no deja cambiarlo. */
+export function pedirConHost(url: string, host: string, metodo = 'GET'): Promise<Contestacion> {
   return new Promise((resolver, rechazar) => {
-    const peticion = request(url, { headers: { Host: host } }, (respuesta) => {
+    const peticion = request(url, { method: metodo, headers: { Host: host } }, (respuesta) => {
       const trozos: Buffer[] = [];
       respuesta.on('data', (trozo: Buffer) => trozos.push(trozo));
       respuesta.on('end', () => {

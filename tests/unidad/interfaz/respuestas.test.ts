@@ -5,6 +5,7 @@ import {
   enviarEstatico,
   enviarFallo,
   ponerCabecerasDeSeguridad,
+  redirigirParaSiempre,
 } from '../../../src/interfaz/respuestas.ts';
 import { pedirConHost, servidorPorTest } from './servidor-de-prueba.ts';
 
@@ -176,5 +177,23 @@ describe('enviarEstatico', () => {
     expect(cabeceras.get('X-Content-Type-Options')).toBe('nosniff');
     expect(cabeceras.get('Referrer-Policy')).toBe('same-origin');
     expect(cabeceras.get('Content-Security-Policy')).toBe("default-src 'self'");
+  });
+});
+
+describe('redirigirParaSiempre', () => {
+  it('contesta 301 con la cabecera Location y sin cuerpo', () => {
+    const cabeceras: Record<string, string> = {};
+    const fin = vi.fn();
+    const respuesta = {
+      statusCode: 0,
+      setHeader: (nombre: string, valor: string) => {
+        cabeceras[nombre] = valor;
+      },
+      end: fin,
+    } as unknown as ServerResponse;
+    redirigirParaSiempre(respuesta, 'https://periciapp.ts.net/material?x=1');
+    expect(respuesta.statusCode).toBe(301);
+    expect(cabeceras['Location']).toBe('https://periciapp.ts.net/material?x=1');
+    expect(fin).toHaveBeenCalledWith('');
   });
 });
