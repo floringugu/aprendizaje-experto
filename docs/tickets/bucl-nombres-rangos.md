@@ -3,7 +3,7 @@ fase: impl
 area: BUCL
 depende: [bucl-rangos, mate-iconos-datos, pant-pasos-iconos]
 toca: [src/aplicacion/bucl/, src/dominio/bucl/, tests/unidad/aplicacion/bucl/, tests/unidad/dominio/bucl/, config/en-rojo/BUCL-4.*, config/cerradas/BUCL, docs/areas/BUCL.md, docs/deuda-diseno.md, docs/tickets/bucl-nombres-rangos.md]
-estado: abierto
+estado: hecho
 ---
 # BUCL: los cambios de rango nombran el objetivo por su nombre
 

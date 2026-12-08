@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { cambiosDeRango } from '../../../../src/aplicacion/bucl/cambios-de-rango.ts';
-import { INICIO, despues, prepararBucle, registrar, situacionDe } from './preparacion-bucle.ts';
+import { DOMINIO, INICIO, despues, prepararBucle, registrar, situacionDe } from './preparacion-bucle.ts';
 import type { Preparado } from './preparacion-bucle.ts';
+import { codificar, objetivo } from '../comun/revision-fabricas.ts';
+import type { ObjetivoContenido } from '../../../../src/aplicacion/comun/contenido.ts';
 
 // El rango de hoy frente al de `entonces` (BUCL-4). Los objetivos del contenido: O1 con 8 ítems (H1 a H4 y P1 a P4),
 // O2 con Q1 y Q2, y O3 con R1. Con un solo ítem el acierto es 0 o 1: fallado, Bronce I; acertado sin dominar,
@@ -11,9 +13,18 @@ const ENTONCES = despues(INICIO, 7);
 const ANTES = despues(INICIO, 3);
 const DESPUES = despues(INICIO, 10);
 
-/** Los cambios de rango de hoy frente a `ENTONCES`. */
+/** Los cambios de rango de hoy frente a `ENTONCES`, sin esperar rechazo. */
 function cambios(preparado: Preparado): Readonly<Record<string, string>> {
-  return cambiosDeRango(preparado.entorno, situacionDe(preparado), ENTONCES);
+  const resultado = cambiosDeRango(preparado.entorno, situacionDe(preparado), { dominio: DOMINIO, entonces: ENTONCES });
+  if (!resultado.ok) throw new Error(resultado.motivo);
+  return resultado.valor;
+}
+
+/** Deja `propuesta` en el borrador del dominio, sin tocar lo aprobado. */
+function proponer(preparado: Preparado, propuesta: { objetivo: string; nombre: string; icono: string }): void {
+  const ruta = `contenido/borradores/${DOMINIO}.json`;
+  const borrador = JSON.parse(new TextDecoder().decode(preparado.ficheros.leer(ruta))) as object;
+  preparado.ficheros.escribir(ruta, codificar({ ...borrador, propuestas_de_nombre: [propuesta] }));
 }
 
 /** El intento de práctica de R1, el único ítem de O3, en esa fecha. */
@@ -46,7 +57,7 @@ describe('cambiosDeRango', () => {
   it('@BUCL-4.1 un objetivo sin rango entonces que tiene un intento después empieza en Bronce I', () => {
     const preparado = prepararBucle();
     intentoDeO3(preparado, false, DESPUES);
-    expect(cambios(preparado)).toStrictEqual({ O3: 'O3 empieza en Bronce I' });
+    expect(cambios(preparado)).toStrictEqual({ O3: 'Integrales empieza en Bronce I' });
   });
 
   it('@BUCL-4.1 con todos los intentos posteriores a entonces, el nivel de Bronce sale del acierto de hoy', () => {
@@ -55,7 +66,7 @@ describe('cambiosDeRango', () => {
     ['H1', 'H2', 'H3', 'H4', 'P1', 'P2', 'P3', 'P4'].forEach((item, posicion) => {
       registrar(preparado.estado, { item, objetivo: 'O1', correcta: posicion < 6, fecha: DESPUES });
     });
-    expect(cambios(preparado)).toStrictEqual({ O1: 'O1 empieza en Bronce III' });
+    expect(cambios(preparado)).toStrictEqual({ O1: 'Límites empieza en Bronce III' });
   });
 
   it('@BUCL-4.1 un objetivo que pasa de Bronce a Plata al dominarse tras entonces, sube', () => {
@@ -63,14 +74,14 @@ describe('cambiosDeRango', () => {
     intentoDeO3(preparado, false, ANTES);
     intentoDeO3(preparado, true, DESPUES);
     dominar(preparado, 'O3', DESPUES);
-    expect(cambios(preparado)).toStrictEqual({ O3: 'O3 sube a Plata' });
+    expect(cambios(preparado)).toStrictEqual({ O3: 'Integrales sube a Plata' });
   });
 
   it('@BUCL-4.1 sube de nivel dentro de Bronce cuando mejora el acierto', () => {
     const preparado = prepararBucle();
     intentoDeO3(preparado, false, ANTES);
     intentoDeO3(preparado, true, DESPUES);
-    expect(cambios(preparado)).toStrictEqual({ O3: 'O3 sube a Bronce III' });
+    expect(cambios(preparado)).toStrictEqual({ O3: 'Integrales sube a Bronce III' });
   });
 
   it('@BUCL-4.1 un objetivo dominado antes de entonces que cae a Bronce después, vuelve', () => {
@@ -79,7 +90,7 @@ describe('cambiosDeRango', () => {
     dominar(preparado, 'O3', ANTES);
     intentoDeO3(preparado, false, DESPUES);
     perderDominio(preparado, 'O3', DESPUES);
-    expect(cambios(preparado)).toStrictEqual({ O3: 'O3 vuelve a Bronce I' });
+    expect(cambios(preparado)).toStrictEqual({ O3: 'Integrales vuelve a Bronce I' });
   });
 
   it('@BUCL-4.3 un objetivo dominado antes de entonces que se pierde y se recupera entre entonces y hoy no cambia', () => {
@@ -108,7 +119,7 @@ describe('cambiosDeRango', () => {
     intentoDeO3(preparado, false, ENTONCES);
     intentoDeO3(preparado, true, DESPUES);
     // Si el intento de entonces no contara, el objetivo «empezaría» en Bronce III en vez de subir a él.
-    expect(cambios(preparado)).toStrictEqual({ O3: 'O3 sube a Bronce III' });
+    expect(cambios(preparado)).toStrictEqual({ O3: 'Integrales sube a Bronce III' });
   });
 
   it('@BUCL-4.1 solo salen los objetivos que cambian, en el orden del contenido', () => {
@@ -119,7 +130,37 @@ describe('cambiosDeRango', () => {
     registrar(preparado.estado, { item: 'H1', objetivo: 'O1', correcta: false, fecha: DESPUES });
     const resultado = cambios(preparado);
     expect(Object.keys(resultado)).toStrictEqual(['O1', 'O3']);
-    expect(resultado).toStrictEqual({ O1: 'O1 empieza en Bronce I', O3: 'O3 empieza en Bronce III' });
+    expect(resultado).toStrictEqual({ O1: 'Límites empieza en Bronce I', O3: 'Integrales empieza en Bronce III' });
+  });
+
+  it('@BUCL-4.1 nombra el objetivo con la propuesta sin aprobar, que manda sobre su nombre aprobado', () => {
+    const preparado = prepararBucle();
+    proponer(preparado, { objetivo: 'O3', nombre: 'Primitivas', icono: 'i2' });
+    intentoDeO3(preparado, true, DESPUES);
+    expect(cambios(preparado)).toStrictEqual({ O3: 'Primitivas empieza en Bronce III' });
+  });
+
+  it('@BUCL-4.1 un objetivo aprobado sin nombre se dice por su instrucción, no por su id', () => {
+    const preparado = prepararBucle();
+    const ruta = `contenido/${DOMINIO}.json`;
+    const aprobado = JSON.parse(new TextDecoder().decode(preparado.ficheros.leer(ruta))) as {
+      objetivos: ObjetivoContenido[];
+    };
+    // `objetivo` de las fábricas no lleva nombre ni icono.
+    const objetivos = aprobado.objetivos.map((pieza) => (pieza.id === 'O3' ? objetivo('O3') : pieza));
+    preparado.ficheros.escribir(ruta, codificar({ ...aprobado, objetivos }));
+    intentoDeO3(preparado, true, DESPUES);
+    expect(cambios(preparado)).toStrictEqual({ O3: 'Instrucción de O3 empieza en Bronce III' });
+  });
+
+  it('rechaza como la respuesta de los nombres si no puede leer la mesa', () => {
+    const preparado = prepararBucle();
+    preparado.ficheros.escribir(`contenido/borradores/${DOMINIO}.json`, new TextEncoder().encode('esto no es JSON'));
+    const resultado = cambiosDeRango(preparado.entorno, situacionDe(preparado), {
+      dominio: DOMINIO,
+      entonces: ENTONCES,
+    });
+    expect(resultado.ok).toBe(false);
   });
 
   it('lee sin escribir: no cambia el avance ni los intentos', () => {

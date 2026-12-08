@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INICIO, despues, ejecutar, prepararBucle, registrar } from './preparacion-bucle.ts';
+import { DOMINIO, INICIO, PETICION, despues, ejecutar, prepararBucle, registrar } from './preparacion-bucle.ts';
 import type { Preparado } from './preparacion-bucle.ts';
 
 // El paso 1 dice qué rangos cambiaron (BUCL-4): con qué día compara `ejecutarBucle` el rango de hoy. R1 es el único
@@ -49,7 +49,7 @@ describe('ejecutarBucle: paso 1, cambios de rango', () => {
     terminarElDiagnostico(preparado);
     // Sin intentos al terminar el diagnóstico y con uno después: el objetivo empieza.
     intentoDeO3(preparado, false, despues(INICIO, 3));
-    expect(cambiosPresentados(preparado)).toStrictEqual({ O3: 'O3 empieza en Bronce I' });
+    expect(cambiosPresentados(preparado)).toStrictEqual({ O3: 'Integrales empieza en Bronce I' });
   });
 
   it('@BUCL-4.4 un intento del diagnóstico ya cuenta como rango del fin del diagnóstico', () => {
@@ -57,13 +57,13 @@ describe('ejecutarBucle: paso 1, cambios de rango', () => {
     registrar(preparado.estado, { item: 'R1', objetivo: 'O3', correcta: false, contexto: 'diagnostico' });
     terminarElDiagnostico(preparado);
     intentoDeO3(preparado, true, despues(INICIO, 3));
-    expect(cambiosPresentados(preparado)).toStrictEqual({ O3: 'O3 sube a Bronce III' });
+    expect(cambiosPresentados(preparado)).toStrictEqual({ O3: 'Integrales sube a Bronce III' });
   });
 
   it('@BUCL-4.1 el segundo bucle compara con el inicio del primero, no con el fin del diagnóstico', () => {
     const preparado = conUnBucleTerminado();
     // Frente al fin del diagnóstico «empezaría» en Bronce III; frente al primer bucle, sube a él desde Bronce I.
-    expect(cambiosPresentados(preparado)).toStrictEqual({ O3: 'O3 sube a Bronce III' });
+    expect(cambiosPresentados(preparado)).toStrictEqual({ O3: 'Integrales sube a Bronce III' });
   });
 
   it('@BUCL-4.1 un bucle en curso que se vuelve a ejecutar dice lo mismo que la primera vez', () => {
@@ -72,12 +72,20 @@ describe('ejecutarBucle: paso 1, cambios de rango', () => {
     // El bucle de hoy ya está en curso y su inicio es posterior al intento: comparar con él daría {}.
     preparado.fijarAhora(despues(HOY, 1));
     expect(cambiosPresentados(preparado)).toStrictEqual(primera);
-    expect(primera).toStrictEqual({ O3: 'O3 sube a Bronce III' });
+    expect(primera).toStrictEqual({ O3: 'Integrales sube a Bronce III' });
   });
 
   it('@BUCL-4.4 sin bucle anterior ni diagnóstico terminado no hay con qué comparar: sin cambios', () => {
     const preparado = prepararBucle(HOY);
     intentoDeO3(preparado, true, despues(INICIO, 3));
     expect(cambiosPresentados(preparado)).toStrictEqual({});
+  });
+
+  it('@BUCL-4.1 si no se pueden leer los nombres de los objetivos, el bucle rechaza en vez de decir ids', () => {
+    const preparado = prepararBucle(HOY);
+    terminarElDiagnostico(preparado);
+    intentoDeO3(preparado, false, despues(INICIO, 3));
+    preparado.ficheros.escribir(`contenido/borradores/${DOMINIO}.json`, new TextEncoder().encode('esto no es JSON'));
+    expect(preparado.casos.ejecutarBucle(PETICION).ok).toBe(false);
   });
 });
