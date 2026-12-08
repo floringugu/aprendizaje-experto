@@ -24,6 +24,8 @@ import type { CasosDeExperimento } from '../cali/experimento.ts';
 import type { CasosDeExportacion } from '../inst/exportacion.ts';
 import { crearInicioSesion } from '../mate/inicio-sesion.ts';
 import type { CasosDeMaterial } from '../mate/material.ts';
+import { crearCasosDeNombresEIconos } from '../mate/nombres-e-iconos.ts';
+import type { CasosDeLosDatosDeNombres, CasosDeNombresEIconos } from '../mate/nombres-e-iconos-tipos.ts';
 import type { CasosDePantallas } from '../pant/pantallas.ts';
 import type { CasosDePreferencias } from '../pant/preferencias.ts';
 import type { CasosDePreguntasAbiertas } from '../recu/preguntas-abiertas.ts';
@@ -34,6 +36,8 @@ import type { CasosDeSesiones } from './sesiones.ts';
 import { sinImplementar } from './sin-implementar.ts';
 import type { CasosDeTareas } from '../tare/tareas.ts';
 import type { CasosDeTemas } from '../pant/temas.ts';
+
+export type { CasosDeNombresEIconos };
 
 /**
  * Todos los casos de uso de una persona, que reúnen `crearAplicacion` y `abrirAplicacion`. Cada llamada es
@@ -64,75 +68,8 @@ type GruposDeCasos = [
   CasosDeTemas,
 ];
 
-/** Un objetivo y lo que dice la revisión «Nombres e iconos» de él (MATE-10.11). */
-interface PropuestaDeNombre {
-  /** El id: viaja para las acciones (`corregirNombreEIcono`), pero la pantalla no lo enseña (MATE-10.11). */
-  readonly objetivo: string;
-  /** La instrucción del objetivo, con la que la persona lo reconoce mientras no tiene nombre (MATE-10.14). */
-  readonly instruccion: string;
-  /** «Propuesto por la IA» si la propuesta es de la IA y la persona no la ha cambiado (MATE-10.11). */
-  readonly marca: string;
-  readonly nombre: string;
-  readonly icono: string;
-  /** La rejilla de 12 iconos: el elegido y después los 11 sugeridos (MATE-10.17). */
-  readonly rejilla: readonly string[];
-}
-
-/** El catálogo entero, por ámbitos y en su orden, con el elegido marcado (MATE-10.18). */
-interface CatalogoParaElegir {
-  readonly elegido: string;
-  readonly ambitos: readonly { readonly ambito: string; readonly iconos: readonly string[] }[];
-}
-
-/**
- * El nombre y el icono de los objetivos (MATE-10). Las firmas las escribió `mate-pasos-iconos` para los pasos de
- * aceptación; `mate-iconos-datos` y `mate-iconos-revision` las implementan y pueden cambiarlas.
- */
-export interface CasosDeNombresEIconos {
-  /**
-   * Lo que hace la aplicación al abrir una pantalla del dominio: pide a la IA configurada, sin ningún documento, el
-   * nombre, el icono y los sugeridos de los objetivos aprobados que no los tienen y no tienen propuesta ni petición en
-   * curso (O3, MATE-10.7 y 10.8). Las propuestas válidas van a `contenido/borradores/<dominio>.json`; la que no vale se
-   * aparta y se devuelve en `apartadas` con su `motivo` (MATE-10.9, 10.10 y 10.20). Sin IA configurada no pide nada
-   * (MATE-10.14).
-   */
-  pedirNombresEIconos(peticion: {
-    readonly dominio: string;
-  }): Promise<Resultado<{ readonly apartadas: readonly { readonly objetivo: string; readonly motivo: string }[] }>>;
-  /** La revisión «Nombres e iconos»: una propuesta por objetivo, sin su id a la vista (MATE-10.11, 10.14, 10.17). */
-  abrirRevisionDeNombres(peticion: { readonly dominio: string }): Resultado<{
-    readonly propuestas: readonly PropuestaDeNombre[];
-    /** Sin propuesta de la IA no hay sugeridos y se enseña el catálogo entero (MATE-10.14). */
-    readonly catalogoEntero: boolean;
-  }>;
-  /** Cambia el nombre o el icono de una propuesta, o los escribe la persona si no hay IA (MATE-10.12, 10.14). */
-  corregirNombreEIcono(peticion: {
-    readonly dominio: string;
-    readonly objetivo: string;
-    readonly nombre?: string;
-    readonly icono?: string;
-  }): Resultado<null>;
-  /** «Aprobar los nombres y los iconos»: los pasa al contenido aprobado, todos a la vez (MATE-10.13). */
-  aprobarNombresEIconos(peticion: { readonly dominio: string }): Resultado<null>;
-  /** La rejilla de un objetivo del borrador o de una propuesta, y el botón «Ver todos» (MATE-10.17). */
-  verRejillaDeIconos(peticion: {
-    readonly dominio: string;
-    readonly objetivo: string;
-  }): Resultado<{ readonly iconos: readonly string[]; readonly elegido: string; readonly verTodos: boolean }>;
-  /** «Ver todos»: el catálogo entero con el elegido marcado (MATE-10.18). */
-  verTodosLosIconos(peticion: { readonly dominio: string; readonly objetivo: string }): Resultado<CatalogoParaElegir>;
-  /** Los apartados con aviso de la pantalla «Material»: título y marca (MATE-10.9 y 10.13). */
-  apartadosDeMaterial(peticion: {
-    readonly dominio: string;
-  }): Resultado<readonly { readonly titulo: string; readonly marca: string }[]>;
-}
-
-/** Aún sin implementar: lanza «Sin implementar» hasta `mate-iconos-datos` y `mate-iconos-revision`. */
-const casosDeNombresEIconos: CasosDeNombresEIconos = {
-  pedirNombresEIconos: sinImplementar,
-  abrirRevisionDeNombres: sinImplementar,
-  corregirNombreEIcono: sinImplementar,
-  aprobarNombresEIconos: sinImplementar,
+/** Aún sin implementar: lanza «Sin implementar» hasta `mate-iconos-revision`. */
+const casosDeLaRevisionDeNombres: Omit<CasosDeNombresEIconos, keyof CasosDeLosDatosDeNombres> = {
   verRejillaDeIconos: sinImplementar,
   verTodosLosIconos: sinImplementar,
   apartadosDeMaterial: sinImplementar,
@@ -186,7 +123,8 @@ function reunirCasos(entorno: Entorno): Aplicacion {
     ...crearCasosDeExperimento(entorno),
     ...crearCasosDeExportacion(entorno),
     ...crearCasosDeMaterial(entorno),
-    ...casosDeNombresEIconos,
+    ...crearCasosDeNombresEIconos(dependencias),
+    ...casosDeLaRevisionDeNombres,
     ...crearCasosDePantallas(entorno),
     ...crearCasosDePreferencias(entorno),
     ...crearCasosDeSesiones(entorno),
@@ -194,3 +132,4 @@ function reunirCasos(entorno: Entorno): Aplicacion {
     ...crearCasosDeTemas(entorno),
   };
 }
+
