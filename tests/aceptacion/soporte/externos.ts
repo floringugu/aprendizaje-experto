@@ -140,6 +140,11 @@ export class WebDePrueba implements Web {
     this.paginas.set(url, { tipoContenido: 'text/html; charset=utf-8', bytes: aBytes(html) });
   }
 
+  /** Publica en la URL un PDF, como el de una guía que se sirve desde una dirección web (MATE-2.22). */
+  publicarPdf(url: string, bytes: Uint8Array): void {
+    this.paginas.set(url, { tipoContenido: 'application/pdf', bytes });
+  }
+
   /** Publica en la URL una página HTML hecha solo de imágenes: no hay texto que sacar (MATE-1.9). */
   publicarSoloImagenes(url: string): void {
     const html = '<html><head><title>Tema 3</title></head><body><img src="a.png"><img src="b.png"></body></html>';
@@ -167,6 +172,12 @@ export class WebDePrueba implements Web {
 export interface PeticionALaIa {
   readonly documento: string;
   readonly pdf?: Uint8Array;
+  /**
+   * El texto de un PDF lleva «--- Página N ---» delante de cada página (MATE-2.22). Formato provisional hasta
+   * `mate-paginas-redactar`: cuando hay un PDF, `texto` es el de sus páginas y `paginas` dice qué páginas del documento
+   * entero son, desde 1 (MATE-2.19, MATE-2.20).
+   */
+  readonly paginas?: { readonly desde: number; readonly hasta: number };
   readonly texto?: string;
   readonly reservadosDe?: { readonly objetivo: string; readonly enunciados: readonly string[] };
   /**
