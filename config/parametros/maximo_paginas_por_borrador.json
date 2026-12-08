@@ -1,0 +1,8 @@
+{
+  "descripcion": "Número máximo de páginas de un PDF que la IA lee en un borrador. Un documento con ese número de páginas o menos se redacta entero; uno con más se redacta por trozos de «desde» y «hasta», y un trozo de más páginas que este máximo se rechaza sin llamar a la IA (MATE-2).",
+  "valor": 20,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El informe no trata de cuánto de un documento lee una IA de una vez. Medido el 08-12-2026 con el libro del dueño (1.313 páginas), la misma petición y el mismo modelo que la app (Opus, esfuerzo bajo) y la cuenta de la app: cada lectura de un PDF da como mucho 20 páginas. Con 50 y 100 páginas las citas solo llegaron a las páginas 38–55 y 38–48, dentro de las 20 primeras; pidiéndole que lo leyera todo, se dejó el final (llegó a la 73 de 86 y a la 117 de 136). Con 20 páginas leyó todas, en 1–2 minutos. Decisión del dueño (08-12-2026, ticket specs-paginas-redactar, decisión 2); si la IA configurada cambia, hay que volver a medirlo. El número es una medición, sin evidencia del informe."
+}
