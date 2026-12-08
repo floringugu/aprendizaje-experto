@@ -83,6 +83,8 @@ export const CATALOGO_DE_PRUEBA = [
 ];
 export const peticionPdf: PeticionDeRedaccion = {
   pdf: BYTES_PDF,
+  texto: '--- Página 11 ---\nTexto de las páginas.',
+  paginas: { desde: 11, hasta: 12 },
   documento: 'apuntes.pdf',
   aprobado,
   catalogoDeIconos: CATALOGO_DE_PRUEBA,

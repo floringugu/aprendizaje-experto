@@ -352,16 +352,26 @@ async function prepararEntrega(
   if ('nombresDe' in peticion) {
     return { bloque: { nombresDe: peticion.nombresDe, catalogoDeIconos }, esquema: ESQUEMA_DE_LOS_NOMBRES };
   }
-  const fichero = peticion.pdf === undefined ? `${NOMBRE_DEL_DOCUMENTO}.txt` : `${NOMBRE_DEL_DOCUMENTO}.pdf`;
-  await writeFile(path.join(temporal, fichero), peticion.pdf ?? peticion.texto);
-  const bloque = {
+  const comun = {
     documento: peticion.documento,
-    fichero,
     aprobado: peticion.aprobado,
     reservadosDe: peticion.reservadosDe,
     catalogoDeIconos,
   };
-  return { bloque, esquema: ESQUEMA_DEL_CONTENIDO };
+  if (peticion.pdf === undefined) {
+    const fichero = `${NOMBRE_DEL_DOCUMENTO}.txt`;
+    await writeFile(path.join(temporal, fichero), peticion.texto);
+    return { bloque: { fichero, ...comun }, esquema: ESQUEMA_DEL_CONTENIDO };
+  }
+  // Un PDF va con su texto y con las páginas del documento entero que trae (MATE-2.19 a 2.22).
+  const fichero = `${NOMBRE_DEL_DOCUMENTO}.pdf`;
+  const texto = `${NOMBRE_DEL_DOCUMENTO}.txt`;
+  await writeFile(path.join(temporal, fichero), peticion.pdf);
+  await writeFile(path.join(temporal, texto), peticion.texto);
+  return {
+    bloque: { fichero, texto, paginas: peticion.paginas, ...comun },
+    esquema: ESQUEMA_DEL_CONTENIDO,
+  };
 }
 
 /** Prepara la entrega en `temporal`, lanza Claude Code ahí y devuelve su `structured_output`. */
