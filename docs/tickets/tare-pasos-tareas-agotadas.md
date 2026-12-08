@@ -3,7 +3,7 @@ fase: aceptacion
 area: TARE
 depende: [tare-practica]
 toca: [tests/aceptacion/pasos/borradores-en-sesiones.ts, config/en-rojo/TARE-1.6, docs/tickets/tare-pasos-tareas-agotadas.md, docs/tickets/tare-practica.md]
-estado: abierto
+estado: hecho
 ---
 # TARE: el paso «pide tareas de práctica hasta que no quedan más» usa la aplicación ya preparada
 
