@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import { dependenciasDePrueba, AHORA } from '../comun/dependencias-de-prueba.ts';
+import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
+import { escribirMesa, mesaDe, objetivo, tarea } from '../comun/revision-fabricas.ts';
 import type { Fuente } from '../../../../src/aplicacion/comun/contenido.ts';
 import { EstadoPersona, type Entorno, type EstadoDominio } from '../../../../src/aplicacion/comun/estado.ts';
 import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import { crearCasosDeTareas } from '../../../../src/aplicacion/tare/casos-de-tareas.ts';
 import { CAUSA_TAREA_DESCONOCIDA, CAUSA_TAREA_NO_PRACTICADA } from '../../../../src/aplicacion/tare/corregir-tarea.ts';
 import type { CasosDeTareas, TareaPresentada } from '../../../../src/aplicacion/tare/tareas.ts';
-import { dependenciasDePrueba, AHORA } from '../comun/dependencias-de-prueba.ts';
-import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
-import { escribirMesa, mesaDe, objetivo, tarea } from '../comun/revision-fabricas.ts';
 
 // Volver a ver una tarea ya practicada (TARE-1.1, ticket `tare-practica-pantallas`): `consultarTarea` la presenta igual
 // que `pedirTarea`, sin marcar nada y sin mirar la fase.
 
 const DOMINIO = 'ficticio';
-const FUENTE_DE_T3: Fuente = { documento: 'informe-2025.pdf', lugar: 'página 3', fragmento: 'un texto' };
+const FUENTE_DEL_INFORME: Fuente = { documento: 'informe-2025.pdf', lugar: 'página 3', fragmento: 'un texto' };
 
 /** Un entorno con el contenido de prueba: objetivo O1 y tareas aprobadas T1 a T3 (T3 con fuente). La persona sigue en la fase inicial. */
 function preparar(): { casos: CasosDeTareas; estado: EstadoDominio } {
   const { ficheros } = ficherosEnMemoria();
-  const tareas = [tarea('T1'), tarea('T2'), tarea('T3', FUENTE_DE_T3)];
+  const tareas = [tarea('T1'), tarea('T2'), tarea('T3', FUENTE_DEL_INFORME)];
   escribirMesa(ficheros, mesaDe({}, { objetivos: [objetivo('O1')], tareas }), DOMINIO);
   const entorno: Entorno = { dependencias: dependenciasDePrueba(ficheros, () => ({})), persona: new EstadoPersona() };
   return { casos: crearCasosDeTareas(entorno), estado: entorno.persona.estadoDe(DOMINIO) };
@@ -39,7 +39,7 @@ describe('consultarTarea: vuelve a presentar una tarea ya practicada', () => {
     for (const pedida of pedidas) {
       expect(presentada(casos.consultarTarea({ dominio: DOMINIO, tarea: pedida.tarea }))).toStrictEqual(pedida);
     }
-    expect(pedidas[2]).toHaveProperty('fuente', FUENTE_DE_T3);
+    expect(pedidas[2]).toHaveProperty('fuente', FUENTE_DEL_INFORME);
     expect(pedidas[0]).not.toHaveProperty('fuente');
   });
 
