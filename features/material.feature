@@ -334,6 +334,21 @@ Característica: Material del dominio y borradores
       Entonces la petición a la IA pide solo ítems reservados de O1
       Y la petición lleva el texto «El paso P1 va antes que el paso P2.» y ningún PDF
 
+    @MATE-2.18 @extrapolacion
+    Escenario: Un dominio nuevo, sin nada aprobado, redacta su primer borrador y sale en Hoy cuando se aprueba un objetivo
+      Dado que el dominio «nuevo» no tiene contenido/nuevo.json y su material incluye «apuntes.pdf», cuya página 12 dice «La regla R1 también se aplica a los casos límite.»
+      Cuando la IA configurada redacta a partir de «apuntes.pdf» un borrador con un objetivo, que cita la página 12
+      Entonces contenido/borradores/nuevo.json tiene el objetivo con la fuente «apuntes.pdf», página 12, «La regla R1 también se aplica a los casos límite.»
+      Y contenido/nuevo.json no existe
+      Cuando la persona abre la revisión del material de «nuevo»
+      Entonces la revisión enseña el objetivo, pendiente
+      Y la persona abre la pantalla «Hoy»
+      Y Hoy no enseña el dominio «nuevo»
+      Cuando la persona aprueba el objetivo
+      Entonces contenido/nuevo.json tiene el objetivo con la fuente «apuntes.pdf», página 12, «La regla R1 también se aplica a los casos límite.»
+      Y la persona abre la pantalla «Hoy»
+      Y Hoy enseña el dominio «nuevo»
+
   @MATE-3 @extrapolacion
   Regla: Las marcas las pone la aplicación, no la IA
     La aplicación las calcula a partir del borrador y del material. Al comparar una cita con su

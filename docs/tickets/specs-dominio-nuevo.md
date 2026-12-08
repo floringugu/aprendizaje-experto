@@ -3,7 +3,7 @@ fase: specs
 area: MATE
 depende: []
 toca: [features/material.feature, config/en-rojo/MATE-2.*, docs/tickets/specs-dominio-nuevo.md]
-estado: abierto
+estado: hecho
 ---
 # MATE: un escenario para el primer borrador de un dominio que aún no tiene nada aprobado
 
