@@ -1,5 +1,4 @@
 /* Capa «componentes»: el control segmentado, el interruptor y los campos. */
-
 @layer componentes {
   fieldset {
     border: 0;

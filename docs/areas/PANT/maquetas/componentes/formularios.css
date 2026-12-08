@@ -1,5 +1,4 @@
 /* Capa «componentes»: el control segmentado, el interruptor y los campos. */
-
 @layer componentes {
   fieldset {
     border: 0;
@@ -136,7 +135,8 @@
     cursor: pointer;
   }
 
-  .campo--error input {
+  .campo--error input,
+  .campo--error textarea {
     border-color: var(--error);
     border-width: 3px;
     padding: 10.5px 12.5px;
