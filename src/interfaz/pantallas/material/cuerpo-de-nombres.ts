@@ -9,6 +9,7 @@ import { rejillaDeIconos } from './rejilla-de-iconos.ts';
 import { RUTA_DE_MATERIAL } from './vista.ts';
 import type { RechazoDeLaCorreccion } from './vista-corregir.ts';
 import { enlaceDeNombres, enlaceDeVerTodos, RUTA_DE_APROBAR_NOMBRES, RUTA_DE_NOMBRES } from './vista-iconos.ts';
+import { campoOculto, FLECHA_DE_VOLVER } from './cuerpo-de-revision.ts';
 
 // El cuerpo de la revisión «Nombres e iconos» (MATE-10.11, 10.14, 10.17), sin la aplicación: lo pinta `../mate-nombres.ts`.
 // Maqueta: `docs/areas/PANT/maquetas/revision-icono.html`. Sin CSS nuevo: `.revision__fila`, `.tema`, `.objetivo`,
@@ -39,17 +40,11 @@ export interface VistaDeNombres {
   readonly nombresDeLosIconos: Readonly<Record<string, string>>;
 }
 
-const FLECHA = '<svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-
 const FRASE_CON_IA =
   'La IA propone un nombre corto y un icono para cada objetivo: cámbialos si quieres. Mientras no los apruebes, «Progreso» enseña los propuestos.';
 const FRASE_SIN_IA =
   'Escribe un nombre corto y elige un icono para cada objetivo. «Progreso» enseña lo que escribas mientras no lo apruebes.';
 
-/** Un campo oculto: lo que no se ve pero tiene que llegar al servidor con el formulario. */
-function campoOculto(nombre: string, valor: string): string {
-  return `<input type="hidden" name="${nombre}" value="${escapar(valor)}">`;
-}
 
 /** El motivo de un rechazo, con el `id` al que apunta el ancla de la redirección (`#error-<id>`). */
 function motivoDelRechazo(id: string, motivo: string): string {
@@ -59,7 +54,7 @@ function motivoDelRechazo(id: string, motivo: string): string {
 /** El enlace de volver a Material, con la flecha de la maqueta. */
 function enlaceDeVolver(dominio: string): string {
   const direccion = `${RUTA_DE_MATERIAL}?dominio=${encodeURIComponent(dominio)}`;
-  return `<a class="boton boton--secundario boton--volver" href="${escapar(direccion)}">${FLECHA}Volver a Material</a>`;
+  return `<a class="boton boton--secundario boton--volver" href="${escapar(direccion)}">${FLECHA_DE_VOLVER}Volver a Material</a>`;
 }
 
 /** Lo que se ve de una fila de un vistazo: el nombre o, si aún no tiene, su instrucción (MATE-10.14). */
