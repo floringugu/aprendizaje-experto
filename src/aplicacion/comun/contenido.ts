@@ -128,6 +128,10 @@ export interface TareaContenido {
   readonly enunciado: string;
   readonly rubrica: readonly CriterioRubrica[];
   readonly fuente?: Fuente;
+  /** El trabajo que entregaría quien domina el objetivo (T6): la IA lo recibe al corregir el trabajo de la persona. */
+  readonly referencia?: string;
+  /** Un trabajo de ejemplo por nivel de cada criterio (T6), que la IA recibe para anclar la nota. */
+  readonly ejemplos?: readonly EjemploDeAbierta[];
 }
 
 /** Un criterio de la rúbrica de una pregunta abierta, con el nivel desde el que se da por logrado (RECU-7.5). */
