@@ -8,7 +8,7 @@ import {
 } from '../../../../src/aplicacion/mate/nombres-e-iconos.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
 import { escribirMesa, mesaDe, objetivo } from '../comun/revision-fabricas.ts';
-import { entorno, MESA, nombrado, PETICION, propuesta } from './nombres-e-iconos-fabricas.ts';
+import { entorno, iaQueContesta, MESA, nombrado, PETICION, propuesta } from './nombres-e-iconos-fabricas.ts';
 import { DOMINIO, SUGERIDOS_DE_PRUEBA } from './redaccion-fabricas.ts';
 
 // Las pantallas de la revisión de nombres e iconos (MATE-10.17 a 10.19, 10.9, 10.13): la rejilla de un objetivo, «Ver
@@ -212,6 +212,12 @@ describe('apartadosDeMaterial', () => {
     const sinMarca = { ok: true, valor: [{ titulo: TITULO_DE_LOS_NOMBRES, marca: '' }] };
 
     expect(entorno().casos.apartadosDeMaterial(PETICION)).toStrictEqual(sinMarca);
+  });
+
+  it('@MATE-10.9 con IA configurada y sin propuestas no sale el apartado aunque falten nombres', () => {
+    const { ia } = iaQueContesta({});
+
+    expect(entorno(ia).casos.apartadosDeMaterial(PETICION)).toStrictEqual({ ok: true, valor: [] });
   });
 
   it('@MATE-10.9 sin propuestas y con todos los objetivos aprobados con nombre e icono la lista va vacía', () => {

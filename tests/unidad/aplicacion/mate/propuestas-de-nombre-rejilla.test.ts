@@ -94,42 +94,53 @@ describe('rejillaDelObjetivo', () => {
 describe('apartadoDeLosNombres', () => {
   const POR_REVISAR = { titulo: 'Nombres e iconos de los objetivos', marca: 'Por revisar' };
   const SIN_MARCA = { titulo: 'Nombres e iconos de los objetivos', marca: '' };
+  const SIN_IA = false;
+  const CON_IA = true;
 
   it('@MATE-10.9 con una propuesta en el borrador sale con la marca «Por revisar»', () => {
     const mesa = mesaDe({ propuestas_de_nombre: [propuesta('O1')] }, { objetivos: [objetivo('O1'), nombrado('O3')] });
 
-    expect(apartadoDeLosNombres(mesa)).toStrictEqual(POR_REVISAR);
+    expect(apartadoDeLosNombres(mesa, CON_IA)).toStrictEqual(POR_REVISAR);
+    expect(apartadoDeLosNombres(mesa, SIN_IA)).toStrictEqual(POR_REVISAR);
   });
 
-  it('@MATE-10.14 sin propuesta pero con un objetivo aprobado sin nombre ni icono sale sin marca', () => {
+  it('@MATE-10.14 sin IA y con un objetivo aprobado sin nombre ni icono sale sin marca', () => {
     const mesa = mesaDe({}, { objetivos: [nombrado('O3'), objetivo('O1')] });
 
-    expect(apartadoDeLosNombres(mesa)).toStrictEqual(SIN_MARCA);
+    expect(apartadoDeLosNombres(mesa, SIN_IA)).toStrictEqual(SIN_MARCA);
+  });
+
+  it('@MATE-10.9 con IA y sin propuestas no sale aunque falten nombres: la aplicación los pide al abrir', () => {
+    const mesa = mesaDe({}, { objetivos: [nombrado('O3'), objetivo('O1')] });
+
+    expect(apartadoDeLosNombres(mesa, CON_IA)).toBeUndefined();
   });
 
   it('@MATE-10.14 un objetivo que solo tiene nombre o solo icono también cuenta como sin nombre', () => {
     const soloNombre = { ...objetivo('O1'), nombre: 'Límites' };
     const soloIcono = { ...objetivo('O2'), icono: 'b1' };
 
-    expect(apartadoDeLosNombres(mesaDe({}, { objetivos: [soloNombre] }))).toStrictEqual(SIN_MARCA);
-    expect(apartadoDeLosNombres(mesaDe({}, { objetivos: [soloIcono] }))).toStrictEqual(SIN_MARCA);
+    expect(apartadoDeLosNombres(mesaDe({}, { objetivos: [soloNombre] }), SIN_IA)).toStrictEqual(SIN_MARCA);
+    expect(apartadoDeLosNombres(mesaDe({}, { objetivos: [soloIcono] }), SIN_IA)).toStrictEqual(SIN_MARCA);
   });
 
   it('@MATE-10.9 la propuesta manda sobre los objetivos sin nombre: sigue la marca «Por revisar»', () => {
     const mesa = mesaDe({ propuestas_de_nombre: [propuesta('O1')] }, { objetivos: [objetivo('O1'), objetivo('O2')] });
 
-    expect(apartadoDeLosNombres(mesa)).toStrictEqual(POR_REVISAR);
+    expect(apartadoDeLosNombres(mesa, SIN_IA)).toStrictEqual(POR_REVISAR);
   });
 
-  it('@MATE-10.13 sin propuestas y con todos los objetivos con nombre e icono no sale', () => {
+  it('@MATE-10.13 sin propuestas y con todos los objetivos con nombre e icono no sale, con IA o sin ella', () => {
     const mesa = mesaDe({}, { objetivos: [nombrado('O1'), nombrado('O3')] });
 
-    expect(apartadoDeLosNombres(mesa)).toBeUndefined();
+    expect(apartadoDeLosNombres(mesa, SIN_IA)).toBeUndefined();
+    expect(apartadoDeLosNombres(mesa, CON_IA)).toBeUndefined();
   });
 
   it('@MATE-10.9 una lista de propuestas vacía no cuenta como propuesta', () => {
     const mesa = mesaDe({ propuestas_de_nombre: [] }, { objetivos: [objetivo('O1')] });
 
-    expect(apartadoDeLosNombres(mesa)).toStrictEqual(SIN_MARCA);
+    expect(apartadoDeLosNombres(mesa, SIN_IA)).toStrictEqual(SIN_MARCA);
+    expect(apartadoDeLosNombres(mesa, CON_IA)).toBeUndefined();
   });
 });
