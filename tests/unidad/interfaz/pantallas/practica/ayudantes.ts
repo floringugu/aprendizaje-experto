@@ -12,7 +12,7 @@ export const FUENTE: Fuente = {
 export const HOSTIL = `<b a="1" c='2'>&`;
 export const HOSTIL_ESCAPADO = '&lt;b a=&quot;1&quot; c=&#39;2&#39;&gt;&amp;';
 /** El id hostil de un objetivo: distinto de su nombre, para ver que cada uno va a su sitio. */
-export const OBJETIVO_HOSTIL = `${HOSTIL}ID`;
+const OBJETIVO_HOSTIL = `${HOSTIL}ID`;
 export const OBJETIVO_HOSTIL_ESCAPADO = `${HOSTIL_ESCAPADO}ID`;
 
 export function instruccion(extra: Partial<InstruccionPresentada> = {}): InstruccionPresentada {
