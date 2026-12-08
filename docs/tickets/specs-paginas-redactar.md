@@ -3,7 +3,7 @@ fase: specs
 area: MATE
 depende: [specs-dominio-nuevo]
 toca: [features/material.feature, config/parametros/maximo_paginas_por_borrador.json, config/peticion-ia.md, config/en-rojo/MATE-2.*, docs/tickets/specs-paginas-redactar.md]
-estado: abierto
+estado: hecho
 ---
 # MATE: elegir qué páginas de un PDF largo se redactan, y que la IA reciba también su texto
 
@@ -48,4 +48,13 @@ Tres ideas que pedía `specs-troceo-material` y que este ticket no cubre. Cada u
 
 ## Dudas
 
-Ninguna por ahora.
+Escritas al hacer el ticket (08-12-2026). Ningún escenario depende de ellas: los de MATE-2.26 evitan estos dos casos.
+
+1. **¿El trozo propuesto se corta donde empieza lo ya redactado?** La decisión 4 dice «empieza en la primera página aún sin redactar y llega hasta 20 páginas más, sin pasar del final del documento». Con las páginas 1–20 y 31–50 redactadas, eso da 21–40, que repite las 31–40.
+   - Opciones: (a) leerlo tal cual, 21–40; (b) cortarlo donde empieza lo redactado, 21–30.
+   - Propuesta: (b), para no repetir lo ya redactado; el trozo sigue siendo editable.
+   - Respuesta: pendiente.
+2. **¿Qué propone Material cuando ya está todo el documento redactado?** La decisión 4 no lo dice.
+   - Opciones: (a) vuelve a proponer 1 a 20, como al volver a añadir el documento (decisión 11); (b) deja «Desde» y «Hasta» vacíos; (c) no enseña los campos.
+   - Propuesta: (a): los campos siempre llevan un trozo válido y la persona puede querer redactar otra vez.
+   - Respuesta: pendiente.
