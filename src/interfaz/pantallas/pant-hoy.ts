@@ -9,6 +9,9 @@ import { claseDeColor } from '../render/parada-de-objetivo.ts';
 // Hoy (§17.6), en `/`: los dominios con su fase, el diagnóstico pendiente y los repasos. Maquetas:
 // `docs/areas/PANT/maquetas/hoy-fases.html` y `hoy-primera-vez.html`. Sin elogios, plazos ni fechas de fin (§17.7).
 
+/** Las tareas de práctica de un dominio en curso (solo ese estado las lleva). */
+type TareasDeHoy = Extract<DominioDeHoy, { estado: 'en_curso' }>['tareas'];
+
 const SIN_DOMINIOS = '<p>Aún no hay ningún dominio: añade tu material en la pestaña Material.</p>';
 
 /** El enlace «Empezar el diagnóstico»: un `GET` a la práctica del dominio. El nombre, escapado y con `encodeURIComponent`. */
@@ -38,10 +41,52 @@ function bloqueDelExamenFinal(dominio: string, examenFinal: 'ofrecido' | 'al_dom
  * cambia el estado y un `GET` no debe hacerlo. El dominio va en un campo oculto, escapado como atributo.
  */
 function botonDeLaPractica(dominio: string, texto: string): string {
+  return formularioDelDominio(
+    '/practica/empezar',
+    dominio,
+    `<button class="boton boton--ancho" type="submit">${texto}</button>`,
+  );
+}
+
+/** Un formulario `POST` con el `dominio` en un campo oculto (escapado como atributo) y el botón que se le pasa. */
+function formularioDelDominio(accion: string, dominio: string, boton: string): string {
   return (
-    '<form method="post" action="/practica/empezar">' +
-    `<input type="hidden" name="dominio" value="${escapar(dominio)}">` +
-    `<button class="boton boton--ancho" type="submit">${texto}</button></form>`
+    `<form method="post" action="${accion}">` +
+    `<input type="hidden" name="dominio" value="${escapar(dominio)}">${boton}</form>`
+  );
+}
+
+/**
+ * El botón «Tarea de práctica» (la fase avanzada, TARE): un `POST` a `/tarea/pedir`, secundario para que «Empezar la práctica»
+ * siga siendo el principal. Con `tareas` se pone siempre; el «no quedan tareas» se ve al pulsarlo.
+ */
+function botonDeLaTarea(dominio: string, tareas: TareasDeHoy): string {
+  if (tareas === undefined) {
+    return '';
+  }
+  return formularioDelDominio(
+    '/tarea/pedir',
+    dominio,
+    '<button class="boton boton--secundario boton--ancho" type="submit">Tarea de práctica</button>',
+  );
+}
+
+/**
+ * El bloque «Tareas de práctica», aparte de la sección del dominio: cuántas lleva practicadas y el enlace a las practicadas.
+ * Con `total` 1 el texto va en singular. El `id` sale de la posición del dominio, como el de su cabecera.
+ */
+function seccionDeLasTareas(dominio: DominioDeHoy, posicion: number): string {
+  if (dominio.estado !== 'en_curso' || dominio.tareas === undefined) {
+    return '';
+  }
+  const id = `titulo-tareas-${String(posicion)}`;
+  const { practicadas, total } = dominio.tareas;
+  const tareas = total === 1 ? 'tarea' : 'tareas';
+  const enlace = `/tareas?dominio=${escapar(encodeURIComponent(dominio.dominio))}`;
+  return (
+    `<section class="bloque" aria-labelledby="${id}"><h2 id="${id}">Tareas de práctica</h2>` +
+    `<p>Has practicado ${String(practicadas)} de ${String(total)} ${tareas}.</p>` +
+    `<a class="boton boton--secundario boton--ancho" href="${enlace}">Ver las tareas practicadas</a></section>`
   );
 }
 
@@ -77,6 +122,7 @@ function detalleDelDominio(dominio: DominioDeHoy): string {
       return (
         (dominio.repasosPendientes ? '<p>Tiene repasos para hoy.</p>' : '') +
         bloqueDelExamenFinal(dominio.dominio, dominio.examenFinal) +
+        botonDeLaTarea(dominio.dominio, dominio.tareas) +
         botonDeLaPractica(dominio.dominio, 'Empezar la práctica')
       );
     case 'no_se_puede_abrir':
@@ -89,7 +135,8 @@ function seccionDelDominio(dominio: DominioDeHoy, posicion: number): string {
   const id = `dominio-${String(posicion)}`;
   return (
     `<section class="bloque" aria-labelledby="${id}">` +
-    `${cabeceraDelDominio(dominio, id)}${detalleDelDominio(dominio)}</section>`
+    `${cabeceraDelDominio(dominio, id)}${detalleDelDominio(dominio)}</section>` +
+    seccionDeLasTareas(dominio, posicion)
   );
 }
 
@@ -110,7 +157,15 @@ function seccionDelDominio(dominio: DominioDeHoy, posicion: number): string {
  * - `en_curso`: «Tiene repasos para hoy.» si los hay; con `examenFinal` `al_dominar_todos`, `<p>El examen final aparece al dominar
  *   todos los objetivos.</p>`; con `ofrecido`, `<p>Has dominado todos los objetivos.</p>` y el enlace `<a class="boton
  *   boton--ancho" href="/examen?dominio=<dominio>">Examen final</a>` (el dominio con `encodeURIComponent` y escapado), los dos antes
- *   del botón; sin `examenFinal`, nada de esto; y el botón «Empezar la práctica»;
+ *   del botón; sin `examenFinal`, nada de esto; con `tareas` (la fase avanzada; ticket `tare-practica-pantallas`, maqueta
+ *   `docs/areas/TARE/maquetas/practica/hoy-avanzado.html`), el botón «Tarea de práctica» (un formulario `POST /tarea/pedir` con
+ *   `dominio` oculto y `<button class="boton boton--secundario boton--ancho" type="submit">`, siempre, aunque no quede ninguna tarea:
+ *   el «no quedan» se ve al pulsarlo), detrás del examen final y antes del botón «Empezar la práctica»; y el botón «Empezar la
+ *   práctica»; con `tareas`, además, detrás de la `<section>` del dominio (otra aparte, no dentro), un `<section class="bloque" aria-labelledby="titulo-tareas-<n>">` con `<h2
+ *   id="titulo-tareas-<n>">Tareas de práctica</h2>`, `<p>Has practicado <practicadas> de <total> tareas.</p>` (con `total` 1:
+ *   «Has practicado <practicadas> de 1 tarea.») y el enlace `<a class="boton boton--secundario boton--ancho"
+ *   href="/tareas?dominio=<dominio>">Ver las tareas practicadas</a>` (el dominio con `encodeURIComponent` y escapado); `<n>` es la
+ *   posición del dominio, como el `id` de su cabecera;
  * - `no_se_puede_abrir`: el motivo, sin botón.
  * «Empezar el diagnóstico» es un enlace `boton boton--ancho` a `/practica?dominio=<dominio>`; «Empezar la práctica», un formulario
  * `POST /practica/empezar` con `dominio` oculto, porque empieza una sesión. Sin dominios, «Aún no hay ningún dominio: añade tu
