@@ -120,7 +120,8 @@ export function dejarObjetivoPendiente(actual: Mundo, id: string, datos: DatosDe
 
 /** Cambia los iconos sugeridos de un objetivo pendiente del borrador del «Dado» (MATE-10.6). */
 export function sugerirAlPendiente(actual: Mundo, id: string, sugeridos: readonly string[]): void {
-  actual.material.borrador.cambiarObjetivo(id, { iconos_sugeridos: sugeridos } as Partial<ObjetivoContenido>);
+  const cambios: Partial<ObjetivoConNombre> = { iconos_sugeridos: sugeridos };
+  actual.material.borrador.cambiarObjetivo(id, cambios);
   actual.material.dejarBorrador(actual);
 }
 
@@ -149,7 +150,9 @@ export function dejarSinNombre(
   const contenido = actual.contenido();
   contenido.objetivos = contenido.objetivos.map((objetivo) => {
     const nombrado = con[objetivo.id] ?? { nombre: `Nombre de ${objetivo.id}`, icono: 'tema-general' };
-    return ids.includes(objetivo.id) ? objetivo : { ...objetivo, ...nombrado };
+    return ids.includes(objetivo.id)
+      ? objetivo
+      : { ...objetivo, ...(sinIndefinidos(nombrado) as Partial<ObjetivoConNombre>) };
   });
 }
 
