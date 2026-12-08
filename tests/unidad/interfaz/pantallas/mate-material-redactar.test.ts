@@ -10,7 +10,8 @@ import {
   TEXTO_DEL_LIMITE,
 } from '../../../../src/interfaz/pantallas/material/vista.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
-import { conCasos, conFormulario, cuerpoDelDominio, enviarAccion, peticionEmparejada } from './peticion-de-prueba.ts';
+import { AVISO_VACIO, avisoDe, esperar } from './aviso-del-borrador.ts';
+import { conCasos, conFormulario, enviarAccion, peticionEmparejada } from './peticion-de-prueba.ts';
 
 // Redactar un borrador en segundo plano (PANT, `pant-pantallas-material`, decisiones 6 y 7). La memoria de las
 // redacciones es del módulo y va por dominio: cada prueba usa el suyo, y lo que ve la persona se lee del aviso de la página.
@@ -28,18 +29,6 @@ function conRedactor(
   const casos = { redactarBorrador, listarMaterial, documentosDeMaterial };
   return { peticion: conCasos(peticionEmparejada(), casos), redactarBorrador };
 }
-
-/** El `#aviso-del-borrador` de `GET /material?dominio=<dominio>`: lo que hay entre la cabecera y el bloque del material. */
-function avisoDe(peticion: PeticionDePantalla, dominio: string): string {
-  const [, resto = ''] = cuerpoDelDominio(pantalla, peticion, dominio).split('<h1>Material</h1>');
-  return resto.split('<section class="bloque" aria-labelledby="titulo-material">')[0] ?? '';
-}
-
-/** El aviso vacío: el contenedor siempre existe y es una región viva, aunque no haya nada que decir. */
-const AVISO_VACIO = '<div id="aviso-del-borrador" role="status"></div>';
-
-/** Cede el turno hasta que se hayan atendido todas las promesas que ya están resueltas. */
-const esperar = (): Promise<void> => new Promise((resolver) => setTimeout(resolver));
 
 /** Una promesa que la prueba resuelve a mano, para ver qué pasa mientras la redacción sigue en marcha. */
 function pendiente(): {

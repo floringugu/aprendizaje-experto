@@ -5,7 +5,8 @@ import type { BorradorRedactado } from '../../../../src/aplicacion/mate/material
 import { pantalla, redactarEnSegundoPlano } from '../../../../src/interfaz/pantallas/mate-material.ts';
 import { RUTA_DE_REDACTAR } from '../../../../src/interfaz/pantallas/material/vista.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
-import { conCasos, conFormulario, cuerpoDelDominio, enviarAccion, peticionEmparejada } from './peticion-de-prueba.ts';
+import { AVISO_VACIO, avisoDe, esperar } from './aviso-del-borrador.ts';
+import { conCasos, conFormulario, enviarAccion, peticionEmparejada } from './peticion-de-prueba.ts';
 
 // Redactar un trozo de un PDF largo desde Material (MATE-2.19 a 2.36): las páginas `desde` y `hasta` del formulario
 // llegan a `redactarBorrador` como números, y el rechazo de la aplicación se ve como el fallo del borrador. La memoria de
@@ -32,18 +33,6 @@ function peticionRecibida(redactarBorrador: ReturnType<typeof vi.fn<Redactor>>):
   expect(redactarBorrador).toHaveBeenCalledTimes(1);
   return redactarBorrador.mock.calls[0]?.[0];
 }
-
-/** El `#aviso-del-borrador` de `GET /material?dominio=<dominio>`: lo que hay entre la cabecera y el bloque del material. */
-function avisoDe(peticion: PeticionDePantalla, dominio: string): string {
-  const [, resto = ''] = cuerpoDelDominio(pantalla, peticion, dominio).split('<h1>Material</h1>');
-  return resto.split('<section class="bloque" aria-labelledby="titulo-material">')[0] ?? '';
-}
-
-/** El aviso vacío: el contenedor siempre existe y es una región viva, aunque no haya nada que decir. */
-const AVISO_VACIO = '<div id="aviso-del-borrador" role="status"></div>';
-
-/** Cede el turno hasta que se hayan atendido todas las promesas que ya están resueltas. */
-const esperar = (): Promise<void> => new Promise((resolver) => setTimeout(resolver));
 
 describe('redactarEnSegundoPlano con un trozo', () => {
   // @MATE-2.19

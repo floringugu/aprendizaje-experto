@@ -11,13 +11,10 @@ import { pdfDePrueba } from '../../../aceptacion/soporte/pdf.ts';
 
 const CINCO_PAGINAS = pdfDePrueba(Array.from({ length: 5 }, (_, n) => [`Texto de la página ${String(n + 1)}`]));
 
-/** Las páginas del PDF; si no se puede leer, el test falla con el motivo. */
+/** Las páginas del PDF; si no se puede leer, el test falla con su motivo en lugar de las páginas. */
 async function paginasDe(pdf: Uint8Array): Promise<readonly string[]> {
-  const resultado = await textoDelPdf(pdf);
-  if (!resultado.ok) {
-    throw new Error(`Se esperaban las páginas y se rechazó: ${resultado.motivo}`);
-  }
-  return resultado.valor;
+  const leido = await textoDelPdf(pdf);
+  return leido.ok ? leido.valor : [`PDF ilegible: ${leido.motivo}`];
 }
 
 /** El PDF cortado; si se rechaza, el test falla con el motivo. */
@@ -134,17 +131,11 @@ describe('cortarPdf', () => {
     expect(resultado.ok ? '' : resultado.motivo).toMatch(/^No se ha podido leer el PDF/);
   });
 
-  it('sin pdfseparate instalado se rechaza con falta_poppler y su motivo', async () => {
-    vi.stubEnv('PATH', carpetaNueva('sin-poppler-'));
-
-    const resultado = await cortarPdf(CINCO_PAGINAS, 5, { desde: 2, hasta: 3 });
-
-    expect(resultado).toMatchObject({ ok: false, causa: 'falta_poppler' });
-    expect(resultado.ok ? '' : resultado.motivo).toMatch(/^Falta instalar Poppler/);
-  });
-
-  it('con pdfseparate pero sin pdfunite, un trozo de varias páginas se rechaza con falta_poppler', async () => {
-    soloConProgramas('pdfseparate');
+  it.each([
+    ['sin pdfseparate instalado', () => vi.stubEnv('PATH', carpetaNueva('sin-poppler-'))],
+    ['con pdfseparate pero sin pdfunite y un trozo de varias páginas', () => soloConProgramas('pdfseparate')],
+  ])('%s se rechaza con falta_poppler y su motivo', async (_caso, sinPoppler) => {
+    sinPoppler();
 
     const resultado = await cortarPdf(CINCO_PAGINAS, 5, { desde: 2, hasta: 3 });
 
