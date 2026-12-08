@@ -2,13 +2,21 @@
 // (la aplicación usa pdftotext, plan §0). Cada línea del texto es una línea
 // del PDF, así que los escenarios deciden dónde se parte una frase (MATE-3.3, MATE-3.4).
 
-/** Un carácter que el PDF de prueba no sabe escribir: de control o fuera de Latin-1. */
-const FUERA_DE_LATIN1 = /[^ -ÿ]/u;
+/** La ligatura «ﬁ» (U+FB01), que el PDF de prueba escribe con el código 0xAE de su fuente, como hacen los PDF de LaTeX (MATE-2.23). */
+const LIGADURA_FI = 'ﬁ';
+const CODIGO_DE_LA_LIGADURA = 0xae;
 
-/** Escribe la línea como texto de PDF: entre paréntesis, con `\`, `(` y `)` escapados. */
+/** Un carácter que el PDF de prueba no sabe escribir: de control o fuera de Latin-1, salvo la ligadura «ﬁ». */
+const NO_ESCRIBIBLE = /[^ -ÿﬁ]/u;
+
+/** Escribe la línea como texto de PDF: entre paréntesis, con `\`, `(` y `)` escapados, y la ligadura con su código. */
 function textoPdf(linea: string): string {
-  return `(${linea.replace(/[\\()]/g, (caracter) => `\\${caracter}`)})`;
+  const escapada = linea.replace(/[\\()]/g, (caracter) => `\\${caracter}`);
+  return `(${escapada.replaceAll(LIGADURA_FI, `\\${CODIGO_DE_LA_LIGADURA.toString(8)}`)})`;
 }
+
+/** Lo que dice la fuente de a qué carácter corresponde cada código, para que el texto que se saque de la página lleve «ﬁ». */
+const LIGADURA_PARA_EL_TEXTO = `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /Ligadura def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <${CODIGO_DE_LA_LIGADURA.toString(16)}> <FB01> endbfchar endcmap CMapName currentdict /CMap defineresource pop end end`;
 
 /** Las instrucciones que dibujan las líneas de una página, una debajo de otra. */
 function flujoDePagina(lineas: readonly string[]): string {
@@ -23,8 +31,8 @@ function objetosDelPdf(paginas: readonly (readonly string[])[]): string[] {
   const objetos = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     `<< /Type /Pages /Kids [${referencias}] /Count ${String(paginas.length)} >>`,
-    // WinAnsi: las vocales con tilde y la eñe ocupan un byte, el mismo que en Latin-1.
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    // WinAnsi: las vocales con tilde y la eñe ocupan un byte, el mismo que en Latin-1. El código de la ligadura lleva su glifo.
+    `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [${String(CODIGO_DE_LA_LIGADURA)} /fi] >> /ToUnicode ${String(4 + 2 * paginas.length)} 0 R >>`,
   ];
   paginas.forEach((lineas, posicion) => {
     const flujo = flujoDePagina(lineas);
@@ -33,13 +41,15 @@ function objetosDelPdf(paginas: readonly (readonly string[])[]): string[] {
       `<< /Length ${String(flujo.length)} >>\nstream\n${flujo}\nendstream`,
     );
   });
+  // La correspondencia de la fuente va la última, tras las páginas y sus textos.
+  objetos.push(`<< /Length ${String(LIGADURA_PARA_EL_TEXTO.length)} >>\nstream\n${LIGADURA_PARA_EL_TEXTO}\nendstream`);
   return objetos;
 }
 
 /** Un PDF con una página por cada lista de líneas, en ese orden. */
 export function pdfDePrueba(paginas: readonly (readonly string[])[]): Uint8Array {
-  if (paginas.flat().some((linea) => FUERA_DE_LATIN1.test(linea))) {
-    throw new Error('El PDF de prueba solo admite caracteres de Latin-1');
+  if (paginas.flat().some((linea) => NO_ESCRIBIBLE.test(linea))) {
+    throw new Error('El PDF de prueba solo admite caracteres de Latin-1 y la ligadura «ﬁ»');
   }
   // En Latin-1 cada carácter es un byte, así que la longitud de la cadena es la posición en el fichero.
   let pdf = '%PDF-1.4\n';

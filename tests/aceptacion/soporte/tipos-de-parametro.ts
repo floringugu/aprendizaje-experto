@@ -194,3 +194,20 @@ defineParameterType({
   regexp: /la respuesta|el feedback|los pasos|la rúbrica|el descriptor del nivel|la instrucción|la descripción/,
   transformer: (frase: string) => PROPIEDAD_QUE_FALTA[frase] ?? frase,
 });
+
+/** Un trozo de un documento del material: las páginas 21 a 40 de «apuntes.pdf». */
+export interface Trozo {
+  readonly desde: number;
+  readonly hasta: number;
+  readonly documento: string;
+}
+
+defineParameterType({
+  name: 'trozo',
+  regexp: /las páginas (\d+) a (\d+) de «([^»]+)»/,
+  transformer: (desde: string, hasta: string, documento: string): Trozo => ({
+    desde: Number(desde),
+    hasta: Number(hasta),
+    documento,
+  }),
+});

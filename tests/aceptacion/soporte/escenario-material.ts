@@ -20,6 +20,7 @@ import type { Revision } from '../../../src/aplicacion/mate/revision.ts';
 import { BorradorContenido, criterioPorDefecto, ejemploPorDefecto } from './contenido.ts';
 import type { ItemDePrueba } from './contenido.ts';
 import type { Descarga } from './descarga.ts';
+import { paginasNumeradas, prepararDocumento } from './documentos-de-prueba.ts';
 import type { PropuestaDeNombreDelBorrador } from './escenario-nombres-iconos.ts';
 import type { Externos } from './externos.ts';
 import { pdfDePrueba } from './pdf.ts';
@@ -82,6 +83,10 @@ export class EscenarioMaterial {
   itemRedactado = '';
   /** Lo que respondió la aplicación al pedirle un borrador (MATE-2). */
   redaccion: Resultado<BorradorRedactado> | undefined;
+  /** El documento y las páginas que la persona pidió en la última redacción por trozos (MATE-2.20). */
+  trozoPedido: { readonly documento: string; readonly desde: number; readonly hasta: number } | undefined;
+  /** El navegador de la persona no ejecuta JavaScript: lo que pide el escenario ha de valer igual (MATE-2.33). */
+  sinJavaScript = false;
   /** El objetivo del que la persona pidió más problemas reservados antes de que la IA entregara nada (MATE-2.11). */
   reservadosDe: string | undefined;
   revision: Revision | undefined;
@@ -334,8 +339,12 @@ export function reservadoEnLaRevision(revision: Revision, item: string): boolean
  * página citada tal como la dice el «Dado» (MATE antecedentes).
  */
 export function prepararApuntes(actual: Escenario, dominio: string, citada: PaginaCitada): void {
+  if (citada.documento !== APUNTES) {
+    // Otro documento (un PPTX, un DOCX, un PDF de una URL): doce páginas, y la citada dice la frase (MATE-2.22).
+    prepararDocumento(actual, citada.documento, paginasNumeradas(citada.pagina, citada));
+    return;
+  }
   // Los apuntes de prueba siempre son estos: los pasos de MATE-3 solo cambian cómo se parte la frase.
-  assert.equal(citada.documento, APUNTES);
   assert.equal(citada.pagina, PAGINA_CITADA);
   actual.material.frase = citada.frase;
   actual.material.lineasDeLaFrase = [citada.frase];
