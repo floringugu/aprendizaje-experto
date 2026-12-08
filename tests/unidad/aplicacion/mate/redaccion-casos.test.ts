@@ -1,98 +1,25 @@
-import { describe, expect, it, vi } from 'vitest';
-import type { Dependencias } from '../../../../src/aplicacion/comun/dependencias.ts';
-import { guardarDocumento, textosDelMaterial } from '../../../../src/aplicacion/mate/material-guardado.ts';
-import {
-  pedirMasReservados,
-  redactarBorrador,
-  type BorradorRedactado,
-} from '../../../../src/aplicacion/mate/material.ts';
-import type { PeticionDeRedaccion, RedactorIa } from '../../../../src/aplicacion/comun/puertos.ts';
-import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
-import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
+import { describe, expect, it } from 'vitest';
+import { guardarDocumento } from '../../../../src/aplicacion/mate/material-guardado.ts';
+import { pedirMasReservados, redactarBorrador } from '../../../../src/aplicacion/mate/material.ts';
 import {
   BYTES_DEL_PDF,
   CATALOGO_DE_PRUEBA,
-  conPdfEnElMaterial,
   DOCUMENTO,
   DOMINIO,
-  entregaCon,
-  ficherosQueApuntan,
-  itemReservado,
-  PARAMETROS_DE_NOMBRE,
   RUTA_DEL_APROBADO,
   RUTA_DEL_BORRADOR,
   URL_TEMA3,
 } from './redaccion-fabricas.ts';
-import { categoria, escribirMesa, ids, item, mesaDe, objetivo, tarea } from '../comun/revision-fabricas.ts';
-
-// Los casos `redactarBorrador` y `pedirMasReservados`, que comparten cuerpo: el orden de sus rechazos, lo que
-// recibe la IA y lo que se escribe con lo que entrega.
-
-type Externos = Pick<Dependencias, 'ficheros' | 'leerIa' | 'leerParametros'>;
-type Lanzar = (
-  externos: Externos,
-  peticion: { dominio: string; documento: string },
-) => Promise<Resultado<BorradorRedactado>>;
-
-// El texto de la página web de los escenarios MATE-2.15 a 2.17.
-/** Tras el borrador se apunta en el índice lo redactado (MATE-2.25). */
-const RUTA_DEL_INDICE = `material/${DOMINIO}/indice.json`;
-/** El texto de la única página del PDF de prueba, como lo recibe la IA: con «--- Página N ---» delante. */
-const TEXTO_DEL_PDF = `--- Página 1 ---\ntexto de ${DOCUMENTO}`;
-const FRASE_DE_LA_PAGINA = 'El paso P1 va antes que el paso P2.';
-const PETICION = { dominio: DOMINIO, documento: DOCUMENTO };
-// Aprobado: el objetivo O1 y su ítem I1. Pendiente: el ítem I2, también de O1.
-const MESA = mesaDe(
-  { items: [item('I2')] },
-  { objetivos: [objetivo('O1')], items: [item('I1')], categorias: [categoria('C1')], tareas: [tarea('T1')] },
-);
-// Lo que recibe la IA de ese aprobado (`aprobadoParaLaIa`), a mano: sin el ítem I1, y la categoría sin grupo.
-const APROBADO_PARA_LA_IA = {
-  objetivos: [{ id: 'O1', instruccion: 'Instrucción de O1' }],
-  categorias: [{ id: 'C1', descripcion: 'Descripción de C1' }],
-  tareas: [{ id: 'T1', enunciado: 'Enunciado de T1' }],
-};
-const CASOS: readonly { readonly nombre: string; readonly lanzar: Lanzar }[] = [
-  { nombre: 'redactarBorrador', lanzar: redactarBorrador },
-  {
-    nombre: 'pedirMasReservados',
-    lanzar: (externos, peticion) => pedirMasReservados(externos, { ...peticion, objetivo: 'O1' }),
-  },
-];
-
-/** Una IA de prueba: apunta las peticiones, hace `alRedactar` (cambios mientras tarda) y entrega `entrega`. */
-function iaQueEntrega(entrega: unknown, alRedactar: () => void = () => undefined) {
-  const peticiones: PeticionDeRedaccion[] = [];
-  const ia: RedactorIa = {
-    redactar: (peticion) => {
-      // Estos casos solo redactan: una petición de nombres (sin `documento`) no es de ellos.
-      if (!('documento' in peticion)) return Promise.reject(new Error('Solo se atienden peticiones de redacción'));
-      peticiones.push(peticion);
-      alRedactar();
-      return Promise.resolve(entrega);
-    },
-  };
-  return { ia, peticiones };
-}
-
-/** El material con `apuntes.pdf` y `MESA` guardados; `ficheros` apunta las lecturas y escrituras del caso de uso. */
-function entorno(entrega: unknown = {}, alRedactar?: (base: ReturnType<typeof ficherosEnMemoria>) => void) {
-  const memoria = ficherosEnMemoria();
-  escribirMesa(memoria.ficheros, MESA);
-  conPdfEnElMaterial(memoria.ficheros);
-  const { ia, peticiones } = iaQueEntrega(entrega, () => alRedactar?.(memoria));
-  const leerIa = vi.fn((): RedactorIa | undefined => ia);
-  const apuntados = ficherosQueApuntan(memoria.ficheros);
-  const externos: Externos = {
-    ficheros: apuntados.ficheros,
-    leerIa,
-    leerParametros: () => PARAMETROS_DE_NOMBRE,
-  };
-  // `base` guarda sin apuntar (con él se prepara el material y actúa la IA); `externos` es lo que recibe el caso.
-  return { base: memoria, contenidos: memoria.contenidos, ...apuntados, peticiones, externos, leerIa };
-}
-
-const jsonDe = (bytes: Uint8Array | undefined): unknown => JSON.parse(new TextDecoder().decode(bytes));
+import { escribirMesa, item, mesaDe, objetivo } from '../comun/revision-fabricas.ts';
+import {
+  APROBADO_PARA_LA_IA,
+  type Externos,
+  CASOS,
+  entorno,
+  FRASE_DE_LA_PAGINA,
+  PETICION,
+  TEXTO_DEL_PDF,
+} from './redaccion-casos-entorno.ts';
 
 describe.each(CASOS)('$nombre: los rechazos, por orden', ({ lanzar }) => {
   it('un dominio que no pasa dominioValido se rechaza antes de llamar a leerIa, y sin leer ni escribir nada (regla que la feature no cubre)', async () => {
@@ -301,95 +228,5 @@ describe('lo que recibe la IA', () => {
     await redactarBorrador(externos, { ...PETICION, documento: URL_TEMA3 });
 
     expect(peticiones[0]).toMatchObject({ documento: URL_TEMA3, pdf: copia });
-  });
-});
-
-describe('la entrega de la IA se incorpora y se escribe', () => {
-  it('@MATE-2.1 solo se escribe el borrador: el aprobado no cambia, y se aceptan las piezas apartadas', async () => {
-    const entrega = entregaCon({ items: [item('I3'), { ...item('I4'), feedback: '' }] });
-    const { contenidos, externos, escrituras } = entorno(entrega);
-    const aprobadoAntes = contenidos.get(RUTA_DEL_APROBADO);
-
-    const resultado = await redactarBorrador(externos, PETICION);
-
-    expect(resultado).toStrictEqual({ ok: true, valor: { apartadas: [{ falta: 'feedback' }] } });
-    expect(escrituras).toStrictEqual([RUTA_DEL_BORRADOR, RUTA_DEL_INDICE]);
-    expect(contenidos.get(RUTA_DEL_APROBADO)).toStrictEqual(aprobadoAntes);
-    // El borrador: lo que ya había (I2) y la pieza que entró (I3); la de feedback vacío, apartada, no está.
-    expect(jsonDe(contenidos.get(RUTA_DEL_BORRADOR))).toStrictEqual({
-      dominio: DOMINIO,
-      objetivos: [],
-      categorias: [],
-      items: [item('I2'), item('I3')],
-      tareas: [],
-    });
-  });
-
-  it('@MATE-2.11 con pedirMasReservados: solo entran los ítems reservados del objetivo, y los demás se apartan', async () => {
-    const entrega = entregaCon({
-      items: [itemReservado('I3'), item('I4'), itemReservado('I5', 'O2')],
-      categorias: [categoria('C9')],
-    });
-    const { contenidos, externos } = entorno(entrega);
-
-    const resultado = await pedirMasReservados(externos, { ...PETICION, objetivo: 'O1' });
-
-    expect(resultado).toStrictEqual({
-      ok: true,
-      valor: { apartadas: [{ falta: 'reservado' }, { falta: 'objetivo' }] },
-    });
-    const borrador = jsonDe(contenidos.get(RUTA_DEL_BORRADOR)) as { items: { id: string }[]; categorias: unknown[] };
-    expect(ids(borrador.items)).toStrictEqual(['I2', 'I3']);
-    expect(borrador.categorias).toStrictEqual([]);
-  });
-
-  it('@MATE-2.2 la entrega se incorpora en la mesa leída después de la IA, no en la de antes', async () => {
-    // Mientras la IA tarda, la persona aprueba a mano I2: sale del borrador y entra en el aprobado.
-    const aprobadaAMano = () => mesaDe({}, { objetivos: [objetivo('O1')], items: [item('I1'), item('I2')] });
-    const { contenidos, externos, escrituras } = entorno(entregaCon({ items: [item('I2')] }), ({ ficheros }) => {
-      escribirMesa(ficheros, aprobadaAMano());
-    });
-
-    const resultado = await redactarBorrador(externos, PETICION);
-
-    expect(resultado.ok).toBe(true);
-    // Con la mesa de antes, I2 volvería al borrador junto al nuevo; con la de después, solo está el nuevo (I3).
-    const borrador = jsonDe(contenidos.get(RUTA_DEL_BORRADOR)) as { items: { id: string }[] };
-    expect(ids(borrador.items)).toStrictEqual(['I3']);
-    expect(escrituras).toStrictEqual([RUTA_DEL_BORRADOR, RUTA_DEL_INDICE]);
-    expect(jsonDe(contenidos.get(RUTA_DEL_APROBADO))).toStrictEqual({ ...aprobadaAMano().aprobado, dominio: DOMINIO });
-  });
-
-  it('si la mesa nueva no se puede leer, rechaza como leerMesa y no escribe nada (regla que la feature no cubre)', async () => {
-    const repetida = () => mesaDe({ items: [item('I1')] }, { objetivos: [objetivo('O1')], items: [item('I1')] });
-    const { externos, escrituras } = entorno(entregaCon({ items: [item('I3')] }), ({ ficheros }) => {
-      escribirMesa(ficheros, repetida());
-    });
-
-    const resultado = await redactarBorrador(externos, PETICION);
-
-    expect(resultado).toMatchObject({ ok: false, causa: 'id_repetido' });
-    expect(escrituras).toStrictEqual([]);
-  });
-});
-
-describe('la entrega de una página web se incorpora con su fuente', () => {
-  it('@MATE-2.16 la pieza que cita la página entra al borrador con su fuente, página web, y la cita se encuentra en el texto', async () => {
-    const fuente = { documento: URL_TEMA3, lugar: 'página web', fragmento: FRASE_DE_LA_PAGINA };
-    const { base, contenidos, externos } = entorno(entregaCon({ items: [item('I3', fuente)] }));
-    guardarDocumento(base.ficheros, DOMINIO, {
-      url: URL_TEMA3,
-      copia: BYTES_DEL_PDF,
-      formato: 'html',
-      paginas: [FRASE_DE_LA_PAGINA],
-    });
-
-    const resultado = await redactarBorrador(externos, { ...PETICION, documento: URL_TEMA3 });
-
-    expect(resultado).toStrictEqual({ ok: true, valor: { apartadas: [] } });
-    const borrador = jsonDe(contenidos.get(RUTA_DEL_BORRADOR)) as { items: { id: string; fuente?: unknown }[] };
-    expect(borrador.items.find((pieza) => pieza.id === 'I3')?.fuente).toStrictEqual(fuente);
-    // Lo que la IA cita es el texto con el que la aplicación comprueba las citas: no saldrá «Cita no encontrada».
-    expect(textosDelMaterial(base.ficheros, DOMINIO).get(URL_TEMA3)?.join('\n')).toContain(fuente.fragmento);
   });
 });
