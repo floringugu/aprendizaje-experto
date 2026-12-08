@@ -53,6 +53,15 @@ afterEach(() => {
   olvidarLasEntregas();
 });
 
+/** Dos entregas seguidas de la misma tarea, las dos aún en marcha. */
+function entregarDosVeces(): ReturnType<typeof aplicacionDeMentira> {
+  const mentira = aplicacionDeMentira();
+  for (const trabajo of ['Primero', 'Segundo']) {
+    empezarLaEntrega(mentira.aplicacion, { dominio: 'Micro 1', tarea: 'T1', trabajo });
+  }
+  return mentira;
+}
+
 describe('entregas de las tareas de práctica', () => {
   it('sin entrega, entregaDe devuelve undefined', () => {
     expect(entregaDe('Micro 1', 'T1')).toBeUndefined();
@@ -109,9 +118,7 @@ describe('entregas de las tareas de práctica', () => {
   });
 
   it('una entrega nueva sustituye a la anterior y el final de la vieja no la pisa', async () => {
-    const { aplicacion, pendientes } = aplicacionDeMentira();
-    empezarLaEntrega(aplicacion, { dominio: 'Micro 1', tarea: 'T1', trabajo: 'Primero' });
-    empezarLaEntrega(aplicacion, { dominio: 'Micro 1', tarea: 'T1', trabajo: 'Segundo' });
+    const { pendientes } = entregarDosVeces();
 
     expect(entregaDe('Micro 1', 'T1')).toEqual({ trabajo: 'Segundo', corrigiendo: true });
 
@@ -126,9 +133,7 @@ describe('entregas de las tareas de práctica', () => {
   });
 
   it('si la vieja rechaza después de la nueva, tampoco la pisa', async () => {
-    const { aplicacion, pendientes } = aplicacionDeMentira();
-    empezarLaEntrega(aplicacion, { dominio: 'Micro 1', tarea: 'T1', trabajo: 'Primero' });
-    empezarLaEntrega(aplicacion, { dominio: 'Micro 1', tarea: 'T1', trabajo: 'Segundo' });
+    const { pendientes } = entregarDosVeces();
 
     pendientes[1]?.resolver();
     await dejarPasar();
