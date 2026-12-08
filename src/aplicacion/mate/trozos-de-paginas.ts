@@ -76,7 +76,10 @@ function rechazoDelTrozo(trozo: TrozoDePaginas, total: number, maximo: number): 
   const { desde, hasta } = trozo;
   if (!estaEnElDocumento(desde, total) || !estaEnElDocumento(hasta, total)) {
     const campo = estaEnElDocumento(desde, total) ? 'hasta' : 'desde';
-    return rechazarElCampo(campo, `No es un trozo del documento: el documento va de la página 1 a la ${String(total)}.`);
+    return rechazarElCampo(
+      campo,
+      `No es un trozo del documento: el documento va de la página 1 a la ${String(total)}.`,
+    );
   }
   if (desde > hasta) {
     return rechazarElCampo('desde', 'No es un trozo: «desde» es mayor que «hasta».');
