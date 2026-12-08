@@ -55,6 +55,8 @@ describe('GET /material?dominio=<dominio>', () => {
       dominios: [],
       documentos: ['apuntes.pdf'],
       borrador: SIN_BORRADOR,
+      // El objetivo de prueba no tiene nombre ni icono: la fila de los nombres sale, sin marca (MATE-10.14).
+      apartados: [{ titulo: 'Nombres e iconos de los objetivos', marca: '' }],
     };
     expect(pedir(peticion, 'dominio=ficticio')).toEqual(
       aceptar({ titulo: 'Material', cuerpo: cuerpoDeMaterial(vista), pestana: 'material' }),

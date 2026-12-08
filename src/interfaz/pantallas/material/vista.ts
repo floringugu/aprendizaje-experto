@@ -66,6 +66,11 @@ export interface VistaDeMaterial {
   readonly documentos: readonly string[];
   readonly borrador: EstadoDelBorrador;
   /**
+   * Los apartados con aviso de `apartadosDeMaterial` (MATE-10.9, 10.14): hoy, «Nombres e iconos de los objetivos», que lleva
+   * a la revisión. Su marca va vacía si no hay propuesta. Sin este campo, ninguno sale.
+   */
+  readonly apartados?: readonly { readonly titulo: string; readonly marca: string }[];
+  /**
    * Lo añadido desde la última vez que se abrió la página: un resultado por cada fichero de la última subida, en el orden
    * en que llegaron, y como mucho uno de la URL (el último).
    */

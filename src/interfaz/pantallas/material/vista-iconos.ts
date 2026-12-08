@@ -6,6 +6,20 @@ import type { FiltroRevision } from '../../../aplicacion/mate/revision.ts';
 /** «Ver todos»: `GET /material/iconos?dominio=&objetivo=&desde=`; el formulario envía a la misma ruta por `POST`. */
 export const RUTA_DE_VER_TODOS = '/material/iconos';
 
+/** La revisión «Nombres e iconos»: `GET /material/nombres?dominio=&objetivo=` (el objetivo abre su fila); el `POST` de la misma ruta guarda una fila. */
+export const RUTA_DE_NOMBRES = '/material/nombres';
+/** «Aprobar los nombres y los iconos»: `POST /material/nombres/aprobar` con el `dominio`. */
+export const RUTA_DE_APROBAR_NOMBRES = '/material/nombres/aprobar';
+
+/**
+ * La dirección de la revisión «Nombres e iconos» de un dominio: `/material/nombres?dominio=` con `encodeURIComponent` y, si
+ * se da `objetivo`, `&objetivo=<objetivo>` para abrir su fila. Sin escapar para HTML.
+ */
+export function enlaceDeNombres(dominio: string, objetivo?: string): string {
+  const aparte = objetivo === undefined ? '' : `&objetivo=${encodeURIComponent(objetivo)}`;
+  return `${RUTA_DE_NOMBRES}?dominio=${encodeURIComponent(dominio)}${aparte}`;
+}
+
 /** De qué pantalla se viene a «Ver todos», y a cuál se vuelve y qué caso de uso guarda el icono. */
 export type DesdeDondeSeVienen = 'corregir' | 'nombres';
 
