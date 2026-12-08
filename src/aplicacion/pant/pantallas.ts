@@ -47,7 +47,7 @@ interface DestinoDeUnDominio {
 }
 
 /** Un objetivo de un dominio en Hoy, con su estado en la ruta. */
-export interface ObjetivoDeHoy {
+interface ObjetivoDeHoy {
   readonly objetivo: string;
   readonly estado: EstadoEnRuta;
 }
