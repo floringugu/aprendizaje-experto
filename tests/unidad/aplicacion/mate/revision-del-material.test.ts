@@ -136,11 +136,6 @@ const LLAMADAS_QUE_LEEN_LA_MESA: readonly (readonly [string, (casos: CasosDeRevi
 /** Cada situación en la que la mesa no se puede leer, con lo que se estropea y lo que debe decir el rechazo. */
 const MESAS_ROTAS = [
   {
-    nombre: 'el aprobado no existe',
-    estropear: (contenidos: Map<string, Uint8Array>) => contenidos.delete(APROBADO),
-    rechazo: { motivo: expect.stringContaining('No existe el dominio «ficticio»') as unknown },
-  },
-  {
     nombre: 'el aprobado no cumple el formato',
     estropear: (contenidos: Map<string, Uint8Array>) =>
       contenidos.set(APROBADO, codificar({ ...MESA.aprobado, items: [{ ...item('I1'), feedback: '' }] })),

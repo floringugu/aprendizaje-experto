@@ -6,7 +6,7 @@ import type { Ficheros } from '../comun/puertos.ts';
 //
 //   dominios.json    la lista de dominios, en el orden en que entraron
 //
-// Un dominio entra cuando se escribe por primera vez su contenido aprobado (`escribirPar`).
+// Un dominio entra cuando se escribe por primera vez un contenido aprobado con al menos un objetivo (`escribirPar`).
 //
 // Este módulo codifica y lee el JSON por su cuenta, sin `codificarJson` ni `leerJson` de `mesa-guardada.ts`:
 // `escribirPar` (en `mesa-guardada.ts`) importa de aquí, y importar también en sentido contrario sería un

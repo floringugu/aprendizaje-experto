@@ -138,8 +138,8 @@ function ponerSesion(escena: Escena, sesion: Sesion, vuelven: readonly string[] 
 }
 
 describe('abrirPantalla de la práctica: el dominio', () => {
-  it('un dominio que no existe rechaza con su motivo', () => {
-    expect(abrir(preparar(), 'no-existe')).toStrictEqual({ ok: false, motivo: 'No existe el dominio «no-existe».' });
+  it('un dominio sin nada aprobado rechaza con su causa', () => {
+    expect(abrir(preparar(), 'no-existe')).toMatchObject({ ok: false, causa: 'sin_nada_aprobado' });
   });
 
   it('un nombre que no vale como dominio rechaza señalando el campo', () => {

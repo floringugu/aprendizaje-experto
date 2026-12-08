@@ -269,12 +269,10 @@ describe('modeloDeHoy: los repasos pendientes (@MAST-7.1, @PLAN-1.1)', () => {
 });
 
 describe('modeloDeHoy: un dominio que no se puede abrir', () => {
-  it('un dominio del índice sin contenido sale como no se puede abrir, con el motivo', () => {
+  it('un dominio del índice sin contenido aprobado no sale en Hoy', () => {
     const { ficheros } = ficherosEnMemoria();
     apuntarDominio(ficheros, 'sin-contenido');
-    expect(modeloDeHoy(entornoSobre(ficheros)).dominios).toStrictEqual([
-      { dominio: 'sin-contenido', estado: 'no_se_puede_abrir', motivo: 'No existe el dominio «sin-contenido».' },
-    ]);
+    expect(modeloDeHoy(entornoSobre(ficheros)).dominios).toStrictEqual([]);
   });
 
   it('si el contenido no cumple el formato, sale con el motivo y no tumba a los demás', () => {
@@ -321,9 +319,7 @@ describe('modeloDeHoy: un dominio que no se puede abrir', () => {
     const { ficheros: contando } = ficherosContandoLecturas(ficheros, lecturasQueVen);
     const entorno = entornoSobre(contando);
     entorno.persona.estadoDe(DOMINIO).avance.cambiarFase(AHORA, 'novato');
-    expect(modeloDeHoy(entorno).dominios).toStrictEqual([
-      { dominio: DOMINIO, estado: 'no_se_puede_abrir', motivo: `No existe el dominio «${DOMINIO}».` },
-    ]);
+    expect(modeloDeHoy(entorno).dominios).toMatchObject([{ dominio: DOMINIO, estado: 'no_se_puede_abrir' }]);
   });
 });
 

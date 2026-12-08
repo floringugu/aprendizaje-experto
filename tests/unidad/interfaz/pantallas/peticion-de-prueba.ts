@@ -45,6 +45,8 @@ export const PARAMETROS_DE_PRUEBA: ParametrosJson = {
   distancia_minima_daltonismo: { valor: 8 },
   tamano_maximo_fichero_tema_bytes: { valor: 4096 },
   maximo_temas_personales: { valor: 12 },
+  // El de la Revisión, que lee al abrirse: también un dominio nuevo, sin nada aprobado, la abre desde Material.
+  minimo_problemas_reservados: { valor: 1 },
   // Los del nombre y el icono de un objetivo: corregir y aprobar una pieza del borrador los leen.
   longitud_maxima_nombre_objetivo: { valor: REGLAS_DE_PRUEBA.maximo },
   catalogo_iconos_objetivo: { valor: REGLAS_DE_PRUEBA.catalogo },
@@ -157,10 +159,9 @@ export function cuerpoDelDominio(pantalla: PantallaWeb, peticion: PeticionDePant
   return pagina.valor.cuerpo;
 }
 
-/** Una aplicación de verdad sobre estos ficheros y un móvil emparejado; con el mínimo de problemas reservados que lee la Revisión. */
+/** Una aplicación de verdad sobre estos ficheros y un móvil emparejado; sus parámetros llevan el mínimo de reservados que lee la Revisión. */
 export function peticionConFicheros(ficheros: Ficheros): PeticionDePantalla {
-  const parametros = { ...PARAMETROS_DE_PRUEBA, minimo_problemas_reservados: { valor: 1 } };
-  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => parametros));
+  const aplicacion = crearAplicacion(dependenciasDePrueba(ficheros, () => PARAMETROS_DE_PRUEBA));
   return { aplicacion, dispositivo: emparejarOtroMovil(aplicacion), parametros: new URLSearchParams() };
 }
 

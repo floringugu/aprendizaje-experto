@@ -4,7 +4,7 @@ import type { Dependencias } from './dependencias.ts';
 import { dominioValido } from './dominio-valido.ts';
 import * as PARTES from './estado-partes.ts';
 import { contenidoDeFicheros, contenidoValidado } from '../mate/mesa-guardada.ts';
-import type { Resultado } from './resultado.ts';
+import { rechazarPorCausa, type Resultado } from './resultado.ts';
 
 type Partes = typeof PARTES;
 
@@ -72,10 +72,15 @@ export function recorridoDeRuta(situacion: Situacion): RecorridoDeRuta {
   return situacion.estado.avance.recorrerRuta(situacion.contenido.objetivos.map((objetivo) => objetivo.id));
 }
 
+/** La `causa` del rechazo de un dominio que aún no tiene ningún objetivo aprobado: Hoy lo salta. */
+export const CAUSA_SIN_NADA_APROBADO = 'sin_nada_aprobado';
+
 /**
  * Ejecuta el caso de uso con el dominio pedido. Antes de leer nada, rechaza con `dominioValido` el dominio
- * que no se puede poner en una ruta. Si el dominio no existe, o su contenido no cumple el formato (D16),
- * rechaza la petición en vez de lanzar un error (ver `contenidoValidado`).
+ * que no se puede poner en una ruta. Si su contenido no cumple el formato (D16), rechaza la petición en vez de
+ * lanzar un error (ver `contenidoValidado`). Si no hay contenido aprobado, o no tiene ningún objetivo (el
+ * dominio solo tiene material y borrador, o se deshizo su primera aprobación), rechaza con la `causa`
+ * `CAUSA_SIN_NADA_APROBADO` y manda a revisar el borrador en Material.
  */
 export function enDominio<T>(
   entorno: Entorno,
@@ -86,6 +91,16 @@ export function enDominio<T>(
   if (!valido.ok) {
     return valido;
   }
-  const contenido = contenidoValidado(dominio, contenidoDeFicheros(entorno.dependencias.ficheros)(dominio));
-  return contenido.ok ? caso({ contenido: contenido.valor, estado: entorno.persona.estadoDe(dominio) }) : contenido;
+  const leido = contenidoDeFicheros(entorno.dependencias.ficheros)(dominio);
+  const contenido = leido === undefined ? undefined : contenidoValidado(dominio, leido);
+  if (contenido?.ok === false) {
+    return contenido;
+  }
+  if (contenido === undefined || contenido.valor.objetivos.length === 0) {
+    return rechazarPorCausa(
+      CAUSA_SIN_NADA_APROBADO,
+      `El dominio «${dominio}» aún no tiene nada aprobado: revisa su borrador en Material.`,
+    );
+  }
+  return caso({ contenido: contenido.valor, estado: entorno.persona.estadoDe(dominio) });
 }
