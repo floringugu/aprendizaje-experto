@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rejillaDelObjetivo } from '../../../../src/aplicacion/mate/propuestas-de-nombre.ts';
+import { apartadoDeLosNombres, rejillaDelObjetivo } from '../../../../src/aplicacion/mate/propuestas-de-nombre.ts';
 import { ICONO_DE_RESPALDO } from '../../../../src/dominio/mate/nombre-e-icono.ts';
 import { mesaDe, objetivo } from '../comun/revision-fabricas.ts';
 import { nombrado, propuesta } from './nombres-e-iconos-fabricas.ts';
@@ -76,5 +76,48 @@ describe('rejillaDelObjetivo', () => {
     rejillaDelObjetivo(mesa, 'O4');
 
     expect(JSON.stringify(mesa)).toBe(antes);
+  });
+});
+
+describe('apartadoDeLosNombres', () => {
+  const POR_REVISAR = { titulo: 'Nombres e iconos de los objetivos', marca: 'Por revisar' };
+  const SIN_MARCA = { titulo: 'Nombres e iconos de los objetivos', marca: '' };
+
+  it('@MATE-10.9 con una propuesta en el borrador sale con la marca «Por revisar»', () => {
+    const mesa = mesaDe({ propuestas_de_nombre: [propuesta('O1')] }, { objetivos: [objetivo('O1'), nombrado('O3')] });
+
+    expect(apartadoDeLosNombres(mesa)).toStrictEqual(POR_REVISAR);
+  });
+
+  it('@MATE-10.14 sin propuesta pero con un objetivo aprobado sin nombre ni icono sale sin marca', () => {
+    const mesa = mesaDe({}, { objetivos: [nombrado('O3'), objetivo('O1')] });
+
+    expect(apartadoDeLosNombres(mesa)).toStrictEqual(SIN_MARCA);
+  });
+
+  it('@MATE-10.14 un objetivo que solo tiene nombre o solo icono también cuenta como sin nombre', () => {
+    const soloNombre = { ...objetivo('O1'), nombre: 'Límites' };
+    const soloIcono = { ...objetivo('O2'), icono: 'b1' };
+
+    expect(apartadoDeLosNombres(mesaDe({}, { objetivos: [soloNombre] }))).toStrictEqual(SIN_MARCA);
+    expect(apartadoDeLosNombres(mesaDe({}, { objetivos: [soloIcono] }))).toStrictEqual(SIN_MARCA);
+  });
+
+  it('@MATE-10.9 la propuesta manda sobre los objetivos sin nombre: sigue la marca «Por revisar»', () => {
+    const mesa = mesaDe({ propuestas_de_nombre: [propuesta('O1')] }, { objetivos: [objetivo('O1'), objetivo('O2')] });
+
+    expect(apartadoDeLosNombres(mesa)).toStrictEqual(POR_REVISAR);
+  });
+
+  it('@MATE-10.13 sin propuestas y con todos los objetivos con nombre e icono no sale', () => {
+    const mesa = mesaDe({}, { objetivos: [nombrado('O1'), nombrado('O3')] });
+
+    expect(apartadoDeLosNombres(mesa)).toBeUndefined();
+  });
+
+  it('@MATE-10.9 una lista de propuestas vacía no cuenta como propuesta', () => {
+    const mesa = mesaDe({ propuestas_de_nombre: [] }, { objetivos: [objetivo('O1')] });
+
+    expect(apartadoDeLosNombres(mesa)).toStrictEqual(SIN_MARCA);
   });
 });

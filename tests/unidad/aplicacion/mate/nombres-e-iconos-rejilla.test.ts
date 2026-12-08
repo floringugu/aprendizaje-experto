@@ -195,8 +195,13 @@ describe('apartadosDeMaterial', () => {
     expect(escrituras).toStrictEqual([]);
   });
 
-  it('@MATE-10.9 sin propuestas, aunque haya objetivos sin nombre o pendientes, la lista va vacía', () => {
-    expect(entorno().casos.apartadosDeMaterial(PETICION)).toStrictEqual({ ok: true, valor: [] });
+  it('@MATE-10.14 sin propuestas pero con objetivos aprobados sin nombre ni icono sale sin la marca, aunque no haya IA', () => {
+    const sinMarca = { ok: true, valor: [{ titulo: TITULO_DE_LOS_NOMBRES, marca: '' }] };
+
+    expect(entorno().casos.apartadosDeMaterial(PETICION)).toStrictEqual(sinMarca);
+  });
+
+  it('@MATE-10.9 sin propuestas y con todos los objetivos aprobados con nombre e icono la lista va vacía', () => {
     expect(entorno(undefined, CON_PENDIENTE).casos.apartadosDeMaterial(PETICION)).toStrictEqual({
       ok: true,
       valor: [],
@@ -204,7 +209,7 @@ describe('apartadosDeMaterial', () => {
   });
 
   it('@MATE-10.9 una lista de propuestas vacía no cuenta', () => {
-    const vacia = mesaDe({ propuestas_de_nombre: [] }, MESA.aprobado);
+    const vacia = mesaDe({ propuestas_de_nombre: [] }, { objetivos: [nombrado('O3')] });
 
     expect(entorno(undefined, vacia).casos.apartadosDeMaterial(PETICION)).toStrictEqual({ ok: true, valor: [] });
   });
