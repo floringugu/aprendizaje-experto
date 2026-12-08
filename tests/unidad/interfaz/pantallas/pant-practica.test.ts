@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ItemContenido } from '../../../../src/aplicacion/comun/contenido.ts';
+import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
 import { cuerpoDePractica, pantalla } from '../../../../src/interfaz/pantallas/pant-practica.ts';
 import { item } from '../../aplicacion/comun/revision-fabricas.ts';
 import {
@@ -120,7 +121,7 @@ describe('MATE-10.7: al abrir la sesión de práctica', () => {
   });
 
   it('sin dominio no pide nada (@MATE-10.7)', () => {
-    const pedirIA = vi.fn(() => Promise.resolve());
+    const pedirIA = vi.fn(() => Promise.resolve(aceptar({ apartadas: [] })));
     const base = peticionEmparejada();
     pedir({ ...base, aplicacion: { ...base.aplicacion, pedirNombresEIconos: pedirIA } }, '');
     expect(pedirIA).not.toHaveBeenCalled();

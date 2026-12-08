@@ -261,7 +261,7 @@ describe('la pantalla Progreso', () => {
   });
 
   it('sin dominio no pide nombres ni iconos (@MATE-10.7)', () => {
-    const pedir = vi.fn(() => Promise.resolve());
+    const pedir = vi.fn(() => Promise.resolve(aceptar({ apartadas: [] })));
     paginaSincrona(pantalla, conCasos(peticionDeProgreso(''), { pedirNombresEIconos: pedir }));
     expect(pedir).not.toHaveBeenCalled();
   });
