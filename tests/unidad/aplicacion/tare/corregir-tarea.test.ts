@@ -161,7 +161,7 @@ describe('entregarTrabajoDeTarea: la nota dudosa (TARE-1.8)', () => {
     const criterio = (await entregarT1(conT1Practicada(1, 2, 1))).criterios[0];
     expect(criterio?.nivel).toBe(1);
     expect(criterio?.descriptorNivel).toBe('lo identifica, pero elige mal datos');
-    expect(criterio?.justificacion).toBeDefined();
+    expect(criterio?.justificacion).toBe('Justificación de la pasada 0');
   });
 });
 

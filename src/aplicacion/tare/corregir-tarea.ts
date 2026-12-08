@@ -95,15 +95,15 @@ function tareaQueSePuedeEntregar(
 }
 
 /**
- * Lo que se le pide a la IA en cada pasada: el enunciado, la rúbrica de la tarea tal cual (una tarea no tiene
- * `nivel_que_basta`, así que no hay nada que ocultar), la referencia y los ejemplos si los tiene, y el trabajo.
+ * Lo que se le pide a la IA en cada pasada: el enunciado, la rúbrica de la tarea copiada como `{criterio, niveles}` (como
+ * en el examen y la práctica, para que no llegue a la IA nada más), la referencia y los ejemplos si los tiene, y el trabajo.
  * La rúbrica es también con la que se leen y se juntan las pasadas.
  */
 function tareaACorregir(tarea: TareaContenido, trabajo: string): AbiertaACorregir {
   return {
     peticion: {
       pregunta: tarea.enunciado,
-      rubrica: tarea.rubrica,
+      rubrica: tarea.rubrica.map(({ criterio, niveles }) => ({ criterio, niveles })),
       respuestaDeReferencia: tarea.referencia ?? '',
       ejemplosPorNivel: (tarea.ejemplos ?? []).map(({ nivel, ejemplo }) => ({ nivel, ejemplo })),
       respuesta: trabajo,
