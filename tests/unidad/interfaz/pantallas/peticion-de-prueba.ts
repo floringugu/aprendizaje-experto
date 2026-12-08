@@ -16,7 +16,7 @@ import type {
 } from '../../../../src/interfaz/render/pantalla-web.ts';
 import { dependenciasDePrueba } from '../../aplicacion/comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../../aplicacion/comun/ficheros-en-memoria.ts';
-import { escribirMesa, item, mesaDe, objetivo } from '../../aplicacion/comun/revision-fabricas.ts';
+import { escribirMesa, item, mesaDe, objetivo, REGLAS_DE_PRUEBA } from '../../aplicacion/comun/revision-fabricas.ts';
 
 /** El dominio que tiene la aplicación de las pruebas: un objetivo, `O1`, y los ítems de `ITEMS_DE_PRUEBA`. */
 export const DOMINIO_DE_PRUEBA = 'ficticio';
@@ -45,6 +45,9 @@ export const PARAMETROS_DE_PRUEBA: ParametrosJson = {
   distancia_minima_daltonismo: { valor: 8 },
   tamano_maximo_fichero_tema_bytes: { valor: 4096 },
   maximo_temas_personales: { valor: 12 },
+  // Los del nombre y el icono de un objetivo: corregir y aprobar una pieza del borrador los leen.
+  longitud_maxima_nombre_objetivo: { valor: REGLAS_DE_PRUEBA.maximo },
+  catalogo_iconos_objetivo: { valor: REGLAS_DE_PRUEBA.catalogo },
 };
 
 /** Escribe en `ficheros` el dominio de las pruebas, con esos ítems; o el dominio `dominio`, con los mismos ítems. */
