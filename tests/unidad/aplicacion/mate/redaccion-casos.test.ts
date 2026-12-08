@@ -35,6 +35,10 @@ type Lanzar = (
 ) => Promise<Resultado<BorradorRedactado>>;
 
 // El texto de la página web de los escenarios MATE-2.15 a 2.17.
+/** Tras el borrador se apunta en el índice lo redactado (MATE-2.25). */
+const RUTA_DEL_INDICE = `material/${DOMINIO}/indice.json`;
+/** El texto de la única página del PDF de prueba, como lo recibe la IA: con «--- Página N ---» delante. */
+const TEXTO_DEL_PDF = `--- Página 1 ---\ntexto de ${DOCUMENTO}`;
 const FRASE_DE_LA_PAGINA = 'El paso P1 va antes que el paso P2.';
 const PETICION = { dominio: DOMINIO, documento: DOCUMENTO };
 // Aprobado: el objetivo O1 y su ítem I1. Pendiente: el ítem I2, también de O1.
@@ -237,7 +241,14 @@ describe('lo que recibe la IA', () => {
 
     expect(leerIa).toHaveBeenCalledTimes(1);
     expect(peticiones).toStrictEqual([
-      { documento: DOCUMENTO, pdf: BYTES_DEL_PDF, aprobado: APROBADO_PARA_LA_IA, catalogoDeIconos: CATALOGO_DE_PRUEBA },
+      {
+        documento: DOCUMENTO,
+        pdf: BYTES_DEL_PDF,
+        texto: TEXTO_DEL_PDF,
+        paginas: { desde: 1, hasta: 1 },
+        aprobado: APROBADO_PARA_LA_IA,
+        catalogoDeIconos: CATALOGO_DE_PRUEBA,
+      },
     ]);
     expect(peticiones[0]).not.toHaveProperty('reservadosDe');
   });
@@ -251,6 +262,8 @@ describe('lo que recibe la IA', () => {
       {
         documento: DOCUMENTO,
         pdf: BYTES_DEL_PDF,
+        texto: TEXTO_DEL_PDF,
+        paginas: { desde: 1, hasta: 1 },
         aprobado: APROBADO_PARA_LA_IA,
         catalogoDeIconos: CATALOGO_DE_PRUEBA,
         reservadosDe: { objetivo: 'O1', enunciados: ['Enunciado de I1', 'Enunciado de I2'] },
@@ -300,7 +313,7 @@ describe('la entrega de la IA se incorpora y se escribe', () => {
     const resultado = await redactarBorrador(externos, PETICION);
 
     expect(resultado).toStrictEqual({ ok: true, valor: { apartadas: [{ falta: 'feedback' }] } });
-    expect(escrituras).toStrictEqual([RUTA_DEL_BORRADOR]);
+    expect(escrituras).toStrictEqual([RUTA_DEL_BORRADOR, RUTA_DEL_INDICE]);
     expect(contenidos.get(RUTA_DEL_APROBADO)).toStrictEqual(aprobadoAntes);
     // El borrador: lo que ya había (I2) y la pieza que entró (I3); la de feedback vacío, apartada, no está.
     expect(jsonDe(contenidos.get(RUTA_DEL_BORRADOR))).toStrictEqual({
@@ -343,7 +356,7 @@ describe('la entrega de la IA se incorpora y se escribe', () => {
     // Con la mesa de antes, I2 volvería al borrador junto al nuevo; con la de después, solo está el nuevo (I3).
     const borrador = jsonDe(contenidos.get(RUTA_DEL_BORRADOR)) as { items: { id: string }[] };
     expect(ids(borrador.items)).toStrictEqual(['I3']);
-    expect(escrituras).toStrictEqual([RUTA_DEL_BORRADOR]);
+    expect(escrituras).toStrictEqual([RUTA_DEL_BORRADOR, RUTA_DEL_INDICE]);
     expect(jsonDe(contenidos.get(RUTA_DEL_APROBADO))).toStrictEqual({ ...aprobadaAMano().aprobado, dominio: DOMINIO });
   });
 

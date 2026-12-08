@@ -21,6 +21,8 @@ export const PARAMETROS_DEL_PLANIFICADOR: ParametrosJson = {
   // Las pantallas de la práctica enseñan cada objetivo por su nombre y su icono (PANT-14.1): para ello leen las reglas del nombre.
   longitud_maxima_nombre_objetivo: { valor: REGLAS_DE_PRUEBA.maximo },
   catalogo_iconos_objetivo: { valor: REGLAS_DE_PRUEBA.catalogo },
+  // Material dice de cada PDF largo sus páginas y lo que lleva redactado (MATE-2.30): para ello lee el máximo por borrador.
+  maximo_paginas_por_borrador: { valor: 20 },
 };
 
 const sinUso = (): never => {

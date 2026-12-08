@@ -49,11 +49,11 @@ function paginaDeElegir(vista: Partial<VistaDeMaterial>) {
 
 describe('GET /material?dominio=<dominio>', () => {
   it('es la página de Material, con su título y su pestaña, con el cuerpo de la vista del dominio', () => {
-    const peticion = conCasos(peticionReal(), { listarMaterial: () => aceptar(['apuntes.pdf']) });
+    const peticion = conCasos(peticionReal(), { documentosDeMaterial: () => aceptar([{ documento: 'apuntes.pdf' }]) });
     const vista: VistaDeMaterial = {
       dominio: 'ficticio',
       dominios: [],
-      documentos: ['apuntes.pdf'],
+      documentos: [{ documento: 'apuntes.pdf' }],
       borrador: SIN_BORRADOR,
       // El objetivo de prueba no tiene nombre ni icono: la fila de los nombres sale, sin marca (MATE-10.14).
       apartados: [{ titulo: 'Nombres e iconos de los objetivos', marca: '' }],
@@ -66,7 +66,7 @@ describe('GET /material?dominio=<dominio>', () => {
   it('pide el material del dominio de la consulta', () => {
     const consultados: string[] = [];
     const peticion = conCasos(peticionReal(), {
-      listarMaterial: ({ dominio }) => {
+      documentosDeMaterial: ({ dominio }) => {
         consultados.push(dominio);
         return aceptar([]);
       },
@@ -83,7 +83,7 @@ describe('GET /material?dominio=<dominio>', () => {
 
   it('un rechazo que no es del dominio se devuelve tal cual: el servidor contesta 404', () => {
     const rechazo = rechazar('No se puede listar.');
-    expect(pedir(conCasos(peticionReal(), { listarMaterial: () => rechazo }), 'dominio=x')).toBe(rechazo);
+    expect(pedir(conCasos(peticionReal(), { documentosDeMaterial: () => rechazo }), 'dominio=x')).toBe(rechazo);
   });
 });
 
@@ -138,8 +138,8 @@ describe('GET /material sin un dominio que valga', () => {
     expect(pagina.ok && pagina.valor.cuerpo).toContain(`<p class="campo__error" id="error-dominio">${MOTIVO}</p>`);
   });
 
-  it('el campo de un rechazo de listarMaterial decide: con campo dominio es el motivo de la página', () => {
-    const peticion = conCasos(peticionReal(), { listarMaterial: () => rechazarElCampo('dominio', 'No vale.') });
+  it('el campo de un rechazo de documentosDeMaterial decide: con campo dominio es el motivo de la página', () => {
+    const peticion = conCasos(peticionReal(), { documentosDeMaterial: () => rechazarElCampo('dominio', 'No vale.') });
     const pagina = pedir(peticion, 'dominio=x');
     expect(pagina).toEqual(paginaDeElegir({ dominios: [DOMINIO_DE_PRUEBA], errorDelDominio: 'No vale.' }));
     expect(pagina.ok && pagina.valor.cuerpo).toContain('<p class="campo__error" id="error-dominio">No vale.</p>');

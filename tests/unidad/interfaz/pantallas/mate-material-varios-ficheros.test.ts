@@ -193,7 +193,7 @@ describe('POST /material/subir con la aplicación de verdad', () => {
     expect(peticion.aplicacion.listarMaterial({ dominio: 'recien-escrito' })).toEqual(aceptar(['uno.pdf', 'dos.pdf']));
     const cuerpo = cuerpoDe(peticion, 'recien-escrito');
     expect(cuerpo).toContain('<p>Se han añadido los 2 ficheros.</p>');
-    expect(cuerpo).toContain('<li><span>uno.pdf</span><span class="marca">PDF</span></li>');
+    expect(cuerpo).toContain('<li><span>uno.pdf</span><span class="marca">PDF</span><form');
   });
 
   it('con la aplicación de verdad, un fichero de otro tipo entre dos PDF se rechaza y los PDF entran', async () => {

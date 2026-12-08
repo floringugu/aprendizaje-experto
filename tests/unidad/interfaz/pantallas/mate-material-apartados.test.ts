@@ -16,7 +16,7 @@ const ENLACE = '<a href="/material/nombres?dominio=ficticio">Nombres e iconos de
 const vistaCon = (resto: Partial<VistaDeMaterial>): VistaDeMaterial => ({
   dominio: 'ficticio',
   dominios: [],
-  documentos: ['apuntes.pdf'],
+  documentos: [{ documento: 'apuntes.pdf' }],
   borrador: { estado: 'ninguno' },
   ...resto,
 });
@@ -44,10 +44,8 @@ describe('cuerpoDeMaterial con apartados', () => {
   it('@MATE-10.9 va en la lista de los documentos, tras el último', () => {
     const cuerpo = cuerpoDeMaterial(vistaCon({ apartados: [POR_REVISAR] }));
 
-    expect(cuerpo).toContain(
-      '<ul class="lista"><li><span>apuntes.pdf</span><span class="marca">PDF</span></li>' +
-        `<li>${ENLACE}<span class="marca marca--aviso">Por revisar</span></li></ul>`,
-    );
+    expect(cuerpo).toContain('<ul class="lista"><li><span>apuntes.pdf</span>');
+    expect(cuerpo).toContain(`</form></li><li>${ENLACE}<span class="marca marca--aviso">Por revisar</span></li></ul>`);
   });
 
   it('@MATE-10.14 sin documentos sale en su propia lista, bajo «Aún no hay material»', () => {
@@ -78,7 +76,7 @@ describe('GET /material?dominio=<dominio>', () => {
   it('@MATE-10.7 abrir Material pide a la IA los nombres del dominio, sin esperarla', () => {
     const pedir = vi.fn(() => new Promise<never>(() => undefined));
     const peticion = conCasos(peticionConBorrador('ficticio', {}), {
-      listarMaterial: () => aceptar([]),
+      documentosDeMaterial: () => aceptar([]),
       pedirNombresEIconos: pedir,
     });
 

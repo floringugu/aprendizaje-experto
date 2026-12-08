@@ -138,7 +138,7 @@ describe('POST /material/subir con el servidor de verdad', () => {
     expect(respuesta.headers.get('location')).toBe('/material?dominio=dominio-nuevo#anadido-ficheros');
     const html = await seguir(respuesta);
     expect(html).toContain('<h2 id="titulo-material">Material de dominio-nuevo</h2>');
-    expect(html).toContain('<li><span>apuntes.pdf</span><span class="marca">PDF</span></li>');
+    expect(html).toContain('<li><span>apuntes.pdf</span><span class="marca">PDF</span><form');
   });
 
   it('lo que lleva la hoja de «Añadir archivos» (fichero y dominio) basta: dominio nuevo escrito a mano y varios ficheros', async () => {
