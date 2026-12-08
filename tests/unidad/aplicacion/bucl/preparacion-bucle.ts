@@ -2,6 +2,7 @@
 // mueve y los parámetros que se cambian entre llamadas. No es un fichero de tests: vitest solo recoge los *.test.ts.
 import type { CasosDeBucle, ResultadoBucle } from '../../../../src/aplicacion/bucl/bucle.ts';
 import { crearCasosDeBucle } from '../../../../src/aplicacion/bucl/casos-de-bucle.ts';
+import type { ObjetivoContenido } from '../../../../src/aplicacion/comun/contenido.ts';
 import type { Entorno, EstadoDominio, Situacion } from '../../../../src/aplicacion/comun/estado.ts';
 import { EstadoPersona, enDominio } from '../../../../src/aplicacion/comun/estado.ts';
 import { aceptar } from '../../../../src/aplicacion/comun/resultado.ts';
@@ -10,7 +11,15 @@ import type { ContextoRespuesta } from '../../../../src/aplicacion/comun/sesione
 import { MS_POR_DIA } from '../../../../src/dominio/comun/unidades.ts';
 import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
-import { ejemploDePasos, escribirMesa, item, mesaDe, objetivo, problema } from '../comun/revision-fabricas.ts';
+import {
+  REGLAS_DE_PRUEBA,
+  ejemploDePasos,
+  escribirMesa,
+  item,
+  mesaDe,
+  objetivo,
+  problema,
+} from '../comun/revision-fabricas.ts';
 
 export const DOMINIO = 'ficticio';
 export const UN_MILISEGUNDO = 1;
@@ -38,11 +47,19 @@ export const PARAMETROS_DEL_BUCLE: ParametrosJson = {
   confianza_alta_minima: { valor: 70 },
   minimo_items_calibracion_visual: { valor: 3 },
   planificador_algoritmo: { valor: { principal: 'sm2', alternativa: 'fsrs' } },
+  // Las reglas del nombre y del icono, que lee la respuesta única a «con qué nombre se enseña un objetivo» (MATE-10).
+  longitud_maxima_nombre_objetivo: { valor: REGLAS_DE_PRUEBA.maximo },
+  catalogo_iconos_objetivo: { valor: REGLAS_DE_PRUEBA.catalogo },
 };
 
 /** La misma configuración sin ese parámetro. */
 export function sin(parametros: ParametrosJson, nombre: string): ParametrosJson {
   return Object.fromEntries(Object.entries(parametros).filter(([clave]) => clave !== nombre));
+}
+
+/** El objetivo con el nombre y el icono que le da MATE-10 al aprobarse. */
+function conNombre(pieza: ObjetivoContenido, nombre: string, icono: string): ObjetivoContenido {
+  return { ...pieza, nombre, icono };
 }
 
 /**
@@ -51,9 +68,9 @@ export function sin(parametros: ParametrosJson, nombre: string): ParametrosJson 
  */
 function contenidoDelBucle(ficheros: Ficheros): void {
   const objetivos = [
-    objetivo('O1', [ejemploDePasos('E1', 5), ejemploDePasos('E2', 3)]),
-    objetivo('O2', [ejemploDePasos('E3', 4)]),
-    objetivo('O3'),
+    conNombre(objetivo('O1', [ejemploDePasos('E1', 5), ejemploDePasos('E2', 3)]), 'Límites', 'i1'),
+    conNombre(objetivo('O2', [ejemploDePasos('E3', 4)]), 'Derivadas', 'i2'),
+    conNombre(objetivo('O3'), 'Integrales', 'i1'),
   ];
   const items = [
     ...['H1', 'H2', 'H3', 'H4'].map((id) => item(id)),

@@ -234,7 +234,11 @@ export function ejecutarBucle(entorno: Entorno, peticion: PeticionDominio): Resu
     if (!repasos.ok) return repasos;
     const calibracion = calibracionDelBucle(entorno, situacion, bucle);
     const entonces = diaDeEntonces(situacion, bucle);
-    const cambios = entonces === undefined ? {} : cambiosDeRango(entorno, situacion, entonces);
-    return aceptar(presentar(situacion, bucle, { calibracion, repasos: repasos.valor, cambiosDeRango: cambios }));
+    const cambios =
+      entonces === undefined
+        ? aceptar({})
+        : cambiosDeRango(entorno, situacion, { dominio: peticion.dominio, entonces });
+    if (!cambios.ok) return cambios;
+    return aceptar(presentar(situacion, bucle, { calibracion, repasos: repasos.valor, cambiosDeRango: cambios.valor }));
   });
 }
