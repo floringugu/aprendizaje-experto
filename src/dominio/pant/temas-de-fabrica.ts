@@ -1,18 +1,52 @@
 import type {
   BorradorDeTema,
+  ColoresDeRango,
   ColoresDelTema,
   ModoDeColor,
   NombreDeBloque,
   NombreDeColor,
+  NombreDeColorDeRango,
   NombreDeTemaBase,
 } from './tipos-de-tema.ts';
 
 // Los cuatro temas de fábrica tal como los fija el sistema de diseño: las variables de `src/interfaz/publico/estilo/tokens.css`, que
 // es lo que reproduce este fichero como datos. Un test unitario comprueba que los dos coinciden. Un tema personal parte de uno de ellos.
+// Los colores de los rangos y las fases (PANT-13) son aparte y los mismos en los cuatro: `COLORES_DE_RANGO`, de `rangos.css`.
 
 export const TEMAS_BASE: readonly NombreDeTemaBase[] = ['Base', 'Mar', 'Arcilla', 'Prado'];
 export const BLOQUES: readonly NombreDeBloque[] = ['melocoton', 'menta', 'cielo', 'limon'];
 export const MODOS: readonly ModoDeColor[] = ['claro', 'oscuro'];
+
+/** La tinta de los rangos y las fases: la misma en claro y en oscuro (`--rango-tinta`), oscura sobre colores claros. */
+const TINTA_DE_RANGO = { claro: '#1c1a17', oscuro: '#1c1a17' };
+
+/**
+ * Los colores de los rangos y las fases (PANT-13), los de `componentes/rangos.css`. Significan lo mismo en todos los temas, así
+ * que se definen una sola vez, sin tema; solo cambian de claro a oscuro. Cada uno lleva encima la misma tinta.
+ */
+export const COLORES_DE_RANGO: ColoresDeRango = {
+  'rango-bronce': { claro: '#d0704a', oscuro: '#cc6a44' },
+  'rango-bronce-tinta': TINTA_DE_RANGO,
+  'rango-plata': { claro: '#e2e9f1', oscuro: '#d6dfea' },
+  'rango-plata-tinta': TINTA_DE_RANGO,
+  'rango-oro': { claro: '#f3cf4d', oscuro: '#eec43a' },
+  'rango-oro-tinta': TINTA_DE_RANGO,
+  'rango-diamante': { claro: '#52c4e4', oscuro: '#4dbbe0' },
+  'rango-diamante-tinta': TINTA_DE_RANGO,
+  'sin-rango': { claro: '#a8a49b', oscuro: '#8c8982' },
+  'sin-rango-tinta': TINTA_DE_RANGO,
+  'fase-novato': { claro: '#d8ee9c', oscuro: '#cfe68d' },
+  'fase-novato-tinta': TINTA_DE_RANGO,
+  'fase-intermedio': { claro: '#8cc6f4', oscuro: '#80baee' },
+  'fase-intermedio-tinta': TINTA_DE_RANGO,
+  'fase-avanzado': { claro: '#f2a27c', oscuro: '#ee9670' },
+  'fase-avanzado-tinta': TINTA_DE_RANGO,
+  'fase-experto': { claro: '#e8767c', oscuro: '#e0707a' },
+  'fase-experto-tinta': TINTA_DE_RANGO,
+};
+
+/** Los nombres de esos 18 colores, en el orden de `rangos.css`: cada color y su tinta. */
+export const NOMBRES_DE_COLOR_DE_RANGO = Object.keys(COLORES_DE_RANGO) as readonly NombreDeColorDeRango[];
 
 const DE_FABRICA: Readonly<Record<NombreDeTemaBase, ColoresDelTema>> = {
   Base: {

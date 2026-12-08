@@ -38,6 +38,28 @@ export type NombreDeColor =
 /** Todos los colores de un tema, cada uno en `#rrggbb` y en sus dos modos. */
 export type ColoresDelTema = Readonly<Record<NombreDeColor, Readonly<Record<ModoDeColor, string>>>>;
 
+/** Los cuatro rangos de un objetivo, el gris de lo que aún no tiene rango y las cuatro fases de un dominio (PANT-13). */
+type ColorDeRangoSinTinta =
+  | 'rango-bronce'
+  | 'rango-plata'
+  | 'rango-oro'
+  | 'rango-diamante'
+  | 'sin-rango'
+  | 'fase-novato'
+  | 'fase-intermedio'
+  | 'fase-avanzado'
+  | 'fase-experto';
+
+/**
+ * Las variables de color de los rangos y de las fases (PANT-13), sin los guiones: cada color y su texto, `<color>-tinta`. Las
+ * declara `componentes/rangos.css`, no `tokens.css`. No forman parte de `NombreDeColor` porque la persona no los cambia en
+ * un tema: son los mismos en todos.
+ */
+export type NombreDeColorDeRango = ColorDeRangoSinTinta | `${ColorDeRangoSinTinta}-tinta`;
+
+/** Los 18 colores de los rangos y de las fases, cada uno en `#rrggbb` y en sus dos modos; iguales en los cuatro temas base. */
+export type ColoresDeRango = Readonly<Record<NombreDeColorDeRango, Readonly<Record<ModoDeColor, string>>>>;
+
 /**
  * Lo que decide la persona de un tema personal, un solo color de cada uno, el del modo claro, en `#rrggbb`: la aplicación calcula
  * el del oscuro y el resto de los colores (PANT-5). El fondo es el papel, el acento es el color del botón principal.
@@ -95,3 +117,28 @@ export interface PropuestaDeColor {
   readonly campo: CampoEditable;
   readonly color: string;
 }
+
+/**
+ * Lo que no pasa de los colores de los rangos y de las fases (PANT-13.1), con la misma forma que `AvisoDeTema`, pero con sus
+ * colores. Aparte de `AvisoDeTema` porque el editor de temas no los ve: la persona no cambia estos colores.
+ * - `contraste_de_texto`: un `<color>-tinta` no llega a `contraste_minimo_texto` sobre su color.
+ * - `colores_confundibles`: dos rangos (o el gris de «sin rango»), o dos fases, quedan a menos de `distancia_minima_daltonismo`.
+ */
+export type AvisoDeColorDeRango =
+  | {
+      readonly tipo: 'contraste_de_texto';
+      readonly texto: NombreDeColorDeRango;
+      readonly fondo: NombreDeColorDeRango;
+      readonly modo: ModoDeColor;
+      readonly contraste: number;
+      readonly minimo: number;
+    }
+  | {
+      readonly tipo: 'colores_confundibles';
+      readonly uno: NombreDeColorDeRango;
+      readonly otro: NombreDeColorDeRango;
+      readonly modo: ModoDeColor;
+      readonly vision: VisionDeColor;
+      readonly distancia: number;
+      readonly minimo: number;
+    };
