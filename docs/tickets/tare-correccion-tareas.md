@@ -3,7 +3,7 @@ fase: impl
 area: TARE
 depende: [tare-pasos-correccion-tareas, tare-practica, tare-examen-correccion]
 toca: [src/aplicacion/tare/tareas.ts, src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/corregir-tarea.ts, src/aplicacion/tare/estado-tareas.ts, src/aplicacion/tare/correccion-de-tarea.ts, src/aplicacion/comun/contenido.ts, src/dominio/tare/, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, config/en-rojo/TARE-1.2, config/en-rojo/TARE-1.7, config/en-rojo/TARE-1.8, config/en-rojo/TARE-1.9, config/en-rojo/TARE-1.10, docs/tickets/tare-correccion-tareas.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # TARE: la IA corrige el trabajo de las tareas (TARE-1.2 y 1.7 a 1.10)
 
