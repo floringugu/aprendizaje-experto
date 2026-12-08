@@ -47,15 +47,16 @@ export const MARCA_POR_REVISAR = 'Por revisar';
 
 /**
  * El apartado «Nombres e iconos de los objetivos» de «Material» (MATE-10.9, 10.14), o `undefined` si no sale. Con alguna
- * propuesta en `propuestas_de_nombre` sale con la marca «Por revisar». Sin ninguna sale sin marca (`marca` vacía) si algún
- * objetivo aprobado no tiene nombre o no tiene icono: sin IA no hay propuesta, y sin la fila la persona no tendría por
- * dónde escribirlos (decisión del dueño, 08-12-2026). Si todos los tienen, no sale.
+ * propuesta en `propuestas_de_nombre` sale con la marca «Por revisar», haya IA o no. Sin ninguna sale sin marca (`marca`
+ * vacía) solo si no hay IA configurada (`hayIa` falso) y algún objetivo aprobado no tiene nombre o no tiene icono: sin IA
+ * no llegan propuestas, y sin la fila la persona no tendría por dónde escribirlos (decisión del dueño, 08-12-2026). Con
+ * IA, sin propuestas no sale: la aplicación pide los nombres que faltan al abrir (MATE-10.7).
  */
-export function apartadoDeLosNombres(mesa: Mesa): ApartadoDeLosNombres | undefined {
+export function apartadoDeLosNombres(mesa: Mesa, hayIa: boolean): ApartadoDeLosNombres | undefined {
   if ((mesa.borrador.propuestas_de_nombre ?? []).length > 0) {
     return { titulo: TITULO_DE_LOS_NOMBRES, marca: MARCA_POR_REVISAR };
   }
-  const faltan = objetivosSinNombre(mesa).length > 0;
+  const faltan = !hayIa && objetivosSinNombre(mesa).length > 0;
   return faltan ? { titulo: TITULO_DE_LOS_NOMBRES, marca: '' } : undefined;
 }
 

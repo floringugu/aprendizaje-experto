@@ -89,8 +89,9 @@ const MOTIVO_SIN_RESPUESTA_DE_LA_IA = 'No se pudieron pedir los nombres y los ic
  * - `verTodosLosIconos({ dominio, objetivo })`: igual de rechazo y de `elegido`; `ambitos` es el catálogo configurado,
  *   cada ámbito con los ids de sus iconos, en su orden, y `nombresDeLosIconos` como arriba.
  * - `apartadosDeMaterial({ dominio })`: `[apartadoDeLosNombres(mesa)]` si lo hay, y `[]` si no: con la marca «Por revisar»
- *   si el borrador tiene alguna propuesta, sin marca si no la hay pero algún objetivo aprobado no tiene nombre o icono
- *   (MATE-10.14, también sin IA), y `[]` si todos los tienen (también tras aprobar las propuestas).
+ *   si el borrador tiene alguna propuesta, sin marca si no la hay, no hay IA configurada y algún objetivo aprobado no
+ *   tiene nombre o icono (MATE-10.14), y `[]` en los demás casos (con IA y sin propuestas, o con todos con nombre e
+ *   icono, también tras aprobar las propuestas).
  */
 export function crearCasosDeNombresEIconos(externos: Externos): CasosDeNombresEIconos {
   // Las peticiones en curso de esta aplicación, con la clave `<dominio>/<objetivo>` (MATE-10.8): en memoria y por llamada.
@@ -126,7 +127,7 @@ export function crearCasosDeNombresEIconos(externos: Externos): CasosDeNombresEI
       })),
     apartadosDeMaterial: ({ dominio }) =>
       conLaMesa(externos, dominio, (mesa) => {
-        const apartado = apartadoDeLosNombres(mesa);
+        const apartado = apartadoDeLosNombres(mesa, externos.leerIa() !== undefined);
         return aceptar(apartado === undefined ? [] : [apartado]);
       }),
   };
