@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FichaDePieza } from '../../../../../src/aplicacion/pant/fichas-del-borrador.ts';
+import { iconoDeObjetivo } from '../../../../../src/interfaz/iconos/icono.ts';
 import { articuloDePieza } from '../../../../../src/interfaz/pantallas/material/pieza-de-revision.ts';
 import type { PiezaDeRevision } from '../../../../../src/interfaz/pantallas/material/vista-revision.ts';
 
@@ -245,5 +246,38 @@ describe('articuloDePieza: escapado', () => {
     expect(cuerpo).toContain(`alt="Diagrama de O2: ${ESCAPADO}"`);
     expect(cuerpo).toContain('dominio=%3Cscript%3E%22x%22%3C%2Fscript%3E&amp;pieza=O2');
     expect(cuerpo).not.toContain('<script>');
+  });
+});
+
+describe('articuloDePieza: el nombre y el icono de un objetivo', () => {
+  // @MATE-10.4
+  it('un objetivo con nombre e icono los enseña tras el título y antes de las marcas', () => {
+    const cuerpo = articulo(pieza(OBJETIVO, { nombre: 'Derivadas', icono: 'derivadas', marcas: ['un_solo_paso'] }));
+    expect(cuerpo).toContain(
+      '<h3 id="pieza-O2">Objetivo O2</h3>' +
+        `<div class="objetivo">${iconoDeObjetivo('derivadas')}<span class="objetivo__nombre">Derivadas</span></div>` +
+        '<div class="marcas">',
+    );
+  });
+
+  // @MATE-10.4
+  it('escapa el nombre', () => {
+    const cuerpo = articulo(pieza(OBJETIVO, { nombre: '<b>Hola</b>', icono: 'derivadas' }));
+    expect(cuerpo).toContain('<span class="objetivo__nombre">&lt;b&gt;Hola&lt;/b&gt;</span>');
+  });
+
+  // @MATE-10.4
+  it('con solo el nombre, el icono es el general; con solo el icono, no hay nombre', () => {
+    expect(articulo(pieza(OBJETIVO, { nombre: 'Derivadas' }))).toContain(
+      `<div class="objetivo">${iconoDeObjetivo('tema-general')}<span class="objetivo__nombre">Derivadas</span></div>`,
+    );
+    expect(articulo(pieza(OBJETIVO, { icono: 'derivadas' }))).toContain(
+      `<div class="objetivo">${iconoDeObjetivo('derivadas')}</div>`,
+    );
+  });
+
+  // @MATE-10.4
+  it('un objetivo viejo, sin nombre ni icono, sigue como estaba', () => {
+    expect(articulo(pieza(OBJETIVO))).not.toContain('class="objetivo"');
   });
 });

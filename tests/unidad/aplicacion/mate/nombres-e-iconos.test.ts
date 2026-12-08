@@ -102,6 +102,7 @@ describe('abrirRevisionDeNombres', () => {
           },
         ],
         catalogoEntero: false,
+        longitudMaximaDelNombre: 30,
       },
     });
     expect(escrituras).toStrictEqual([]);
@@ -124,7 +125,7 @@ describe('abrirRevisionDeNombres', () => {
 
     expect(casos.abrirRevisionDeNombres(PETICION)).toStrictEqual({
       ok: true,
-      valor: { propuestas: [], catalogoEntero: false },
+      valor: { propuestas: [], catalogoEntero: false, longitudMaximaDelNombre: 30 },
     });
   });
 });

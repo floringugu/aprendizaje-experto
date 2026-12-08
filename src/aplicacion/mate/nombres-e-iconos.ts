@@ -65,7 +65,8 @@ const MOTIVO_SIN_RESPUESTA_DE_LA_IA = 'No se pudieron pedir los nombres y los ic
  *    valen (MATE-10.10), que no se guardan: el objetivo se vuelve a pedir en la próxima llamada.
  *
  * `abrirRevisionDeNombres`: `dominioValido`, `leerMesa`, y acepta `{ propuestas: filasDeLaRevision(mesa),
- * catalogoEntero }` con `catalogoEntero` verdadero si alguna fila tiene la `rejilla` vacía (MATE-10.14).
+ * catalogoEntero, longitudMaximaDelNombre }` con `catalogoEntero` verdadero si alguna fila tiene la `rejilla` vacía
+ * (MATE-10.14) y `longitudMaximaDelNombre` el máximo de `reglasDeNombre(leerParametros())` (el campo del nombre).
  *
  * `corregirNombreEIcono`: `dominioValido`, `leerMesa`, `corregirLaPropuesta(mesa, { objetivo,
  * nombre?, icono? }, reglas)` y `escribirBorrador` con el borrador resultante; el aprobado no se toca. Acepta `null`.
@@ -80,7 +81,7 @@ const MOTIVO_SIN_RESPUESTA_DE_LA_IA = 'No se pudieron pedir los nombres y los ic
  * - `verRejillaDeIconos({ dominio, objetivo })`: `rejillaDelObjetivo(mesa, objetivo)` (propuestas-de-nombre.ts) da el
  *   icono elegido y los sugeridos de la propuesta del borrador de ese objetivo o, si no hay, de su pieza pendiente; si
  *   no es ninguna, rechaza con `causa` `objetivo_no_encontrado`. Acepta `{ iconos, elegido, verTodos: true,
- *   nombresDeLosIconos }`: `iconos` es `[elegido, ...sugeridos]` (o `[]` sin sugeridos) y `nombresDeLosIconos`, de
+ *   nombresDeLosIconos, longitudMaximaDelNombre }`: `iconos` es `[elegido, ...sugeridos]` (o `[]` sin sugeridos) y `nombresDeLosIconos`, de
  *   `nombresDeLosIconos(catalogo)` con el catálogo de `catalogoDeIconos(leerParametros())`.
  * - `verTodosLosIconos({ dominio, objetivo })`: igual de rechazo y de `elegido`; `ambitos` es el catálogo configurado,
  *   cada ámbito con los ids de sus iconos, en su orden, y `nombresDeLosIconos` como arriba.
@@ -92,7 +93,8 @@ export function crearCasosDeNombresEIconos(externos: Externos): CasosDeNombresEI
   const enCurso = new Set<string>();
   return {
     pedirNombresEIconos: ({ dominio }) => pedirNombres(externos, enCurso, dominio),
-    abrirRevisionDeNombres: ({ dominio }) => conLaMesa(externos, dominio, abrirLaRevision),
+    abrirRevisionDeNombres: ({ dominio }) =>
+      conLaMesa(externos, dominio, (mesa) => abrirLaRevision(mesa, longitudMaximaDelNombre(externos))),
     corregirNombreEIcono: ({ dominio, ...cambio }) => corregir(externos, dominio, cambio),
     aprobarNombresEIconos: ({ dominio }) =>
       conLaMesa(externos, dominio, (mesa) => {
@@ -110,6 +112,7 @@ export function crearCasosDeNombresEIconos(externos: Externos): CasosDeNombresEI
         elegido: iconos.elegido,
         verTodos: true,
         nombresDeLosIconos: nombresDeLosIconos(catalogo),
+        longitudMaximaDelNombre: longitudMaximaDelNombre(externos),
       })),
     verTodosLosIconos: ({ dominio, objetivo }) =>
       conLosIconosDe(externos, { dominio, objetivo }, (iconos, catalogo) => ({
@@ -156,10 +159,17 @@ function conLaMesa<T>(externos: Externos, dominio: string, hacer: (mesa: Mesa) =
 }
 
 /** La revisión: una fila por objetivo; sin sugeridos en alguna, la pantalla enseña el catálogo entero (MATE-10.14). */
-function abrirLaRevision(mesa: Mesa) {
+function abrirLaRevision(mesa: Mesa, maximo: number) {
   const propuestas = filasDeLaRevision(mesa);
-  return aceptar({ propuestas, catalogoEntero: propuestas.some(({ rejilla }) => rejilla.length === 0) });
+  return aceptar({
+    propuestas,
+    catalogoEntero: propuestas.some(({ rejilla }) => rejilla.length === 0),
+    longitudMaximaDelNombre: maximo,
+  });
 }
+
+/** Los caracteres que admite el nombre de un objetivo, de `longitud_maxima_nombre_objetivo`. */
+const longitudMaximaDelNombre = (externos: Externos): number => reglasDeNombre(externos.leerParametros()).maximo;
 
 /** Guarda en el borrador el cambio de la persona; el aprobado no se toca (MATE-10.12). */
 function corregir(

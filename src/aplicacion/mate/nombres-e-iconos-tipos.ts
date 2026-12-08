@@ -40,6 +40,8 @@ export interface RejillaDeIconos {
   /** El botón «Ver todos» va siempre debajo de la rejilla. */
   readonly verTodos: boolean;
   readonly nombresDeLosIconos: NombresDeLosIconos;
+  /** Los caracteres que admite el nombre (`longitud_maxima_nombre_objetivo`), para el campo que va junto a la rejilla. */
+  readonly longitudMaximaDelNombre: number;
 }
 
 /**
@@ -62,6 +64,8 @@ export interface CasosDeNombresEIconos {
     readonly propuestas: readonly PropuestaDeNombre[];
     /** Sin propuesta de la IA no hay sugeridos y se enseña el catálogo entero (MATE-10.14). */
     readonly catalogoEntero: boolean;
+    /** Los caracteres que admite el nombre (`longitud_maxima_nombre_objetivo`), para el campo de cada fila. */
+    readonly longitudMaximaDelNombre: number;
   }>;
   /** Cambia el nombre o el icono de una propuesta, o los escribe la persona si no hay IA (MATE-10.12, 10.14). */
   corregirNombreEIcono(peticion: {

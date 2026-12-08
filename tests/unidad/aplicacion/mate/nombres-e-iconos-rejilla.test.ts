@@ -58,6 +58,14 @@ describe('verRejillaDeIconos', () => {
     });
   });
 
+  it('@MATE-10.4 trae el máximo de caracteres del nombre, de longitud_maxima_nombre_objetivo', () => {
+    const { casos } = entorno(undefined, CON_PROPUESTA);
+
+    const resultado = casos.verRejillaDeIconos({ ...PETICION, objetivo: 'O1' });
+
+    expect(resultado.ok && resultado.valor.longitudMaximaDelNombre).toBe(30);
+  });
+
   it('@MATE-10.4 una pieza pendiente del borrador da su icono y sus iconos_sugeridos', () => {
     const { casos } = entorno(undefined, CON_PENDIENTE);
 

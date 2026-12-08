@@ -1,3 +1,6 @@
+import type { Aplicacion } from '../../aplicacion/comun/aplicacion.ts';
+import type { Pendiente } from '../../aplicacion/mate/mesa.ts';
+import type { RejillaDeIconos } from '../../aplicacion/mate/nombres-e-iconos-tipos.ts';
 import { dominioValido } from '../../aplicacion/comun/dominio-valido.ts';
 import { aceptar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
@@ -17,6 +20,22 @@ import type { VistaDeCorregir } from './material/vista-corregir.ts';
 
 const TITULO = 'Corregir una pieza';
 
+/**
+ * La rejilla de un objetivo con icono; sin ella (otra pieza, un objetivo sin icono o un rechazo de la aplicación) el
+ * formulario ofrece solo el icono que tiene.
+ */
+function rejillaDelObjetivo(
+  aplicacion: Aplicacion,
+  dominio: string,
+  pendiente: Pendiente,
+): RejillaDeIconos | undefined {
+  if (pendiente.tipo !== 'objetivo' || pendiente.pieza.icono === undefined) {
+    return undefined;
+  }
+  const rejilla = aplicacion.verRejillaDeIconos({ dominio, objetivo: pendiente.pieza.id });
+  return rejilla.ok ? rejilla.valor : undefined;
+}
+
 /** Lo que dijo la aplicación al buscar la pieza, que es lo único que decide qué página es: la amable o un 404. */
 function paginaDeCorregir(peticion: PeticionDePantalla): Resultado<Pagina> {
   const { aplicacion, parametros } = peticion;
@@ -31,11 +50,13 @@ function paginaDeCorregir(peticion: PeticionDePantalla): Resultado<Pagina> {
       : lectura;
   }
   const rechazada = gastarElRechazo(dominio, pieza);
+  const rejilla = rejillaDelObjetivo(aplicacion, dominio, lectura.valor);
   const vista: VistaDeCorregir = {
     dominio,
     filtro,
     pendiente: lectura.valor,
     valores: rechazada?.valores ?? valoresDeLaPieza(lectura.valor),
+    ...(rejilla === undefined ? {} : { rejilla }),
     ...(rechazada === undefined ? {} : { rechazo: rechazada.rechazo }),
   };
   return aceptar({ titulo: TITULO, cuerpo: cuerpoDeCorregir(vista), pestana: 'material' });
@@ -90,7 +111,8 @@ function guardarLaCorreccion({ aplicacion, parametros }: PeticionDePantalla): st
  * Corregir: `GET /material/corregir?dominio=&pieza=&filtro=`, con la pestaña Material marcada y el título «Corregir una
  * pieza». Lee la pieza con `piezaDelBorrador` y pinta `cuerpoDeCorregir`: con los campos de la pieza o, si la última
  * corrección de esa pieza se rechazó, con lo que escribió la persona y el motivo (que se gasta al leerlo: no reaparece al
- * recargar). Si la pieza ya no está en el borrador (`pieza_no_encontrada`), `cuerpoDePiezaAusente`; con cualquier otro
+ * recargar). Un objetivo con icono lleva además `verRejillaDeIconos({ dominio, objetivo })` para su rejilla y «Ver todos»
+ * (MATE-10.17); si la aplicación lo rechaza, el formulario ofrece solo el icono que tiene. Si la pieza ya no está en el borrador (`pieza_no_encontrada`), `cuerpoDePiezaAusente`; con cualquier otro
  * rechazo, un 404.
  *
  * El `POST` de la misma ruta guarda la corrección (`guardarLaCorreccion`) y redirige a la Revisión (aceptada) o al
