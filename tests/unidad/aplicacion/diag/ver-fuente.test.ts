@@ -201,13 +201,13 @@ describe('verFuente: los rechazos', () => {
 });
 
 describe('verFuente: la mesa no se puede leer', () => {
-  it('@MATE-4.3 sin contenido aprobado rechaza como la revisión, sin causa (regla que la feature no cubre)', () => {
+  it('@MATE-4.3 un aprobado que no es JSON rechaza como la revisión, sin causa (regla que la feature no cubre)', () => {
     const { entorno, contenidos } = preparar();
-    contenidos.delete(`contenido/${DOMINIO}.json`);
+    contenidos.set(`contenido/${DOMINIO}.json`, new TextEncoder().encode('{'));
     const rechazado = ver(entorno, 'I9');
     expect(rechazado).toMatchObject({
       ok: false,
-      motivo: expect.stringContaining('No existe el dominio «ficticio»') as unknown,
+      motivo: expect.stringContaining('No se puede leer') as unknown,
     });
     expect(rechazado).not.toHaveProperty('causa');
   });

@@ -35,13 +35,15 @@ describe('pedirNombresEIconos: qué se pide', () => {
     expect([lecturas, escrituras]).toStrictEqual([[], []]);
   });
 
-  it('un dominio sin contenido rechaza como leerMesa y no llama a la IA (regla que la feature no cubre)', async () => {
+  it('un aprobado que no cumple el formato rechaza como leerMesa y no llama a la IA (regla que la feature no cubre)', async () => {
     const { ia, peticiones } = iaQueContesta({});
-    const { casos, escrituras } = entorno(ia);
+    const { casos, base, escrituras } = entorno(ia);
+    base.ficheros.escribir('contenido/otro.json', new TextEncoder().encode('{"objetivos": 1}'));
+    escrituras.length = 0;
 
     const resultado = await casos.pedirNombresEIconos({ dominio: 'otro' });
 
-    expect(resultado).toMatchObject({ ok: false, motivo: 'No existe el dominio «otro».' });
+    expect(resultado).toMatchObject({ ok: false, motivo: expect.stringContaining('no cumple el formato') as unknown });
     expect([peticiones, escrituras]).toStrictEqual([[], []]);
   });
 

@@ -1,4 +1,4 @@
-import type { Entorno } from '../comun/estado.ts';
+import { CAUSA_SIN_NADA_APROBADO, type Entorno } from '../comun/estado.ts';
 import { abrirDominio } from '../diag/diagnostico.ts';
 import { leerDominios } from '../mate/indice-de-dominios.ts';
 import { consultarProgreso } from '../mast/progreso.ts';
@@ -17,7 +17,8 @@ import { leerTemaElegido } from './selector-de-tema.ts';
  *   `consultarRepasos` dice si hay algún repaso con fecha de ahora (`reloj.ahora()`) o anterior;
  * - en un dominio `en_curso`, `examenFinal` es `ofrecido` si `consultarOfertaExamenFinal` (de `crearCasosDeExamenFinal`,
  *   `src/aplicacion/tare/examen-final.ts`) dice que se ofrece, y `al_dominar_todos` si no, o si rechaza;
- * - si alguno de ellos rechaza (el contenido falta o no cumple el formato), sale como `no_se_puede_abrir` con
+ * - un dominio del índice cuyo aprobado no tiene objetivos (`CAUSA_SIN_NADA_APROBADO`) no sale: se le deshizo su primera aprobación;
+ * - si alguno de ellos rechaza (el contenido no cumple el formato), sale como `no_se_puede_abrir` con
  *   su motivo.
  * Los dominios no cambian el estado, pero la primera vez en una instalación nueva el modelo lleva `aviso` y se da por
  * visto (`tomarElAviso`, PANT-9.1): ahí Hoy escribe `avisoVisto` en `preferencias.json`. Después no lleva la clave.
@@ -29,15 +30,21 @@ export function modeloDeHoy(entorno: Entorno): ModeloDeHoy {
   return {
     pantalla: 'hoy',
     tema: leerTemaElegido(ficheros),
-    dominios: dominios.map((dominio) => dominioDeHoy(entorno, dominio)),
+    dominios: dominios.flatMap((dominio) => dominioDeHoy(entorno, dominio) ?? []),
     // Con `exactOptionalPropertyTypes` el modelo sin aviso no lleva la clave, en vez de `aviso: undefined`.
     ...(aviso === undefined ? {} : { aviso }),
   };
 }
 
-function dominioDeHoy(entorno: Entorno, dominio: string): DominioDeHoy {
+// Un dominio sin ningún objetivo aprobado (`undefined`) no sale: está en el índice porque se le aprobó un objetivo
+// y se deshizo, y no tiene nada que estudiar hasta que se apruebe otro. También lo salta el que perdió su fichero
+// aprobado: `enDominio` no distingue los dos casos (deuda apuntada en el ticket mate-dominio-nuevo).
+function dominioDeHoy(entorno: Entorno, dominio: string): DominioDeHoy | undefined {
   const apertura = abrirDominio(entorno, { dominio });
   if (!apertura.ok) {
+    if (apertura.causa === CAUSA_SIN_NADA_APROBADO) {
+      return undefined;
+    }
     return noSePuedeAbrir(dominio, apertura.motivo);
   }
   // Con el diagnóstico pendiente no se enseña nada más del dominio: lo primero es el diagnóstico (DIAG-1.1).

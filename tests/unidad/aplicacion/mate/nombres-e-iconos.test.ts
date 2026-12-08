@@ -50,13 +50,18 @@ describe('los rechazos comunes, por orden', () => {
   );
 
   it.each(CASOS_SINCRONOS)(
-    '%s: un dominio sin contenido rechaza como leerMesa y no escribe nada (regla que la feature no cubre)',
+    '%s: un aprobado que no cumple el formato rechaza como leerMesa y no escribe nada (regla que la feature no cubre)',
     (_nombre, lanzar) => {
-      const { casos, escrituras } = entorno();
+      const { casos, base, escrituras } = entorno();
+      base.ficheros.escribir('contenido/otro.json', new TextEncoder().encode('{"objetivos": 1}'));
+      escrituras.length = 0;
 
       const resultado = lanzar(casos, 'otro');
 
-      expect(resultado).toMatchObject({ ok: false, motivo: 'No existe el dominio «otro».' });
+      expect(resultado).toMatchObject({
+        ok: false,
+        motivo: expect.stringContaining('no cumple el formato') as unknown,
+      });
       expect(escrituras).toStrictEqual([]);
     },
   );

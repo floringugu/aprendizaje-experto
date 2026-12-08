@@ -123,13 +123,13 @@ describe.each(CASOS)('$nombre: los rechazos, por orden', ({ lanzar }) => {
     expect([peticiones, escrituras]).toStrictEqual([[], []]);
   });
 
-  it('un dominio sin contenido aprobado rechaza como leerMesa y no escribe nada (regla que la feature no cubre)', async () => {
+  it('un aprobado que no es JSON rechaza como leerMesa y no escribe nada (regla que la feature no cubre)', async () => {
     const { contenidos, externos, peticiones, escrituras } = entorno();
-    contenidos.delete(RUTA_DEL_APROBADO);
+    contenidos.set(RUTA_DEL_APROBADO, new TextEncoder().encode('{'));
 
     const resultado = await lanzar(externos, PETICION);
 
-    expect(resultado).toStrictEqual({ ok: false, motivo: `No existe el dominio «${DOMINIO}».` });
+    expect(resultado).toStrictEqual({ ok: false, motivo: `No se puede leer ${RUTA_DEL_APROBADO}: no es JSON.` });
     expect([peticiones, escrituras]).toStrictEqual([[], []]);
   });
 

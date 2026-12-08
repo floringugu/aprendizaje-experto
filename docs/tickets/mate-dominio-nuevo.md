@@ -3,7 +3,7 @@ fase: impl
 area: MATE
 depende: [mate-iconos-datos]
 toca: [src/aplicacion/mate/mesa-guardada.ts, src/aplicacion/mate/revision-del-material.ts, src/aplicacion/mate/material.ts, src/aplicacion/pant/pantalla-hoy.ts, src/aplicacion/comun/estado.ts, tests/unidad/aplicacion/, docs/areas/MATE.md, docs/tickets/mate-dominio-nuevo.md]
-estado: abierto
+estado: hecho
 ---
 # MATE: el primer borrador de un dominio sin nada aprobado se redacta y se revisa, y el dominio sale en Hoy cuando tiene un objetivo aprobado
 
@@ -31,4 +31,10 @@ El dueño, el 08-12-2026, al usar la app: «Le doy a redactar un borrador y no m
 
 ## Dudas
 
-Ninguna por ahora.
+Ninguna que bloquee. Deuda que encontró `revisor-codigo` (no cabe en `docs/deuda-diseno.md`, que este ticket no lleva en su `toca`; que la apunte el siguiente carril MATE con `docs/deuda-diseno.md` en su `toca`):
+
+1. **La regla «un aprobado sin objetivos no se estudia» está en tres sitios** (`escribirPar` con `tieneObjetivos`, que decodifica bytes y fuerza el tipo; `enDominio`; Hoy, que la recibe como `causa`). Propuesta: un predicado sobre `ContenidoValidado` en `comun/contenido.ts`, o que `escribirPar` quite el dominio del índice al quedarse sin objetivos (`quitarDominio`), con lo que Hoy no saltaría nada. Contra: el orden del índice cambia al volver a aprobar. Respuesta: pendiente.
+2. **Un dominio del índice cuyo `contenido/<dominio>.json` se borró a mano desaparece de Hoy sin aviso**, en vez de salir como `no_se_puede_abrir` (antes salía). Propuesta: que Hoy salte solo el aprobado que existe con 0 objetivos. Respuesta: pendiente.
+3. **`contenidoValidado` ya no recibe `undefined` desde producción** (rama «No existe el dominio» solo viva por su test) y `enDominio` tiene su propio lector (`contenidoDeFicheros`) distinto de `leerAprobadoConBytes`. Propuesta: que `enDominio` use `leerAprobado` y se borren la rama, `contenidoDeFicheros` y sus tests. Respuesta: pendiente.
+4. **`codificarJson`, `leerJson` y el `try/catch SyntaxError` están en tres copias** (`mesa-guardada.ts`, `leerJsonDe`, `indice-de-dominios.ts`); `comun` importa de `mate/mesa-guardada.ts`. Propuesta: `comun/json.ts`. Respuesta: pendiente.
+5. **Tests de `dominio-nuevo.test.ts`:** sin `@MATE-2.1` en los títulos, con `if` dentro y sin un test «aprobar → deshacer → Hoy no lo enseña»; `jsonDe` y `entornoSobre` repetidos en muchos tests. Respuesta: pendiente.

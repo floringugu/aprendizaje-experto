@@ -214,7 +214,7 @@ describe('descargarParaLeer: fuente', () => {
   });
 
   it('@MATE-9.5 una tarea lleva su fuente sin fragmento', () => {
-    const { tareas } = documentoDe({ objetivos: [], items: [], tareas: [tarea('T1', FUENTE_COMPLETA)] });
+    const { tareas } = documentoDe({ objetivos: [objetivo('O1')], items: [], tareas: [tarea('T1', FUENTE_COMPLETA)] });
     expect(tareas[0]?.fuente).toStrictEqual({ documento: 'apuntes.pdf', lugar: 'página 12' });
   });
 });

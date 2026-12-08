@@ -87,8 +87,10 @@ interface Leido<Contenido> {
 
 /**
  * Lee el borrador y el aprobado, y rechaza si alguno no sirve para revisar:
- * - el aprobado puede estar escrito a mano. Si no existe, o no cumple el formato del contenido, rechaza con
- *   `contenidoValidado`. Si no es JSON, rechaza diciendo que no se puede leer, con su ruta;
+ * - el aprobado puede estar escrito a mano. Si no cumple el formato del contenido, rechaza con
+ *   `contenidoValidado`. Si no es JSON, rechaza diciendo que no se puede leer, con su ruta. Si no existe, es un
+ *   aprobado vacío, con el `dominio` de la petición, y sus bytes son los de ese vacío en `codificarJson`: un
+ *   dominio con material y nada aprobado aún puede redactar y revisar su primer borrador;
  * - sin borrador, el borrador está vacío, con el `dominio` de la petición, y sus bytes son los de ese
  *   borrador vacío en `codificarJson`. Solo lo escribe la aplicación, así que no se valida, pero si no es
  *   JSON rechaza igual que el aprobado, con la ruta del borrador (D26);
@@ -123,13 +125,15 @@ export function leerAprobado(ficheros: Ficheros, dominio: string): Resultado<Con
 
 /**
  * El contenido aprobado, que puede estar escrito a mano: lo valida `contenidoValidado`, con los
- * mismos rechazos que ven los demás casos de uso. El de «no existe» se repite aquí porque, sin fichero, no
- * hay bytes que guardar para deshacer, y TypeScript no sabe que `contenidoValidado` rechaza `undefined`.
+ * mismos rechazos que ven los demás casos de uso, salvo el de «no existe». Sin fichero, el aprobado es un
+ * contenido vacío, y sus bytes son los de ese vacío: así `ParDeBytes` nunca tiene un hueco y «Deshacer» la
+ * primera aprobación de un dominio compara bytes como siempre.
  */
 function leerAprobadoConBytes(ficheros: Ficheros, dominio: string): Resultado<Leido<ContenidoValidado>> {
   const bytes = ficheros.leer(rutaDelAprobado(dominio));
   if (bytes === undefined) {
-    return rechazar(`No existe el dominio «${dominio}».`);
+    const vacio: ContenidoValidado = { dominio, objetivos: [], categorias: [], items: [], tareas: [] };
+    return aceptar({ contenido: vacio, bytes: codificarJson(vacio) });
   }
   const json = leerJsonDe(rutaDelAprobado(dominio), bytes);
   const contenido = json.ok ? contenidoValidado(dominio, json.valor) : json;
@@ -177,12 +181,21 @@ export function bytesDeLaMesa(mesa: Mesa): ParDeBytes {
 
 /**
  * Escribe los dos ficheros del dominio, primero el borrador, y después lo apunta en el índice de dominios si
- * aún no está: así el índice nunca apunta a un dominio sin contenido aprobado.
+ * aún no está y su aprobado tiene al menos un objetivo: así el índice nunca apunta a un dominio sin nada
+ * aprobado que estudiar, y descartar piezas de un dominio nuevo no lo hace salir en Hoy. Un dominio ya
+ * apuntado no se quita aunque «Deshacer» le deje el aprobado sin objetivos: Hoy salta ese dominio.
  */
 export function escribirPar(ficheros: Ficheros, dominio: string, par: ParDeBytes): void {
   ficheros.escribir(rutaDelBorrador(dominio), par.borrador);
   ficheros.escribir(rutaDelAprobado(dominio), par.aprobado);
-  apuntarDominio(ficheros, dominio);
+  if (tieneObjetivos(par.aprobado)) {
+    apuntarDominio(ficheros, dominio);
+  }
+}
+
+// Los bytes del aprobado de `escribirPar` salen de `codificarJson` o de un aprobado que `leerMesa` ya validó.
+function tieneObjetivos(aprobado: Uint8Array): boolean {
+  return (leerJson(aprobado) as ContenidoValidado).objetivos.length > 0;
 }
 
 /**
