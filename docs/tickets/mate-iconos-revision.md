@@ -3,7 +3,7 @@ fase: impl
 area: MATE
 depende: [mate-iconos-datos, pant-rangos]
 toca: [src/aplicacion/comun/aplicacion.ts, src/interfaz/pantallas/material/, src/interfaz/pantallas/mate-*.ts, src/interfaz/pantallas/pant-hoy.ts, src/interfaz/pantallas/pant-progreso.ts, src/interfaz/pantallas/pant-practica.ts, src/interfaz/cliente/, src/interfaz/publico/, src/interfaz/render/, src/interfaz/respuestas.ts, src/interfaz/servidor-http.ts, src/aplicacion/mate/, tests/unidad/interfaz/, tests/unidad/aplicacion/mate/, config/en-rojo/MATE-10.*, docs/areas/MATE.md, docs/deuda-diseno.md, docs/tickets/mate-iconos-revision.md]
-estado: abierto
+estado: hecho
 ---
 # MATE: la revisión «Nombres e iconos», «Ver todos» y el aviso «Por revisar» de Material
 
