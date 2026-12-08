@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-plan-tailscale]
 toca: [docs/plan.md, docs/tickets/arnes-plan-https.md]
-estado: abierto
+estado: hecho
 ---
 # El plan dice que la app va por HTTPS con Tailscale y se instala a pantalla completa como «Periciapp»
 
