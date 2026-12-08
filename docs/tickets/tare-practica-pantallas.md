@@ -2,7 +2,7 @@
 fase: impl
 area: TARE
 depende: [tare-maqueta-practica]
-toca: [src/interfaz/pantallas/tare-*.ts, src/interfaz/pantallas/tare/, src/aplicacion/pant/pantalla-hoy.ts, src/aplicacion/pant/pantallas.ts, src/interfaz/pantallas/pant-hoy.ts, src/interfaz/cliente/, src/interfaz/publico/estilo/componentes/, tests/unidad/interfaz/pantallas/tare-*.test.ts, tests/unidad/interfaz/pantallas/tare/, tests/unidad/interfaz/pantallas/pant-hoy.test.ts, tests/unidad/aplicacion/pant/, tests/unidad/interfaz/cliente/, docs/areas/TARE/maquetas/practica/, docs/tickets/tare-practica-pantallas.md, docs/deuda-diseno.md]
+toca: [src/aplicacion/tare/practica.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/casos-de-tareas.ts, tests/unidad/aplicacion/tare/, src/interfaz/pantallas/tare-*.ts, src/interfaz/pantallas/tare/, src/aplicacion/pant/pantalla-hoy.ts, src/aplicacion/pant/pantallas.ts, src/interfaz/pantallas/pant-hoy.ts, src/interfaz/cliente/, src/interfaz/publico/estilo/componentes/, tests/unidad/interfaz/pantallas/tare-*.test.ts, tests/unidad/interfaz/pantallas/tare/, tests/unidad/interfaz/pantallas/pant-hoy.test.ts, tests/unidad/aplicacion/pant/, tests/unidad/interfaz/cliente/, docs/areas/TARE/maquetas/practica/, docs/tickets/tare-practica-pantallas.md, docs/tickets/tare-maqueta-practica.md, docs/deuda-diseno.md]
 estado: abierto
 ---
 # TARE: las pantallas de las tareas de práctica
@@ -22,7 +22,9 @@ Las tareas de práctica funcionan por dentro, pero ninguna pantalla las usa (`gi
 1. **Maqueta antes.** Este ticket no se lanza hasta que el dueño apruebe la maqueta de `tare-maqueta-practica`.
 2. **Pantallas antes del cierre:** `tare-examen-cierre` espera a este ticket.
 3. **La tarea se pide desde Hoy**, con un botón «Tarea de práctica» en la fase avanzada, como el del «Examen final».
+4. **Volver a una tarea sin entregar, desde la lista.** En «Tareas practicadas», una tarea practicada sin entregar se abre otra vez, con su enunciado, su texto profesional y su rúbrica, para entregar su trabajo. `entregarTrabajoDeTarea` ya acepta cualquier tarea practicada (`src/aplicacion/tare/corregir-tarea.ts:33`): no se cambia la lógica de la aplicación salvo una consulta de lectura si falta. Que las correcciones vivan solo en memoria (`src/aplicacion/tare/estado-tareas.ts:12`) y se pierdan al reiniciar se queda así: se apunta como partida en `docs/deuda-diseno.md`.
+5. **Si la IA no pudo corregir: aviso y reintentar.** «La IA no pudo corregir tu trabajo ahora.», con el trabajo conservado y un botón «Entregar otra vez», con el estilo de la maqueta (como `corrigiendo.html`). Si es el límite de uso de la IA, el mismo texto que da el examen en ese caso.
 
 ## Maqueta aprobada
 
-Pendiente: la escribe el orquestador cuando el dueño la apruebe.
+Aprobada por el dueño el 08-12-2026 (PR #305): `docs/areas/TARE/maquetas/practica/`, con los supuestos de su «## Notas» en `docs/tickets/tare-maqueta-practica.md`.
