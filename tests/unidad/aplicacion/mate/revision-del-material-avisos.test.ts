@@ -61,6 +61,21 @@ describe('abrirRevision: avisos de problemas reservados', () => {
     expect(abrir(casos).avisos).toStrictEqual([{ tipo: 'categoria_sin_reservado', objetivo: 'O1', categoria: 'C1' }]);
   });
 
+  it('@PANT-14.1 el objetivo de un aviso sin grupo en la revisión lleva su nombre y su icono en `nombresDeAvisos`', () => {
+    const conNombre = { ...objetivo('O1'), nombre: 'Fracciones', icono: 'i1' };
+    const mesa = mesaDe(
+      {},
+      { objetivos: [conNombre], categorias: [categoriaConGrupo('C1')], items: [problema('A1', 'C1')] },
+    );
+    const casos = preparar(mesa, () => 0);
+    expect(abrir(casos).nombresDeAvisos).toStrictEqual({ O1: { nombre: 'Fracciones', icono: 'i1' } });
+  });
+
+  it('@PANT-14.1 el objetivo de un aviso que ya tiene grupo no se repite en `nombresDeAvisos`', () => {
+    const casos = preparar(mesaCon([problema('A1', 'C1')], { items: [reservado(problema('B1', 'C1'))] }), () => 0);
+    expect(abrir(casos).nombresDeAvisos).toStrictEqual({});
+  });
+
   it('@MATE-3.7 sin ningún aviso pendiente, la lista de avisos es vacía', () => {
     const casos = preparar(mesaCon(reservadosDeC1('A', 5)), () => 5);
     expect(abrir(casos).avisos).toStrictEqual([]);

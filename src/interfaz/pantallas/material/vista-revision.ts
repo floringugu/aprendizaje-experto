@@ -35,6 +35,9 @@ export interface PiezaDeRevision {
 export interface GrupoDeRevision {
   /** El objetivo del que cuelgan las piezas; sin él, es la sección «Tareas». */
   readonly objetivo?: string;
+  /** El nombre y el icono de ese objetivo (PANT-14.1): los lleva todo grupo con `objetivo`, y el de tareas no. */
+  readonly nombre?: string;
+  readonly icono?: string;
   readonly piezas: readonly PiezaDeRevision[];
 }
 
@@ -50,6 +53,8 @@ export interface VistaDeRevision {
   readonly filtro: FiltroRevision;
   readonly grupos: readonly GrupoDeRevision[];
   readonly avisos: readonly AvisoDeReservados[];
+  /** El nombre y el icono de los objetivos que solo salen por un aviso, sin grupo (`Revision.nombresDeAvisos`). */
+  readonly nombresDeAvisos?: Readonly<Record<string, { readonly nombre: string; readonly icono: string }>>;
   /**
    * Lo que acaba de pasar: «Ítem I7 aprobado.» con «Deshacer» o, si la aplicación rechazó, su motivo sin «Deshacer»; sin
    * él, no hay aviso.

@@ -253,7 +253,7 @@ export function filasDeLaRevision(mesa: Mesa): readonly PropuestaDeNombre[] {
 const propuestasDe = (mesa: Mesa): readonly PropuestaDeNombreGuardada[] => mesa.borrador.propuestas_de_nombre ?? [];
 
 /** La propuesta del borrador para ese objetivo, si la hay. */
-function propuestaDe(mesa: Mesa, objetivo: string): PropuestaDeNombreGuardada | undefined {
+export function propuestaDe(mesa: Mesa, objetivo: string): PropuestaDeNombreGuardada | undefined {
   return propuestasDe(mesa).find((propuesta) => propuesta.objetivo === objetivo);
 }
 

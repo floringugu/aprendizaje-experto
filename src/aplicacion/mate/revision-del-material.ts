@@ -1,11 +1,14 @@
 import { contextoDeLaCita, marcadorDelMaterial, type Marcador } from '../../dominio/mate/citas.ts';
-import { avisosDeReservados } from './avisos-de-reservados.ts';
+import { avisosDeReservados, type AvisoDeReservados } from './avisos-de-reservados.ts';
+import { ICONO_DE_RESPALDO } from '../../dominio/mate/nombre-e-icono.ts';
+import { nombreDeRespaldo } from '../../dominio/pant/nombre-de-respaldo.ts';
+import { nombreEIconoDelObjetivo, propuestaDe, type NombreEIcono } from './propuestas-de-nombre.ts';
 import type { Fuente } from '../comun/contenido.ts';
 import type { Dependencias } from '../comun/dependencias.ts';
 import { dominioValido } from '../comun/dominio-valido.ts';
 import type { Entorno } from '../comun/estado.ts';
 import { textosDelMaterial } from './material-guardado.ts';
-import { aprobadoEnLaMesa, buscarPieza, type BorradorDominio, type PiezaDeLaMesa } from './mesa.ts';
+import { aprobadoEnLaMesa, buscarPieza, type BorradorDominio, type Mesa, type PiezaDeLaMesa } from './mesa.ts';
 import { bytesDeLaMesa, escribirPar, leerAprobado, leerMesa, mismaMesa, type ParDeBytes } from './mesa-guardada.ts';
 import { parametroNumerico } from '../comun/parametros.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
@@ -237,7 +240,43 @@ function abrir(externos: ExternosDeLaRevision, dominio: string, filtro: FiltroRe
   const { mesa } = lectura.valor;
   const minimo = parametroNumerico(externos.leerParametros(), 'minimo_problemas_reservados');
   const { grupos } = revisar(mesa, marcasDelMaterial(ficheros, dominio), filtro);
-  return aceptar({ grupos, avisos: avisosDeReservados(mesa.aprobado, minimo) });
+  const avisos = avisosDeReservados(mesa.aprobado, minimo);
+  const nombrar = nombradorDeObjetivos(mesa, reglasDeNombre(externos.leerParametros()).maximo);
+  return aceptar({
+    grupos: grupos.map((grupo) => (grupo.objetivo === undefined ? grupo : { ...grupo, ...nombrar(grupo.objetivo) })),
+    avisos,
+    nombresDeAvisos: nombresDeLosAvisos(avisos, grupos, nombrar),
+  });
+}
+
+/**
+ * Con qué nombre y qué icono se enseña cada objetivo de la mesa (PANT-14.1): la respuesta única de MATE
+ * (`nombreEIconoDelObjetivo`) con la propuesta sin aprobar del borrador, si la hay. El objetivo puede estar en el aprobado
+ * o solo en el borrador (una pieza pendiente); el que no está en ninguno de los dos, un ítem que cuelga de un id que no
+ * existe, se nombra por su propio id con `ICONO_DE_RESPALDO`.
+ */
+function nombradorDeObjetivos(mesa: Mesa, maximo: number): (objetivo: string) => NombreEIcono {
+  const objetivos = [...mesa.aprobado.objetivos, ...mesa.borrador.objetivos];
+  return (id) => {
+    const objetivo = objetivos.find((candidato) => candidato.id === id);
+    return objetivo === undefined
+      ? { nombre: nombreDeRespaldo(id, maximo), icono: ICONO_DE_RESPALDO }
+      : nombreEIconoDelObjetivo(objetivo, propuestaDe(mesa, id), maximo);
+  };
+}
+
+/** Lo de `nombrar` para los objetivos de un aviso `categoria_sin_reservado` que no tienen grupo en la revisión. */
+function nombresDeLosAvisos(
+  avisos: readonly AvisoDeReservados[],
+  grupos: Revision['grupos'],
+  nombrar: (objetivo: string) => NombreEIcono,
+): Readonly<Record<string, NombreEIcono>> {
+  const sinGrupo = avisos.flatMap((aviso) =>
+    aviso.tipo === 'categoria_sin_reservado' && !grupos.some(({ objetivo }) => objetivo === aviso.objetivo)
+      ? [aviso.objetivo]
+      : [],
+  );
+  return Object.fromEntries(sinGrupo.map((objetivo) => [objetivo, nombrar(objetivo)]));
 }
 
 /**
