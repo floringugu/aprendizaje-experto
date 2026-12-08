@@ -30,17 +30,24 @@ export function fechasDeLasPruebas(texto: string): readonly string[] {
 
 /**
  * La persona hace la prueba de retención del objetivo ese día: empieza la sesión y responde cada ítem como
- * lo había respondido en su último intento, para que la prueba no cambie el acierto sin ayuda.
+ * lo había respondido en su último intento, para que la prueba no cambie el acierto sin ayuda. Con `soloItems`
+ * responde solo esos primeros ítems y deja la prueba incompleta (MAST-9.11).
  */
-export function hacerPruebaDeRetencion(mundo: Mundo, peticion: { objetivo: string; fecha: string }): void {
+export function hacerPruebaDeRetencion(
+  mundo: Mundo,
+  peticion: { objetivo: string; fecha: string; soloItems?: number },
+): void {
   irAlDia(mundo, peticion.fecha);
   const app = mundo.listo();
   mundo.sesion = aceptado(
     app.iniciarSesion({ dominio: mundo.dominio, tipo: 'retencion', objetivo: peticion.objetivo }),
   );
-  itemsDe(mundo.sesion).forEach((item) => {
-    responder(mundo, { item: item.id, correcta: mundo.intentos.get(item.id) ?? true, contexto: 'retencion' });
-  });
+  // Sin `soloItems`, `slice` devuelve todos los ítems.
+  itemsDe(mundo.sesion)
+    .slice(0, peticion.soloItems)
+    .forEach((item) => {
+      responder(mundo, { item: item.id, correcta: mundo.intentos.get(item.id) ?? true, contexto: 'retencion' });
+    });
   mundo.maestria.pruebasHechas.push(peticion.fecha);
 }
 
