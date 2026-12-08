@@ -2,17 +2,13 @@ import type { MarcaDeCita, Marcador } from '../../dominio/mate/citas.ts';
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import type { AvisoDeReservados } from './avisos-de-reservados.ts';
 import type { ContenidoDominio, ItemContenido, ObjetivoContenido } from '../comun/contenido.ts';
-import {
-  esRegistro,
-  falloDeLaPiezaSuelta,
-  lugarDelFallo,
-  type FalloDeFormato,
-  type Registro,
-  type TipoDePieza,
-} from '../comun/formato-contenido.ts';
+import { esRegistro, type TipoDePieza } from '../comun/formato-contenido.ts';
 import { idRepetido, pendientesDelBorrador, type BorradorDominio, type Mesa, type Pendiente } from './mesa.ts';
 import { conLaTareaAprobada, sinLaTareaDescartada } from './orden-de-las-tareas.ts';
+import { sinPropiedad } from '../../dominio/comun/sin-propiedad.ts';
 import { aceptar, rechazarElCampo, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
+import { primerRechazoDeLaCorreccion, type Rechazo } from './revision-rechazos.ts';
+import { nombreLimpio, type ReglasDeNombre } from '../../dominio/mate/nombre-e-icono.ts';
 
 // La revisión del material (MATE-4, MATE-5): cómo pasa cada pieza del borrador al contenido aprobado.
 // Es lógica pura sobre la mesa (mesa.ts); leer y escribir los ficheros, y guardar lo que había para
@@ -123,17 +119,28 @@ export function revisar(mesa: Mesa, marcas: Marcador, filtro: FiltroRevision): P
  *   Se comprueba en este orden: el formato, el `id`, el `objetivo`, la `categoria`, el `antes_de` y los
  *   ids repetidos. Un ejemplo que va aparte conserva su `objetivo`, venga o no en `corregida`.
  *
+ * El nombre y el icono de un objetivo (MATE-10, `reglas` son las de `reglasDeNombre`):
+ * - `aprobar` un objetivo lo deja pasar con su `nombre` y su `icono` y sin `iconos_sugeridos`, que no van al aprobado
+ *   (@MATE-10.6);
+ * - `corregir` un objetivo valida además su `nombre` y su `icono` con `fallaNombreEIcono`, pero solo si el objetivo
+ *   del borrador o el corregido tiene `nombre` o `icono`: los borradores de antes de MATE-10, sin ninguno de los dos,
+ *   siguen valiendo. Si no valen, no cambia nada y rechaza con `campo` `nombre` o `icono` y el motivo del fallo (o
+ *   «No se guarda la corrección: le falta el nombre.», @MATE-10.5). El objetivo que se guarda lleva el nombre sin los
+ *   espacios de los extremos (`nombreLimpio`).
+ *
  * Una pieza que no está en el borrador rechaza con `causa` `pieza_no_encontrada`. No hay acción sobre
  * varias piezas a la vez: cada una se aprueba al leerla, también las que no tienen marca (@MATE-5.5).
  */
-export function aplicar(mesa: Mesa, accion: Accion): Resultado<Mesa> {
+export function aplicar(mesa: Mesa, accion: Accion, reglas: ReglasDeNombre): Resultado<Mesa> {
   switch (accion.tipo) {
     case 'aprobar':
       return sobrePieza(mesa, accion.pieza, aprobarPieza);
     case 'descartar':
       return sobrePieza(mesa, accion.pieza, (actual, pendiente) => aceptar(descartarPieza(actual, pendiente)));
     case 'corregir':
-      return sobrePieza(mesa, accion.pieza, (actual, pendiente) => corregirPieza(actual, pendiente, accion.corregida));
+      return sobrePieza(mesa, accion.pieza, (actual, pendiente) =>
+        corregirPieza(actual, pendiente, { corregida: accion.corregida, reglas }),
+      );
   }
 }
 
@@ -182,9 +189,6 @@ function agruparPorObjetivo(
 }
 
 // --- Rechazos ---
-
-/** Lo que da una comprobación previa a un cambio: el rechazo, o `undefined` si la pieza la pasa. */
-type Rechazo = Resultado<never> | undefined;
 
 /** Busca la pieza en el borrador y le aplica la acción; si no está, `pieza_no_encontrada`. */
 function sobrePieza(
@@ -358,10 +362,14 @@ function entrarEnElAprobado(mesa: Mesa, pendiente: Pendiente): Mesa {
   }
 }
 
-/** El objetivo entra sin sus ejemplos: siguen pendientes, y van aparte con el `objetivo` al que pertenecen. */
+/**
+ * El objetivo entra sin sus ejemplos: siguen pendientes, y van aparte con el `objetivo` al que pertenecen. Entra
+ * también sin `iconos_sugeridos` (la propiedad no está, no vale `undefined`): son solo del borrador (@MATE-10.6).
+ * El `nombre` y el `icono` se conservan.
+ */
 function aprobarObjetivo(mesa: Mesa, objetivo: ObjetivoContenido): Mesa {
   const conAprobados = conAprobado(mesa, {
-    objetivos: [...mesa.aprobado.objetivos, { ...objetivo, ejemplos_resueltos: [] }],
+    objetivos: [...mesa.aprobado.objetivos, { ...sinPropiedad(objetivo, 'iconos_sugeridos'), ejemplos_resueltos: [] }],
   });
   if (objetivo.ejemplos_resueltos.length === 0) {
     return conAprobados;
@@ -372,14 +380,10 @@ function aprobarObjetivo(mesa: Mesa, objetivo: ObjetivoContenido): Mesa {
 
 // --- Corregir ---
 
-/**
- * La corrección de una pieza: `recibida` es lo que llega, y `validada`, lo que se comprueba contra el
- * formato. Solo se distinguen en un ejemplo, que se valida con el `objetivo` de la pieza que sustituye,
- * venga o no en `recibida`; en las demás piezas son lo mismo.
- */
-interface Correccion {
-  readonly recibida: unknown;
-  readonly validada: unknown;
+/** Lo que pide corregir una pieza: la pieza nueva tal como llega y las reglas con que se comprueba el nombre. */
+interface PedidoDeCorreccion {
+  readonly corregida: unknown;
+  readonly reglas: ReglasDeNombre;
 }
 
 /**
@@ -388,14 +392,15 @@ interface Correccion {
  * que va aparte se valida con su `objetivo`, venga o no en `corregida`, y se guarda con él; uno de dentro
  * de su objetivo se valida igual, pero se guarda tal como llega, sin `objetivo`.
  */
-function corregirPieza(mesa: Mesa, pendiente: Pendiente, corregida: unknown): Resultado<Mesa> {
+function corregirPieza(mesa: Mesa, pendiente: Pendiente, pedido: PedidoDeCorreccion): Resultado<Mesa> {
+  const { corregida, reglas } = pedido;
   const validada = conObjetivoDelEjemplo(pendiente, corregida);
-  const rechazo = primerRechazoDeLaCorreccion(mesa, pendiente, { recibida: corregida, validada });
+  const rechazo = primerRechazoDeLaCorreccion(mesa, pendiente, { recibida: corregida, validada, reglas });
   if (rechazo !== undefined) {
     return rechazo;
   }
   const id = pendiente.pieza.id;
-  const guardada = pendiente.tipo === 'ejemplo' && pendiente.aparte ? validada : corregida;
+  const guardada = conNombreLimpio(pendiente, pendiente.tipo === 'ejemplo' && pendiente.aparte ? validada : corregida);
   // El `as` es honesto: `falloDeLaPiezaSuelta` ha comprobado que `validada` es una pieza de su tipo, y
   // `guardada` es esa misma pieza o la que llegó, que solo se diferencia en el `objetivo` de un ejemplo.
   const sustituir: CambioDeLista = (lista) =>
@@ -408,72 +413,18 @@ function corregirPieza(mesa: Mesa, pendiente: Pendiente, corregida: unknown): Re
     : rechazarElCampo('id', `No se guarda la corrección: el id «${repetido}» ya lo usa otra pieza.`);
 }
 
+/** El objetivo corregido se guarda con el nombre sin los espacios de los extremos (@MATE-10.5); lo demás, tal cual. */
+function conNombreLimpio(pendiente: Pendiente, guardada: unknown): unknown {
+  if (pendiente.tipo !== 'objetivo' || !esRegistro(guardada)) {
+    return guardada;
+  }
+  const limpio = nombreLimpio(guardada['nombre']);
+  return limpio === undefined ? guardada : { ...guardada, nombre: limpio };
+}
+
 /** Un ejemplo corregido se valida con el `objetivo` de la pieza que sustituye, venga o no en `corregida`. */
 function conObjetivoDelEjemplo(pendiente: Pendiente, corregida: unknown): unknown {
   return pendiente.tipo === 'ejemplo' && esRegistro(corregida)
     ? { ...corregida, objetivo: pendiente.objetivo }
     : corregida;
-}
-
-/**
- * El primer rechazo de la corrección, en el orden del plan (formato, `id`, `objetivo`, `categoria` y
- * `antes_de`), o `undefined` si pasa todos. Los ids repetidos se miran después, sobre la mesa ya corregida.
- */
-function primerRechazoDeLaCorreccion(mesa: Mesa, pendiente: Pendiente, correccion: Correccion): Rechazo {
-  const fallo = falloDeLaPiezaSuelta(pendiente.tipo, correccion.validada, pendiente.pieza.id);
-  if (fallo !== undefined) {
-    return rechazoDeFormato(fallo);
-  }
-  const id = pendiente.pieza.id;
-  const { recibida } = correccion;
-  if (!esRegistro(recibida) || recibida['id'] !== id) {
-    return rechazarElCampo('id', `No se guarda la corrección: no se puede cambiar el id de «${id}».`);
-  }
-  return (
-    rechazoDeReferenciaDelItem(mesa, pendiente, recibida) ?? rechazoDeAntesDeInexistente(mesa, pendiente, recibida)
-  );
-}
-
-/**
- * Un ítem que pasa a colgar de un objetivo, o de una categoría, que no está ni en el borrador ni en el
- * aprobado nunca se podría aprobar. Primero se mira el objetivo. El formato ya ha comprobado que `objetivo`
- * y `categoria` son textos no vacíos si vienen; sin `categoria` no hay a qué apuntar.
- */
-function rechazoDeReferenciaDelItem(mesa: Mesa, pendiente: Pendiente, corregida: Registro): Rechazo {
-  const { borrador, aprobado } = mesa;
-  // Lo que no es un texto no es una referencia: el formato ya ha dejado pasar solo textos en estas propiedades.
-  const sinDestino = (campo: string, nombre: string, piezas: readonly { readonly id: string }[]) =>
-    typeof corregida[campo] !== 'string' || piezas.some(({ id }) => id === corregida[campo])
-      ? undefined
-      : rechazarElCampo(
-          campo,
-          `No se guarda la corrección: ${nombre} «${corregida[campo]}» no está ni en el borrador ni en el aprobado.`,
-        );
-  return pendiente.tipo !== 'item'
-    ? undefined
-    : (sinDestino('objetivo', 'el objetivo', [...borrador.objetivos, ...aprobado.objetivos]) ??
-        sinDestino('categoria', 'la categoría', [...borrador.categorias, ...aprobado.categorias]));
-}
-
-/**
- * Una tarea con un `antes_de` que es su propio id, o que no es el de ninguna tarea del borrador ni del
- * aprobado, deja la cadena apuntando a ninguna parte. El formato no mira `antes_de`, que es solo del
- * borrador: lo que no sea un texto tampoco coincide con ningún id y se rechaza aquí.
- */
-function rechazoDeAntesDeInexistente(mesa: Mesa, pendiente: Pendiente, corregida: Registro): Rechazo {
-  const antesDe = corregida['antes_de'];
-  if (pendiente.tipo !== 'tarea' || antesDe === undefined) {
-    return undefined;
-  }
-  const otras = [...mesa.borrador.tareas, ...mesa.aprobado.tareas].filter(({ id }) => id !== pendiente.pieza.id);
-  return otras.some(({ id }) => id === antesDe)
-    ? undefined
-    : rechazarElCampo(
-        'antes_de',
-        `No se guarda la corrección: «antes_de» tiene que ser el id de otra tarea, del borrador o del aprobado, y ${JSON.stringify(antesDe)} no lo es.`,
-      );
-}
-
-function rechazoDeFormato(fallo: FalloDeFormato): Resultado<never> {
-  return rechazarElCampo(fallo.falta, `No se guarda la corrección: falta o no es válido ${lugarDelFallo(fallo)}.`);
 }
