@@ -25,7 +25,7 @@ describe('el Host del origen', () => {
     const get = await pedirConHost(`${url}/cliente/hoja.ts`, host);
     expect(get.estado).toBe(301);
     expect(get.cabeceras['location']).toBe(`${ORIGEN}/cliente/hoja.ts`);
-    expect((await pedirConHost(`${url}/`, host, 'POST')).estado).toBe(421);
+    expect((await pedirConHost(`${url}/`, host, { metodo: 'POST' })).estado).toBe(421);
   });
 
   it('un Host ajeno redirige al origen, nunca a sí mismo', async () => {
@@ -63,20 +63,22 @@ describe('la dirección vieja con origen', () => {
 
   it('un HEAD también da 301', async () => {
     const { url, puerto } = await arrancar({ origen: ORIGEN, nombresPropios: [DIRECCION_VIEJA] });
-    const respuesta = await pedirConHost(`${url}/material?x=1`, `${DIRECCION_VIEJA}:${String(puerto)}`, 'HEAD');
+    const respuesta = await pedirConHost(`${url}/material?x=1`, `${DIRECCION_VIEJA}:${String(puerto)}`, {
+      metodo: 'HEAD',
+    });
     expect(respuesta.estado).toBe(301);
     expect(respuesta.cabeceras['location']).toBe(`${ORIGEN}/material?x=1`);
   });
 
   it('un POST da 421: no se redirige lo que escribe', async () => {
     const { url, puerto } = await arrancar({ origen: ORIGEN, nombresPropios: [DIRECCION_VIEJA] });
-    const respuesta = await pedirConHost(`${url}/material`, `${DIRECCION_VIEJA}:${String(puerto)}`, 'POST');
+    const respuesta = await pedirConHost(`${url}/material`, `${DIRECCION_VIEJA}:${String(puerto)}`, { metodo: 'POST' });
     expect(respuesta.estado).toBe(421);
   });
 
   it('un PUT da 421', async () => {
     const { url, puerto } = await arrancar({ origen: ORIGEN, nombresPropios: [DIRECCION_VIEJA] });
-    const respuesta = await pedirConHost(`${url}/material`, `${DIRECCION_VIEJA}:${String(puerto)}`, 'PUT');
+    const respuesta = await pedirConHost(`${url}/material`, `${DIRECCION_VIEJA}:${String(puerto)}`, { metodo: 'PUT' });
     expect(respuesta.estado).toBe(421);
   });
 
@@ -89,7 +91,7 @@ describe('la dirección vieja con origen', () => {
 
   it('con el Host del origen, un HEAD sigue dando 405: el servidor solo contesta GET y POST', async () => {
     const { url } = await arrancar({ origen: ORIGEN, ...DESDE_EL_PC });
-    const respuesta = await pedirConHost(`${url}/material`, HOST_DEL_ORIGEN, 'HEAD');
+    const respuesta = await pedirConHost(`${url}/material`, HOST_DEL_ORIGEN, { metodo: 'HEAD' });
     expect(respuesta.estado).toBe(405);
   });
 });
@@ -127,6 +129,27 @@ describe('/emparejar con origen: solo con Host de loopback', () => {
     const { url, puerto } = await arrancar({ origen: ORIGEN, ...DESDE_EL_PC });
     const respuesta = await pedirConHost(`${url}/emparejar`, `localhost:${String(puerto)}`);
     expect([respuesta.estado, respuesta.cuerpo.includes('<svg')]).toEqual([200, true]);
+  });
+});
+
+describe('/emparejar con origen: lo que llega por el proxy no vale', () => {
+  // `tailscale serve` (un proxy inverso de Go) añade `X-Forwarded-For` a todo lo que reenvía y todo llega desde 127.0.0.1:
+  // sin esta guarda, un dispositivo de la red mandaría `Host: localhost:<puerto>` y abriría el emparejamiento.
+  it('da 403 sin QR aunque venga con Host de loopback desde 127.0.0.1', async () => {
+    const { url, puerto } = await arrancar({ origen: ORIGEN, ...DESDE_EL_PC });
+    const respuesta = await pedirConHost(`${url}/emparejar`, `localhost:${String(puerto)}`, {
+      cabeceras: { 'X-Forwarded-For': '100.64.0.9' },
+    });
+    expect(respuesta.estado).toBe(403);
+    expect(respuesta.cuerpo).not.toContain('svg');
+  });
+
+  it('sin origen, la cabecera no cambia nada: el PC sigue emparejando', async () => {
+    const { url, puerto } = await arrancar(DESDE_EL_PC);
+    const respuesta = await pedirConHost(`${url}/emparejar`, `localhost:${String(puerto)}`, {
+      cabeceras: { 'X-Forwarded-For': '100.64.0.9' },
+    });
+    expect(respuesta.estado).toBe(200);
   });
 });
 

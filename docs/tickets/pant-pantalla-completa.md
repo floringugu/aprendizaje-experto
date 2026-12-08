@@ -3,7 +3,7 @@ fase: impl
 area: PANT
 depende: []
 toca: [src/interfaz/servidor.ts, src/interfaz/servidor-http.ts, src/interfaz/filtro.ts, src/interfaz/respuestas.ts, src/interfaz/estaticos.ts, src/interfaz/render/documento.ts, src/interfaz/paginas.ts, src/interfaz/publico/app/, tests/unidad/interfaz/, docs/areas/PANT.md, docs/deuda-diseno.md, docs/tickets/pant-pantalla-completa.md]
-estado: abierto
+estado: hecho
 ---
 # PANT: Periciapp se instala en el móvil a pantalla completa, servida por HTTPS con Tailscale
 

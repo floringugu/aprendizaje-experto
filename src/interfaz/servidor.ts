@@ -74,7 +74,7 @@ if (aplicacion.ok) {
     ficheros,
     puerto,
     nombresPropios: propios,
-    ...(origen === undefined ? {} : { origen }),
+    origen,
     carpetas: {
       publica: path.join(import.meta.dirname, 'publico'),
       cliente: path.join(import.meta.dirname, 'cliente'),

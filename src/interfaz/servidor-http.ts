@@ -12,6 +12,7 @@ import { leerFormulario } from './formulario-http.ts';
 import { documento, RUTA_DEL_MANIFIESTO } from './render/documento.ts';
 import type { PantallaWeb, RecursoDePantalla } from './render/pantalla-web.ts';
 import {
+  cookieDelDispositivo,
   dispositivoDeLaPeticion,
   enviarEstatico,
   enviarFallo,
@@ -50,9 +51,10 @@ export interface OpcionesServidor {
    * - un `GET` o `HEAD` con otro `Host` que no sea de loopback (`localhost`, `127.0.0.1`, `[::1]`, con cualquier puerto) da
    *   301 a `<origen><ruta><consulta>`; el resto de peticiones con un `Host` que no vale, el 421 de siempre;
    * - la cookie `dispositivo` lleva `Secure`.
-   * `/emparejar` no cambia: sigue pidiendo `Host` de loopback con su puerto, y `tailscale serve` llega con el `Host` del origen.
+   * `/emparejar` sigue pidiendo `Host` de loopback con su puerto (`tailscale serve` llega con el `Host` del origen) y, con origen,
+   * niega además lo que traiga `X-Forwarded-For`: lo que llega por el proxy nunca es el PC.
    */
-  readonly origen?: string;
+  readonly origen?: string | undefined;
   /** El QR de un texto, como `<svg>`. */
   readonly dibujarQr: (texto: string) => string;
   /**
@@ -77,16 +79,9 @@ export interface ServidorEnMarcha {
 
 const NOMBRES_DE_LOOPBACK: readonly string[] = ['localhost', '127.0.0.1', '[::1]'];
 
-/** `Max-Age` de la cookie del dispositivo: un año, en segundos. */
-const SEGUNDOS_DE_UN_ANIO = '31536000';
-
 /** La cabecera que activa las reglas de especulación, y su valor: la URL de la regla, entre comillas dobles (es un *structured field*). */
 const CABECERA_DE_PRECARGA = 'Speculation-Rules';
 const REGLAS_DE_PRECARGA = '"/reglas/precarga.json"';
-
-/** La cookie del dispositivo; con `seguro` (hay `origen` HTTPS), también `Secure`. */
-const COOKIE_DEL_DISPOSITIVO = (token: string, seguro: boolean): string =>
-  `dispositivo=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SEGUNDOS_DE_UN_ANIO}${seguro ? '; Secure' : ''}`;
 
 /** Una petición, la respuesta que se le da y su URL ya leída (la ruta y la consulta). */
 interface Intercambio {
@@ -130,9 +125,18 @@ function hostValeParaElServidor(contexto: Contexto, host: string | undefined): b
   return host === hostDelOrigen || hostPermitido(contexto, host, NOMBRES_DE_LOOPBACK);
 }
 
+/**
+ * Si la petición viene de un proxy inverso (`X-Forwarded-For`) con `origen`: `tailscale serve` reenvía todo desde
+ * 127.0.0.1 y pone esa cabecera, así que la dirección ya no distingue al PC de un dispositivo de la red.
+ */
+function llegaPorElProxy(contexto: Contexto, peticion: IncomingMessage): boolean {
+  return contexto.hostDelOrigen !== undefined && peticion.headers['x-forwarded-for'] !== undefined;
+}
+
 function emparejarEnElPc(contexto: Contexto, { peticion, respuesta }: Intercambio): void {
   const { opciones } = contexto;
   if (
+    llegaPorElProxy(contexto, peticion) ||
     !esLoopback(direccionDe(opciones, peticion)) ||
     !hostPermitido(contexto, peticion.headers.host, NOMBRES_DE_LOOPBACK)
   ) {
@@ -150,7 +154,7 @@ function entrar(contexto: Contexto, url: URL, respuesta: ServerResponse): void {
     return;
   }
   redirigir(respuesta, '/', {
-    'Set-Cookie': COOKIE_DEL_DISPOSITIVO(emparejado.valor.dispositivo, contexto.hostDelOrigen !== undefined),
+    'Set-Cookie': cookieDelDispositivo(emparejado.valor.dispositivo, contexto.hostDelOrigen !== undefined),
   });
 }
 
