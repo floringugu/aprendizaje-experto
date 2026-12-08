@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EjemploResueltoContenido } from '../../../../src/aplicacion/comun/contenido.ts';
+import type { EjemploResueltoContenido, ObjetivoContenido } from '../../../../src/aplicacion/comun/contenido.ts';
 import type { Mesa } from '../../../../src/aplicacion/mate/mesa.ts';
 import { revisar } from '../../../../src/aplicacion/mate/revision.ts';
 import {
@@ -204,5 +204,65 @@ describe('revisar: «reservado» de la pieza', () => {
     const mesa = mesaDe({ items: [reservado(item('I7', FUENTE_BUENA)), reservado(item('I8')), item('I9')] });
     expect(agrupadas(mesa, 'sin_fuente')).toStrictEqual([['O1', ['I8', 'I9']]]);
     expect(marcasDe(mesa, 'I7', 'sin_fuente')).toBeUndefined();
+  });
+});
+
+describe('revisar: el nombre y el icono de un objetivo del borrador', () => {
+  /** La pieza del objetivo O4 tal como la entrega la revisión. */
+  const piezaDeO4 = (objetivoDelBorrador: ObjetivoContenido) =>
+    revisar(mesaDe({ objetivos: [objetivoDelBorrador] }), marcador, 'pendientes').grupos[0]?.piezas[0];
+
+  it('@MATE-10.4 la pieza de un objetivo con nombre y con icono los lleva', () => {
+    const pieza = piezaDeO4({ ...objetivo('O4'), nombre: 'Derivadas', icono: 'derivadas' });
+
+    expect(pieza).toStrictEqual({
+      id: 'O4',
+      tipo: 'objetivo',
+      marcas: ['sin_fuente'],
+      reservado: false,
+      nombre: 'Derivadas',
+      icono: 'derivadas',
+    });
+  });
+
+  it('@MATE-10.4 un objetivo que solo tiene uno de los dos lleva solo ese, sin la otra propiedad', () => {
+    const soloNombre = piezaDeO4({ ...objetivo('O4'), nombre: 'Derivadas' });
+    const soloIcono = piezaDeO4({ ...objetivo('O4'), icono: 'derivadas' });
+
+    expect(soloNombre).toStrictEqual({
+      id: 'O4',
+      tipo: 'objetivo',
+      marcas: ['sin_fuente'],
+      reservado: false,
+      nombre: 'Derivadas',
+    });
+    expect(soloIcono).toStrictEqual({
+      id: 'O4',
+      tipo: 'objetivo',
+      marcas: ['sin_fuente'],
+      reservado: false,
+      icono: 'derivadas',
+    });
+  });
+
+  it('@MATE-10.4 un objetivo de antes de MATE-10 no lleva ni nombre ni icono, ni como undefined', () => {
+    const pieza = piezaDeO4(objetivo('O4'));
+
+    expect(pieza).toStrictEqual({ id: 'O4', tipo: 'objetivo', marcas: ['sin_fuente'], reservado: false });
+    expect(Object.keys(pieza ?? {})).not.toContain('nombre');
+    expect(Object.keys(pieza ?? {})).not.toContain('icono');
+  });
+
+  it('@MATE-10.4 las demás piezas del grupo no llevan nombre ni icono', () => {
+    const conNombre = { ...objetivo('O1', [ejemplo('E1')]), nombre: 'Fracciones', icono: 'i1' };
+    const mesa = mesaDe({ objetivos: [conNombre], items: [item('I7')] });
+
+    const piezas = revisar(mesa, marcador, 'pendientes').grupos[0]?.piezas ?? [];
+
+    expect(piezas.map(({ id, nombre }) => [id, nombre])).toStrictEqual([
+      ['O1', 'Fracciones'],
+      ['E1', undefined],
+      ['I7', undefined],
+    ]);
   });
 });

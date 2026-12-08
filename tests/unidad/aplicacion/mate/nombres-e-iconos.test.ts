@@ -94,7 +94,7 @@ describe('abrirRevisionDeNombres', () => {
         propuestas: [
           {
             objetivo: 'O1',
-            instruccion: 'Instrucción de O1',
+            instruccion: '',
             marca: MARCA_DE_LA_IA,
             nombre: 'Propuesta de O1',
             icono: 'i1',

@@ -25,7 +25,7 @@ import type { CasosDeExportacion } from '../inst/exportacion.ts';
 import { crearInicioSesion } from '../mate/inicio-sesion.ts';
 import type { CasosDeMaterial } from '../mate/material.ts';
 import { crearCasosDeNombresEIconos } from '../mate/nombres-e-iconos.ts';
-import type { CasosDeLosDatosDeNombres, CasosDeNombresEIconos } from '../mate/nombres-e-iconos-tipos.ts';
+import type { CasosDeNombresEIconos } from '../mate/nombres-e-iconos-tipos.ts';
 import type { CasosDePantallas } from '../pant/pantallas.ts';
 import type { CasosDePreferencias } from '../pant/preferencias.ts';
 import type { CasosDePreguntasAbiertas } from '../recu/preguntas-abiertas.ts';
@@ -33,7 +33,6 @@ import { cargarProgreso, guardandoProgreso } from './persistencia.ts';
 import { aceptar } from './resultado.ts';
 import type { Resultado } from './resultado.ts';
 import type { CasosDeSesiones } from './sesiones.ts';
-import { sinImplementar } from './sin-implementar.ts';
 import type { CasosDeTareas } from '../tare/tareas.ts';
 import type { CasosDeTemas } from '../pant/temas.ts';
 
@@ -67,13 +66,6 @@ type GruposDeCasos = [
   CasosDeTareas,
   CasosDeTemas,
 ];
-
-/** Aún sin implementar: lanza «Sin implementar» hasta `mate-iconos-revision`. */
-const casosDeLaRevisionDeNombres: Omit<CasosDeNombresEIconos, keyof CasosDeLosDatosDeNombres> = {
-  verRejillaDeIconos: sinImplementar,
-  verTodosLosIconos: sinImplementar,
-  apartadosDeMaterial: sinImplementar,
-};
 
 /** `[A, B, C]` da `A & B & C`. */
 type Interseccion<Tipos extends unknown[]> = Tipos extends [infer Primero, ...infer Resto]
@@ -124,7 +116,6 @@ function reunirCasos(entorno: Entorno): Aplicacion {
     ...crearCasosDeExportacion(entorno),
     ...crearCasosDeMaterial(entorno),
     ...crearCasosDeNombresEIconos(dependencias),
-    ...casosDeLaRevisionDeNombres,
     ...crearCasosDePantallas(entorno),
     ...crearCasosDePreferencias(entorno),
     ...crearCasosDeSesiones(entorno),

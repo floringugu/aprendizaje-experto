@@ -129,3 +129,28 @@ export function iconosSugeridos(icono: string, dicho: unknown, catalogo: Catalog
   const faltan = idsParaCompletar(icono, catalogo).filter((id) => id !== icono && !dichos.includes(id));
   return [...dichos, ...faltan].slice(0, ICONOS_SUGERIDOS_POR_OBJETIVO);
 }
+
+/**
+ * El nombre corto de un icono a partir de su tema: lo que va antes de la primera coma, sin espacios en los extremos y con
+ * la inicial en mayúscula («límites, continuidad, convergencia…» da «Límites»). Un tema sin coma da el tema entero. El
+ * catálogo solo guarda el tema; este nombre es lo que se escribe al lado del dibujo (MATE-10.18).
+ */
+export function nombreDelIcono(tema: string): string {
+  const [primera = ''] = tema.split(',');
+  const [inicial = '', ...resto] = Array.from(primera.trim());
+  // `Array.from` separa por puntos de código: así la inicial es siempre un carácter entero.
+  return inicial.toUpperCase() + resto.join('');
+}
+
+/**
+ * El nombre corto de cada icono, por su id: lo que lee en voz alta un lector de pantalla y lo que la persona ve al
+ * elegir. El catálogo solo guarda el tema de cada icono (la frase larga que se le cuenta a la IA); el nombre es su
+ * primera expresión, con la inicial en mayúscula (`nombreDelIcono`).
+ */
+export type NombresDeLosIconos = Readonly<Record<string, string>>;
+
+/** El nombre de cada icono del catálogo, por su id (MATE-10.18). */
+export function nombresDeLosIconos(catalogo: CatalogoDeIconos): NombresDeLosIconos {
+  const iconos = catalogo.flatMap((ambito) => ambito.iconos);
+  return Object.fromEntries(iconos.map(({ id, tema }) => [id, nombreDelIcono(tema)]));
+}

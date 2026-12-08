@@ -4,7 +4,9 @@ import { ICONOS_SUGERIDOS_POR_OBJETIVO } from '../../../../src/dominio/comun/uni
 import {
   fallaNombreEIcono,
   iconosSugeridos,
+  nombreDelIcono,
   nombreLimpio,
+  nombresDeLosIconos,
   type CatalogoDeIconos,
   type ReglasDeNombre,
 } from '../../../../src/dominio/mate/nombre-e-icono.ts';
@@ -274,5 +276,61 @@ describe('iconosSugeridos', () => {
     const dicho = ['g1', 'd1'];
     iconosSugeridos('a1', dicho, CATALOGO_DE_PRUEBA);
     expect(dicho).toEqual(['g1', 'd1']);
+  });
+});
+
+describe('nombreDelIcono', () => {
+  it('@MATE-10.18 es lo que va antes de la primera coma, con la inicial en mayúscula', () => {
+    expect(nombreDelIcono('límites, continuidad, convergencia y comportamiento asintótico')).toBe('Límites');
+  });
+
+  it('@MATE-10.18 un tema sin coma da el tema entero, con la inicial en mayúscula', () => {
+    expect(nombreDelIcono('cualquier tema')).toBe('Cualquier tema');
+  });
+
+  it('@MATE-10.18 quita los espacios de los extremos del nombre', () => {
+    expect(nombreDelIcono('  derivadas  , tasa de cambio')).toBe('Derivadas');
+  });
+
+  it('@MATE-10.18 solo cambia la inicial: el resto de las mayúsculas se queda como está', () => {
+    expect(nombreDelIcono('ADN, genética')).toBe('ADN');
+    expect(nombreDelIcono('álgebra lineal, matrices')).toBe('Álgebra lineal');
+  });
+
+  it('@MATE-10.18 un tema vacío da un nombre vacío', () => {
+    expect(nombreDelIcono('')).toBe('');
+    expect(nombreDelIcono(', algo')).toBe('');
+  });
+});
+
+describe('nombresDeLosIconos', () => {
+  it('@MATE-10.18 da el nombre de cada icono del catálogo por su id', () => {
+    const catalogo: CatalogoDeIconos = [
+      {
+        ambito: 'Álgebra',
+        iconos: [
+          { id: 'limites', tema: 'límites, continuidad' },
+          { id: 'matrices', tema: 'matrices y vectores' },
+        ],
+      },
+      { ambito: 'Tema general', iconos: [{ id: 'tema-general', tema: 'tema general, cualquier tema' }] },
+    ];
+
+    expect(nombresDeLosIconos(catalogo)).toStrictEqual({
+      limites: 'Límites',
+      matrices: 'Matrices y vectores',
+      'tema-general': 'Tema general',
+    });
+  });
+
+  it('@MATE-10.18 con un catálogo de prueba da una entrada por icono, de todos los ámbitos', () => {
+    const nombres = nombresDeLosIconos(CATALOGO_DE_PRUEBA);
+
+    expect(Object.keys(nombres)).toHaveLength(19);
+    expect(nombres['g2']).toBe('Tema g2');
+  });
+
+  it('@MATE-10.18 un catálogo vacío da un registro vacío', () => {
+    expect(nombresDeLosIconos([])).toStrictEqual({});
   });
 });
