@@ -1,4 +1,4 @@
-import type { CriterioRubrica } from '../comun/contenido.ts';
+import type { CriterioRubrica, Fuente } from '../comun/contenido.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import type { CasosDeExamenFinal } from './examen-final.ts';
@@ -7,6 +7,8 @@ export interface TareaPresentada {
   readonly tarea: string;
   readonly enunciado: string;
   readonly rubrica: readonly CriterioRubrica[];
+  /** El texto profesional del que parte la tarea, si parte de uno: su `fuente` del contenido (TARE-1.5). */
+  readonly fuente?: Fuente;
   /** Siempre falso: la persona no puntúa su propio trabajo (TARE-1.2). */
   readonly pideAutoevaluacion: boolean;
 }
