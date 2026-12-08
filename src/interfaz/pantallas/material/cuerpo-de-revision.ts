@@ -1,5 +1,6 @@
 import type { AvisoDeReservados } from '../../../aplicacion/mate/avisos-de-reservados.ts';
 import type { FiltroRevision } from '../../../aplicacion/mate/revision.ts';
+import { iconoDeObjetivo } from '../../iconos/icono.ts';
 import { escapar } from '../../render/documento.ts';
 import { articuloDePieza } from './pieza-de-revision.ts';
 import { RUTA_DE_DESHACER, RUTA_DE_REVISION } from './vista-revision.ts';
@@ -68,14 +69,28 @@ function seccionDeAvisosGlobales(avisos: readonly AvisoPocos[]): string {
   );
 }
 
+/**
+ * El título de un grupo (PANT-14.1): el nombre del objetivo con su icono, `<h2 id="<id>" class="objetivo">`; el id del
+ * objetivo queda en el `id` del `<h2>` (el ancla), no en el texto. Un grupo que llega sin nombre (la aplicación lo pone
+ * siempre) se titula «Objetivo <id>», como antes de PANT-14.
+ */
+function tituloDelGrupo(id: string, { objetivo, nombre, icono }: GrupoDeRevision): string {
+  if (objetivo === undefined) {
+    return `<h2 id="${id}">Tareas</h2>`;
+  }
+  if (nombre === undefined || icono === undefined) {
+    return `<h2 id="${id}">Objetivo ${escapar(objetivo)}</h2>`;
+  }
+  return `<h2 id="${id}" class="objetivo">${iconoDeObjetivo(icono)}<span class="objetivo__nombre">${escapar(nombre)}</span></h2>`;
+}
+
 /** Una sección por grupo: el objetivo con sus avisos (@MATE-3.6) y sus piezas o, sin él, las tareas. */
 function seccionDelGrupo(grupo: GrupoDeRevision, avisos: readonly AvisoSinReservado[], vista: VistaDeRevision): string {
   const { objetivo } = grupo;
   const id = objetivo === undefined ? 'tareas' : `objetivo-${escapar(objetivo)}`;
-  const titulo = objetivo === undefined ? 'Tareas' : `Objetivo ${escapar(objetivo)}`;
   const parrafos = avisos.map((aviso) => `<p>${escapar(textoDelAviso(aviso))}</p>`).join('');
   const piezas = grupo.piezas.map((pieza) => articuloDePieza(pieza, vista.dominio, vista.filtro)).join('');
-  return `<section class="seccion" aria-labelledby="${id}"><h2 id="${id}">${titulo}</h2>${parrafos}${piezas}</section>`;
+  return `<section class="seccion" aria-labelledby="${id}">${tituloDelGrupo(id, grupo)}${parrafos}${piezas}</section>`;
 }
 
 /**
@@ -88,7 +103,7 @@ function seccionesDeLosGrupos(vista: VistaDeRevision, avisos: readonly AvisoSinR
   const grupos = vista.grupos.filter((grupo) => grupo.piezas.length > 0 || avisosDe(grupo.objetivo).length > 0);
   const sinGrupo = [...new Set(avisos.map(({ objetivo }) => objetivo))]
     .filter((objetivo) => !vista.grupos.some((grupo) => grupo.objetivo === objetivo))
-    .map((objetivo): GrupoDeRevision => ({ objetivo, piezas: [] }));
+    .map((objetivo): GrupoDeRevision => ({ objetivo, ...vista.nombresDeAvisos?.[objetivo], piezas: [] }));
   const todos = [
     ...grupos.filter(({ objetivo }) => objetivo !== undefined),
     ...sinGrupo,
@@ -127,8 +142,8 @@ function avisoDeLaAccion({ accion, dominio, filtro }: VistaDeRevision): string {
  *    - si hay avisos `pocos_reservados` (@MATE-3.7): `<section class="seccion" aria-labelledby="avisos-reservados"><h2
  *      id="avisos-reservados">Problemas reservados</h2>` con un `<p>` por aviso (`textoDelAviso`);
  *    - una `<section class="seccion" aria-labelledby="<id>">` por grupo con piezas y por objetivo con aviso
- *      `categoria_sin_reservado` (@MATE-3.6), aunque no tenga piezas: con `objetivo`, `<h2 id="objetivo-<objetivo>">Objetivo
- *      <objetivo></h2>`; sin él, `<h2 id="tareas">Tareas</h2>`; y dentro, tras el `<h2>`, un `<p>` por aviso de ese
+ *      `categoria_sin_reservado` (@MATE-3.6), aunque no tenga piezas: con `objetivo`, `<h2 id="objetivo-<objetivo>"
+ *      class="objetivo">` con su icono y su nombre (`tituloDelGrupo`; los de un objetivo sin grupo, de `vista.nombresDeAvisos`); sin él, `<h2 id="tareas">Tareas</h2>`; y dentro, tras el `<h2>`, un `<p>` por aviso de ese
  *      objetivo (`textoDelAviso`) y un `articuloDePieza` por pieza. Primero los objetivos de los grupos (en su orden), luego
  *      los que solo tienen aviso (en el orden de los avisos) y al final las tareas;
  *    - sin ninguna sección de grupo: `<p>No hay piezas que mostrar.</p>`.

@@ -9,6 +9,7 @@ import { sinPropiedad } from '../../dominio/comun/sin-propiedad.ts';
 import { aceptar, rechazarElCampo, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
 import { primerRechazoDeLaCorreccion, type Rechazo } from './revision-rechazos.ts';
 import { nombreLimpio, type ReglasDeNombre } from '../../dominio/mate/nombre-e-icono.ts';
+import type { NombreEIcono } from './propuestas-de-nombre.ts';
 
 // La revisión del material (MATE-4, MATE-5): cómo pasa cada pieza del borrador al contenido aprobado.
 // Es lógica pura sobre la mesa (mesa.ts); leer y escribir los ficheros, y guardar lo que había para
@@ -44,9 +45,15 @@ interface PiezaPendiente {
   readonly icono?: string;
 }
 
-interface GrupoRevision {
+export interface GrupoRevision {
   /** Objetivo del que cuelgan las piezas; ausente en las que no cuelgan de ninguno, como las tareas. */
   readonly objetivo?: string;
+  /**
+   * El nombre y el icono con que se enseña ese objetivo (PANT-14.1): los pone `abrirRevision` con la respuesta única de
+   * MATE (`nombreEIconoDelObjetivo`), y están en todo grupo con `objetivo` y en ninguno sin él. `revisar` no los pone.
+   */
+  readonly nombre?: string;
+  readonly icono?: string;
   readonly piezas: readonly PiezaPendiente[];
 }
 
@@ -55,6 +62,11 @@ export interface Revision {
   readonly grupos: readonly GrupoRevision[];
   /** Lo que falta para medir la transferencia, solo con el aprobado; vacío si no falta nada (MATE-3.6, MATE-3.7). */
   readonly avisos: readonly AvisoDeReservados[];
+  /**
+   * El nombre y el icono (PANT-14.1) de los objetivos que salen en un aviso `categoria_sin_reservado` sin tener grupo, que
+   * la pantalla titula igual que a un grupo; los que sí tienen grupo llevan los suyos en el grupo.
+   */
+  readonly nombresDeAvisos?: Readonly<Record<string, NombreEIcono>>;
 }
 
 export type Accion =

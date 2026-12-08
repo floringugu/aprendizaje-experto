@@ -1,3 +1,4 @@
+import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import type { Aplicacion } from '../../aplicacion/comun/aplicacion.ts';
 import { dominioValido } from '../../aplicacion/comun/dominio-valido.ts';
 import { aceptar } from '../../aplicacion/comun/resultado.ts';
@@ -66,7 +67,7 @@ function reunirLaVista({ aplicacion, parametros }: PeticionDePantalla): Resultad
   }
   const fichas = new Map(lectura.valor.map((ficha) => [ficha.id, ficha]));
   const grupos: readonly GrupoDeRevision[] = revision.valor.grupos.map((grupo) => ({
-    ...(grupo.objetivo === undefined ? {} : { objetivo: grupo.objetivo }),
+    ...sinIndefinidos({ objetivo: grupo.objetivo, nombre: grupo.nombre, icono: grupo.icono }),
     piezas: piezasDelGrupo(grupo.piezas, fichas, (id) => fuenteDe(aplicacion, dominio, id)),
   }));
   const accion = avisoDeAccion(dominio);
@@ -75,6 +76,7 @@ function reunirLaVista({ aplicacion, parametros }: PeticionDePantalla): Resultad
     filtro,
     grupos,
     avisos: revision.valor.avisos,
+    ...sinIndefinidos({ nombresDeAvisos: revision.valor.nombresDeAvisos }),
     ...(accion === undefined ? {} : { accion }),
   });
 }

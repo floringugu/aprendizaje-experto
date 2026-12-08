@@ -36,7 +36,8 @@ describe('GET /material/revision: con un borrador real', () => {
     const pagina = pedir(peticion, 'dominio=pagina-real');
     expect(pagina).toMatchObject({ ok: true, valor: { titulo: 'Revisión del material', pestana: 'material' } });
     const cuerpo = pagina.ok ? pagina.valor.cuerpo : '';
-    expect(cuerpo).toContain('<h2 id="objetivo-O1">Objetivo O1</h2>');
+    expect(cuerpo).toContain('<h2 id="objetivo-O1" class="objetivo">');
+    expect(cuerpo).toContain('<span class="objetivo__nombre">Instrucción de O1</span>');
     expect(cuerpo).toContain('<h3 id="pieza-I7">Ítem I7</h3>');
     expect(cuerpo).toContain('<h3 id="pieza-I8">Ítem I8</h3>');
     expect(cuerpo).toContain('Hay 0 problemas reservados en categorías con grupo; hace falta 1.');
@@ -251,6 +252,17 @@ describe('GET /material/revision: el nombre y el icono de un objetivo del borrad
     const cuerpo = cuerpoDe(peticionConBorrador('nombres-real', borrador), 'dominio=nombres-real');
     expect(cuerpo).toContain('<span class="objetivo__nombre">Derivadas</span>');
     expect(cuerpo).toContain('data-icono="derivadas"');
-    expect(cuerpo.match(/class="objetivo"/g)).toHaveLength(1);
+    // El nombre de la pieza lo lleva solo el objetivo que lo trae; el título de cada grupo es aparte (PANT-14.1).
+    expect(cuerpo.match(/<div class="objetivo">/g)).toHaveLength(1);
+  });
+
+  it('@PANT-14.1 el título del grupo de un objetivo sin nombre lleva el respaldo, no su id', () => {
+    const cuerpo = cuerpoDe(
+      peticionConBorrador('nombres-respaldo', { objetivos: [objetivo('O5')] }),
+      'dominio=nombres-respaldo',
+    );
+    const titulo = /<h2 id="objetivo-O5"[^>]*>(.*?)<\/h2>/.exec(cuerpo)?.[1];
+    expect(titulo).toContain('<span class="objetivo__nombre">Instrucción de O5</span>');
+    expect(titulo).toContain('data-icono="tema-general"');
   });
 });

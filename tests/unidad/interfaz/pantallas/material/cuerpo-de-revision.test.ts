@@ -1,29 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { FiltroRevision } from '../../../../../src/aplicacion/mate/revision.ts';
-import type { FichaDePieza } from '../../../../../src/aplicacion/pant/fichas-del-borrador.ts';
 import { cuerpoDeRevision, textoDelAviso } from '../../../../../src/interfaz/pantallas/material/cuerpo-de-revision.ts';
 import type {
   GrupoDeRevision,
-  PiezaDeRevision,
   VistaDeRevision,
 } from '../../../../../src/interfaz/pantallas/material/vista-revision.ts';
+import { itemDe } from './piezas-de-revision.ts';
 
 // El cuerpo de la Revisión del material (@MATE-4.1, @MATE-4.2, @MATE-3.6, @MATE-3.7, PANT `pant-pantallas-material`):
 // la cabecera, los filtros, los avisos de reservados, un grupo por objetivo y el aviso de la última acción.
-
-/** Una pieza sencilla: un ítem sin marcas ni fuente. */
-function itemDe(id: string): PiezaDeRevision {
-  const ficha: FichaDePieza = {
-    id,
-    tipo: 'item',
-    texto: `Enunciado de ${id}`,
-    respuesta: 'a',
-    feedback: 'f',
-    tieneDiagrama: false,
-    tieneFuente: false,
-  };
-  return { ficha, marcas: [], reservado: false };
-}
 
 const GRUPO_O1: GrupoDeRevision = { objetivo: 'O1', piezas: [itemDe('I1'), itemDe('I2')] };
 
