@@ -185,7 +185,7 @@ describe('pedirNombresEIconos: lo que contesta la IA', () => {
     const resultado = await casos.pedirNombresEIconos(PETICION);
 
     expect(resultado).toStrictEqual({ ok: true, valor: { apartadas: [] } });
-    expect(borradorDe(contenidos).propuestas_de_nombre).toStrictEqual([
+    expect(borradorDe(contenidos)['propuestas_de_nombre']).toStrictEqual([
       { objetivo: 'O1', nombre: 'Fracciones', icono: 'i1', iconos_sugeridos: SUGERIDOS_DE_PRUEBA },
       { objetivo: 'O2', nombre: 'Decimales', icono: 'i1', iconos_sugeridos: SUGERIDOS_DE_PRUEBA },
     ]);
@@ -199,7 +199,7 @@ describe('pedirNombresEIconos: lo que contesta la IA', () => {
 
     const resultado = await casos.pedirNombresEIconos(PETICION);
 
-    expect(borradorDe(contenidos).propuestas_de_nombre).toMatchObject([{ objetivo: 'O1', nombre: 'Fracciones' }]);
+    expect(borradorDe(contenidos)['propuestas_de_nombre']).toMatchObject([{ objetivo: 'O1', nombre: 'Fracciones' }]);
     expect(resultado.ok && resultado.valor.apartadas).toStrictEqual([
       { objetivo: 'O2', motivo: 'su icono no está en el catálogo' },
     ]);
@@ -222,7 +222,7 @@ describe('pedirNombresEIconos: lo que contesta la IA', () => {
     const resultado = await casos.pedirNombresEIconos(PETICION);
 
     expect(resultado).toStrictEqual({ ok: true, valor: { apartadas: [] } });
-    expect(borradorDe(contenidos).propuestas_de_nombre).toMatchObject([{ objetivo: 'O1' }]);
+    expect(borradorDe(contenidos)['propuestas_de_nombre']).toMatchObject([{ objetivo: 'O1' }]);
   });
 
   it('@MATE-10.12 si la persona aprobó un objetivo mientras la IA tardaba, no se guarda su propuesta ni se aparta', async () => {
@@ -235,7 +235,7 @@ describe('pedirNombresEIconos: lo que contesta la IA', () => {
     const resultado = await pedido;
 
     expect(resultado).toStrictEqual({ ok: true, valor: { apartadas: [] } });
-    expect(borradorDe(contenidos).propuestas_de_nombre).toMatchObject([{ objetivo: 'O2', nombre: 'Decimales' }]);
+    expect(borradorDe(contenidos)['propuestas_de_nombre']).toMatchObject([{ objetivo: 'O2', nombre: 'Decimales' }]);
   });
 
   it('@MATE-10.12 si la persona escribió una propuesta mientras la IA tardaba, la de la IA no la sustituye', async () => {
@@ -248,7 +248,7 @@ describe('pedirNombresEIconos: lo que contesta la IA', () => {
     espera.contestar({ objetivos: [dice('O1', 'De la IA'), dice('O2', 'Decimales')] });
     await pedido;
 
-    expect(borradorDe(contenidos).propuestas_de_nombre).toMatchObject([
+    expect(borradorDe(contenidos)['propuestas_de_nombre']).toMatchObject([
       { objetivo: 'O1', nombre: 'La mía' },
       { objetivo: 'O2', nombre: 'Decimales' },
     ]);
