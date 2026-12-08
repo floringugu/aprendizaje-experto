@@ -1,6 +1,7 @@
 /*
  * Las maquetas de las tareas de práctica de TARE (ticket tare-maqueta-practica): usan la hoja de las del examen, que a su
- * vez usa la de PANT. Solo añade lo que ninguna de las dos tiene: el borde de error de un campo de texto largo.
+ * vez usa la de PANT. Solo añade lo que ninguna de las dos tiene: el borde de error de un campo de texto largo y las filas
+ * de los niveles de la rúbrica (la marca del nivel a la izquierda y su descriptor al lado, que puede ocupar varias líneas).
  */
 
 @import url('../examen.css');
@@ -10,5 +11,17 @@
     border-color: var(--error);
     border-width: 3px;
     padding: 10.5px 12.5px;
+  }
+
+  .lista--niveles > li {
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 12px;
+
+    & > .marca {
+      flex: none;
+      min-width: 4.5rem;
+      justify-content: center;
+    }
   }
 }
