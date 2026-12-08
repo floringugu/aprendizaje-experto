@@ -3,10 +3,10 @@ import { aceptar, rechazarElCampo } from '../../../../src/aplicacion/comun/resul
 import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import type { BorradorRedactado } from '../../../../src/aplicacion/mate/material.ts';
 import { pantalla, redactarEnSegundoPlano } from '../../../../src/interfaz/pantallas/mate-material.ts';
-import { RUTA_DE_REDACTAR } from '../../../../src/interfaz/pantallas/material/vista.ts';
 import type { PeticionDePantalla } from '../../../../src/interfaz/render/pantalla-web.ts';
-import { AVISO_VACIO, avisoDe, esperar } from './aviso-del-borrador.ts';
 import { conCasos, conFormulario, enviarAccion, peticionEmparejada } from './peticion-de-prueba.ts';
+import { RUTA_DE_REDACTAR } from '../../../../src/interfaz/pantallas/material/vista.ts';
+import { AVISO_VACIO, avisoDe, esperar } from './aviso-del-borrador.ts';
 
 // Redactar un trozo de un PDF largo desde Material (MATE-2.19 a 2.36): las páginas `desde` y `hasta` del formulario
 // llegan a `redactarBorrador` como números, y el rechazo de la aplicación se ve como el fallo del borrador. La memoria de

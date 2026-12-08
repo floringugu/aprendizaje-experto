@@ -79,7 +79,7 @@ export type LecturaDelDocumento =
   { readonly pdf: Uint8Array; readonly texto?: never } | { readonly texto: string; readonly pdf?: never };
 
 /** Las páginas del documento entero que lleva una petición: de la `desde` a la `hasta`, las dos incluidas, desde la 1. */
-export interface PaginasDelDocumento {
+interface PaginasDelDocumento {
   readonly desde: number;
   readonly hasta: number;
 }
