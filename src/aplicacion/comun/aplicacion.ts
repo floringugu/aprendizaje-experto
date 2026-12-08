@@ -132,4 +132,3 @@ function reunirCasos(entorno: Entorno): Aplicacion {
     ...crearCasosDeTemas(entorno),
   };
 }
-
