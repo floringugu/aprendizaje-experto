@@ -368,6 +368,78 @@ Característica: Material del dominio y borradores
       Y la persona abre la pantalla «Hoy»
       Y Hoy enseña el dominio «nuevo»
 
+    @MATE-2.19 @extrapolacion
+    Esquema del escenario: Un PDF de hasta 20 páginas se redacta entero, sin elegir páginas
+      Dado que el material de «ficticio» incluye «corto.pdf», un PDF de <páginas> páginas
+      Cuando la persona pide un borrador a partir de «corto.pdf»
+      Entonces la petición a la IA lleva un PDF con las <páginas> páginas de «corto.pdf»
+      Y la petición dice que son las páginas 1 a <páginas> de «corto.pdf»
+
+      Ejemplos:
+        | páginas |
+        | 1       |
+        | 7       |
+        | 20      |
+
+    @MATE-2.20 @extrapolacion
+    Esquema del escenario: Un PDF de más de 20 páginas se redacta por el trozo que se elige, con su texto
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Cuando la persona pide un borrador a partir de las páginas <desde> a <hasta> de «libro.pdf»
+      Entonces la petición a la IA lleva un PDF con solo las páginas <desde> a <hasta> de «libro.pdf»
+      Y la petición lleva el texto de esas páginas y no el de las demás
+      Y la petición dice que son las páginas <desde> a <hasta> de «libro.pdf»
+
+      Ejemplos:
+        | desde | hasta |
+        | 21    | 40    |
+        | 1     | 5     |
+        | 46    | 50    |
+        | 30    | 30    |
+
+    @MATE-2.21 @extrapolacion
+    Esquema del escenario: Un trozo que pasa del máximo, que sale del documento o que va al revés no se redacta
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Cuando la persona pide un borrador a partir de las páginas <desde> a <hasta> de «libro.pdf»
+      Entonces la aplicación no redacta ningún borrador e indica que <motivo>
+      Y la aplicación no hace ninguna petición a la IA
+
+      Ejemplos:
+        | desde | hasta | motivo                                       |
+        | 1     | 21    | el máximo es de 20 páginas por borrador      |
+        | 5     | 50    | el máximo es de 20 páginas por borrador      |
+        | 20    | 10    | «desde» es mayor que «hasta»                 |
+        | 41    | 51    | el documento va de la página 1 a la 50       |
+        | 0     | 10    | el documento va de la página 1 a la 50       |
+
+    @MATE-2.22 @extrapolacion
+    Esquema del escenario: De un PDF, la IA recibe también su texto, con el número de página delante de cada página
+      Dado que el material de «ficticio» incluye «<documento>», cuya página 12 dice «La regla R1 también se aplica a los casos límite.»
+      Cuando la persona pide un borrador a partir de «<documento>»
+      Entonces la petición a la IA lleva un PDF y el texto «La regla R1 también se aplica a los casos límite.», con «--- Página 12 ---» delante
+      Y la petición lleva el nombre del documento «<documento>»
+
+      Ejemplos:
+        | documento                                   |
+        | apuntes.pdf                                 |
+        | clase2.pptx                                 |
+        | resumen.docx                                |
+        | https://ejemplo.org/guia.pdf                 |
+
+    @MATE-2.23 @extrapolacion
+    Escenario: Una cita copiada del texto que recibe la IA se encuentra aunque el PDF use ligaduras
+      Dado que la página 12 de «apuntes.pdf» dice «El ﬁnal de la lista es el primer elemento.»
+      Cuando la IA configurada redacta a partir de «apuntes.pdf» un borrador con un ítem de O1, que cita esa frase tal como está en el texto que recibe
+      Entonces contenido/borradores/ficticio.json tiene un ítem de O1 con la fuente «apuntes.pdf», página 12, «El ﬁnal de la lista es el primer elemento.»
+      Y al abrir la revisión, ese ítem no tiene la marca «Cita no encontrada»
+
+    @MATE-2.24 @extrapolacion
+    Escenario: La IA da el lugar con la numeración del documento entero, no con la del trozo
+      Dado que el material de «ficticio» incluye «libro.pdf», un PDF de 50 páginas
+      Y que la página 25 de «libro.pdf» dice «La regla R2 vale para las listas ordenadas.»
+      Cuando la IA configurada redacta a partir de las páginas 21 a 40 de «libro.pdf» un borrador con un ítem de O1, que cita la página 25
+      Entonces contenido/borradores/ficticio.json tiene un ítem de O1 con la fuente «libro.pdf», página 25, «La regla R2 vale para las listas ordenadas.»
+      Y al abrir la revisión, ese ítem no tiene la marca «Cita no encontrada»
+
   @MATE-3 @extrapolacion
   Regla: Las marcas las pone la aplicación, no la IA
     La aplicación las calcula a partir del borrador y del material. Al comparar una cita con su
