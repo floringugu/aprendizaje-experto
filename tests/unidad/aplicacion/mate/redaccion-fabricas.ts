@@ -88,6 +88,8 @@ export const REGLAS_DE_NOMBRE: ReglasDeNombre = { maximo: 30, catalogo: CATALOGO
 export const PARAMETROS_DE_NOMBRE: ParametrosJson = {
   longitud_maxima_nombre_objetivo: { valor: REGLAS_DE_NOMBRE.maximo },
   catalogo_iconos_objetivo: { valor: CATALOGO_DE_PRUEBA },
+  // Redactar un documento comprueba el trozo contra el máximo de páginas por borrador (MATE-2.21).
+  maximo_paginas_por_borrador: { valor: 20 },
 };
 
 /** El icono que llevan los objetivos de prueba. */

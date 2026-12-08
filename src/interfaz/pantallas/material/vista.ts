@@ -1,3 +1,4 @@
+import type { DocumentoDeMaterial } from '../../../aplicacion/mate/paginas-a-redactar.ts';
 import type { DescargaDeUnDominio } from './vista-descarga.ts';
 
 // Lo que comparten Material (`../mate-material.ts`) y sus partes en esta carpeta: las rutas, los textos fijos y la
@@ -62,8 +63,8 @@ export interface VistaDeMaterial {
    * no se pudo leer, no lleva enlaces de descarga ni texto. Sin este campo, ninguno los lleva.
    */
   readonly descargas?: ReadonlyMap<string, DescargaDeUnDominio>;
-  /** El material del dominio, tal como se añadió (`listarMaterial`). */
-  readonly documentos: readonly string[];
+  /** El material del dominio, tal como se añadió, con lo que dice cada PDF largo de sus páginas (`documentosDeMaterial`). */
+  readonly documentos: readonly DocumentoDeMaterial[];
   readonly borrador: EstadoDelBorrador;
   /**
    * Los apartados con aviso de `apartadosDeMaterial` (MATE-10.9, 10.14): hoy, «Nombres e iconos de los objetivos», que lleva

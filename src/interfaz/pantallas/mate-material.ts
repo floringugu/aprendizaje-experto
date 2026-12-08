@@ -2,6 +2,7 @@ import type { Aplicacion } from '../../aplicacion/comun/aplicacion.ts';
 import { aceptar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { LimiteDeUsoDeLaIa } from '../../aplicacion/mate/limite-de-uso.ts';
+import type { DocumentoYTrozo } from '../../aplicacion/mate/paginas-a-redactar.ts';
 import { escapar } from '../render/documento.ts';
 import { pedirNombresAlAbrir } from '../render/pedir-nombres.ts';
 import type { PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
@@ -10,6 +11,7 @@ import { accionDeLaUrl, accionDeSubir, accionSobreElDominio } from './material/a
 import { gastarElAvisoDeSubida, gastarLosAnadidos } from './material/anadidos.ts';
 import { dominiosDeHoy } from './material/dominios-de-hoy.ts';
 import { cuerpoDeElegirDominio } from './material/elegir-dominio.ts';
+import { itemsDeLosDocumentos } from './material/lista-de-documentos.ts';
 import {
   PISTA_DE_SUBIDA,
   RUTA_DE_LA_URL,
@@ -64,50 +66,18 @@ function avisoDelBorrador(dominio: string, borrador: EstadoDelBorrador): string 
   return `<div id="aviso-del-borrador" role="status"${sondear}>${bloqueDelAviso(dominio, borrador)}</div>`;
 }
 
-/** La marca de un documento: «URL» si es una dirección y, si no, su extensión en mayúsculas (PDF, PPTX, DOCX). */
-function marcaDelDocumento(documento: string): string {
-  if (/^https?:\/\//.test(documento)) {
-    return 'URL';
-  }
-  return documento.slice(documento.lastIndexOf('.') + 1).toUpperCase();
-}
-
-function itemDelDocumento(documento: string): string {
-  return `<li><span>${escapar(documento)}</span><span class="marca">${marcaDelDocumento(documento)}</span></li>`;
-}
-
-/** El documento que se redacta: oculto si solo hay uno y, si hay varios, un `select` con su etiqueta. */
-function campoDelDocumento(documentos: readonly string[]): string {
-  const [primero] = documentos;
-  if (documentos.length === 1 && primero !== undefined) {
-    return `<input type="hidden" name="documento" value="${escapar(primero)}">`;
-  }
-  const opciones = documentos.map((documento) => `<option>${escapar(documento)}</option>`).join('');
-  return `<div class="campo"><label for="documento">Documento</label><select id="documento" name="documento">${opciones}</select></div>`;
-}
-
-function formularioDeRedactar(dominio: string, documentos: readonly string[]): string {
-  return (
-    `<form method="post" action="${RUTA_DE_REDACTAR}">${campoOcultoDelDominio(dominio)}${campoDelDocumento(documentos)}` +
-    '<button class="boton boton--secundario boton--ancho" type="submit">Redactar un borrador</button></form>'
-  );
-}
-
 /** El bloque del material. Mientras se redacta no se ofrece redactar otra vez: la aplicación lo ignoraría. */
 function bloqueDelMaterial(vista: VistaDeMaterial, dominio: string): string {
   const apartados = itemsDeLosApartados(dominio, vista.apartados);
   const sinDocumentos = apartados === '' ? '' : `<ul class="lista">${apartados}</ul>`;
+  const documentos = itemsDeLosDocumentos(dominio, vista.documentos, vista.borrador.estado === 'redactando');
   const lista =
     vista.documentos.length === 0
       ? `<p>Aún no hay material de este dominio.</p>${sinDocumentos}`
-      : `<ul class="lista">${vista.documentos.map(itemDelDocumento).join('')}${apartados}</ul>`;
-  const redactar =
-    vista.documentos.length === 0 || vista.borrador.estado === 'redactando'
-      ? ''
-      : formularioDeRedactar(dominio, vista.documentos);
+      : `<ul class="lista">${documentos}${apartados}</ul>`;
   return (
     `<section class="bloque" aria-labelledby="titulo-material"><h2 id="titulo-material">Material de ${escapar(dominio)}</h2>` +
-    `${lista}${redactar}</section>`
+    `${lista}</section>`
   );
 }
 
@@ -184,12 +154,14 @@ function bloqueDeAnadir(dominio: string, anadidos: readonly ResultadoDeAnadir[])
  *      `a.boton.boton--secundario.boton--ancho` «Revisar el borrador» a `/material/revision?dominio=<dominio>`;
  *    - `redactando`: «Redactando el borrador…»;
  *    - `fallo`: `texto`, escapado.
- * 2. El bloque del material (`titulo-material`, «Material de <dominio>»): la `ul.lista` de `documentos`, una `li` por
- *    documento con su nombre y su `span.marca` («URL» si empieza por `http://` o `https://`; si no, la extensión en
- *    mayúsculas: PDF, PPTX, DOCX), o «Aún no hay material de este dominio.» sin documentos. Con documentos y sin
- *    `redactando`, el formulario `POST` a `RUTA_DE_REDACTAR` con el `dominio` oculto, el documento (un `input` oculto si
- *    solo hay uno; si hay varios, un `select name="documento"` con su `label` «Documento») y el botón
- *    `boton boton--secundario boton--ancho` «Redactar un borrador». Tras los documentos, en la misma lista, los apartados con
+ * 2. El bloque del material (`titulo-material`, «Material de <dominio>»): la `ul.lista` de `documentos`
+ *    (`material/lista-de-documentos.ts`), una `li` por documento con su nombre, su `span.marca` («URL» si empieza por
+ *    `http://` o `https://`; si no, la extensión en mayúsculas: PDF, PPTX, DOCX) y, sin `redactando`, su formulario `POST`
+ *    a `RUTA_DE_REDACTAR` con el `dominio` y el `documento` ocultos y el botón `boton boton--secundario boton--ancho`
+ *    «Redactar un borrador»: uno por documento y ningún desplegable (@MATE-2.30). Un PDF de más páginas que el máximo
+ *    añade en su formulario «N páginas», «Redactado: págs. …» si hay algo redactado y los campos «Desde» y «Hasta»
+ *    (`name="desde"` y `name="hasta"`), ya rellenos con lo propuesto (@MATE-2.31 a 2.33); sin JavaScript. «Aún no hay
+ *    material de este dominio.» sin documentos. Tras los documentos, en la misma lista, los apartados con
  *    aviso (`apartados`, `material/apartados-de-material.ts`): «Nombres e iconos de los objetivos», enlace a la revisión, con
  *    la marca «Por revisar» si hay una propuesta (MATE-10.9) y sin marca si no (MATE-10.14); sin documentos, van en su
  *    propia lista bajo «Aún no hay material…». Abrir esta pantalla pide a la IA los nombres que faltan sin esperarla
@@ -252,7 +224,7 @@ function terminarLaRedaccion(dominio: string, resultado: Resultado<unknown>): vo
 }
 
 /**
- * Lanza la redacción de un documento sin esperarla (decisión 6). Apunta `redactando` para el dominio en la memoria del
+ * Lanza la redacción de un documento sin esperarla (decisión 6), con el trozo `desde` y `hasta` si lo lleva. Apunta `redactando` para el dominio en la memoria del
  * módulo y devuelve enseguida. Si ya hay una redacción en marcha de ese dominio, no hace nada. Al terminar:
  * - `redactarBorrador` acepta: se borra el apunte (el borrador guardado es lo que cuenta);
  * - rechaza (`sin_ia`, `documento_no_encontrado`…): queda `fallo` con el `motivo` del rechazo, que es un texto de la
@@ -260,14 +232,15 @@ function terminarLaRedaccion(dominio: string, resultado: Resultado<unknown>): vo
  * - la promesa rechaza, o lanza sin devolver promesa: queda `fallo` con `textoDelFallo(error)`.
  * Nada de esto lanza ni deja una promesa sin atender: un fallo no puede tumbar el servidor.
  */
-export function redactarEnSegundoPlano(aplicacion: Aplicacion, dominio: string, documento: string): void {
+export function redactarEnSegundoPlano(aplicacion: Aplicacion, peticion: DocumentoYTrozo): void {
+  const { dominio } = peticion;
   if (redacciones.get(dominio)?.estado === 'redactando') {
     return;
   }
   redacciones.set(dominio, { estado: 'redactando' });
   // El ejecutor de `Promise` llama ya a `redactarBorrador` y convierte en rechazo lo que lance sin devolver promesa.
   const redaccion = new Promise<Resultado<unknown>>((resolver) => {
-    resolver(aplicacion.redactarBorrador({ dominio, documento }));
+    resolver(aplicacion.redactarBorrador(peticion));
   });
   // Los dos casos se atienden aquí: una promesa rechazada sin atender tumbaría el servidor.
   void redaccion.then(
@@ -296,7 +269,7 @@ function vistaDelDominio(
   dominio: string,
   indice: Pick<VistaDeMaterial, 'dominios' | 'descargas'>,
 ): Resultado<VistaDeMaterial> {
-  const material = aplicacion.listarMaterial({ dominio });
+  const material = aplicacion.documentosDeMaterial({ dominio });
   if (!material.ok) {
     // Un nombre que no vale no es un 404: se vuelve a pedir en la página de elegir dominio.
     const sinDominio = { ...indice, documentos: [], borrador: { estado: 'ninguno' } } as const;
@@ -333,12 +306,22 @@ function reunirLaVista({ aplicacion, dispositivo, parametros }: PeticionDePantal
   return vistaDelDominio(aplicacion, dominio, indice);
 }
 
+/** La página de un campo del formulario: vacío o ausente, nada; si no, el número escrito (la aplicación rechaza lo que no vale). */
+function paginaDelFormulario(
+  parametros: URLSearchParams,
+  campo: 'desde' | 'hasta',
+): { desde?: number; hasta?: number } {
+  const texto = parametros.get(campo)?.trim() ?? '';
+  return texto === '' ? {} : { [campo]: Number(texto) };
+}
+
 /** Solo redacta un documento del material del dominio: lo que no está en la lista no llega a la IA. */
 function pedirElBorrador({ aplicacion, parametros }: PeticionDePantalla, dominio: string): Promise<string> {
   const documento = parametros.get('documento') ?? '';
   const material = aplicacion.listarMaterial({ dominio });
   if (material.ok && material.valor.includes(documento)) {
-    redactarEnSegundoPlano(aplicacion, dominio, documento);
+    const trozo = { ...paginaDelFormulario(parametros, 'desde'), ...paginaDelFormulario(parametros, 'hasta') };
+    redactarEnSegundoPlano(aplicacion, { dominio, documento, ...trozo });
   }
   return Promise.resolve('');
 }
@@ -364,7 +347,9 @@ function pedirElBorrador({ aplicacion, parametros }: PeticionDePantalla, dominio
  *   `/material#aviso-de-subida`, antes de mirar el dominio;
  * - `RUTA_DE_LA_URL`: `url` (sin espacios de los lados) a `anadirMaterial`, y guarda el resultado (de origen `url`, con
  *   la `url` si se rechaza); sin url, un rechazo con «Escribe la dirección de una página.»;
- * - `RUTA_DE_REDACTAR`: `redactarEnSegundoPlano` con el `documento` del formulario, solo si está en `listarMaterial`.
+ * - `RUTA_DE_REDACTAR`: `redactarEnSegundoPlano` con el `documento` del formulario, solo si está en `listarMaterial`, y
+ *   con sus `desde` y `hasta` (números; un campo vacío no se manda). Un trozo que no vale se ve como el `fallo` del borrador,
+ *   con el motivo de la aplicación (@MATE-2.21, @MATE-2.36);
  * Los resultados guardados son por dominio y origen: una subida sustituye a los de ficheros anteriores del dominio y una
  * URL, a la de antes, y cada origen deja los del otro. El `GET` que los lee los gasta: un rechazo sale una vez y no
  * reaparece al recargar.

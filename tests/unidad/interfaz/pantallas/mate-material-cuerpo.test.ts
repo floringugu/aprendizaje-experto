@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { DocumentoDeMaterial } from '../../../../src/aplicacion/mate/paginas-a-redactar.ts';
 import { cuerpoDeMaterial } from '../../../../src/interfaz/pantallas/mate-material.ts';
 import type { ResultadoDeAnadir, VistaDeMaterial } from '../../../../src/interfaz/pantallas/material/vista.ts';
 
@@ -114,8 +115,14 @@ describe('cuerpoDeMaterial: el aviso del borrador', () => {
   });
 });
 
+const filas = (...nombres: string[]): DocumentoDeMaterial[] => nombres.map((documento) => ({ documento }));
+
+const FORMULARIO_DE_A =
+  `<form method="post" action="/material/redactar">${OCULTO}` +
+  `<input type="hidden" name="documento" value="a.pdf">${BOTON_DE_REDACTAR}</form>`;
+
 describe('cuerpoDeMaterial: el material', () => {
-  const marcasDe = (documentos: readonly string[]): string[] =>
+  const marcasDe = (documentos: readonly DocumentoDeMaterial[]): string[] =>
     [...cuerpoDeMaterial(vistaDe({ documentos })).matchAll(/<span class="marca">([^<]*)<\/span>/g)].map(
       (coincidencia) => coincidencia[1] ?? '',
     );
@@ -127,38 +134,44 @@ describe('cuerpoDeMaterial: el material', () => {
     ['http://ejemplo.org/a.pdf', 'URL'],
     ['https://ejemplo.org/tema3', 'URL'],
   ])('%s lleva la marca %s', (documento, marca) => {
-    expect(cuerpoDeMaterial(vistaDe({ documentos: [documento] }))).toContain(
-      `<ul class="lista"><li><span>${documento}</span><span class="marca">${marca}</span></li></ul>`,
+    expect(cuerpoDeMaterial(vistaDe({ documentos: filas(documento) }))).toContain(
+      `<ul class="lista"><li><span>${documento}</span><span class="marca">${marca}</span><form`,
     );
   });
 
   it('pone una marca por documento, en el orden dado', () => {
-    expect(marcasDe(['a.pdf', 'https://e.org/x', 'b.docx'])).toEqual(['PDF', 'URL', 'DOCX']);
+    expect(marcasDe(filas('a.pdf', 'https://e.org/x', 'b.docx'))).toEqual(['PDF', 'URL', 'DOCX']);
   });
 
   it('escapa el nombre de un documento', () => {
-    expect(cuerpoDeMaterial(vistaDe({ documentos: ['<i>.pdf'] }))).toContain('<li><span>&lt;i&gt;.pdf</span>');
+    expect(cuerpoDeMaterial(vistaDe({ documentos: filas('<i>.pdf') }))).toContain('<li><span>&lt;i&gt;.pdf</span>');
   });
 
-  it('con un solo documento lo manda en un campo oculto', () => {
+  it('@MATE-2.30 con un solo documento, su formulario lleva el documento en un campo oculto y su botón', () => {
     const redactar =
       `<form method="post" action="/material/redactar">${OCULTO}` +
-      `<input type="hidden" name="documento" value="a&quot;.pdf">${BOTON_DE_REDACTAR}</form></section>`;
-    expect(cuerpoDeMaterial(vistaDe({ documentos: ['a".pdf'] }))).toContain(`</ul>${redactar}`);
+      `<input type="hidden" name="documento" value="a&quot;.pdf">${BOTON_DE_REDACTAR}</form></li>`;
+    expect(cuerpoDeMaterial(vistaDe({ documentos: filas('a".pdf') }))).toContain(redactar);
   });
 
-  it('con varios documentos deja elegir en un select con su etiqueta', () => {
-    const redactar =
-      `<form method="post" action="/material/redactar">${OCULTO}` +
-      '<div class="campo"><label for="documento">Documento</label><select id="documento" name="documento">' +
-      `<option>a.pdf</option><option>https://e.org/x?a=1&amp;b=2</option></select></div>${BOTON_DE_REDACTAR}</form>`;
-    expect(cuerpoDeMaterial(vistaDe({ documentos: ['a.pdf', 'https://e.org/x?a=1&b=2'] }))).toContain(
-      `</ul>${redactar}</section>`,
-    );
+  it('@MATE-2.30 con varios documentos, un botón «Redactar un borrador» por documento y ningún desplegable', () => {
+    const cuerpo = cuerpoDeMaterial(vistaDe({ documentos: filas('a.pdf', 'https://e.org/x?a=1&b=2') }));
+    expect(cuerpo.split(BOTON_DE_REDACTAR)).toHaveLength(3);
+    expect(cuerpo).toContain(`<input type="hidden" name="documento" value="a.pdf">`);
+    expect(cuerpo).toContain(`<input type="hidden" name="documento" value="https://e.org/x?a=1&amp;b=2">`);
+    expect(cuerpo).not.toContain('<select');
+    expect(cuerpo).not.toContain('<option');
+  });
+
+  it('un documento corto o una página web no lleva campos de páginas', () => {
+    const cuerpo = cuerpoDeMaterial(vistaDe({ documentos: filas('a.pdf') }));
+    expect(cuerpo).toContain(FORMULARIO_DE_A);
+    expect(cuerpo).not.toContain('name="desde"');
+    expect(cuerpo).not.toContain('name="hasta"');
   });
 
   it('redactando oculta el formulario de redactar, pero deja la lista', () => {
-    const cuerpo = cuerpoDeMaterial(vistaDe({ documentos: ['a.pdf'], borrador: { estado: 'redactando' } }));
+    const cuerpo = cuerpoDeMaterial(vistaDe({ documentos: filas('a.pdf'), borrador: { estado: 'redactando' } }));
     expect(cuerpo).toContain(
       '<ul class="lista"><li><span>a.pdf</span><span class="marca">PDF</span></li></ul></section>',
     );
@@ -170,7 +183,53 @@ describe('cuerpoDeMaterial: el material', () => {
   });
 
   it.each(['ninguno', 'pendiente_de_revisar'] as const)('con el borrador «%s» sí ofrece redactar', (estado) => {
-    expect(cuerpoDeMaterial(vistaDe({ documentos: ['a.pdf'], borrador: { estado } }))).toContain(BOTON_DE_REDACTAR);
+    expect(cuerpoDeMaterial(vistaDe({ documentos: filas('a.pdf'), borrador: { estado } }))).toContain(
+      BOTON_DE_REDACTAR,
+    );
+  });
+});
+
+describe('cuerpoDeMaterial: un PDF de más páginas que el máximo (@MATE-2.31 a 2.33)', () => {
+  const largo: DocumentoDeMaterial = {
+    documento: 'libro.pdf',
+    paginas: 50,
+    redactado: '1–20, 41–50',
+    propuesto: { desde: 21, hasta: 40 },
+  };
+  const cuerpo = cuerpoDeMaterial(vistaDe({ documentos: [largo] }));
+
+  it('dice cuántas páginas tiene y qué lleva redactado', () => {
+    expect(cuerpo).toContain('<p class="texto-suave">50 páginas</p>');
+    expect(cuerpo).toContain('<p class="texto-suave">Redactado: págs. 1–20, 41–50</p>');
+  });
+
+  it('lleva los campos «Desde» y «Hasta» con su etiqueta, ya rellenos con lo propuesto, en el mismo formulario', () => {
+    const formulario = cuerpo.split('<form method="post" action="/material/redactar">')[1]?.split('</form>')[0] ?? '';
+    expect(formulario).toContain('<label for="desde-0">Desde</label>');
+    expect(formulario).toMatch(/<input id="desde-0" name="desde" type="number"[^>]* min="1" max="50" value="21">/);
+    expect(formulario).toContain('<label for="hasta-0">Hasta</label>');
+    expect(formulario).toMatch(/<input id="hasta-0" name="hasta" type="number"[^>]* min="1" max="50" value="40">/);
+    expect(formulario).toContain(BOTON_DE_REDACTAR);
+    expect(formulario).toContain('name="documento" value="libro.pdf"');
+  });
+
+  it('sin nada redactado no dice «Redactado»', () => {
+    const sin = cuerpoDeMaterial(
+      vistaDe({ documentos: [{ documento: 'libro.pdf', paginas: 50, propuesto: { desde: 1, hasta: 20 } }] }),
+    );
+    expect(sin).not.toContain('Redactado');
+    expect(sin).toContain('name="hasta" type="number" inputmode="numeric" min="1" max="50" value="20"');
+  });
+
+  it('cada documento largo lleva sus propios ids, para que las etiquetas no se crucen', () => {
+    const dos = cuerpoDeMaterial(vistaDe({ documentos: [largo, { ...largo, documento: 'otro.pdf' }] }));
+    expect(dos).toContain('id="desde-1"');
+    expect(dos).toContain('for="hasta-1"');
+  });
+
+  it('no usa JavaScript: ni un script ni un manejador de eventos', () => {
+    expect(cuerpo).not.toContain('<script');
+    expect(cuerpo).not.toMatch(/ on[a-z]+=/);
   });
 });
 

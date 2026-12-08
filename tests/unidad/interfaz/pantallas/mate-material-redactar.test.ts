@@ -24,7 +24,9 @@ function conRedactor(
 ): { readonly peticion: PeticionDePantalla; readonly redactarBorrador: ReturnType<typeof vi.fn> } {
   const redactarBorrador = vi.fn(redactar);
   const listarMaterial = () => aceptar(documentos);
-  return { peticion: conCasos(peticionEmparejada(), { redactarBorrador, listarMaterial }), redactarBorrador };
+  const documentosDeMaterial = () => aceptar(documentos.map((documento) => ({ documento })));
+  const casos = { redactarBorrador, listarMaterial, documentosDeMaterial };
+  return { peticion: conCasos(peticionEmparejada(), casos), redactarBorrador };
 }
 
 /** El `#aviso-del-borrador` de `GET /material?dominio=<dominio>`: lo que hay entre la cabecera y el bloque del material. */
@@ -73,7 +75,7 @@ describe('redactarEnSegundoPlano', () => {
   it('lanza la redacción del documento y devuelve enseguida, con el aviso en «redactando»', () => {
     const { peticion, redactarBorrador } = conRedactor(() => pendiente().promesa);
     // La promesa de la IA no se resuelve nunca: si la llamada la esperara, la prueba no acabaría.
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-uno', 'a.pdf');
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-uno', documento: 'a.pdf' });
     expect(redactarBorrador).toHaveBeenCalledExactlyOnceWith({ dominio: 'redacta-uno', documento: 'a.pdf' });
     expect(avisoDe(peticion, 'redacta-uno')).toBe(
       '<div id="aviso-del-borrador" role="status" data-sondear>' +
@@ -85,7 +87,7 @@ describe('redactarEnSegundoPlano', () => {
   it('si la aplicación acepta, se borra el apunte: el aviso lo decide el borrador guardado', async () => {
     const espera = pendiente();
     const { peticion } = conRedactor(() => espera.promesa);
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-bien', 'a.pdf');
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-bien', documento: 'a.pdf' });
     espera.terminar(BORRADOR);
     await esperar();
     expect(avisoDe(peticion, 'redacta-bien')).toBe(AVISO_VACIO);
@@ -98,7 +100,7 @@ describe('redactarEnSegundoPlano', () => {
       abrirRevision: () =>
         aceptar({ grupos: [{ piezas: [{ id: 'I1', tipo: 'item', marcas: [], reservado: false }] }], avisos: [] }),
     });
-    redactarEnSegundoPlano(revisada.aplicacion, 'redacta-pieza', 'a.pdf');
+    redactarEnSegundoPlano(revisada.aplicacion, { dominio: 'redacta-pieza', documento: 'a.pdf' });
     expect(avisoDe(revisada, 'redacta-pieza')).toContain('Redactando el borrador…');
     espera.terminar(BORRADOR);
     await esperar();
@@ -107,7 +109,7 @@ describe('redactarEnSegundoPlano', () => {
 
   it('si la aplicación rechaza, queda un fallo con su motivo, escapado y sin data-sondear', async () => {
     const { peticion } = conRedactor(() => Promise.resolve(rechazar('No hay <IA> configurada.')));
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-sin-ia', 'a.pdf');
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-sin-ia', documento: 'a.pdf' });
     await esperar();
     expect(avisoDe(peticion, 'redacta-sin-ia')).toBe(
       '<div id="aviso-del-borrador" role="status">' +
@@ -118,14 +120,14 @@ describe('redactarEnSegundoPlano', () => {
 
   it('si la promesa rechaza con LimiteDeUsoDeLaIa, el fallo es el texto del límite', async () => {
     const { peticion } = conRedactor(() => Promise.reject(new LimiteDeUsoDeLaIa()));
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-limite', 'a.pdf');
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-limite', documento: 'a.pdf' });
     await esperar();
     expect(avisoDe(peticion, 'redacta-limite')).toContain(`<p>${TEXTO_DEL_LIMITE}</p>`);
   });
 
   it('si la promesa rechaza con otro error, el fallo es el texto general y no filtra el mensaje', async () => {
     const { peticion } = conRedactor(() => Promise.reject(new Error('salida secreta de claude')));
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-error', 'a.pdf');
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-error', documento: 'a.pdf' });
     await esperar();
     expect(avisoDe(peticion, 'redacta-error')).toContain(`<p>${TEXTO_DEL_FALLO}</p>`);
     expect(avisoDe(peticion, 'redacta-error')).not.toContain('secreta');
@@ -136,7 +138,7 @@ describe('redactarEnSegundoPlano', () => {
       throw new Error('salida secreta de claude');
     });
     expect(() => {
-      redactarEnSegundoPlano(peticion.aplicacion, 'redacta-lanza', 'a.pdf');
+      redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-lanza', documento: 'a.pdf' });
     }).not.toThrow();
     await esperar();
     expect(avisoDe(peticion, 'redacta-lanza')).toContain(`<p>${TEXTO_DEL_FALLO}</p>`);
@@ -145,19 +147,19 @@ describe('redactarEnSegundoPlano', () => {
   it('con una redacción en marcha, otra orden del mismo dominio no la lanza dos veces', async () => {
     const espera = pendiente();
     const { peticion, redactarBorrador } = conRedactor(() => espera.promesa);
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-doble', 'a.pdf');
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-doble', 'b.pdf');
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-doble', documento: 'a.pdf' });
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-doble', documento: 'b.pdf' });
     expect(redactarBorrador).toHaveBeenCalledTimes(1);
     espera.terminar(BORRADOR);
     await esperar();
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-doble', 'b.pdf');
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-doble', documento: 'b.pdf' });
     expect(redactarBorrador).toHaveBeenCalledTimes(2);
   });
 
   it('cada dominio tiene su redacción', () => {
     const { peticion, redactarBorrador } = conRedactor(() => pendiente().promesa);
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-x', 'a.pdf');
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-y', 'a.pdf');
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-x', documento: 'a.pdf' });
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-y', documento: 'a.pdf' });
     expect(redactarBorrador).toHaveBeenCalledTimes(2);
     expect(avisoDe(peticion, 'redacta-z')).toBe(AVISO_VACIO);
   });
@@ -168,10 +170,10 @@ describe('redactarEnSegundoPlano', () => {
     const { peticion, redactarBorrador } = conRedactor(() =>
       intentos++ === 0 ? Promise.reject(new Error('x')) : espera.promesa,
     );
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-otra-vez', 'a.pdf');
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-otra-vez', documento: 'a.pdf' });
     await esperar();
     expect(avisoDe(peticion, 'redacta-otra-vez')).toContain(TEXTO_DEL_FALLO);
-    redactarEnSegundoPlano(peticion.aplicacion, 'redacta-otra-vez', 'a.pdf');
+    redactarEnSegundoPlano(peticion.aplicacion, { dominio: 'redacta-otra-vez', documento: 'a.pdf' });
     expect(redactarBorrador).toHaveBeenCalledTimes(2);
     expect(avisoDe(peticion, 'redacta-otra-vez')).toContain('Redactando el borrador…');
     expect(avisoDe(peticion, 'redacta-otra-vez')).not.toContain(TEXTO_DEL_FALLO);
