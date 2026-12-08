@@ -137,7 +137,7 @@ describe('corregirNombreEIcono', () => {
     });
 
     expect(resultado).toStrictEqual({ ok: true, valor: null });
-    expect(borradorDe(contenidos).propuestas_de_nombre).toStrictEqual([
+    expect(borradorDe(contenidos)['propuestas_de_nombre']).toStrictEqual([
       { objetivo: 'O1', nombre: 'Fracciones', icono: 'b2', escrita_por_la_persona: true },
     ]);
     expect(escrituras).toStrictEqual([RUTA_DEL_BORRADOR]);
@@ -150,7 +150,7 @@ describe('corregirNombreEIcono', () => {
 
     casos.corregirNombreEIcono({ dominio: DOMINIO, objetivo: 'O1', nombre: 'Otro' });
 
-    expect(borradorDe(contenidos).propuestas_de_nombre).toStrictEqual([
+    expect(borradorDe(contenidos)['propuestas_de_nombre']).toStrictEqual([
       { objetivo: 'O1', nombre: 'Otro', icono: 'i1', escrita_por_la_persona: true },
     ]);
   });
@@ -194,12 +194,12 @@ describe('aprobarNombresEIconos', () => {
     const resultado = casos.aprobarNombresEIconos(PETICION);
 
     expect(resultado).toStrictEqual({ ok: true, valor: null });
-    expect(aprobadoDe(contenidos).objetivos).toMatchObject([
+    expect(aprobadoDe(contenidos)['objetivos']).toMatchObject([
       { id: 'O1', nombre: 'Propuesta de O1', icono: 'i1' },
       { id: 'O2', nombre: 'Propuesta de O2', icono: 'i1' },
       { id: 'O3', nombre: 'Nombre de O3', icono: 'b1' },
     ]);
-    expect(aprobadoDe(contenidos).objetivos).not.toContainEqual(expect.objectContaining({ iconos_sugeridos: [] }));
+    expect(aprobadoDe(contenidos)['objetivos']).not.toContainEqual(expect.objectContaining({ iconos_sugeridos: [] }));
     expect(JSON.stringify(aprobadoDe(contenidos))).not.toContain('iconos_sugeridos');
     expect(borradorDe(contenidos)).not.toHaveProperty('propuestas_de_nombre');
   });
