@@ -37,7 +37,7 @@ export const TEXTO_DEL_PDF = `--- Página 1 ---\ntexto de ${DOCUMENTO}`;
 export const FRASE_DE_LA_PAGINA = 'El paso P1 va antes que el paso P2.';
 export const PETICION = { dominio: DOMINIO, documento: DOCUMENTO };
 // Aprobado: el objetivo O1 y su ítem I1. Pendiente: el ítem I2, también de O1.
-export const MESA = mesaDe(
+const MESA = mesaDe(
   { items: [item('I2')] },
   { objetivos: [objetivo('O1')], items: [item('I1')], categorias: [categoria('C1')], tareas: [tarea('T1')] },
 );
@@ -56,7 +56,7 @@ export const CASOS: readonly { readonly nombre: string; readonly lanzar: Lanzar 
 ];
 
 /** Una IA de prueba: apunta las peticiones, hace `alRedactar` (cambios mientras tarda) y entrega `entrega`. */
-export function iaQueEntrega(entrega: unknown, alRedactar: () => void = () => undefined) {
+function iaQueEntrega(entrega: unknown, alRedactar: () => void = () => undefined) {
   const peticiones: PeticionDeRedaccion[] = [];
   const ia: RedactorIa = {
     redactar: (peticion) => {
