@@ -20,8 +20,13 @@ import { leerTemaElegido } from './selector-de-tema.ts';
  * - un dominio del índice cuyo aprobado no tiene objetivos (`CAUSA_SIN_NADA_APROBADO`) no sale: se le deshizo su primera aprobación;
  * - si alguno de ellos rechaza (el contenido no cumple el formato), sale como `no_se_puede_abrir` con
  *   su motivo.
+ * - cada dominio lleva su fase con `rango` (PANT-10): `rangoVisibleDeUnDominio` con el nombre de `consultarRangoDeDominio` (sin nombre y
+ *   en gris mientras esté en el diagnóstico, también el `diagnostico_pendiente` y el `no_se_puede_abrir`: ahí, gris y sin nombre). Un
+ *   dominio `en_curso` lleva además `alTocar: { pantalla: 'progreso', dominio }` (PANT-10.3);
  * Los dominios no cambian el estado, pero la primera vez en una instalación nueva el modelo lleva `aviso` y se da por
- * visto (`tomarElAviso`, PANT-9.1): ahí Hoy escribe `avisoVisto` en `preferencias.json`. Después no lleva la clave.
+ * visto (`tomarElAviso`, PANT-9.1): ahí Hoy escribe `avisoVisto` en `preferencias.json`. Después no lleva la clave. La tarjeta de los
+ * rangos (`tomarLaTarjeta`, PANT-12.1) va aparte, con su clave `tarjetaVista`: sale en Hoy mientras no esté vista, y en la primera
+ * apertura justo tras el aviso (el modelo lleva `aviso` y `tarjetaDeRangos` a la vez). Después no lleva la clave.
  */
 export function modeloDeHoy(entorno: Entorno): ModeloDeHoy {
   const { ficheros } = entorno.dependencias;
