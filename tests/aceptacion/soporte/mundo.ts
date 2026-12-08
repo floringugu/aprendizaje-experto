@@ -81,7 +81,11 @@ export class Mundo {
   private readonly diagnosticosHechos = new Set<string>();
   private readonly aplicaciones: Aplicacion[] = [];
   /** Los dobles de lo externo de MATE. El contenido aprobado es el que preparan los pasos. */
-  readonly externos = new Externos(this.reloj, (dominio) => this.contenidos.get(dominio)?.toContenido());
+  readonly externos = new Externos(
+    this.reloj,
+    (dominio) => this.contenidos.get(dominio)?.toContenido(),
+    () => [...this.contenidos.keys()],
+  );
   // El estado propio de cada área, uno por línea y en orden alfabético. Un área nueva añade su fichero
   // `escenario-<área>.ts` y su línea aquí; lo que comparten los pasos de varias áreas queda arriba.
   readonly ayuda = new EscenarioAyuda();

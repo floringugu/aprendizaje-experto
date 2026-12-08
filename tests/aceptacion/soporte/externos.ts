@@ -12,12 +12,16 @@ import type {
   Temporizador,
   Web,
 } from '../../../src/aplicacion/comun/puertos.ts';
+import { apuntarDominio } from '../../../src/aplicacion/mate/indice-de-dominios.ts';
 import { ClaudeCodeDePrueba } from './claude-code.ts';
 import { pdfDePrueba } from './pdf.ts';
 import type { RelojDePrueba } from './reloj.ts';
 
 // Dobles de lo que la aplicación usa fuera de sí misma en MATE: los ficheros, LibreOffice, la web, la
 // IA, el temporizador y Claude Code. Los escenarios los configuran y miran lo que recibieron.
+
+/** El índice de dominios que escribe la aplicación (`src/aplicacion/mate/indice-de-dominios.ts`). */
+const RUTA_DEL_INDICE = 'dominios.json';
 
 /** `contenido/ficticio.json` → ficticio; el resto de rutas (los borradores, el material) no coinciden. */
 const RUTA_DEL_CONTENIDO = /^contenido\/([^/]+)\.json$/;
@@ -39,9 +43,14 @@ export class FicherosDePrueba implements Ficheros {
   readonly escritos: { readonly ruta: string; readonly bytes: Uint8Array }[] = [];
   private readonly ficheros = new Map<string, Uint8Array>();
   private readonly contenidoAprobado: (dominio: string) => ContenidoDominio | undefined;
+  private readonly dominiosAprobados: () => readonly string[];
 
-  constructor(contenidoAprobado: (dominio: string) => ContenidoDominio | undefined) {
+  constructor(
+    contenidoAprobado: (dominio: string) => ContenidoDominio | undefined,
+    dominiosAprobados: () => readonly string[] = () => [],
+  ) {
     this.contenidoAprobado = contenidoAprobado;
+    this.dominiosAprobados = dominiosAprobados;
   }
 
   leer(ruta: string): Uint8Array | undefined {
@@ -49,9 +58,30 @@ export class FicherosDePrueba implements Ficheros {
     if (guardado !== undefined) {
       return guardado;
     }
+    if (ruta === RUTA_DEL_INDICE) {
+      return this.indiceDeLosAprobados();
+    }
     const dominio = RUTA_DEL_CONTENIDO.exec(ruta)?.[1];
     const aprobado = dominio === undefined ? undefined : this.contenidoAprobado(dominio);
     return aprobado === undefined ? undefined : aBytes(JSON.stringify(aprobado, null, 2));
+  }
+
+  /**
+   * El índice de dominios que la aplicación habría escrito al guardar cada contenido aprobado: lo arma con `apuntarDominio`, sobre
+   * un almacén aparte para que no cuente como escritura de la aplicación. Sin ningún dominio, el fichero no existe.
+   */
+  private indiceDeLosAprobados(): Uint8Array | undefined {
+    const indice = new Map<string, Uint8Array>();
+    const aparte = {
+      leer: (ruta: string) => indice.get(ruta),
+      escribir: (ruta: string, bytes: Uint8Array) => {
+        indice.set(ruta, bytes);
+      },
+    };
+    this.dominiosAprobados().forEach((dominio) => {
+      apuntarDominio(aparte, dominio);
+    });
+    return indice.get(RUTA_DEL_INDICE);
   }
 
   escribir(ruta: string, bytes: Uint8Array): void {
@@ -262,8 +292,12 @@ export class Externos {
   readonly temporizador: TemporizadorDePrueba;
   readonly claudeCode = new ClaudeCodeDePrueba();
 
-  constructor(reloj: RelojDePrueba, contenidoAprobado: (dominio: string) => ContenidoDominio | undefined) {
-    this.ficheros = new FicherosDePrueba(contenidoAprobado);
+  constructor(
+    reloj: RelojDePrueba,
+    contenidoAprobado: (dominio: string) => ContenidoDominio | undefined,
+    dominiosAprobados: () => readonly string[],
+  ) {
+    this.ficheros = new FicherosDePrueba(contenidoAprobado, dominiosAprobados);
     this.temporizador = new TemporizadorDePrueba(reloj);
   }
 
