@@ -101,6 +101,20 @@ Given(
   },
 );
 
+// MAST-9.11: la prueba queda a medias, con solo el primer ítem respondido; cuenta igual para el rango.
+Given(
+  'que la persona respondió solo un ítem de {objetivo} en la prueba de retención del {fecha} y {objetivo} sigue dominado',
+  (objetivo: string, fecha: string, sigueDominado: string) => {
+    const actual = mundo();
+    assert.equal(sigueDominado, objetivo, 'El escenario habla de dos objetivos distintos');
+    actual.objetivoEnCurso = objetivo;
+    actual.preparar(() => {
+      hacerPruebaDeRetencion(actual, { objetivo, fecha, soloItems: 1 });
+      comprobarDominado(actual, objetivo, true);
+    });
+  },
+);
+
 // MAST-9.7: el rango se calcula tras reiniciar el servidor, así que el progreso tiene que estar en el disco.
 Given(
   'que {objetivo} quedó dominado el {fecha} y la persona hizo la prueba de retención del {fecha}',

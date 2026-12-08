@@ -3,7 +3,7 @@ fase: aceptacion
 area: MAST
 depende: [specs-rangos-casos]
 toca: [tests/aceptacion/pasos/rangos-mast.ts, tests/aceptacion/soporte/rangos.ts, config/en-rojo/MAST-*, docs/areas/MAST.md, docs/tickets/mast-pasos-rangos-casos.md]
-estado: abierto
+estado: hecho
 ---
 # MAST-9.11 tiene su paso: un intento de retención incompleto cuenta para el rango
 
