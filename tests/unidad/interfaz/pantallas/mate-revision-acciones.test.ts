@@ -21,6 +21,7 @@ import {
   cuerpoDelDominio,
   emparejarOtroMovil,
   enviarAccion,
+  PARAMETROS_DE_PRUEBA,
   peticionEmparejada,
 } from './peticion-de-prueba.ts';
 
@@ -99,7 +100,7 @@ describe('las acciones con un borrador real', () => {
     const mesa = mesaDe({ items: [item('I7'), item('I8')] }, { objetivos: [objetivo('O1')] });
     escribirMesa(ficheros, mesa, dominio);
     const aplicacion = crearAplicacion(
-      dependenciasDePrueba(ficheros, () => ({ minimo_problemas_reservados: { valor: 1 } })),
+      dependenciasDePrueba(ficheros, () => ({ ...PARAMETROS_DE_PRUEBA, minimo_problemas_reservados: { valor: 1 } })),
     );
     return { aplicacion, dispositivo: emparejarOtroMovil(aplicacion), parametros: new URLSearchParams() };
   }
