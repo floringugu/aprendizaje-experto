@@ -34,7 +34,7 @@ export type ColorDeRango =
   | 'fase-experto';
 
 /** Lo que Hoy enseña del rango de un dominio, que es su fase (PANT-10, MAST-12). */
-interface RangoDeUnDominio {
+export interface RangoDeUnDominio {
   /** «Novato», «Intermedio», «Avanzado» o «Experto», escrito siempre; sin nombre mientras el dominio esté en el diagnóstico. */
   readonly nombre?: string | undefined;
   readonly color: ColorDeRango;
@@ -110,9 +110,24 @@ export interface ModeloDeHoy extends ConTema {
   readonly tarjetaDeRangos?: string | undefined;
 }
 
+/**
+ * La insignia que va en una esquina del círculo del objetivo (PANT-14): una `medalla` para Bronce (con su `nivel`, «I» a «III»), Plata
+ * y Oro, y una `gema` para Diamante. `rango` es el nombre del rango, sin nivel.
+ */
+export interface InsigniaDeRango {
+  readonly forma: 'medalla' | 'gema';
+  readonly rango: string;
+  readonly nivel?: string;
+}
+
 /** Una fila de «Progreso»: un objetivo, con su parada en el camino y su fila en la lista (PANT-11). */
 export interface ObjetivoDeProgreso {
   readonly objetivo: string;
+  /** El nombre corto con que se enseña el objetivo y su icono: los de `nombresDeLosObjetivos` (PANT-14.2), con el de respaldo si aún no los tiene. El caso de uso siempre los pone; son opcionales porque `tests/aceptacion/pasos/material-nombres-iconos-revision.ts` los lee con una aserción a `{ nombre?: string; icono?: string }` que, con campos obligatorios, el lint da por innecesaria (deuda: que un ticket de aceptación la quite y estos campos pasen a obligatorios). */
+  readonly nombre?: string | undefined;
+  readonly icono?: string | undefined;
+  /** La insignia de su rango; sin ella, el objetivo está sin practicar o cerrado (el cerrado lleva el candado en su lugar). */
+  readonly insignia?: InsigniaDeRango | undefined;
   /** El color de su parada: el de su rango; `sin-rango` (gris) si está sin practicar o cerrado (PANT-11.2). */
   readonly color: ColorDeRango;
   /** Si va con un candado: solo el objetivo cerrado (PANT-11.2). */
