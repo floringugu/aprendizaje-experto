@@ -1,11 +1,11 @@
 import type { Dependencias } from '../comun/dependencias.ts';
 import { dominioValido } from '../comun/dominio-valido.ts';
 import type { RedactorIa } from '../comun/puertos.ts';
-import { aceptar, rechazar, type Resultado } from '../comun/resultado.ts';
-import type { CatalogoDeIconos } from '../../dominio/mate/nombre-e-icono.ts';
+import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
+import { nombresDeLosIconos, type CatalogoDeIconos } from '../../dominio/mate/nombre-e-icono.ts';
 import type { Mesa } from './mesa.ts';
 import { bytesDeLaMesa, escribirBorrador, escribirPar, leerMesa } from './mesa-guardada.ts';
-import type { CasosDeLosDatosDeNombres } from './nombres-e-iconos-tipos.ts';
+import type { CasosDeNombresEIconos, CatalogoParaElegir, RejillaDeIconos } from './nombres-e-iconos-tipos.ts';
 import { catalogoDeIconos, reglasDeNombre } from './nombres-de-objetivos.ts';
 import {
   aprobarLasPropuestas,
@@ -15,6 +15,8 @@ import {
   nombresDeLosObjetivos,
   objetivosSinNombre,
   propuestasDeLaIa,
+  rejillaDelObjetivo,
+  type IconosDelObjetivo,
   type ObjetivoSinNombre,
 } from './propuestas-de-nombre.ts';
 
@@ -35,6 +37,10 @@ interface Pedido {
   readonly dominio: string;
   readonly pedir: readonly ObjetivoSinNombre[];
 }
+
+/** El apartado de «Material» que avisa de que hay nombres e iconos por revisar, y su marca (MATE-10.9). */
+export const TITULO_DE_LOS_NOMBRES = 'Nombres e iconos de los objetivos';
+export const MARCA_POR_REVISAR = 'Por revisar';
 
 const MOTIVO_SIN_RESPUESTA_DE_LA_IA = 'No se pudieron pedir los nombres y los iconos a la IA.';
 
@@ -69,8 +75,19 @@ const MOTIVO_SIN_RESPUESTA_DE_LA_IA = 'No se pudieron pedir los nombres y los ic
  *
  * `nombresDeLosObjetivos`: `dominioValido`, `leerMesa` y `nombresDeLosObjetivos(mesa, maximo)` con el máximo de
  * `reglasDeNombre(leerParametros())`.
+ *
+ * Las pantallas de la revisión (MATE-10.17 a 10.19, 10.9, 10.13), con `dominioValido` y `leerMesa` como los demás:
+ * - `verRejillaDeIconos({ dominio, objetivo })`: `rejillaDelObjetivo(mesa, objetivo)` (propuestas-de-nombre.ts) da el
+ *   icono elegido y los sugeridos de la propuesta del borrador de ese objetivo o, si no hay, de su pieza pendiente; si
+ *   no es ninguna, rechaza con `causa` `objetivo_no_encontrado`. Acepta `{ iconos, elegido, verTodos: true,
+ *   nombresDeLosIconos }`: `iconos` es `[elegido, ...sugeridos]` (o `[]` sin sugeridos) y `nombresDeLosIconos`, de
+ *   `nombresDeLosIconos(catalogo)` con el catálogo de `catalogoDeIconos(leerParametros())`.
+ * - `verTodosLosIconos({ dominio, objetivo })`: igual de rechazo y de `elegido`; `ambitos` es el catálogo configurado,
+ *   cada ámbito con los ids de sus iconos, en su orden, y `nombresDeLosIconos` como arriba.
+ * - `apartadosDeMaterial({ dominio })`: `[{ titulo: TITULO_DE_LOS_NOMBRES, marca: MARCA_POR_REVISAR }]` si el borrador
+ *   tiene alguna propuesta en `propuestas_de_nombre`, y `[]` si no (también tras aprobarlas).
  */
-export function crearCasosDeNombresEIconos(externos: Externos): CasosDeLosDatosDeNombres {
+export function crearCasosDeNombresEIconos(externos: Externos): CasosDeNombresEIconos {
   // Las peticiones en curso de esta aplicación, con la clave `<dominio>/<objetivo>` (MATE-10.8): en memoria y por llamada.
   const enCurso = new Set<string>();
   return {
@@ -86,7 +103,46 @@ export function crearCasosDeNombresEIconos(externos: Externos): CasosDeLosDatosD
       conLaMesa(externos, dominio, (mesa) =>
         aceptar(nombresDeLosObjetivos(mesa, reglasDeNombre(externos.leerParametros()).maximo)),
       ),
+    verRejillaDeIconos: ({ dominio, objetivo }) =>
+      conLosIconosDe(externos, { dominio, objetivo }, (iconos, catalogo) => ({
+        // El elegido va primero; sin sugeridos la rejilla va vacía y la pantalla enseña el catálogo entero (MATE-10.14).
+        iconos: iconos.sugeridos.length === 0 ? [] : [iconos.elegido, ...iconos.sugeridos],
+        elegido: iconos.elegido,
+        verTodos: true,
+        nombresDeLosIconos: nombresDeLosIconos(catalogo),
+      })),
+    verTodosLosIconos: ({ dominio, objetivo }) =>
+      conLosIconosDe(externos, { dominio, objetivo }, (iconos, catalogo) => ({
+        elegido: iconos.elegido,
+        ambitos: catalogo.map(({ ambito, iconos: delAmbito }) => ({ ambito, iconos: delAmbito.map(({ id }) => id) })),
+        nombresDeLosIconos: nombresDeLosIconos(catalogo),
+      })),
+    apartadosDeMaterial: ({ dominio }) =>
+      conLaMesa(externos, dominio, ({ borrador }) =>
+        aceptar(
+          (borrador.propuestas_de_nombre ?? []).length === 0
+            ? []
+            : [{ titulo: TITULO_DE_LOS_NOMBRES, marca: MARCA_POR_REVISAR }],
+        ),
+      ),
   };
+}
+
+/**
+ * Lo que tienen en común las dos pantallas de iconos de un objetivo: el elegido y los sugeridos de `rejillaDelObjetivo`
+ * y el catálogo configurado. Si el objetivo no está en el borrador, rechaza con `objetivo_no_encontrado` (MATE-10.17).
+ */
+function conLosIconosDe<T extends RejillaDeIconos | CatalogoParaElegir>(
+  externos: Externos,
+  { dominio, objetivo }: { readonly dominio: string; readonly objetivo: string },
+  armar: (iconos: IconosDelObjetivo, catalogo: CatalogoDeIconos) => T,
+): Resultado<T> {
+  return conLaMesa(externos, dominio, (mesa) => {
+    const iconos = rejillaDelObjetivo(mesa, objetivo);
+    return iconos === undefined
+      ? rechazarPorCausa('objetivo_no_encontrado', 'Ese objetivo no está en el borrador.')
+      : aceptar(armar(iconos, catalogoDeIconos(externos.leerParametros())));
+  });
 }
 
 /** Lo que tienen en común los casos que trabajan sobre la mesa: el dominio válido y la mesa leída, o su rechazo. */

@@ -207,7 +207,8 @@ export const MARCA_DE_LA_IA = 'Propuesto por la IA';
  * Las filas de la revisión «Nombres e iconos» (MATE-10.11, 10.14, 10.17), en el orden del aprobado: un objetivo
  * aprobado sale si tiene propuesta en el borrador o si le falta el nombre o el icono (sin propuesta, la persona lo
  * escribe). Cada fila:
- * - `objetivo` e `instruccion` los del aprobado;
+ * - `objetivo` el del aprobado; `instruccion` también, pero solo si la fila no tiene nombre (`nombre` vacío): con
+ *   nombre va `''`, porque la pantalla enseña el nombre y no la instrucción (MATE-10.11, 10.14);
  * - `nombre` e `icono` los de la propuesta; sin propuesta, los suyos si los tiene, y si no `''` e `ICONO_DE_RESPALDO`;
  * - `marca`: `MARCA_DE_LA_IA` si hay propuesta y no lleva `escrita_por_la_persona`; si no, `''`;
  * - `rejilla`: `[icono, ...iconos_sugeridos]` de la propuesta, o `[]` si no tiene sugeridos (se enseña el catálogo
@@ -232,11 +233,14 @@ function filaDeLaRevision(
   propuesta: PropuestaDeNombreGuardada | undefined,
 ): PropuestaDeNombre {
   const icono = propuesta?.icono ?? objetivo.icono ?? ICONO_DE_RESPALDO;
+  const nombre = propuesta?.nombre ?? objetivo.nombre ?? '';
   return {
     objetivo: objetivo.id,
-    instruccion: objetivo.instruccion,
+    // La instrucción solo sirve para reconocer un objetivo sin nombre (MATE-10.14): con nombre la pantalla no la enseña,
+    // y con ella a la vista se colaría el texto de la instrucción donde MATE-10.11 pide ver solo el nombre.
+    instruccion: nombre === '' ? objetivo.instruccion : '',
     marca: marcaDe(propuesta),
-    nombre: propuesta?.nombre ?? objetivo.nombre ?? '',
+    nombre,
     icono,
     // Sin sugeridos la rejilla va vacía: la pantalla enseña entonces el catálogo entero (MATE-10.14).
     rejilla: propuesta?.iconos_sugeridos === undefined ? [] : [icono, ...propuesta.iconos_sugeridos],
@@ -247,6 +251,28 @@ function filaDeLaRevision(
 function marcaDe(propuesta: PropuestaDeNombreGuardada | undefined): string {
   const esDeLaIa = propuesta !== undefined && propuesta.escrita_por_la_persona === undefined;
   return esDeLaIa ? MARCA_DE_LA_IA : '';
+}
+
+/** El icono elegido de un objetivo y los iconos sugeridos que se le ofrecen al lado (MATE-10.17). */
+export interface IconosDelObjetivo {
+  readonly elegido: string;
+  /** Los 11 sugeridos tal como están guardados; vacía si no tiene (entonces se enseña el catálogo entero, MATE-10.14). */
+  readonly sugeridos: readonly string[];
+}
+
+/**
+ * El icono elegido y los sugeridos de un objetivo del borrador, o `undefined` si no está en el borrador (MATE-10.17). Se
+ * mira primero la propuesta de `propuestas_de_nombre` y, si no hay, la pieza pendiente del borrador con ese id: si
+ * están las dos, manda la propuesta. Un objetivo ya aprobado sin propuesta ni pieza pendiente no está «en el borrador».
+ * Sin icono (una pieza pendiente sin él) el elegido es `ICONO_DE_RESPALDO`; sin sugeridos, la lista va vacía.
+ */
+export function rejillaDelObjetivo(mesa: Mesa, objetivo: string): IconosDelObjetivo | undefined {
+  const origen = propuestaDe(mesa, objetivo) ?? mesa.borrador.objetivos.find(({ id }) => id === objetivo);
+  if (origen === undefined) {
+    return undefined;
+  }
+  // La propuesta y la pieza pendiente guardan lo mismo con la misma forma: `icono` e `iconos_sugeridos` opcionales.
+  return { elegido: origen.icono ?? ICONO_DE_RESPALDO, sugeridos: origen.iconos_sugeridos ?? [] };
 }
 
 /**

@@ -162,13 +162,32 @@ describe('filasDeLaRevision', () => {
     expect(filasDeLaRevision(mesa)).toStrictEqual([
       {
         objetivo: 'O1',
-        instruccion: 'Instrucción de O1',
+        instruccion: '',
         marca: MARCA_DE_LA_IA,
         nombre: 'Propuesta de O1',
         icono: 'a1',
         rejilla: ['a1', ...SUGERIDOS_DE_A1],
       },
     ]);
+  });
+
+  it('@MATE-10.11 la instrucción solo va mientras la fila no tiene nombre: con nombre propuesto o aprobado va vacía', () => {
+    const mesa = mesaDe(
+      { propuestas_de_nombre: [propuesta('O1')] },
+      { objetivos: [objetivo('O1'), nombrado('O2'), { ...objetivo('O3'), nombre: 'Solo nombre' }, objetivo('O4')] },
+    );
+
+    expect(filasDeLaRevision(mesa).map(({ objetivo: id, instruccion }) => [id, instruccion])).toStrictEqual([
+      ['O1', ''],
+      ['O3', ''],
+      ['O4', 'Instrucción de O4'],
+    ]);
+  });
+
+  it('@MATE-10.14 una propuesta con el nombre vacío conserva la instrucción para reconocer el objetivo', () => {
+    const mesa = mesaDe({ propuestas_de_nombre: [propuesta('O1', { nombre: '' })] }, { objetivos: [objetivo('O1')] });
+
+    expect(filasDeLaRevision(mesa)[0]?.instruccion).toBe('Instrucción de O1');
   });
 
   it('@MATE-10.12 una propuesta escrita por la persona no lleva la marca', () => {

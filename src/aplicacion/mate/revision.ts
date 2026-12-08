@@ -36,6 +36,12 @@ interface PiezaPendiente {
    * las marcas las pone la aplicación, y «Reservado» lo elige la persona (@MATE-4.12).
    */
   readonly reservado: boolean;
+  /**
+   * El `nombre` y el `icono` de un objetivo del borrador, para que la pantalla los enseñe en vez del id (MATE-10.4). Solo
+   * los objetivos que los tienen: las demás piezas y los objetivos de antes de MATE-10 no llevan la propiedad.
+   */
+  readonly nombre?: string;
+  readonly icono?: string;
 }
 
 interface GrupoRevision {
@@ -163,7 +169,15 @@ function colgadoDe(pendiente: Pendiente): string | undefined {
 
 function piezaPendiente(pendiente: Pendiente, marcas: Marcador): PiezaPendiente {
   const reservado = pendiente.tipo === 'item' && pendiente.pieza.reservado === true;
-  return { id: pendiente.pieza.id, tipo: pendiente.tipo, marcas: marcasDeLaPieza(pendiente, marcas), reservado };
+  // Solo un objetivo lleva `nombre` e `icono` (MATE-10.4); sin ellos, la pieza no lleva la propiedad ni como `undefined`.
+  const delObjetivo = pendiente.tipo === 'objetivo' ? pendiente.pieza : undefined;
+  return {
+    id: pendiente.pieza.id,
+    tipo: pendiente.tipo,
+    marcas: marcasDeLaPieza(pendiente, marcas),
+    reservado,
+    ...sinIndefinidos({ nombre: delObjetivo?.nombre, icono: delObjetivo?.icono }),
+  };
 }
 
 /**

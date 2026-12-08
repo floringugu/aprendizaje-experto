@@ -1,3 +1,4 @@
+import type { NombresDeLosIconos } from '../../dominio/mate/nombre-e-icono.ts';
 import type { Resultado } from '../comun/resultado.ts';
 
 // El nombre y el icono de los objetivos (MATE-10) tal como los ve la aplicación. Están aparte de `nombres-e-iconos.ts`
@@ -17,10 +18,28 @@ export interface PropuestaDeNombre {
   readonly rejilla: readonly string[];
 }
 
+// El tipo vive en el dominio, que no puede importar de la aplicación; aquí se reexporta para quien lo busque.
+export type { NombresDeLosIconos };
+
 /** El catálogo entero, por ámbitos y en su orden, con el elegido marcado (MATE-10.18). */
-interface CatalogoParaElegir {
+export interface CatalogoParaElegir {
   readonly elegido: string;
   readonly ambitos: readonly { readonly ambito: string; readonly iconos: readonly string[] }[];
+  /** El nombre de cada icono de `ambitos`, para escribirlo al lado del dibujo. */
+  readonly nombresDeLosIconos: NombresDeLosIconos;
+}
+
+/** La rejilla de un objetivo del borrador o de una propuesta (MATE-10.17). */
+export interface RejillaDeIconos {
+  /**
+   * El elegido y después los 11 sugeridos, en su orden. Vacía si el objetivo no tiene sugeridos (sin propuesta de la
+   * IA): entonces la pantalla enseña el catálogo entero, como en la revisión «Nombres e iconos» (MATE-10.14).
+   */
+  readonly iconos: readonly string[];
+  readonly elegido: string;
+  /** El botón «Ver todos» va siempre debajo de la rejilla. */
+  readonly verTodos: boolean;
+  readonly nombresDeLosIconos: NombresDeLosIconos;
 }
 
 /**
@@ -53,12 +72,16 @@ export interface CasosDeNombresEIconos {
   }): Resultado<null>;
   /** «Aprobar los nombres y los iconos»: los pasa al contenido aprobado, todos a la vez (MATE-10.13). */
   aprobarNombresEIconos(peticion: { readonly dominio: string }): Resultado<null>;
-  /** La rejilla de un objetivo del borrador o de una propuesta, y el botón «Ver todos» (MATE-10.17). */
-  verRejillaDeIconos(peticion: {
-    readonly dominio: string;
-    readonly objetivo: string;
-  }): Resultado<{ readonly iconos: readonly string[]; readonly elegido: string; readonly verTodos: boolean }>;
-  /** «Ver todos»: el catálogo entero con el elegido marcado (MATE-10.18). */
+  /**
+   * La rejilla de un objetivo del borrador o de una propuesta, y el botón «Ver todos» (MATE-10.17). El objetivo es
+   * una pieza pendiente del borrador o, si no, un objetivo con propuesta en `propuestas_de_nombre`; la propuesta
+   * manda si el objetivo está en las dos. Si no es ninguna, rechaza con `causa` `objetivo_no_encontrado`.
+   */
+  verRejillaDeIconos(peticion: { readonly dominio: string; readonly objetivo: string }): Resultado<RejillaDeIconos>;
+  /**
+   * «Ver todos»: el catálogo entero, en el orden del catálogo configurado, con el elegido de ese objetivo (el
+   * mismo que en `verRejillaDeIconos`, MATE-10.18). Rechaza igual que `verRejillaDeIconos`.
+   */
   verTodosLosIconos(peticion: { readonly dominio: string; readonly objetivo: string }): Resultado<CatalogoParaElegir>;
   /**
    * Con qué nombre y con qué icono se enseña cada objetivo aprobado del dominio, en su orden: el de la propuesta o el
@@ -69,18 +92,12 @@ export interface CasosDeNombresEIconos {
   nombresDeLosObjetivos(peticion: {
     readonly dominio: string;
   }): Resultado<readonly { readonly objetivo: string; readonly nombre: string; readonly icono: string }[]>;
-  /** Los apartados con aviso de la pantalla «Material»: título y marca (MATE-10.9 y 10.13). */
+  /**
+   * Los apartados con aviso de la pantalla «Material» (MATE-10.9 y 10.13): hoy, uno solo, «Nombres e iconos de los
+   * objetivos» con la marca «Por revisar», que sale si el borrador tiene alguna propuesta de nombre y de icono y deja de
+   * salir al aprobarlas. Sin propuestas, la lista va vacía.
+   */
   apartadosDeMaterial(peticion: {
     readonly dominio: string;
   }): Resultado<readonly { readonly titulo: string; readonly marca: string }[]>;
 }
-
-/** Los casos de `CasosDeNombresEIconos` que implementa este ticket; la rejilla y «Material» son de la revisión. */
-export type CasosDeLosDatosDeNombres = Pick<
-  CasosDeNombresEIconos,
-  | 'pedirNombresEIconos'
-  | 'abrirRevisionDeNombres'
-  | 'corregirNombreEIcono'
-  | 'aprobarNombresEIconos'
-  | 'nombresDeLosObjetivos'
->;
