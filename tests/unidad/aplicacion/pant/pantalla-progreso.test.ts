@@ -206,6 +206,23 @@ describe('modeloDeProgreso: la parada de cada objetivo', () => {
     sinClave(o1, 'barra');
   });
 
+  it('@PANT-11.5 una prueba con varios ítems es una sola: Oro sigue con la fecha de la segunda', () => {
+    const preparado = dominado();
+    for (const id of ['I1', 'I2', 'I3']) {
+      pruebaDeRetencion(preparado, SEMANA_1, id);
+    }
+    expect(fila(preparado, 'O1')).toMatchObject({ rango: 'Oro', proximaPrueba: '2026-03-30' });
+  });
+
+  it('@PANT-11.5 con tres semanas, la prueba de la segunda ventana lleva a la fecha de la tercera', () => {
+    const preparado = dominado({ ...PARAMETROS_CON_NOMBRES, retencion_diferida_semanas: { valor: [1, 4, 8] } });
+    for (const id of ['I1', 'I2']) {
+      pruebaDeRetencion(preparado, SEMANA_1, id);
+      pruebaDeRetencion(preparado, SEMANA_4, id);
+    }
+    expect(fila(preparado, 'O1').proximaPrueba).toBe('2026-04-27');
+  });
+
   it('@PANT-11.5 una prueba anterior a la primera fecha no cuenta: sigue en Plata con su primera fecha', () => {
     const preparado = dominado();
     pruebaDeRetencion(preparado, new Date(`2026-03-04${HORA_DEL_DOMINIO}`));
