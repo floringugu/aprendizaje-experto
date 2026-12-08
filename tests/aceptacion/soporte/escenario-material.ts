@@ -22,6 +22,8 @@ import type { ItemDePrueba } from './contenido.ts';
 import type { Descarga } from './descarga.ts';
 import type { PropuestaDeNombreDelBorrador } from './escenario-nombres-iconos.ts';
 import type { Externos } from './externos.ts';
+import { pdfDePrueba } from './pdf.ts';
+import type { PaginaCitada } from './tipos-de-parametro.ts';
 
 // Estado y utilidades de los escenarios de MATE: el borrador que ya estaba en el disco, el PDF de los
 // apuntes y lo que la persona vio en la revisión, en «Ver fuente» y en Ajustes.
@@ -325,4 +327,21 @@ export function reservadoEnLaRevision(revision: Revision, item: string): boolean
   const pieza = piezas.find((candidata) => candidata.id === item);
   assert.ok(pieza !== undefined, `${item} no está en la revisión`);
   return pieza.reservado;
+}
+
+/**
+ * Deja en la preparación que los apuntes de prueba entren en el material de `dominio`, con la frase de la
+ * página citada tal como la dice el «Dado» (MATE antecedentes).
+ */
+export function prepararApuntes(actual: Escenario, dominio: string, citada: PaginaCitada): void {
+  // Los apuntes de prueba siempre son estos: los pasos de MATE-3 solo cambian cómo se parte la frase.
+  assert.equal(citada.documento, APUNTES);
+  assert.equal(citada.pagina, PAGINA_CITADA);
+  actual.material.frase = citada.frase;
+  actual.material.lineasDeLaFrase = [citada.frase];
+  actual.prepararAsincrono(async () => {
+    const pdf = pdfDePrueba(actual.material.paginasDeLosApuntes());
+    const resultado = await actual.aplicacion().anadirMaterial({ dominio, nombre: APUNTES, bytes: pdf });
+    assert.ok(resultado.ok, `La aplicación no añadió ${APUNTES} al material de «${dominio}»`);
+  });
 }

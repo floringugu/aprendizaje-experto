@@ -3,7 +3,7 @@ fase: aceptacion
 area: MATE
 depende: [specs-dominio-nuevo, mate-dominio-nuevo]
 toca: [tests/aceptacion/, config/en-rojo/MATE-2.*, docs/tickets/mate-pasos-dominio-nuevo.md]
-estado: abierto
+estado: hecho
 ---
 # MATE: los pasos del escenario del primer borrador de un dominio sin nada aprobado
 
