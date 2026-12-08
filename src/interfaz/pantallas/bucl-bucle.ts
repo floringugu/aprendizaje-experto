@@ -3,6 +3,7 @@ import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { modeloDelBucle, numeroDePaso } from '../../aplicacion/pant/pantalla-bucle.ts';
 import type { ModeloDeBucle } from '../../aplicacion/pant/pantalla-bucle.ts';
+import type { ModeloDeProgreso } from '../../aplicacion/pant/pantallas.ts';
 import type { IntencionDelPlan } from '../../aplicacion/bucl/bucle.ts';
 import { PASOS_DEL_BUCLE } from '../../dominio/bucl/pasos.ts';
 import type { ClavePaso } from '../../dominio/bucl/pasos.ts';
@@ -168,6 +169,19 @@ function paginaDeHecha({ dispositivo }: PeticionDePantalla, dominio: string, pro
   return { titulo: TITULO, cuerpo };
 }
 
+/**
+ * El «Progreso» del dominio, que da a cada objetivo del paso 1 su parada (PANT-11.9). Si `abrirPantalla` rechaza o devuelve el
+ * modelo de otra pantalla, la ficha sigue sin él: enseña el id como nombre y no pinta parada, que es lo que se ve sin «Progreso».
+ */
+function progresoDelDominio(
+  { aplicacion, dispositivo }: PeticionDePantalla,
+  dominio: string,
+): ModeloDeProgreso | undefined {
+  const progreso = aplicacion.abrirPantalla({ dispositivo, pantalla: 'progreso', dominio });
+  // `abrirPantalla` devuelve el modelo de cualquier pantalla: para `progreso` siempre es el de Progreso, pero el tipo no lo sabe.
+  return progreso.ok && progreso.valor.pantalla === 'progreso' ? progreso.valor : undefined;
+}
+
 function paginaDelBucle(peticion: PeticionDePantalla): Resultado<Pagina> {
   const { aplicacion, parametros } = peticion;
   const dominio = parametros.get('dominio');
@@ -190,7 +204,7 @@ function paginaDelBucle(peticion: PeticionDePantalla): Resultado<Pagina> {
   if (!bucle.ok) {
     return bucle;
   }
-  const modelo = modeloDelBucle(bucle.valor);
+  const modelo = modeloDelBucle(bucle.valor, progresoDelDominio(peticion, dominio));
   return aceptar({ titulo: TITULO, cuerpo: cuerpoDelBucle({ dominio, modelo, ...elegirLaFicha(parametros, modelo) }) });
 }
 
@@ -248,7 +262,7 @@ function terminarElBucle({ aplicacion, dispositivo, parametros }: PeticionDePant
  *   sin ficha de pasos) con `proximoBucle` de esa apertura y la intención que guarda la memoria del módulo para el
  *   dispositivo y el dominio (un `Map` como `FEEDBACKS` de `pant-practica.ts`; se pierde con un reinicio). Sin `aviso=hecha`,
  *   rechaza si la apertura rechaza o no hay `bucleEnCurso` (el servidor contesta 404: `ejecutarBucle` empezaría un bucle que
- *   no toca); si no, llama a `ejecutarBucle`, arma `modeloDelBucle` y elige la ficha: con `entrada=1`, sin `ver` y el
+ *   no toca); si no, llama a `ejecutarBucle`, pide `aplicacion.abrirPantalla({ dispositivo, pantalla: 'progreso', dominio })` (si rechaza, o devuelve el modelo de otra pantalla, sigue sin él), arma `modeloDelBucle(bucle, progreso)` y elige la ficha: con `entrada=1`, sin `ver` y el
  *   paso guardado `resultados`, la de entrada; con `entrada=1`, sin `ver` y otro paso guardado, la de ese paso con el
  *   aviso «Sigues donde lo dejaste: paso N de 5»; si no, `pasoQueSeVe`. Con `aviso=intencion` (solo en el paso del plan),
  *   el aviso es «Para terminar, mantén tu intención o escribe otra con su «si» y su «entonces».» si hay intención anterior
