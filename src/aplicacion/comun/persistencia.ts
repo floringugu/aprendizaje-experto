@@ -26,6 +26,7 @@ import {
   subregistro,
   texto,
   unoDe,
+  listaDeTextos,
 } from './persistencia-lectura.ts';
 import type { Registro } from './persistencia-lectura.ts';
 import { autoexplicacionesAJson, cargarAutoexplicaciones } from './persistencia-autoexplicaciones.ts';
@@ -249,16 +250,6 @@ function bucleGuardadoDe(campos: Registro, prefijo: string): BucleGuardado {
     ...(ausente(campos, 'tarjetas') ? {} : { tarjetas: texto(campos, 'tarjetas', prefijo) }),
     tarjetasEnsenadas: ausente(campos, 'tarjetasEnsenadas') ? [] : listaDeTextos(campos, 'tarjetasEnsenadas', prefijo),
   };
-}
-
-/** Una lista de textos; cualquier otra cosa, o un elemento que no sea texto, es un fichero roto. */
-function listaDeTextos(campos: Registro, propiedad: string, prefijo: string): string[] {
-  const lista: unknown = campos[propiedad];
-  if (!Array.isArray(lista)) return falla(prefijo, propiedad);
-  const elementosDeLaLista: readonly unknown[] = lista;
-  return elementosDeLaLista.map((elemento, posicion) =>
-    typeof elemento === 'string' ? elemento : falla(prefijo, `${propiedad}[${String(posicion)}]`),
-  );
 }
 
 function ajusteDe(campos: Registro, prefijo: string): AjusteAyuda {
