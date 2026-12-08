@@ -2,13 +2,7 @@ import assert from 'node:assert/strict';
 import { BeforeStep, Given, Then, When } from '@cucumber/cucumber';
 import { PickleStepType } from '@cucumber/messages';
 import { presente } from '../soporte/comprobar.ts';
-import {
-  APUNTES,
-  PAGINA_CITADA,
-  listaDeMaterial,
-  prepararPaginaAnadida,
-  unEspacio,
-} from '../soporte/escenario-material.ts';
+import { listaDeMaterial, prepararApuntes, prepararPaginaAnadida, unEspacio } from '../soporte/escenario-material.ts';
 import { aBytes } from '../soporte/externos.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
@@ -33,16 +27,7 @@ BeforeStep({ tags: '@MATE' }, async ({ pickleStep }) => {
 // --- Antecedentes ----------------------------------------------------------------------------------
 
 Given('que el material de {texto} incluye {pagina_citada}', (dominio: string, citada: PaginaCitada) => {
-  const actual = mundo();
-  // Los apuntes de prueba siempre son estos: los pasos de MATE-3 solo cambian cómo se parte la frase.
-  assert.equal(citada.documento, APUNTES);
-  assert.equal(citada.pagina, PAGINA_CITADA);
-  actual.material.frase = citada.frase;
-  actual.material.lineasDeLaFrase = [citada.frase];
-  actual.prepararAsincrono(async () => {
-    const pdf = pdfDePrueba(actual.material.paginasDeLosApuntes());
-    aceptado(await actual.aplicacion().anadirMaterial({ dominio, nombre: APUNTES, bytes: pdf }));
-  });
+  prepararApuntes(mundo(), dominio, citada);
 });
 
 // --- MATE-1: el material se añade en PDF, PPTX, DOCX o URL ---------------------------------------
