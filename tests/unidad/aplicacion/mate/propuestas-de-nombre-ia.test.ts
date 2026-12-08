@@ -9,33 +9,15 @@ import {
   propuestasDeLaIa,
 } from '../../../../src/aplicacion/mate/propuestas-de-nombre.ts';
 import { ICONOS_SUGERIDOS_POR_OBJETIVO } from '../../../../src/dominio/comun/unidades.ts';
-import {
-  ICONO_DE_RESPALDO,
-  type CatalogoDeIconos,
-  type ReglasDeNombre,
-} from '../../../../src/dominio/mate/nombre-e-icono.ts';
+import { ICONO_DE_RESPALDO, type ReglasDeNombre } from '../../../../src/dominio/mate/nombre-e-icono.ts';
+import { CATALOGO_DE_PRUEBA } from '../../dominio/mate/catalogo-de-prueba.ts';
 import { mesaDe, objetivo } from '../comun/revision-fabricas.ts';
 
 // La parte de las propuestas que toca a la IA y a la persona (MATE-10.9 a 10.14, 10.16, 10.20): lo que se saca de la
 // respuesta de la IA, las filas de la revisión, la corrección de una propuesta y el nombre con que se enseña cada objetivo.
 
-/** Los ids de un ámbito de los tests: `<prefijo>1`, `<prefijo>2`… hasta `cuantos`. */
-function iconosDe(prefijo: string, cuantos: number): { id: string; tema: string }[] {
-  return Array.from({ length: cuantos }, (_, i) => ({
-    id: `${prefijo}${String(i + 1)}`,
-    tema: `tema ${prefijo}${String(i + 1)}`,
-  }));
-}
-
-/** Tres ámbitos de 6 iconos y el de respaldo: 19 iconos, más que los 11 sugeridos. */
-const CATALOGO: CatalogoDeIconos = [
-  { ambito: 'Álgebra', iconos: iconosDe('a', 6) },
-  { ambito: 'Geometría', iconos: iconosDe('g', 6) },
-  { ambito: 'Datos', iconos: iconosDe('d', 6) },
-  { ambito: 'Tema general', iconos: [{ id: ICONO_DE_RESPALDO, tema: 'general' }] },
-];
 const MAXIMO = 20;
-const REGLAS: ReglasDeNombre = { maximo: MAXIMO, catalogo: CATALOGO };
+const REGLAS: ReglasDeNombre = { maximo: MAXIMO, catalogo: CATALOGO_DE_PRUEBA };
 
 /** Los sugeridos de `a1` cuando la IA no da ninguno: el resto de su ámbito y después los del siguiente. */
 const SUGERIDOS_DE_A1 = ['a2', 'a3', 'a4', 'a5', 'a6', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6'];

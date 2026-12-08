@@ -18,7 +18,7 @@ export interface PropuestaDeNombre {
 }
 
 /** El catálogo entero, por ámbitos y en su orden, con el elegido marcado (MATE-10.18). */
-export interface CatalogoParaElegir {
+interface CatalogoParaElegir {
   readonly elegido: string;
   readonly ambitos: readonly { readonly ambito: string; readonly iconos: readonly string[] }[];
 }

@@ -18,7 +18,7 @@ import {
 // una IA falsa. La lógica pura de la mesa se prueba en `propuestas-de-nombre*.test.ts`: aquí, el orden de los pasos,
 // lo que se lee y se escribe, y las peticiones en curso.
 
-export type Externos = Pick<Dependencias, 'ficheros' | 'leerIa' | 'leerParametros'>;
+type Externos = Pick<Dependencias, 'ficheros' | 'leerIa' | 'leerParametros'>;
 
 /** Un objetivo aprobado que ya tiene nombre e icono. */
 export const nombrado = (id: string): ObjetivoContenido => ({
@@ -100,7 +100,7 @@ export function entorno(ia?: RedactorIa, mesa: Mesa = MESA) {
   return { casos, base: memoria, ...apuntados, leerIa, contenidos: memoria.contenidos };
 }
 
-export const jsonDe = (bytes: Uint8Array | undefined): Record<string, unknown> =>
+const jsonDe = (bytes: Uint8Array | undefined): Record<string, unknown> =>
   JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
 
 /** El borrador guardado, leído de los ficheros. */

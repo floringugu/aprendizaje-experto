@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CATALOGO_DE_PRUEBA, iconosDe } from './catalogo-de-prueba.ts';
 import { ICONOS_SUGERIDOS_POR_OBJETIVO } from '../../../../src/dominio/comun/unidades.ts';
 import {
   fallaNombreEIcono,
@@ -10,26 +11,7 @@ import {
 
 const MAXIMO = 5;
 
-/** Los ids de un ámbito de los tests: `<prefijo>1`, `<prefijo>2`… hasta `cuantos`. */
-function iconosDe(prefijo: string, cuantos: number): { id: string; tema: string }[] {
-  return Array.from({ length: cuantos }, (_, i) => ({
-    id: `${prefijo}${String(i + 1)}`,
-    tema: `tema ${prefijo}${String(i + 1)}`,
-  }));
-}
-
-/**
- * El catálogo de los tests: tres ámbitos de 6 iconos y el de respaldo. Tiene 19 iconos, más que los 11 sugeridos y
- * que los 12 del catálogo real, para que ni completar ni recortar acaben justo en el borde.
- */
-const CATALOGO: CatalogoDeIconos = [
-  { ambito: 'Álgebra', iconos: iconosDe('a', 6) },
-  { ambito: 'Geometría', iconos: iconosDe('g', 6) },
-  { ambito: 'Datos', iconos: iconosDe('d', 6) },
-  { ambito: 'Tema general', iconos: [{ id: 'tema-general', tema: 'general' }] },
-];
-
-const REGLAS: ReglasDeNombre = { maximo: MAXIMO, catalogo: CATALOGO };
+const REGLAS: ReglasDeNombre = { maximo: MAXIMO, catalogo: CATALOGO_DE_PRUEBA };
 
 describe('nombreLimpio', () => {
   it('@MATE-10.1 quita los espacios del principio y del final', () => {
@@ -85,7 +67,7 @@ describe('fallaNombreEIcono: el nombre', () => {
   });
 
   it('@MATE-10.2 el motivo lleva el máximo configurado, no uno fijo', () => {
-    const reglas = { maximo: 30, catalogo: CATALOGO };
+    const reglas = { maximo: 30, catalogo: CATALOGO_DE_PRUEBA };
     expect(fallaNombreEIcono('x'.repeat(31), 'a1', reglas)).toEqual({
       falta: 'nombre',
       motivo: 'su nombre pasa de 30 caracteres',
@@ -171,12 +153,12 @@ describe('fallaNombreEIcono: el icono', () => {
 describe('iconosSugeridos', () => {
   it('@MATE-10.16 la constante de los sugeridos es 11 y es menor que el catálogo de los tests', () => {
     expect(ICONOS_SUGERIDOS_POR_OBJETIVO).toBe(11);
-    expect(CATALOGO.flatMap((a) => a.iconos).length).toBeGreaterThan(ICONOS_SUGERIDOS_POR_OBJETIVO + 1);
+    expect(CATALOGO_DE_PRUEBA.flatMap((a) => a.iconos).length).toBeGreaterThan(ICONOS_SUGERIDOS_POR_OBJETIVO + 1);
   });
 
   it('@MATE-10.16 sin lo que dijo la IA se completa con el ámbito del elegido y luego con los demás', () => {
     // g3 es el elegido: primero g1, g2, g4, g5, g6; después los ámbitos a (1.º) y d (3.º) en su orden.
-    expect(iconosSugeridos('g3', undefined, CATALOGO)).toEqual([
+    expect(iconosSugeridos('g3', undefined, CATALOGO_DE_PRUEBA)).toEqual([
       'g1',
       'g2',
       'g4',
@@ -192,7 +174,7 @@ describe('iconosSugeridos', () => {
   });
 
   it('@MATE-10.16 los de la IA van primero y se completa con el ámbito del elegido', () => {
-    expect(iconosSugeridos('a1', ['d2', 'g1'], CATALOGO)).toEqual([
+    expect(iconosSugeridos('a1', ['d2', 'g1'], CATALOGO_DE_PRUEBA)).toEqual([
       'd2',
       'g1',
       'a2',
@@ -208,7 +190,7 @@ describe('iconosSugeridos', () => {
   });
 
   it('@MATE-10.16 se quitan los repetidos y se queda el primero', () => {
-    expect(iconosSugeridos('a1', ['g2', 'd1', 'g2', 'd1', 'g2'], CATALOGO).slice(0, 4)).toEqual([
+    expect(iconosSugeridos('a1', ['g2', 'd1', 'g2', 'd1', 'g2'], CATALOGO_DE_PRUEBA).slice(0, 4)).toEqual([
       'g2',
       'd1',
       'a2',
@@ -217,20 +199,20 @@ describe('iconosSugeridos', () => {
   });
 
   it('@MATE-10.16 se quita el propio icono elegido de lo que dijo la IA', () => {
-    const resultado = iconosSugeridos('a1', ['a1', 'g1'], CATALOGO);
+    const resultado = iconosSugeridos('a1', ['a1', 'g1'], CATALOGO_DE_PRUEBA);
     expect(resultado).not.toContain('a1');
     expect(resultado.slice(0, 2)).toEqual(['g1', 'a2']);
   });
 
   it('@MATE-10.16 se quitan los ids que no son del catálogo', () => {
-    const resultado = iconosSugeridos('a1', ['inventado', 'g1', '<svg/>', 'tema g2'], CATALOGO);
+    const resultado = iconosSugeridos('a1', ['inventado', 'g1', '<svg/>', 'tema g2'], CATALOGO_DE_PRUEBA);
     expect(resultado.slice(0, 2)).toEqual(['g1', 'a2']);
     expect(resultado).not.toContain('inventado');
     expect(resultado).not.toContain('<svg/>');
   });
 
   it('@MATE-10.16 se quita lo que dijo la IA que no es texto', () => {
-    const resultado = iconosSugeridos('a1', [3, null, undefined, { id: 'g1' }, 'g2'], CATALOGO);
+    const resultado = iconosSugeridos('a1', [3, null, undefined, { id: 'g1' }, 'g2'], CATALOGO_DE_PRUEBA);
     expect(resultado.slice(0, 2)).toEqual(['g2', 'a2']);
   });
 
@@ -241,11 +223,11 @@ describe('iconosSugeridos', () => {
     ['un número', 4],
     ['un objeto', { 0: 'g1', length: 1 }],
   ])('@MATE-10.16 si lo que dijo la IA es %s cuenta como una lista vacía', (_nombre, dicho) => {
-    expect(iconosSugeridos('a1', dicho, CATALOGO)).toEqual(iconosSugeridos('a1', [], CATALOGO));
+    expect(iconosSugeridos('a1', dicho, CATALOGO_DE_PRUEBA)).toEqual(iconosSugeridos('a1', [], CATALOGO_DE_PRUEBA));
   });
 
   it('@MATE-10.16 siempre da 11, sin repetidos y sin el elegido', () => {
-    const resultado = iconosSugeridos('d4', ['g1', 'g1', 'x'], CATALOGO);
+    const resultado = iconosSugeridos('d4', ['g1', 'g1', 'x'], CATALOGO_DE_PRUEBA);
     expect(resultado).toHaveLength(ICONOS_SUGERIDOS_POR_OBJETIVO);
     expect(new Set(resultado).size).toBe(ICONOS_SUGERIDOS_POR_OBJETIVO);
     expect(resultado).not.toContain('d4');
@@ -253,22 +235,22 @@ describe('iconosSugeridos', () => {
 
   it('@MATE-10.16 con exactamente 11 válidos no se añade nada', () => {
     const dicho = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'd1', 'd2', 'd3', 'd4', 'd5'];
-    expect(iconosSugeridos('a1', dicho, CATALOGO)).toEqual(dicho);
+    expect(iconosSugeridos('a1', dicho, CATALOGO_DE_PRUEBA)).toEqual(dicho);
   });
 
   it('@MATE-10.16 con más de 11 válidos se quedan los 11 primeros', () => {
     const dicho = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'a2'];
-    expect(iconosSugeridos('a1', dicho, CATALOGO)).toEqual(dicho.slice(0, ICONOS_SUGERIDOS_POR_OBJETIVO));
+    expect(iconosSugeridos('a1', dicho, CATALOGO_DE_PRUEBA)).toEqual(dicho.slice(0, ICONOS_SUGERIDOS_POR_OBJETIVO));
   });
 
   it('@MATE-10.16 con 12 válidos tras quitar el elegido y repetidos se quedan 11', () => {
     const dicho = ['a1', 'g1', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'];
-    const resultado = iconosSugeridos('a1', dicho, CATALOGO);
+    const resultado = iconosSugeridos('a1', dicho, CATALOGO_DE_PRUEBA);
     expect(resultado).toEqual(['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'd1', 'd2', 'd3', 'd4', 'd5']);
   });
 
   it('@MATE-10.16 el elegido del ámbito de respaldo se completa con los demás ámbitos en su orden', () => {
-    expect(iconosSugeridos('tema-general', [], CATALOGO)).toEqual([
+    expect(iconosSugeridos('tema-general', [], CATALOGO_DE_PRUEBA)).toEqual([
       'a1',
       'a2',
       'a3',
@@ -290,7 +272,7 @@ describe('iconosSugeridos', () => {
 
   it('@MATE-10.16 el resultado no cambia lo que se le pasa', () => {
     const dicho = ['g1', 'd1'];
-    iconosSugeridos('a1', dicho, CATALOGO);
+    iconosSugeridos('a1', dicho, CATALOGO_DE_PRUEBA);
     expect(dicho).toEqual(['g1', 'd1']);
   });
 });

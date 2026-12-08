@@ -18,7 +18,7 @@ export type TareaDeLaIa = TareaContenido & { readonly antes_de?: unknown };
  * Por qué se aparta una pieza: la propiedad del formato que no cumple (`falta`) y, solo si es el nombre o el icono de
  * un objetivo que está pero no vale, el `motivo` para la persona (MATE-10.2, 10.10: «su nombre pasa de 30 caracteres»).
  */
-export interface FalloDeEntrega {
+interface FalloDeEntrega {
   readonly falta: string;
   readonly motivo?: string;
 }
