@@ -9,6 +9,9 @@ import type { CasosDeNombresEIconos, CatalogoParaElegir, RejillaDeIconos } from 
 import { catalogoDeIconos, reglasDeNombre } from './nombres-de-objetivos.ts';
 import {
   aprobarLasPropuestas,
+  apartadoDeLosNombres,
+  MARCA_POR_REVISAR,
+  TITULO_DE_LOS_NOMBRES,
   conPropuestas,
   corregirLaPropuesta,
   filasDeLaRevision,
@@ -38,9 +41,9 @@ interface Pedido {
   readonly pedir: readonly ObjetivoSinNombre[];
 }
 
-/** El apartado de «Material» que avisa de que hay nombres e iconos por revisar, y su marca (MATE-10.9). */
-export const TITULO_DE_LOS_NOMBRES = 'Nombres e iconos de los objetivos';
-export const MARCA_POR_REVISAR = 'Por revisar';
+// El apartado de «Material» de los nombres y los iconos y su marca (MATE-10.9) viven con su condición, en
+// `propuestas-de-nombre.ts`; se reexportan aquí para quien ya los importaba de este módulo.
+export { MARCA_POR_REVISAR, TITULO_DE_LOS_NOMBRES };
 
 const MOTIVO_SIN_RESPUESTA_DE_LA_IA = 'No se pudieron pedir los nombres y los iconos a la IA.';
 
@@ -85,8 +88,9 @@ const MOTIVO_SIN_RESPUESTA_DE_LA_IA = 'No se pudieron pedir los nombres y los ic
  *   `nombresDeLosIconos(catalogo)` con el catálogo de `catalogoDeIconos(leerParametros())`.
  * - `verTodosLosIconos({ dominio, objetivo })`: igual de rechazo y de `elegido`; `ambitos` es el catálogo configurado,
  *   cada ámbito con los ids de sus iconos, en su orden, y `nombresDeLosIconos` como arriba.
- * - `apartadosDeMaterial({ dominio })`: `[{ titulo: TITULO_DE_LOS_NOMBRES, marca: MARCA_POR_REVISAR }]` si el borrador
- *   tiene alguna propuesta en `propuestas_de_nombre`, y `[]` si no (también tras aprobarlas).
+ * - `apartadosDeMaterial({ dominio })`: `[apartadoDeLosNombres(mesa)]` si lo hay, y `[]` si no: con la marca «Por revisar»
+ *   si el borrador tiene alguna propuesta, sin marca si no la hay pero algún objetivo aprobado no tiene nombre o icono
+ *   (MATE-10.14, también sin IA), y `[]` si todos los tienen (también tras aprobar las propuestas).
  */
 export function crearCasosDeNombresEIconos(externos: Externos): CasosDeNombresEIconos {
   // Las peticiones en curso de esta aplicación, con la clave `<dominio>/<objetivo>` (MATE-10.8): en memoria y por llamada.
@@ -121,13 +125,10 @@ export function crearCasosDeNombresEIconos(externos: Externos): CasosDeNombresEI
         nombresDeLosIconos: nombresDeLosIconos(catalogo),
       })),
     apartadosDeMaterial: ({ dominio }) =>
-      conLaMesa(externos, dominio, ({ borrador }) =>
-        aceptar(
-          (borrador.propuestas_de_nombre ?? []).length === 0
-            ? []
-            : [{ titulo: TITULO_DE_LOS_NOMBRES, marca: MARCA_POR_REVISAR }],
-        ),
-      ),
+      conLaMesa(externos, dominio, (mesa) => {
+        const apartado = apartadoDeLosNombres(mesa);
+        return aceptar(apartado === undefined ? [] : [apartado]);
+      }),
   };
 }
 

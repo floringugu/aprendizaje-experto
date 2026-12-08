@@ -97,9 +97,9 @@ export interface CasosDeNombresEIconos {
     readonly dominio: string;
   }): Resultado<readonly { readonly objetivo: string; readonly nombre: string; readonly icono: string }[]>;
   /**
-   * Los apartados con aviso de la pantalla «Material» (MATE-10.9 y 10.13): hoy, uno solo, «Nombres e iconos de los
-   * objetivos» con la marca «Por revisar», que sale si el borrador tiene alguna propuesta de nombre y de icono y deja de
-   * salir al aprobarlas. Sin propuestas, la lista va vacía.
+   * Los apartados de la pantalla «Material» (MATE-10.9, 10.13, 10.14): hoy, uno solo, «Nombres e iconos de los
+   * objetivos». Con alguna propuesta en el borrador lleva la marca «Por revisar»; sin propuesta sale con la marca
+   * vacía si algún objetivo aprobado no tiene nombre o icono (también sin IA); si todos lo tienen, la lista va vacía.
    */
   apartadosDeMaterial(peticion: {
     readonly dominio: string;
