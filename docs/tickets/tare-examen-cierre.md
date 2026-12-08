@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: TARE
-depende: [tare-practica, tare-examen, tare-examen-correccion, tare-examen-pantallas, arnes-quitar-hora]
+depende: [tare-practica, tare-examen, tare-examen-correccion, tare-examen-pantallas, tare-practica-pantallas, arnes-quitar-hora]
 toca: [src/, tests/unidad/, config/cerradas/TARE, config/en-rojo/TARE-*, docs/areas/TARE.md, docs/areas/TARE/, docs/tickets/tare-examen-cierre.md, docs/deuda-diseno.md]
 estado: abierto
 ---
@@ -16,3 +16,5 @@ estado: abierto
 ## Por qué
 
 Sustituye a `tare-cierre` (descartado), que esperaba a `tare-evaluaciones` y `tare-pantallas`. Sigue esperando a `arnes-quitar-hora`, como `tare-cierre`, porque ese ticket escribe el paso de TARE-3.4.
+
+Espera también a `tare-practica-pantallas`: el dueño decidió el 08-12-2026 que las tareas de práctica tengan pantallas antes de cerrar TARE.
