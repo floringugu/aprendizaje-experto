@@ -8,6 +8,7 @@ import {
 } from '../../dominio/mate/nombre-e-icono.ts';
 import { nombreDeRespaldo } from '../../dominio/pant/nombre-de-respaldo.ts';
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
+import { sinPropiedad } from '../../dominio/comun/sin-propiedad.ts';
 import type { ObjetivoContenido } from '../comun/contenido.ts';
 import { aceptar, rechazarElCampo, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
 import type { Mesa, PropuestaDeNombreGuardada } from './mesa.ts';
@@ -69,14 +70,6 @@ export function aprobarLasPropuestas(mesa: Mesa): Mesa {
   // Se separa la propiedad en vez de dejarla vacía: el borrador sin propuestas no la lleva (MATE-10.13).
   const borrador = sinPropiedad(mesa.borrador, 'propuestas_de_nombre');
   return { borrador, aprobado: { ...mesa.aprobado, objetivos } };
-}
-
-/** Una copia del origen sin esa propiedad (no con ella a `undefined`): el JSON que se guarda no la lleva. */
-function sinPropiedad<Origen extends object, Clave extends keyof Origen>(
-  origen: Origen,
-  clave: Clave,
-): Omit<Origen, Clave> {
-  return Object.fromEntries(Object.entries(origen).filter(([nombre]) => nombre !== clave)) as Omit<Origen, Clave>;
 }
 
 /** El objetivo con el nombre y el icono de la propuesta, y sin los iconos sugeridos, que no pasan al aprobado. */

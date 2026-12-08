@@ -11,6 +11,7 @@ import { parametroNumerico } from '../comun/parametros.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { Ficheros } from '../comun/puertos.ts';
 import { aceptar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
+import { reglasDeNombre } from './nombres-de-objetivos.ts';
 import { aplicar, revisar, type Accion, type FiltroRevision, type Revision } from './revision.ts';
 
 // Los casos de uso de la pantalla «Revisión del material» (MATE-4, MATE-5) sobre los dos ficheros del
@@ -78,7 +79,7 @@ export interface CasosDeRevision {
  */
 export function crearRevisionDelMaterial(externos: ExternosDeLaRevision): CasosDeRevision {
   // El hueco de cada dominio vive en este cierre: dos llamadas a la función no comparten nada.
-  const almacen: Almacen = { ficheros: externos.ficheros, huecos: new Map() };
+  const almacen: Almacen = { ficheros: externos.ficheros, leerParametros: externos.leerParametros, huecos: new Map() };
   return {
     abrirRevision: ({ dominio, filtro }) =>
       conDominioValido(dominio, () => abrir(externos, dominio, filtro ?? 'pendientes')),
@@ -215,6 +216,8 @@ type ExternosDeLaRevision = Pick<Dependencias, 'ficheros' | 'leerParametros'>;
 /** Los ficheros y los huecos de deshacer, por dominio: lo que comparten los casos de una revisión. */
 interface Almacen {
   readonly ficheros: Ficheros;
+  /** Los parámetros se leen cada vez: de ellos salen las reglas del nombre y del icono al corregir. */
+  readonly leerParametros: Dependencias['leerParametros'];
   readonly huecos: Map<string, Hueco>;
 }
 
@@ -247,7 +250,7 @@ function ejecutar(almacen: Almacen, dominio: string, accion: Accion): Resultado<
     return lectura;
   }
   const { mesa, bytes } = lectura.valor;
-  const nueva = aplicar(mesa, accion);
+  const nueva = aplicar(mesa, accion, reglasDeNombre(almacen.leerParametros()));
   if (!nueva.ok) {
     return nueva;
   }

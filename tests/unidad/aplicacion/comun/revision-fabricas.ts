@@ -2,6 +2,7 @@
 // mesa y la revisión (mesa, revision, revision-aplicar, revision-ids) y los de los casos de uso que leen y
 // escriben sus ficheros (revision-del-material, revision-del-material-deshacer, ver-fuente). No es un fichero
 // de tests: vitest solo recoge los *.test.ts, así que aquí no se ejecuta nada.
+import type { CatalogoDeIconos, ReglasDeNombre } from '../../../../src/dominio/mate/nombre-e-icono.ts';
 import type { Marcador } from '../../../../src/dominio/mate/citas.ts';
 import type {
   CategoriaContenido,
@@ -129,20 +130,34 @@ function exito(resultado: Resultado<Mesa>): Mesa {
   if (!resultado.ok) throw new Error(`Se esperaba éxito y fue un rechazo: ${resultado.motivo}`);
   return resultado.valor;
 }
-export const aplicado = (mesa: Mesa, accion: Accion): Mesa => exito(aplicar(mesa, accion));
+export const aplicado = (mesa: Mesa, accion: Accion): Mesa => exito(aplicar(mesa, accion, REGLAS_DE_PRUEBA));
 export function rechazado(mesa: Mesa, accion: Accion): Extract<Resultado<Mesa>, { ok: false }> {
-  const resultado = aplicar(mesa, accion);
+  const resultado = aplicar(mesa, accion, REGLAS_DE_PRUEBA);
   if (resultado.ok) throw new Error('Se esperaba un rechazo');
   if (resultado.motivo.trim() === '') throw new Error('El rechazo no explica el motivo');
   return resultado;
 }
 
+/** El máximo del nombre de un objetivo en los tests de la revisión: el de `longitud_maxima_nombre_objetivo`. */
+export const MAXIMO_DEL_NOMBRE = 30;
+
+/** El catálogo de los tests de la revisión: dos iconos de un ámbito y el de respaldo, que es el último. */
+const CATALOGO_DE_LA_REVISION: CatalogoDeIconos = [
+  { ambito: 'Ámbito A', iconos: ['i1', 'i2'].map((id) => ({ id, tema: `tema de ${id}` })) },
+  { ambito: 'Tema general', iconos: [{ id: 'tema-general', tema: 'cualquier tema' }] },
+];
+
+/** Las reglas del nombre y del icono con que `aplicar` se prueba: máximo 30 y el catálogo de arriba. */
+export const REGLAS_DE_PRUEBA: ReglasDeNombre = { maximo: MAXIMO_DEL_NOMBRE, catalogo: CATALOGO_DE_LA_REVISION };
+
 /** El mínimo de problemas reservados que usan por defecto los tests de la revisión (el valor de config/parametros/). */
 const MINIMO_RESERVADOS = 5;
 
-/** Los parámetros de prueba de la revisión: solo el mínimo de problemas reservados, que es el que lee. */
+/** Los parámetros de prueba de la revisión: el mínimo de problemas reservados y las reglas del nombre y el icono. */
 export const parametrosDeReservados = (minimo: number): ParametrosJson => ({
   minimo_problemas_reservados: { valor: minimo },
+  longitud_maxima_nombre_objetivo: { valor: REGLAS_DE_PRUEBA.maximo },
+  catalogo_iconos_objetivo: { valor: REGLAS_DE_PRUEBA.catalogo },
 });
 
 /** Lo que recibe `crearRevisionDelMaterial`: los ficheros y unos parámetros de prueba. */
