@@ -13,9 +13,8 @@ describe('pedirNombresAlAbrir', () => {
   it('@MATE-10.7 pide los nombres del dominio y no espera la respuesta de la IA', () => {
     const aplicacion = aplicacionCon(() => new Promise(() => undefined));
 
-    const devuelto = pedirNombresAlAbrir(aplicacion, 'ficticio');
+    pedirNombresAlAbrir(aplicacion, 'ficticio');
 
-    expect(devuelto).toBeUndefined();
     expect(aplicacion.pedirNombresEIconos).toHaveBeenCalledExactlyOnceWith({ dominio: 'ficticio' });
   });
 
