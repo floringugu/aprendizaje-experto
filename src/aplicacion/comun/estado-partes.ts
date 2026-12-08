@@ -11,3 +11,4 @@ export { ExamenDelDominio as examen } from '../tare/estado-examen.ts';
 export { RepasosDelDominio as repasos } from '../plan/estado-repasos.ts';
 export { RespuestasDelDominio as respuestas } from '../diag/estado-respuestas.ts';
 export { SesionDelDominio as sesion } from '../recu/estado-sesion.ts';
+export { TareasDelDominio as tareas } from '../tare/estado-tareas.ts';
