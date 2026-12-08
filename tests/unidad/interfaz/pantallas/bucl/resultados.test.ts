@@ -9,10 +9,11 @@ import { cuerpoDeResultados } from '../../../../../src/interfaz/pantallas/bucl/r
 const HOSTIL = `<b a="1" c='2'>&`;
 const HOSTIL_ESCAPADO = '&lt;b a=&quot;1&quot; c=&#39;2&#39;&gt;&amp;';
 
-function modelo(resultados: ModeloDeBucle['resultados']): ModeloDeBucle {
+function modelo(resultados: ModeloDeBucle['resultados'], nombres: ModeloDeBucle['nombres'] = {}): ModeloDeBucle {
   return {
     paso: 'resultados',
     pasos: PASOS_DEL_BUCLE,
+    nombres,
     resultados,
     calibracion: { hayRespuestas: false, siluetas: [], tarjetas: [], textos: [] },
     ajuste: { primerBucle: true, cambios: [], siguenIgual: [] },
@@ -51,6 +52,23 @@ describe('cuerpoDeResultados', () => {
     expect(html).toContain('<span class="bucle__valor">0 %</span>');
     expect(html).toContain('value="0" aria-label="obj-energia: 0 %"');
     expect(html.indexOf('obj-fuerza')).toBeLessThan(html.indexOf('obj-energia'));
+  });
+
+  it('sin parada, el objetivo se nombra por su nombre y no por su id; sin nombre, por el id (@PANT-14.1)', () => {
+    const html = cuerpoDeResultados(
+      modelo(
+        [
+          { objetivo: 'limites', porcentaje: 80 },
+          { objetivo: 'sin-nombre', porcentaje: 10 },
+        ],
+        { limites: 'Límites' },
+      ),
+    );
+
+    expect(html).toContain('<span class="objetivo__nombre">Límites</span>');
+    expect(html).toContain('aria-label="Límites: 80 %"');
+    expect(html).not.toContain('>limites<');
+    expect(html).toContain('<span class="objetivo__nombre">sin-nombre</span>');
   });
 
   it('con parada, su círculo va delante del nombre, que es el de la parada (@PANT-11.9, @PANT-14.2)', () => {

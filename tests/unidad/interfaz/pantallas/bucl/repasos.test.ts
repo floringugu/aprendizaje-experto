@@ -9,6 +9,7 @@ function modelo(cantidad: number, ventanaDias: number): ModeloDeBucle {
   return {
     paso: 'repasos',
     pasos: PASOS_DEL_BUCLE,
+    nombres: {},
     resultados: [],
     calibracion: { hayRespuestas: false, siluetas: [], tarjetas: [], textos: [] },
     ajuste: { primerBucle: true, cambios: [], siguenIgual: [] },

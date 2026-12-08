@@ -97,6 +97,11 @@ export interface ResultadoBucle {
      * para los dobles de prueba de las pantallas.
      */
     readonly cambiosDeRangoPorObjetivo?: Readonly<Record<string, string>>;
+    /**
+     * El nombre con que se enseña cada objetivo del contenido (PANT-14.1): el de `nombreEIconoDeCadaObjetivo`, tenga o no
+     * intentos en la semana. Las pantallas del bucle nombran por él los objetivos de sus frases y sus tarjetas, no por el id.
+     */
+    readonly nombresPorObjetivo: Readonly<Record<string, string>>;
     readonly pideAutoevaluacion: boolean;
   };
   readonly calibracion: Calibracion;

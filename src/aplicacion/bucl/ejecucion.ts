@@ -14,6 +14,7 @@ import type { ContextoRespuesta } from '../comun/sesiones.ts';
 import { QUE_HACE_CADA_CONTEXTO } from '../comun/sesiones.ts';
 import type { Intento } from '../diag/estado-respuestas.ts';
 import { consultarRepasos } from '../plan/repasos.ts';
+import { nombreEIconoDeCadaObjetivo } from '../mate/nombres-del-contenido.ts';
 import type { AjusteAyuda, ResultadoBucle } from './bucle.ts';
 import { calibracionDelBucle, objetivoDeLasTarjetas } from './calibracion.ts';
 import { cambiosDeRango } from './cambios-de-rango.ts';
@@ -186,6 +187,7 @@ function presentar(
   bucle: BucleEnCurso,
   paso2Y4: Pick<ResultadoBucle, 'calibracion' | 'repasos'> & {
     readonly cambiosDeRango: Readonly<Record<string, string>>;
+    readonly nombres: Readonly<Record<string, string>>;
   },
 ): ResultadoBucle {
   const { estado } = situacion;
@@ -198,6 +200,7 @@ function presentar(
     resultados: {
       aciertoSinAyudaPorObjetivo: aciertoPorObjetivo(delItem),
       cambiosDeRangoPorObjetivo: paso2Y4.cambiosDeRango,
+      nombresPorObjetivo: paso2Y4.nombres,
       pideAutoevaluacion: false,
     },
     calibracion: paso2Y4.calibracion,
@@ -215,7 +218,8 @@ function presentar(
  * - `pasos` en orden y `pasoActual` el del bucle en curso;
  * - paso 1: `aciertoSinAyudaPorObjetivo` de los intentos de la semana cuyo contexto es un intento del ítem
  *   (`QUE_HACE_CADA_CONTEXTO[...].intentoDelItem`), `cambiosDeRangoPorObjetivo` (`cambiosDeRango`, desde el `anterior`
- *   del bucle o, en el primero, desde el fin del diagnóstico; sin ninguno, vacío) y `pideAutoevaluacion: false`;
+ *   del bucle o, en el primero, desde el fin del diagnóstico; sin ninguno, vacío), `nombresPorObjetivo` (el nombre con que
+ *   se enseña cada objetivo del contenido, `nombreEIconoDeCadaObjetivo`) y `pideAutoevaluacion: false`;
  * - paso 2: `calibracionDelBucle` (`calibracion.ts`): confianza media, acierto y diferencia de la semana, y las
  *   tarjetas del objetivo que fijó el bucle o, si no, las siluetas;
  * - paso 3: los `ajustes` guardados con el bucle, sin repetirlos;
@@ -239,6 +243,11 @@ export function ejecutarBucle(entorno: Entorno, peticion: PeticionDominio): Resu
         ? aceptar({})
         : cambiosDeRango(entorno, situacion, { dominio: peticion.dominio, entonces });
     if (!cambios.ok) return cambios;
-    return aceptar(presentar(situacion, bucle, { calibracion, repasos: repasos.valor, cambiosDeRango: cambios.valor }));
+    const { objetivos } = situacion.contenido;
+    const nombreDe = nombreEIconoDeCadaObjetivo(entorno.dependencias, peticion.dominio, objetivos);
+    const nombres = Object.fromEntries(objetivos.map(({ id }) => [id, nombreDe(id).nombre]));
+    return aceptar(
+      presentar(situacion, bucle, { calibracion, repasos: repasos.valor, cambiosDeRango: cambios.valor, nombres }),
+    );
   });
 }

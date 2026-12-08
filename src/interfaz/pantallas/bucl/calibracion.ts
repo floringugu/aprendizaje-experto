@@ -1,7 +1,7 @@
 import type { Calibracion, Silueta, Tarjeta } from '../../../aplicacion/bucl/bucle.ts';
 import type { ModeloDeBucle } from '../../../aplicacion/pant/pantalla-bucle.ts';
 import { escapar } from '../../render/documento.ts';
-import { etiquetaDelPaso } from './marco.ts';
+import { etiquetaDelPaso, nombreDelObjetivo } from './marco.ts';
 
 // El paso 2 del bucle semanal, «Calibración» (CALI-4 a CALI-6): enseña lo que dé `ejecutarBucle`, con o sin siluetas o
 // tarjetas (`docs/tickets/bucl-pantallas.md`, «## Diseño» y la duda de abrir tarjetas). Maqueta:
@@ -50,14 +50,14 @@ function cifrasDeLaSemana(calibracion: Calibracion): string {
 }
 
 /** Una tarjeta: el objetivo, el ítem y si sigue en pie. Sin enlace: no se abren (duda del ticket). */
-function itemDeTarjeta(tarjeta: Tarjeta): string {
-  return `<li>${escapar(tarjeta.objetivo)}: ${escapar(tarjeta.item)} ${MARCA_DE_TARJETA[tarjeta.estado]}</li>`;
+function itemDeTarjeta(tarjeta: Tarjeta, nombres: ModeloDeBucle['nombres']): string {
+  return `<li>${escapar(nombreDelObjetivo(nombres, tarjeta.objetivo))}: ${escapar(tarjeta.item)} ${MARCA_DE_TARJETA[tarjeta.estado]}</li>`;
 }
 
 /** El recuento (si lo hay) y la lista de tarjetas. */
-function tarjetasDeLaPrueba(calibracion: Calibracion): string {
+function tarjetasDeLaPrueba(calibracion: Calibracion, nombres: ModeloDeBucle['nombres']): string {
   const recuento = calibracion.recuento === undefined ? '' : `<p>${escapar(calibracion.recuento)}</p>`;
-  return `${recuento}<ul class="lista">${calibracion.tarjetas.map(itemDeTarjeta).join('')}</ul>`;
+  return `${recuento}<ul class="lista">${calibracion.tarjetas.map((tarjeta) => itemDeTarjeta(tarjeta, nombres)).join('')}</ul>`;
 }
 
 /** El dibujo de una silueta: el relleno (acierto) dentro del contorno (confianza), a escala 0-100, y su frase. */
@@ -81,9 +81,9 @@ function siluetaDelGrupo(silueta: Silueta): string {
 }
 
 /** Lo que enseña la ficha tras las cifras: las tarjetas, si no las siluetas con su leyenda, si no el aviso. */
-function pantallaDeCalibracion(calibracion: Calibracion): string {
+function pantallaDeCalibracion(calibracion: Calibracion, nombres: ModeloDeBucle['nombres']): string {
   if (calibracion.tarjetas.length > 0) {
-    return tarjetasDeLaPrueba(calibracion);
+    return tarjetasDeLaPrueba(calibracion, nombres);
   }
   if (calibracion.siluetas.length > 0) {
     return LEYENDA_DE_SILUETAS + calibracion.siluetas.map(siluetaDelGrupo).join('');
@@ -100,7 +100,7 @@ function pantallaDeCalibracion(calibracion: Calibracion): string {
  *    `<div class="cifra"><span class="cifra__valor">…</span><span class="cifra__nombre">…</span></div>`: «72 %» «confianza
  *    media», «64 %» «acierto», y la diferencia con signo «+8», «−3» (signo menos U+2212) o «0», «puntos de diferencia».
  * 2. Con `calibracion.tarjetas` no vacías (van antes que las siluetas): `<p>` con `calibracion.recuento` (si lo hay) y
- *    `<ul class="lista">`, un `<li>` por tarjeta con el objetivo, el ítem y `<span class="marca marca--hecho">Sigue en
+ *    `<ul class="lista">`, un `<li>` por tarjeta con el nombre del objetivo (`modelo.nombres`; sin él, su id), el ítem y `<span class="marca marca--hecho">Sigue en
  *    pie</span>` (`sigue_en_pie`) o `<span class="marca marca--aviso">Fallada en la prueba</span>` (`fallada_en_la_prueba`).
  *    Sin enlaces: no se abren (duda del ticket).
  * 3. Si no hay tarjetas y sí `calibracion.siluetas`: la leyenda (`<ul class="silueta__leyenda">`: «confianza», con
@@ -121,6 +121,6 @@ export function cuerpoDeCalibracion(modelo: ModeloDeBucle): string {
   return (
     `<article class="ficha"><p class="etiqueta texto-suave">${etiquetaDelPaso(modelo.pasos, 'calibracion')}</p>` +
     '<h2 class="ficha__texto">Confianza y acierto de esta semana</h2>' +
-    `${cifrasDeLaSemana(modelo.calibracion)}${pantallaDeCalibracion(modelo.calibracion)}</article>`
+    `${cifrasDeLaSemana(modelo.calibracion)}${pantallaDeCalibracion(modelo.calibracion, modelo.nombres)}</article>`
   );
 }

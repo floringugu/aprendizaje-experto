@@ -18,6 +18,7 @@ function modelo(plan: Partial<ModeloDeBucle['plan']>): ModeloDeBucle {
   return {
     paso: 'revision_plan',
     pasos: PASOS_DEL_BUCLE,
+    nombres: {},
     resultados: [],
     calibracion: { hayRespuestas: false, siluetas: [], tarjetas: [], textos: [] },
     ajuste: { primerBucle: false, cambios: [], siguenIgual: [] },

@@ -17,10 +17,11 @@ const PLAN_DE_RELLENO: ModeloDeBucle['plan'] = {
   recordatorioSueno: false,
 };
 
-function modelo(calibracion: Partial<Calibracion>): ModeloDeBucle {
+function modelo(calibracion: Partial<Calibracion>, nombres: ModeloDeBucle['nombres'] = {}): ModeloDeBucle {
   return {
     paso: 'calibracion',
     pasos: PASOS_DEL_BUCLE,
+    nombres,
     resultados: [],
     calibracion: { hayRespuestas: true, siluetas: [], tarjetas: [], textos: [], ...calibracion },
     ajuste: { primerBucle: true, cambios: [], siguenIgual: [] },
@@ -118,6 +119,15 @@ describe('cuerpoDeCalibracion', () => {
       expect(html).toContain('O1: Ítem 1 <span class="marca marca--hecho">Sigue en pie</span>');
       expect(html).toContain('O1: Ítem 2 <span class="marca marca--aviso">Fallada en la prueba</span>');
       expect(html.indexOf('Ítem 1')).toBeLessThan(html.indexOf('Ítem 2'));
+    });
+
+    it('nombran el objetivo por su nombre y no por su id (@PANT-14.1)', () => {
+      const html = cuerpoDeCalibracion(
+        modelo({ tarjetas: [{ objetivo: 'limites', item: 'Ítem 1', estado: 'sigue_en_pie' }] }, { limites: 'Límites' }),
+      );
+
+      expect(html).toContain('Límites: Ítem 1 ');
+      expect(html).not.toContain('limites');
     });
 
     it('sin recuento no ponen el párrafo, y no se abren: sin enlaces (CALI-5)', () => {

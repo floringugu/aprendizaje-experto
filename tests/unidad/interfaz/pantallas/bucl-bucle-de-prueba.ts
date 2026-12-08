@@ -33,6 +33,8 @@ export interface Escenario {
   readonly aciertos?: Readonly<Record<string, number>>;
   /** Los cambios de rango por objetivo que presenta `ejecutarBucle`. */
   readonly cambiosDeRango?: Readonly<Record<string, string>>;
+  /** El nombre de cada objetivo que presenta `ejecutarBucle`; por defecto, ninguno (la ficha cae al id). */
+  readonly nombres?: Readonly<Record<string, string>>;
 }
 
 /** Lo que han recibido los casos de uso, y el orden en que los han llamado. */
@@ -50,6 +52,7 @@ export function resultadoDelBucle(escenario: Escenario): ResultadoBucle {
     resultados: {
       aciertoSinAyudaPorObjetivo: escenario.aciertos ?? {},
       ...(escenario.cambiosDeRango === undefined ? {} : { cambiosDeRangoPorObjetivo: escenario.cambiosDeRango }),
+      nombresPorObjetivo: escenario.nombres ?? {},
       pideAutoevaluacion: false,
     },
     calibracion: { hayRespuestas: false, siluetas: [], tarjetas: [], textos: [] },
