@@ -59,13 +59,10 @@ Then('la petición a la IA lleva un PDF con las {int} páginas de {texto}', (tot
   comprobarPaginasDelPdf(peticionALaIa().pdf, 1, total);
 });
 
-Then(
-  'la petición a la IA lleva un PDF con solo {trozo}',
-  ({ desde, hasta, documento }: Trozo) => {
-    assert.equal(peticionALaIa().documento, documento);
-    comprobarPaginasDelPdf(peticionALaIa().pdf, desde, hasta);
-  },
-);
+Then('la petición a la IA lleva un PDF con solo {trozo}', ({ desde, hasta, documento }: Trozo) => {
+  assert.equal(peticionALaIa().documento, documento);
+  comprobarPaginasDelPdf(peticionALaIa().pdf, desde, hasta);
+});
 
 Then('la petición lleva el texto de esas páginas y no el de las demás', () => {
   const actual = mundo();
@@ -80,14 +77,11 @@ Then('la petición lleva el texto de esas páginas y no el de las demás', () =>
   }
 });
 
-Then(
-  'la petición dice que son {trozo}',
-  ({ desde, hasta, documento }: Trozo) => {
-    const peticion = peticionALaIa();
-    assert.equal(peticion.documento, documento);
-    assert.deepEqual(peticion.paginas, { desde, hasta });
-  },
-);
+Then('la petición dice que son {trozo}', ({ desde, hasta, documento }: Trozo) => {
+  const peticion = peticionALaIa();
+  assert.equal(peticion.documento, documento);
+  assert.deepEqual(peticion.paginas, { desde, hasta });
+});
 
 Then('la petición a la IA lleva un PDF y el texto {texto}, con {texto} delante', (frase: string, marca: string) => {
   const peticion = peticionALaIa();
@@ -110,12 +104,9 @@ async function redactarTrozo(actual: Mundo, { documento, desde, hasta }: Trozo):
   actual.material.redaccion = await actual.aplicacion().redactarBorrador(peticion);
 }
 
-When(
-  'la persona pide un borrador a partir de {trozo}',
-  async (trozo: Trozo) => {
-    await redactarTrozo(mundo(), trozo);
-  },
-);
+When('la persona pide un borrador a partir de {trozo}', async (trozo: Trozo) => {
+  await redactarTrozo(mundo(), trozo);
+});
 
 When(
   'escribe en {texto} «Desde» {int} y «Hasta» {int} y pulsa su «Redactar un borrador»',
