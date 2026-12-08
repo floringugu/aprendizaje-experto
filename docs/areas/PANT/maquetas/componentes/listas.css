@@ -110,4 +110,20 @@
     flex-direction: column;
     gap: 8px;
   }
+
+  /*
+   * Las filas de los niveles de la rúbrica de una tarea (TARE, ticket tare-practica-pantallas): la marca del nivel a la izquierda
+   * y su descriptor al lado, que puede ocupar varias líneas.
+   */
+  .lista--niveles > li {
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 12px;
+
+    & > .marca {
+      flex: none;
+      min-width: 4.5rem;
+      justify-content: center;
+    }
+  }
 }
