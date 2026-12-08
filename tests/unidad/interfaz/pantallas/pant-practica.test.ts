@@ -110,6 +110,23 @@ describe('la página', () => {
   });
 });
 
+describe('MATE-10.7: al abrir la sesión de práctica', () => {
+  it('pide los nombres y los iconos del dominio, sin esperarlos, aunque la IA falle (@MATE-10.7)', () => {
+    const pedirIA = vi.fn(() => Promise.reject(new Error('IA caída')));
+    const base = peticionEmparejada();
+    const peticion = { ...base, aplicacion: { ...base.aplicacion, pedirNombresEIconos: pedirIA } };
+    pedir(peticion, CONSULTA);
+    expect(pedirIA).toHaveBeenCalledExactlyOnceWith({ dominio: DOMINIO_DE_PRUEBA });
+  });
+
+  it('sin dominio no pide nada (@MATE-10.7)', () => {
+    const pedirIA = vi.fn(() => Promise.resolve());
+    const base = peticionEmparejada();
+    pedir({ ...base, aplicacion: { ...base.aplicacion, pedirNombresEIconos: pedirIA } }, '');
+    expect(pedirIA).not.toHaveBeenCalled();
+  });
+});
+
 describe('el feedback entre el POST y el GET', () => {
   it('con paso=feedback enseña el feedback guardado, con precarga y el título de su sesión', () => {
     const base = peticionEmparejada();

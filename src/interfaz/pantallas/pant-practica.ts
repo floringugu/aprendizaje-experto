@@ -4,6 +4,7 @@ import type { Feedback, ItemPresentado, Sesion } from '../../aplicacion/comun/se
 import type { ModeloDePractica } from '../../aplicacion/pant/pantallas.ts';
 import { escapar } from '../render/documento.ts';
 import { RUTA_DEL_DIAGRAMA } from '../render/fichas.ts';
+import { pedirNombresAlAbrir } from '../render/pedir-nombres.ts';
 import type { AccionDePantalla, Pagina, PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
 export { frasesDelFalloNumerico } from './practica/fallo-numerico.ts';
 import { frasesDelFalloNumerico } from './practica/fallo-numerico.ts';
@@ -300,6 +301,7 @@ function paginaDeLaPractica({ aplicacion, dispositivo, parametros }: PeticionDeP
   if (dominio === null) {
     return rechazar('Falta el dominio de la práctica.');
   }
+  pedirNombresAlAbrir(aplicacion, dominio);
   const modelo = abrirLaPractica({ aplicacion, dispositivo }, dominio);
   if (!modelo.ok) {
     return modelo;
