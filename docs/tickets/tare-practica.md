@@ -34,3 +34,10 @@ estado: abierto
 La interfaz es pequeña y oculta el orden y el cálculo de «la siguiente»: quien llama no sabe si hay cursor, y `tare-evaluaciones` solo lee `practicadas`.
 
 **Descartada: un cursor (el índice de la siguiente tarea), con `pedirTarea` avanzándolo.** Es lo más corto de guardar (un número) y `consultarTareas` saldría de «las primeras `n`». Se descarta porque el contenido cambia: al aprobar una tarea de la revisión del material con `antes_de` (MATE-4.11) entra en medio del orden, y el índice haría pasar por practicada una tarea nueva o repetir otra ya hecha. Un conjunto de ids no depende del orden del contenido. Además `tare-evaluaciones` necesita saber si una tarea concreta se practicó, y con un cursor tendría que repetir la cuenta del orden.
+
+## Dudas
+
+**¿Quién arregla el paso de TARE-1.6, que no pasa por el soporte y no por el código?** Respuesta: pendiente.
+- **Hallazgo.** `config/en-rojo/TARE-1.6` sigue en el rojo. El paso «Cuando pide tareas de práctica hasta que no quedan más» (`tests/aceptacion/pasos/borradores-en-sesiones.ts:148`) llama a `actual.aplicacion()` en vez de `actual.listo()`: la preparación pendiente de los «Dado» (la fase «avanzado_experto») no se ejecuta, `pedirTarea` rechaza con `fase_no_avanzada` y el «Entonces» falla con «No se le presentó nada a la persona» (`borradores-en-sesiones.ts:70`). Con `listo()` en esa línea, el escenario pasa (comprobado en local y revertido: este carril no toca `tests/aceptacion/`).
+- **Propuesta (recomendada).** Un carril de aceptación cambia esa línea a `actual.listo()` y, con él, se borra `config/en-rojo/TARE-1.6`. El código de TARE ya cumple el escenario (T9, solo del borrador, nunca sale).
+- **Alternativa.** Que `pedirTarea` no exija la fase `avanzado_experto`: se descarta, porque la regla dice «en la fase avanzada» y el escenario TARE-1.1 la pone a propósito.
