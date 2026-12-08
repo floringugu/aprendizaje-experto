@@ -1,5 +1,6 @@
 import type { AjusteAyuda, Calibracion, ResultadoBucle } from '../bucl/bucle.ts';
 import type { ClavePaso } from '../../dominio/bucl/pasos.ts';
+import type { ModeloDeProgreso, ObjetivoDeProgreso } from './pantallas.ts';
 
 // El modelo de las fichas del bucle semanal (BUCL, ticket `bucl-pantallas`): lo que `ejecutarBucle` presenta, con las
 // cuentas de lo que se ve ya hechas. Datos, no HTML: el HTML lo arman `src/interfaz/pantallas/bucl/`. Decisiones en
@@ -9,6 +10,14 @@ import type { ClavePaso } from '../../dominio/bucl/pasos.ts';
 export interface ResultadoDeObjetivo {
   readonly objetivo: string;
   readonly porcentaje: number;
+  /**
+   * Cómo se enseña el objetivo: su nombre y su icono, y el color, la insignia y el candado de su parada (PANT-11, PANT-14), los de su
+   * fila en «Progreso». Sin ella (no hay modelo de «Progreso», o el objetivo no está en él), la ficha enseña el id como nombre y no
+   * pinta parada.
+   */
+  readonly parada?: Pick<ObjetivoDeProgreso, 'nombre' | 'icono' | 'color' | 'insignia' | 'candado'> | undefined;
+  /** Lo que cambió su rango desde el bucle anterior («Series y sucesiones vuelve a Bronce II»), de `cambiosDeRangoPorObjetivo` (BUCL-4). */
+  readonly cambioDeRango?: string | undefined;
 }
 
 /** Lo que cambia la ayuda de un objetivo en el paso 3: «menos» (retira más pasos) o «más» (devuelve alguno). */
@@ -52,18 +61,20 @@ export interface ModeloDeBucle {
 /**
  * El modelo de las fichas a partir de lo que presenta `ejecutarBucle`, sin cambiar nada:
  * - `resultados`: cada objetivo de `aciertoSinAyudaPorObjetivo`, en su orden, con `porcentaje` el acierto por cien
- *   redondeado al entero más cercano (0,9 es 90; 0,745 es 75);
+ *   redondeado al entero más cercano (0,9 es 90; 0,745 es 75); con `progreso` (el «Progreso» del dominio), la `parada` de su fila
+ *   (`nombre`, `icono`, `color`, `insignia` y `candado` del objetivo con ese id; sin fila, sin `parada`); y con
+ *   `resultado.resultados.cambiosDeRangoPorObjetivo[objetivo]`, el `cambioDeRango`;
  * - `ajuste.cambios`: cada `AjusteAyuda` de `ajustes`, en su orden: `menos` si `pasosRetiradosDespues` es mayor que
  *   `pasosRetiradosAntes` (retira más pasos, o sea, menos ayuda) y `mas` si es menor;
  * - `ajuste.siguenIgual` y `ajuste.primerBucle`, como dicen sus comentarios;
  * - `paso`, `pasos`, `calibracion`, `repasos` y `plan`, tal cual.
  */
-export function modeloDelBucle(resultado: ResultadoBucle): ModeloDeBucle {
+export function modeloDelBucle(resultado: ResultadoBucle, progreso?: ModeloDeProgreso): ModeloDeBucle {
   const cambios = resultado.ajustes.map(cambioDeAyuda);
   return {
     paso: resultado.pasoActual,
     pasos: resultado.pasos,
-    resultados: resultadosPorObjetivo(resultado.resultados.aciertoSinAyudaPorObjetivo),
+    resultados: resultadosPorObjetivo(resultado, progreso),
     calibracion: resultado.calibracion,
     ajuste: {
       primerBucle: !resultado.revisionPlan.puedeConfirmarAnterior,
@@ -78,12 +89,30 @@ export function modeloDelBucle(resultado: ResultadoBucle): ModeloDeBucle {
 // Para redondear a entero un porcentaje; como en `pant-practica.ts`, el 100 no se escribe suelto.
 const CIEN = Number('100');
 
-/** Un objetivo por clave, en su orden, con el acierto (fracción de 0 a 1) pasado a entero de 0 a 100. */
-function resultadosPorObjetivo(aciertos: Readonly<Record<string, number>>): ResultadoDeObjetivo[] {
-  return Object.entries(aciertos).map(([objetivo, fraccion]) => ({
-    objetivo,
-    porcentaje: Math.round(fraccion * CIEN),
-  }));
+/** Un objetivo por clave, en su orden, con el acierto (fracción de 0 a 1) pasado a entero de 0 a 100, su parada y su cambio de rango. */
+function resultadosPorObjetivo(
+  resultado: ResultadoBucle,
+  progreso: ModeloDeProgreso | undefined,
+): ResultadoDeObjetivo[] {
+  const cambios = resultado.resultados.cambiosDeRangoPorObjetivo;
+  return Object.entries(resultado.resultados.aciertoSinAyudaPorObjetivo).map(([objetivo, fraccion]) => {
+    const fila = progreso?.objetivos.find((candidato) => candidato.objetivo === objetivo);
+    return {
+      objetivo,
+      porcentaje: Math.round(fraccion * CIEN),
+      parada:
+        fila === undefined
+          ? undefined
+          : {
+              nombre: fila.nombre,
+              icono: fila.icono,
+              color: fila.color,
+              insignia: fila.insignia,
+              candado: fila.candado,
+            },
+      cambioDeRango: cambios?.[objetivo],
+    };
+  });
 }
 
 /**
