@@ -64,6 +64,13 @@ export interface CasosDeTareas extends CasosDeExamenFinal {
   pedirTarea(peticion: PeticionDominio): Resultado<TareaPresentada>;
   consultarTareas(peticion: PeticionDominio): Resultado<readonly TareaListada[]>;
   /**
+   * Una tarea ya practicada, tal como la presenta `pedirTarea` (enunciado, rúbrica y `fuente` si la tiene), para volver a
+   * abrirla y entregar su trabajo (decisión 4 de `tare-practica-pantallas`). Solo lee: no marca nada ni exige fase. Rechaza con
+   * `CAUSA_TAREA_DESCONOCIDA` si la tarea no existe en el contenido aprobado y con `CAUSA_TAREA_NO_PRACTICADA` si la persona
+   * aún no la ha practicado (`corregir-tarea.ts`).
+   */
+  consultarTarea(peticion: { readonly dominio: string; readonly tarea: string }): Resultado<TareaPresentada>;
+  /**
    * La persona entrega su trabajo de una tarea que ya se le presentó (si no, se rechaza) y la IA lo corrige con el mismo
    * método que las preguntas abiertas del examen (`corregirRespuesta` de `IaDeExamenes`, `correcciones_por_pregunta_abierta`
    * veces, mediana por criterio, nota dudosa con `diferencia_maxima_nota_dudosa`). La corrección sustituye a la anterior de

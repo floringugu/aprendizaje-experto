@@ -1,9 +1,11 @@
+import type { Fase } from '../mast/dominio.ts';
 import { CAUSA_SIN_NADA_APROBADO, type Entorno } from '../comun/estado.ts';
 import { abrirDominio } from '../diag/diagnostico.ts';
 import { leerDominios } from '../mate/indice-de-dominios.ts';
 import { consultarProgreso } from '../mast/progreso.ts';
 import { consultarRangoDeDominio } from '../mast/rangos.ts';
 import { consultarRepasos } from '../plan/repasos.ts';
+import { consultarTareas } from '../tare/practica.ts';
 import { crearCasosDeExamenFinal } from '../tare/examen-final.ts';
 import { tomarElAviso } from './aviso.ts';
 import type { DominioDeHoy, ModeloDeHoy } from './pantallas.ts';
@@ -20,6 +22,8 @@ import { tomarLaTarjeta } from './tarjeta-de-rangos.ts';
  *   `consultarRepasos` dice si hay algún repaso con fecha de ahora (`reloj.ahora()`) o anterior;
  * - en un dominio `en_curso`, `examenFinal` es `ofrecido` si `consultarOfertaExamenFinal` (de `crearCasosDeExamenFinal`,
  *   `src/aplicacion/tare/examen-final.ts`) dice que se ofrece, y `al_dominar_todos` si no, o si rechaza;
+ * - en un dominio `en_curso` y en la fase `avanzado_experto`, `tareas` lleva cuántas tareas de práctica tiene practicadas y cuántas
+ *   hay (`consultarTareas`); en otra fase, o si `consultarTareas` rechaza, sin la clave;
  * - un dominio del índice cuyo aprobado no tiene objetivos (`CAUSA_SIN_NADA_APROBADO`) no sale: se le deshizo su primera aprobación;
  * - si alguno de ellos rechaza (el contenido no cumple el formato), sale como `no_se_puede_abrir` con
  *   su motivo.
@@ -99,6 +103,8 @@ function dominioEnCurso(entorno: Entorno, dominio: string): DominioDeHoy {
     // Una fecha igual a ahora ya toca: «de ahora o anterior».
     repasosPendientes: repasos.valor.some((repaso) => repaso.fecha.getTime() <= ahora),
     examenFinal: examenFinalDe(entorno, dominio),
+    // Con `exactOptionalPropertyTypes`, sin tareas no se pone la clave (en vez de `tareas: undefined`).
+    ...tareasDe(entorno, dominio, progreso.valor.fase),
   };
 }
 
@@ -107,4 +113,23 @@ function dominioEnCurso(entorno: Entorno, dominio: string): DominioDeHoy {
 function examenFinalDe(entorno: Entorno, dominio: string): 'ofrecido' | 'al_dominar_todos' {
   const oferta = crearCasosDeExamenFinal(entorno).consultarOfertaExamenFinal({ dominio });
   return oferta.ok && oferta.valor.ofrecido ? 'ofrecido' : 'al_dominar_todos';
+}
+
+// Las tareas de práctica en Hoy: solo en la fase `avanzado_experto` (la única que las ofrece) y solo si la consulta acepta.
+// Devuelve el trozo a esparcir en el dominio, vacío si no hay nada que enseñar.
+function tareasDe(
+  entorno: Entorno,
+  dominio: string,
+  fase: Fase,
+): { readonly tareas?: { readonly practicadas: number; readonly total: number } } {
+  if (fase !== 'avanzado_experto') {
+    return {};
+  }
+  const lista = consultarTareas(entorno, { dominio });
+  if (!lista.ok) {
+    return {};
+  }
+  return {
+    tareas: { practicadas: lista.valor.filter(({ practicada }) => practicada).length, total: lista.valor.length },
+  };
 }
