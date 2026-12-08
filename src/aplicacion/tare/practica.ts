@@ -4,6 +4,7 @@ import type { TareaContenido } from '../comun/contenido.ts';
 import { enDominio, type Entorno } from '../comun/estado.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import { aceptar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
+import { tareaPracticada } from './corregir-tarea.ts';
 import type { TareaListada, TareaPresentada } from './tareas.ts';
 
 /** La `causa` del rechazo de `pedirTarea` fuera de la fase `avanzado_experto`. */
@@ -54,4 +55,21 @@ export function consultarTareas(entorno: Entorno, peticion: PeticionDominio): Re
   return enDominio(entorno, peticion.dominio, ({ contenido, estado }) =>
     aceptar(contenido.tareas.map(({ id }) => ({ tarea: id, practicada: estado.tareas.practicadas.has(id) }))),
   );
+}
+
+/**
+ * Una tarea ya practicada, presentada igual que `pedirTarea` (`presentar`: enunciado, rúbrica, `fuente` si la tiene y
+ * `pideAutoevaluacion` `false`). No marca nada ni mira la fase. Rechaza con `CAUSA_TAREA_DESCONOCIDA` si `peticion.tarea` no
+ * es un `id` del contenido aprobado, y con `CAUSA_TAREA_NO_PRACTICADA` si la persona aún no la ha practicado (los dos de
+ * `corregir-tarea.ts`, con el mismo texto que `entregarTrabajoDeTarea`).
+ */
+export function consultarTarea(
+  entorno: Entorno,
+  peticion: { readonly dominio: string; readonly tarea: string },
+): Resultado<TareaPresentada> {
+  return enDominio(entorno, peticion.dominio, ({ contenido, estado }) => {
+    const practicada = tareaPracticada(contenido.tareas, estado.tareas.practicadas, peticion.tarea);
+    // Sin `marcar` ni mirar la fase: solo se vuelve a enseñar lo que ya se presentó.
+    return practicada.ok ? aceptar(presentar(practicada.valor)) : practicada;
+  });
 }

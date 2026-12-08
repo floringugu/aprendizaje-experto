@@ -3,7 +3,7 @@ import { evaluarNivelExperto } from './nivel-experto.ts';
 import { empezarExamenFinal } from './escribir-examen.ts';
 import { consultarCorreccionDeTarea, entregarTrabajoDeTarea } from './corregir-tarea.ts';
 import { crearCasosDeExamenFinal } from './examen-final.ts';
-import { consultarTareas, pedirTarea } from './practica.ts';
+import { consultarTarea, consultarTareas, pedirTarea } from './practica.ts';
 import type { CasosDeTareas } from './tareas.ts';
 
 /**
@@ -13,6 +13,7 @@ export function crearCasosDeTareas(entorno: Entorno): CasosDeTareas {
   return {
     pedirTarea: (peticion) => pedirTarea(entorno, peticion),
     consultarTareas: (peticion) => consultarTareas(entorno, peticion),
+    consultarTarea: (peticion) => consultarTarea(entorno, peticion),
     entregarTrabajoDeTarea: (peticion) => entregarTrabajoDeTarea(entorno, peticion),
     consultarCorreccionDeTarea: (peticion) => consultarCorreccionDeTarea(entorno, peticion),
     ...crearCasosDeExamenFinal(entorno),

@@ -75,6 +75,28 @@ function tareaQueSePuedeEntregar(
   practicadas: ReadonlySet<string>,
   { tarea, trabajo }: PeticionDeTrabajo,
 ): Resultado<TareaContenido> {
+  const practicada = tareaPracticada(tareas, practicadas, tarea);
+  if (!practicada.ok) {
+    return practicada;
+  }
+  if (estaEnBlanco(trabajo)) {
+    return rechazarPorCausa(
+      CAUSA_TRABAJO_EN_BLANCO,
+      `El trabajo de la tarea ${tarea} está en blanco: escribe algo antes de entregarlo.`,
+    );
+  }
+  return aceptar(practicada.valor);
+}
+
+/**
+ * La tarea del contenido con ese `id`, o el rechazo si no existe (`CAUSA_TAREA_DESCONOCIDA`) o la persona aún no la
+ * practicó (`CAUSA_TAREA_NO_PRACTICADA`). Se comparte con `consultarTarea` para que los dos rechacen con el mismo texto.
+ */
+export function tareaPracticada(
+  tareas: readonly TareaContenido[],
+  practicadas: ReadonlySet<string>,
+  tarea: string,
+): Resultado<TareaContenido> {
   const encontrada = tareas.find(({ id }) => id === tarea);
   if (encontrada === undefined) {
     return rechazarPorCausa(CAUSA_TAREA_DESCONOCIDA, `La tarea ${tarea} no existe en este dominio.`);
@@ -83,12 +105,6 @@ function tareaQueSePuedeEntregar(
     return rechazarPorCausa(
       CAUSA_TAREA_NO_PRACTICADA,
       `La tarea ${tarea} aún no se te ha presentado: no puedes entregarla.`,
-    );
-  }
-  if (estaEnBlanco(trabajo)) {
-    return rechazarPorCausa(
-      CAUSA_TRABAJO_EN_BLANCO,
-      `El trabajo de la tarea ${tarea} está en blanco: escribe algo antes de entregarlo.`,
     );
   }
   return aceptar(encontrada);

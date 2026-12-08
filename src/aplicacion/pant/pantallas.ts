@@ -79,6 +79,12 @@ export type DominioDeHoy =
        * sus objetivos, `al_dominar_todos` si no. Opcional: sin él, Hoy no dice nada del examen final.
        */
       readonly examenFinal?: 'ofrecido' | 'al_dominar_todos' | undefined;
+      /**
+       * Las tareas de práctica del dominio (TARE-1.1, ticket `tare-practica-pantallas`): cuántas lleva practicadas de las que tiene el
+       * contenido aprobado (`consultarTareas`). Solo en la fase `avanzado_experto`, y solo si `consultarTareas` acepta; si no, sin
+       * la clave: Hoy no enseña ni el botón «Tarea de práctica» ni el bloque «Tareas de práctica».
+       */
+      readonly tareas?: { readonly practicadas: number; readonly total: number } | undefined;
     }
   | {
       readonly dominio: string;
