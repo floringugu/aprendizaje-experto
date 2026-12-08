@@ -125,7 +125,12 @@ describe('El aviso en Hoy (@PANT-9.1, @PANT-9.3, @PANT-9.4)', () => {
     const { app, contenidos, dispositivo } = appEmparejada();
     guardar(contenidos, '{"tema":"oscuro","vibracion":false}');
     abrir(app, dispositivo, 'hoy');
-    expect(guardadoEnPreferencias(contenidos)).toStrictEqual({ tema: 'oscuro', vibracion: false, avisoVisto: true });
+    expect(guardadoEnPreferencias(contenidos)).toStrictEqual({
+      tema: 'oscuro',
+      vibracion: false,
+      avisoVisto: true,
+      tarjetaVista: true,
+    });
   });
 });
 

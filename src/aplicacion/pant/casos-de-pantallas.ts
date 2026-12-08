@@ -2,7 +2,6 @@ import type { Entorno } from '../comun/estado.ts';
 import { dominioValido } from '../comun/dominio-valido.ts';
 import type { Ficheros } from '../comun/puertos.ts';
 import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
-import { sinImplementar } from '../comun/sin-implementar.ts';
 import { leerMesa } from '../mate/mesa-guardada.ts';
 import { pendientesDelBorrador, type Pendiente } from '../mate/mesa.ts';
 import { TEXTO_DEL_AVISO } from './aviso.ts';
@@ -10,9 +9,11 @@ import { dispositivoEmparejado } from './emparejamiento.ts';
 import { diagramaDeLaPieza, fichasDelBorrador, type FichaDePieza } from './fichas-del-borrador.ts';
 import { modeloDeHoy } from './pantalla-hoy.ts';
 import { modeloDePractica } from './pantalla-practica.ts';
-import type { CasosDePantallas } from './pantallas.ts';
+import { modeloDeProgreso } from './pantalla-progreso.ts';
+import type { CasosDePantallas, ModeloDeProgreso } from './pantallas.ts';
 import { leerPreferencias } from './preferencias.ts';
 import { selectorDeTema, temaElegido } from './selector-de-tema.ts';
+import { tarjetaDeRangos } from './tarjeta-de-rangos.ts';
 import { leerTemasGuardados } from './temas-guardados.ts';
 
 /**
@@ -71,6 +72,23 @@ function piezaDeUnDominio(ficheros: Ficheros, dominio: string, pieza: string): R
     : aceptar(encontrada);
 }
 
+/** El rechazo de quien no tiene un dispositivo emparejado (PANT-1.2): la pantalla lo reconoce por su `causa`. */
+function rechazoSinEmparejar() {
+  return rechazarPorCausa('sin_emparejar', 'Este dispositivo no está emparejado: abre el QR en el PC');
+}
+
+/**
+ * «Progreso» de un dominio (PANT-11): el dominio es obligatorio, como en la Sesión de práctica, y se valida con `dominioValido`
+ * antes de leer nada, porque va dentro de una ruta.
+ */
+function progresoDeUnDominio(entorno: Entorno, dominio: string | undefined): Resultado<ModeloDeProgreso> {
+  if (dominio === undefined) {
+    return rechazar('Falta el dominio de «Progreso».');
+  }
+  const valido = dominioValido(dominio);
+  return valido.ok ? modeloDeProgreso(entorno, valido.valor) : valido;
+}
+
 /** Los casos de las pantallas (PANT-1.2): sin dispositivo emparejado no se ve nada. */
 export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (entorno) => {
   const { ficheros } = entorno.dependencias;
@@ -78,7 +96,7 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
   return {
     abrirPantalla: ({ dispositivo, pantalla, dominio }) => {
       if (!dispositivoEmparejado(ficheros, dispositivo)) {
-        return rechazarPorCausa('sin_emparejar', 'Este dispositivo no está emparejado: abre el QR en el PC');
+        return rechazoSinEmparejar();
       }
       if (pantalla === 'hoy') {
         return aceptar(modeloDeHoy(entorno));
@@ -96,14 +114,16 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
       }
       // Las pantallas de un dominio, `progreso` y `practica`, sin él no tienen nada que enseñar.
       if (pantalla === 'progreso') {
-        return sinImplementar();
+        return progresoDeUnDominio(entorno, dominio);
       }
       // `practica` es de un dominio: sin él no hay nada que presentar.
       return dominio === undefined
         ? rechazar('Falta el dominio de la Sesión de práctica.')
         : modeloDePractica(entorno, dominio);
     },
-    tarjetaDeRangos: sinImplementar,
+    // El «?» de «Progreso» (PANT-12.6): el texto de ahora, haya visto ya la tarjeta la persona o no. No la da por vista.
+    tarjetaDeRangos: ({ dispositivo }) =>
+      dispositivoEmparejado(ficheros, dispositivo) ? aceptar(tarjetaDeRangos(entorno)) : rechazoSinEmparejar(),
     fichasDelBorrador: ({ dominio }) => fichasDeUnDominio(ficheros, dominio),
     diagramaDeLaPieza: ({ dominio, pieza }) => diagramaDeUnaPieza(ficheros, dominio, pieza),
     piezaDelBorrador: ({ dominio, pieza }) => piezaDeUnDominio(ficheros, dominio, pieza),

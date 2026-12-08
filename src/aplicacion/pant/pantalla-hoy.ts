@@ -2,11 +2,14 @@ import { CAUSA_SIN_NADA_APROBADO, type Entorno } from '../comun/estado.ts';
 import { abrirDominio } from '../diag/diagnostico.ts';
 import { leerDominios } from '../mate/indice-de-dominios.ts';
 import { consultarProgreso } from '../mast/progreso.ts';
+import { consultarRangoDeDominio } from '../mast/rangos.ts';
 import { consultarRepasos } from '../plan/repasos.ts';
 import { crearCasosDeExamenFinal } from '../tare/examen-final.ts';
 import { tomarElAviso } from './aviso.ts';
 import type { DominioDeHoy, ModeloDeHoy } from './pantallas.ts';
+import { rangoVisibleDeUnDominio } from './rangos-visibles.ts';
 import { leerTemaElegido } from './selector-de-tema.ts';
+import { tomarLaTarjeta } from './tarjeta-de-rangos.ts';
 
 /**
  * El modelo de Hoy: cada dominio de `leerDominios`, en su orden. Para cada uno, con los casos de uso que ya
@@ -31,13 +34,16 @@ import { leerTemaElegido } from './selector-de-tema.ts';
 export function modeloDeHoy(entorno: Entorno): ModeloDeHoy {
   const { ficheros } = entorno.dependencias;
   const dominios = leerDominios(ficheros);
+  // Primero el aviso y justo detrás la tarjeta de los rangos (PANT-12.1): cada una se da por vista al devolverse.
   const aviso = tomarElAviso(ficheros);
+  const tarjeta = tomarLaTarjeta(entorno, ficheros);
   return {
     pantalla: 'hoy',
     tema: leerTemaElegido(ficheros),
     dominios: dominios.flatMap((dominio) => dominioDeHoy(entorno, dominio) ?? []),
     // Con `exactOptionalPropertyTypes` el modelo sin aviso no lleva la clave, en vez de `aviso: undefined`.
     ...(aviso === undefined ? {} : { aviso }),
+    ...(tarjeta === undefined ? {} : { tarjetaDeRangos: tarjeta }),
   };
 }
 
@@ -54,14 +60,15 @@ function dominioDeHoy(entorno: Entorno, dominio: string): DominioDeHoy | undefin
   }
   // Con el diagnóstico pendiente no se enseña nada más del dominio: lo primero es el diagnóstico (DIAG-1.1).
   if (apertura.valor.diagnosticoPendiente) {
-    return { dominio, estado: 'diagnostico_pendiente' };
+    // Sin fase todavía: gris y sin nombre de rango (PANT-10.2).
+    return { dominio, estado: 'diagnostico_pendiente', rango: rangoVisibleDeUnDominio(undefined) };
   }
   return dominioEnCurso(entorno, dominio);
 }
 
 // Un dominio cuyo contenido no se pudo leer: sale con el motivo, para que la persona sepa qué fichero revisar.
 function noSePuedeAbrir(dominio: string, motivo: string): DominioDeHoy {
-  return { dominio, estado: 'no_se_puede_abrir', motivo };
+  return { dominio, estado: 'no_se_puede_abrir', motivo, rango: rangoVisibleDeUnDominio(undefined) };
 }
 
 // Un dominio con el diagnóstico hecho. `abrirDominio` ya leyó el contenido, y aun así se comprueba el rechazo de
@@ -75,11 +82,18 @@ function dominioEnCurso(entorno: Entorno, dominio: string): DominioDeHoy {
   if (!repasos.ok) {
     return noSePuedeAbrir(dominio, repasos.motivo);
   }
+  const rango = consultarRangoDeDominio(entorno, { dominio });
+  if (!rango.ok) {
+    return noSePuedeAbrir(dominio, rango.motivo);
+  }
   const ahora = entorno.dependencias.reloj.ahora().getTime();
   return {
     dominio,
     estado: 'en_curso',
     fase: progreso.valor.fase,
+    // La fase con su nombre y su color (PANT-10.1) y, al tocar el dominio, la pantalla «Progreso» (PANT-10.3).
+    rango: rangoVisibleDeUnDominio(rango.valor.rango),
+    alTocar: { pantalla: 'progreso', dominio },
     // Solo el estado de cada objetivo, en el orden del contenido: lo demás del progreso no sale en Hoy.
     objetivos: progreso.valor.objetivos.map(({ objetivo, estado }) => ({ objetivo, estado })),
     // Una fecha igual a ahora ya toca: «de ahora o anterior».

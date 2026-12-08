@@ -12,6 +12,8 @@ import { escribirMesa, item, mesaDe, objetivo } from '../comun/revision-fabricas
 
 const DOMINIO = 'ficticio';
 const OBJETIVOS = ['O3', 'O1', 'O2'];
+/** Cuántas veces lee el contenido Hoy antes de preguntar por la oferta: abrir, progreso, repasos y rango del dominio. */
+const LECTURAS_ANTES_DE_LA_OFERTA = 4;
 const MESA = mesaDe({}, { objetivos: OBJETIVOS.map((id) => objetivo(id)), items: [item('H1')] });
 
 /** Un entorno con `ficticio` guardado y apuntado, y la persona en la fase `intermedio` con los objetivos dados dominados. */
@@ -46,12 +48,14 @@ describe('modeloDeHoy: el examen final de un dominio en curso (@TARE-2.1, @TARE-
 
   it('si la consulta de la oferta rechaza, el dominio sigue en curso y sale como al dominar todos', () => {
     const ficheros = ficherosConElDominio();
-    // Las tres primeras lecturas del contenido (abrir, progreso y repasos) lo ven; la de la oferta ya no.
+    // Las cuatro primeras lecturas del contenido (abrir, progreso, repasos y rango del dominio) lo ven; la de la oferta ya no.
     let lecturas = 0;
     const sinContenidoAlFinal: Ficheros = {
       leer: (ruta) => {
         lecturas += ruta === `contenido/${DOMINIO}.json` ? 1 : 0;
-        return ruta === `contenido/${DOMINIO}.json` && lecturas > OBJETIVOS.length ? undefined : ficheros.leer(ruta);
+        return ruta === `contenido/${DOMINIO}.json` && lecturas > LECTURAS_ANTES_DE_LA_OFERTA
+          ? undefined
+          : ficheros.leer(ruta);
       },
       escribir: (ruta, bytes) => {
         ficheros.escribir(ruta, bytes);
