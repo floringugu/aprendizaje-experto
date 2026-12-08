@@ -2,13 +2,13 @@
 // más difícil. Sin estado: quien llama le da el orden y lo practicado.
 
 /**
- * El primer id de `ids` (las tareas aprobadas, en el orden del contenido) que no está en `practicadas`; `undefined` si
- * todas lo están o `ids` está vacío. Un id de `practicadas` que no está en `ids` (una tarea que salió del contenido) no
- * cuenta ni estorba.
+ * La primera de `tareas` (las aprobadas, en el orden del contenido) cuyo id no está en `practicadas`; `undefined` si
+ * todas lo están o no hay ninguna. Un id de `practicadas` que no es de ninguna tarea (salió del contenido) no cuenta
+ * ni estorba.
  */
-export function siguienteTareaPorPracticar(
-  ids: readonly string[],
+export function siguienteTareaPorPracticar<T extends { readonly id: string }>(
+  tareas: readonly T[],
   practicadas: ReadonlySet<string>,
-): string | undefined {
-  return ids.find((id) => !practicadas.has(id));
+): T | undefined {
+  return tareas.find(({ id }) => !practicadas.has(id));
 }

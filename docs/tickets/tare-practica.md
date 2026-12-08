@@ -3,7 +3,7 @@ fase: impl
 area: TARE
 depende: [PANT, mast-pasos-fase-avanzada, tare-pasos, specs-preguntas-abiertas]
 toca: [src/aplicacion/tare/casos-de-tareas.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/practica.ts, src/aplicacion/tare/estado-tareas.ts, src/aplicacion/mate/orden-de-las-tareas.ts, src/aplicacion/comun/estado-partes.ts, src/aplicacion/comun/persistencia.ts, src/aplicacion/comun/persistencia-tareas.ts, src/aplicacion/comun/persistencia-lectura.ts, src/dominio/tare/, tests/unidad/aplicacion/tare/, tests/unidad/dominio/tare/, tests/unidad/aplicacion/comun/persistencia-tareas.test.ts, config/en-rojo/TARE-1.1, config/en-rojo/TARE-1.4, config/en-rojo/TARE-1.5, config/en-rojo/TARE-1.6, docs/tickets/tare-practica.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # TARE: pedir y listar las tareas de práctica
 
@@ -26,8 +26,8 @@ estado: abierto
 
 **Interfaz elegida: un conjunto de ids practicados, y la siguiente se calcula en cada petición.**
 
-- `src/dominio/tare/orden-de-practica.ts`: `siguienteTareaPorPracticar(ids, practicadas)` (pura): el primer id de `ids` (el orden del contenido aprobado) que no está en `practicadas`, o `undefined` si no queda ninguno. El borrador no entra porque `ids` sale solo del contenido aprobado.
-- `src/aplicacion/tare/estado-tareas.ts`: `TareasDelDominio`, la parte `tareas` de `estado-partes.ts`. Guarda los ids practicados en el orden en que se practicaron. Métodos: `practicadas` (lectura), `marcar(id)` (cuenta como cambio de `progreso.json`, PANT-2, y es idempotente), `restaurar(ids)` (sin contar cambio) y `cambios`. No sabe de contenido ni de fases.
+- `src/dominio/tare/orden-de-practica.ts`: `siguienteTareaPorPracticar(tareas, practicadas)` (pura, genérica sobre `{ id }`): la primera de `tareas` (el contenido aprobado, en su orden) cuyo id no está en `practicadas`, o `undefined` si no queda ninguna. El borrador no entra porque `tareas` sale solo del contenido aprobado.
+- `src/aplicacion/tare/estado-tareas.ts`: `TareasDelDominio`, la parte `tareas` de `estado-partes.ts`. Guarda los ids practicados en el orden en que se practicaron. Métodos: `practicadas` (conjunto de solo lectura), `marcar(id)` (cuenta como cambio de `progreso.json`, PANT-2, y es idempotente), `restaurar(ids)` (sin contar cambio) y `cambios`. No sabe de contenido ni de fases.
 - `src/aplicacion/tare/practica.ts`: los dos casos. `pedirTarea` rechaza fuera de `avanzado_experto` (`causa` `fase_no_avanzada`) y cuando no queda ninguna (`causa` `sin_tareas_por_practicar`); si no, presenta la siguiente con su enunciado, su rúbrica, su `fuente` (el texto profesional, TARE-1.5) y `pideAutoevaluacion: false`, y la marca. `consultarTareas` lista todas las del contenido en su orden con `practicada`.
 - `src/aplicacion/comun/persistencia-tareas.ts`: `"tareas"?: ["T1", …]` en cada dominio, con el patrón de `persistencia-examen.ts`: una lista vacía no se escribe y un fichero anterior carga sin ninguna practicada. Un id que ya no está en el contenido se conserva en el fichero (no se pierde si el contenido cambia) y no cuenta al listar.
 
