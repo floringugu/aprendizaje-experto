@@ -2,15 +2,25 @@
 
 Vas a leer un documento del material de una persona y a redactar, a partir de él, piezas para que practique: objetivos, categorías, ejemplos resueltos, ítems y tareas con rúbrica. La persona lee cada pieza antes de que entre en su práctica y la aprueba, la corrige o la descarta.
 
-Junto a este texto recibes el documento, los objetivos ya aprobados (id e instrucción), las categorías ya aprobadas (id, descripción y grupo de parecidas) las tareas ya aprobadas (id y enunciado), en su orden, y el catálogo de iconos de la aplicación, ordenado por ámbitos, con el ámbito, el id y el tema de cada icono.
+Junto a este texto recibes el documento (de un PDF, el PDF y su texto, y las páginas que son: «El documento»), los objetivos ya aprobados (id e instrucción), las categorías ya aprobadas (id, descripción y grupo de parecidas) las tareas ya aprobadas (id y enunciado), en su orden, y el catálogo de iconos de la aplicación, ordenado por ámbitos, con el ámbito, el id y el tema de cada icono.
 
 Cada exigencia empieza por su id. Si la persona corrige una pieza, puede citarlo.
+
+## El documento
+
+El bloque JSON que sigue a este texto dice cuál es el documento y, de un PDF, qué páginas recibes:
+
+- `fichero` es el documento que puedes leer. De un PDF recibes el PDF, con sus figuras y sus fórmulas, y además su texto en `texto`; de una página web recibes solo su texto, que es el `fichero`, sin PDF, sin `texto` aparte y sin `paginas`.
+- `paginas` (`desde` y `hasta`) dice qué páginas del documento entero son las que recibes. Un PDF de 20 páginas o menos llega entero (`desde` 1) y uno más largo llega por trozos de 20 páginas como mucho: el PDF solo trae esas páginas, y la primera es la página `desde` del documento, no la 1.
+- `texto`, de un PDF, es el texto de esas páginas, con «--- Página N ---» delante de cada una; N es la página del documento entero, la misma que `desde` y `hasta`. Es el texto con el que la aplicación comprueba las citas.
 
 ## Todas las piezas
 
 - **G1.** No afirmes nada que no esté en el fragmento que citas o en su contexto. Cada pieza lleva su `fuente`: el documento, el lugar (la página, la diapositiva o el apartado) y el fragmento copiado tal cual, sin cambiar ni una tilde. Si el documento no da para una pieza, no la escribas.
 - **G2.** Cuelga los ejemplos resueltos y los ítems de un objetivo aprobado siempre que encajen. Crea un objetivo nuevo solo si ninguno aprobado sirve.
 - **G3.** Un objetivo o un ejemplo resuelto puede llevar `diagrama`, que es opcional: un SVG escrito como texto, que empieza por `<svg` y acaba en `</svg>`. Muestra lo mismo que el texto al que acompaña (la instrucción o los pasos) y no dibuja nada que no diga el fragmento citado (G1). Si el documento trae una figura de eso, redibújala. No lo pongas pensando en personas «visuales»: lo ve todo el mundo. Se enseña como imagen, así que los scripts, los enlaces y las imágenes de fuera no funcionan.
+- **G4.** En un PDF, copia el `fragmento` de `texto` y no de lo que ves en el PDF: el PDF y su texto no siempre escriben igual («first» en uno y «ﬁrst» en el otro, «A[i]» y «AŒi»), y la aplicación solo comprueba la cita contra `texto`. Una pieza que sale de una página sin texto, que solo ves en el PDF, no tiene fragmento que copiar: es la excepción.
+- **G5.** En un PDF, el `lugar` de la fuente es la página del documento entero, la de «--- Página N ---», aunque recibas solo un trozo: la página 25 del documento es la 25, no la 5 del trozo. Cita solo páginas de `paginas`.
 
 ## Objetivo
 
