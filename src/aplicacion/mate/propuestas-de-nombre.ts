@@ -286,16 +286,27 @@ export interface IconosDelObjetivo {
 /**
  * El icono elegido y los sugeridos de un objetivo del borrador, o `undefined` si no está en el borrador (MATE-10.17). Se
  * mira primero la propuesta de `propuestas_de_nombre` y, si no hay, la pieza pendiente del borrador con ese id: si
- * están las dos, manda la propuesta. Un objetivo ya aprobado sin propuesta ni pieza pendiente no está «en el borrador».
- * Sin icono (una pieza pendiente sin él) el elegido es `ICONO_DE_RESPALDO`; sin sugeridos, la lista va vacía.
+ * están las dos, manda la propuesta. Un objetivo ya aprobado sin propuesta ni pieza pendiente tampoco está «en el
+ * borrador», salvo que le falte el nombre o el icono: sin IA es la fila que la persona rellena a mano y necesita su
+ * catálogo entero (MATE-10.14). Sin icono el elegido es `ICONO_DE_RESPALDO`; sin sugeridos, la lista va vacía.
  */
 export function rejillaDelObjetivo(mesa: Mesa, objetivo: string): IconosDelObjetivo | undefined {
-  const origen = propuestaDe(mesa, objetivo) ?? mesa.borrador.objetivos.find(({ id }) => id === objetivo);
+  const origen =
+    propuestaDe(mesa, objetivo) ??
+    mesa.borrador.objetivos.find(({ id }) => id === objetivo) ??
+    aprobadoSinNombre(mesa, objetivo);
   if (origen === undefined) {
     return undefined;
   }
   // La propuesta y la pieza pendiente guardan lo mismo con la misma forma: `icono` e `iconos_sugeridos` opcionales.
   return { elegido: origen.icono ?? ICONO_DE_RESPALDO, sugeridos: origen.iconos_sugeridos ?? [] };
+}
+
+/** El objetivo aprobado con ese id al que le falta el nombre o el icono, si lo hay (MATE-10.14). */
+function aprobadoSinNombre(mesa: Mesa, objetivo: string): ObjetivoContenido | undefined {
+  return mesa.aprobado.objetivos.find(
+    ({ id, nombre, icono }) => id === objetivo && (nombre === undefined || icono === undefined),
+  );
 }
 
 /**

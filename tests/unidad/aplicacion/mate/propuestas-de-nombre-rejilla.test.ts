@@ -69,6 +69,18 @@ describe('rejillaDelObjetivo', () => {
     expect(rejillaDelObjetivo(mesa, 'O9')).toBeUndefined();
   });
 
+  it('@MATE-10.14 un objetivo aprobado sin nombre ni icono y sin propuesta da el icono de respaldo y ningún sugerido', () => {
+    const mesa = mesaDe({}, { objetivos: [objetivo('O2'), nombrado('O3')] });
+
+    expect(rejillaDelObjetivo(mesa, 'O2')).toStrictEqual({ elegido: ICONO_DE_RESPALDO, sugeridos: [] });
+  });
+
+  it('@MATE-10.14 un objetivo aprobado al que solo le falta el nombre conserva su icono', () => {
+    const mesa = mesaDe({}, { objetivos: [{ ...objetivo('O2'), icono: 'b1' }] });
+
+    expect(rejillaDelObjetivo(mesa, 'O2')).toStrictEqual({ elegido: 'b1', sugeridos: [] });
+  });
+
   it('@MATE-10.17 no cambia la mesa que se le pasa', () => {
     const mesa = mesaDe({ objetivos: [pendienteConSugeridos('O4')] });
     const antes = JSON.stringify(mesa);
