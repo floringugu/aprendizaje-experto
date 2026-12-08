@@ -1,5 +1,7 @@
 import { BlockList, isIPv4, isIPv6 } from 'node:net';
 import type { NetworkInterfaceInfo } from 'node:os';
+import { aceptar, rechazar } from '../aplicacion/comun/resultado.ts';
+import type { Resultado } from '../aplicacion/comun/resultado.ts';
 
 // Quién puede hablar con el servidor (PANT, «El servidor»). Son funciones puras sobre la dirección remota
 // que da `node:http`; el servidor escucha en `::`, así que una IPv4 llega como `::ffff:192.168.…`.
@@ -119,4 +121,38 @@ export function nombresDelServidor(
     (direccion): direccion is string => direccion !== undefined,
   );
   return { nombre: propios[0] ?? 'localhost', propios };
+}
+
+const FRASE_ORIGEN_QUE_NO_VALE =
+  'ORIGEN no vale: tiene que ser una dirección https:// sin ruta, sin consulta y sin usuario, como https://mi-pc.mi-red.ts.net';
+
+/**
+ * El origen HTTPS por el que se llega al servidor (`ORIGEN`, p. ej. `https://empollatro.tailccf2f7.ts.net`), el que
+ * `tailscale serve` reenvía a `http://127.0.0.1:<puerto>` conservando el `Host` (sin puerto). `undefined` o vacío: no hay
+ * origen y todo sigue como sin él (`aceptar(undefined)`). Con texto: solo vale una URL con esquema `https:` y sin ruta,
+ * consulta ni credenciales (una barra final se tolera), y se devuelve normalizada, sin barra final (`URL.origin`).
+ * Cualquier otra cosa rechaza con una frase que dice qué espera `ORIGEN`: mejor no arrancar que arrancar sin la
+ * redirección ni `Secure` que el dueño creía haber activado.
+ */
+export function origenIndicado(indicado: string | undefined): Resultado<string | undefined> {
+  if (indicado === undefined || indicado === '') {
+    return aceptar(undefined);
+  }
+  // `href === origin + '/'` descarta de una vez la ruta, la consulta, el hash y las credenciales (hasta un `?` o un `#`
+  // sueltos): con cualquiera de ellos, el `href` sería más largo. `URL` ya quita el puerto por defecto y pasa a minúsculas.
+  if (!URL.canParse(indicado)) {
+    return rechazar(FRASE_ORIGEN_QUE_NO_VALE);
+  }
+  const url = new URL(indicado);
+  return url.protocol === 'https:' && url.href === `${url.origin}/`
+    ? aceptar(url.origin)
+    : rechazar(FRASE_ORIGEN_QUE_NO_VALE);
+}
+
+/**
+ * La dirección que lleva el QR (la `direccion` de `Dependencias`, a la que la aplicación añade `/entrar?clave=…`): con
+ * `origen` (de `origenIndicado`), el origen tal cual; sin él, `http://<nombre>:<puerto>`, con `nombre` el de `nombresDelServidor`.
+ */
+export function direccionParaElMovil(origen: string | undefined, nombre: string, puerto: number): string {
+  return origen ?? `http://${nombre}:${String(puerto)}`;
 }

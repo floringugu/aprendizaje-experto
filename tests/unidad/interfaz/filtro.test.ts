@@ -1,9 +1,11 @@
 import type { NetworkInterfaceInfo } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import {
+  direccionParaElMovil,
   direccionPermitida,
   esLoopback,
   nombresDelServidor,
+  origenIndicado,
   primeraIPv4DeTailscale,
   primeraIPv4Privada,
 } from '../../../src/interfaz/filtro.ts';
@@ -206,5 +208,47 @@ describe('nombresDelServidor', () => {
 
   it('sin ninguna: localhost, y ningún Host propio (los de loopback ya valen)', () => {
     expect(nombresDelServidor(undefined, {})).toEqual({ nombre: 'localhost', propios: [] });
+  });
+});
+
+describe('origenIndicado', () => {
+  it.each([undefined, ''])('sin origen (%j): se acepta, sin valor', (indicado) => {
+    expect(origenIndicado(indicado)).toEqual({ ok: true, valor: undefined });
+  });
+
+  it.each([
+    ['https://periciapp.ts.net', 'https://periciapp.ts.net'],
+    ['https://periciapp.ts.net/', 'https://periciapp.ts.net'],
+    ['HTTPS://Periciapp.TS.net', 'https://periciapp.ts.net'],
+    ['https://periciapp.ts.net:443', 'https://periciapp.ts.net'],
+  ])('%s se acepta y se normaliza a %s', (indicado, esperado) => {
+    expect(origenIndicado(indicado)).toEqual({ ok: true, valor: esperado });
+  });
+
+  it.each([
+    'http://periciapp.ts.net',
+    'periciapp.ts.net',
+    'https://periciapp.ts.net/ruta',
+    'https://periciapp.ts.net//',
+    'https://periciapp.ts.net/?x=1',
+    'https://periciapp.ts.net?',
+    'https://periciapp.ts.net/#a',
+    'https://usuario@periciapp.ts.net',
+    'https://usuario:clave@periciapp.ts.net',
+    'ftp://periciapp.ts.net',
+  ])('%s se rechaza con una frase que dice qué espera ORIGEN', (indicado) => {
+    const resultado = origenIndicado(indicado);
+    expect(resultado.ok).toBe(false);
+    expect(resultado.ok ? '' : resultado.motivo).toContain('ORIGEN');
+  });
+});
+
+describe('direccionParaElMovil', () => {
+  it('con origen, el origen tal cual: sin puerto ni nombre', () => {
+    expect(direccionParaElMovil('https://periciapp.ts.net', '100.64.0.7', 3000)).toBe('https://periciapp.ts.net');
+  });
+
+  it('sin origen, http://<nombre>:<puerto>', () => {
+    expect(direccionParaElMovil(undefined, '100.64.0.7', 3000)).toBe('http://100.64.0.7:3000');
   });
 });

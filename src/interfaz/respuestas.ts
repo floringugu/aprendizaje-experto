@@ -8,6 +8,7 @@ import type { Recurso } from './render/pantalla-web.ts';
 
 const { HTTP_STATUS_FORBIDDEN, HTTP_STATUS_MISDIRECTED_REQUEST, HTTP_STATUS_NOT_FOUND, HTTP_STATUS_SEE_OTHER } =
   constants;
+const { HTTP_STATUS_MOVED_PERMANENTLY } = constants;
 const { HTTP_STATUS_INTERNAL_SERVER_ERROR, HTTP_STATUS_METHOD_NOT_ALLOWED, HTTP_STATUS_OK } = constants;
 
 const TEXTO = 'text/plain; charset=utf-8';
@@ -121,6 +122,12 @@ export function enviarMetodoNoPermitido(respuesta: ServerResponse): void {
   enviar(respuesta, { estado: HTTP_STATUS_METHOD_NOT_ALLOWED, tipo: TEXTO, cuerpo: 'Método no permitido.' });
 }
 
+/** Una redirección sin cuerpo: el `estado` (303 o 301) y la cabecera `Location`. */
+function enviarRedireccion(respuesta: ServerResponse, estado: number, destino: string): void {
+  respuesta.setHeader('Location', destino);
+  enviar(respuesta, { estado, tipo: TEXTO, cuerpo: '' });
+}
+
 /** 303 a `destino`, con las cabeceras que se pasen (la cookie del dispositivo). */
 export function redirigir(
   respuesta: ServerResponse,
@@ -130,6 +137,13 @@ export function redirigir(
   for (const [nombre, valor] of Object.entries(cabeceras)) {
     respuesta.setHeader(nombre, valor);
   }
-  respuesta.setHeader('Location', destino);
-  enviar(respuesta, { estado: HTTP_STATUS_SEE_OTHER, tipo: TEXTO, cuerpo: '' });
+  enviarRedireccion(respuesta, HTTP_STATUS_SEE_OTHER, destino);
+}
+
+/**
+ * 301 a `destino`, sin cuerpo: la dirección vieja lleva a la del origen HTTPS (`pant-pantalla-completa`). Va con el
+ * `no-store` de siempre, así que el navegador no recuerda el salto y, si `ORIGEN` se quita, la dirección vieja vuelve a servir.
+ */
+export function redirigirParaSiempre(respuesta: ServerResponse, destino: string): void {
+  enviarRedireccion(respuesta, HTTP_STATUS_MOVED_PERMANENTLY, destino);
 }
