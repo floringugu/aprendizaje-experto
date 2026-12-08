@@ -3,7 +3,7 @@ fase: impl
 area: PANT
 depende: [pant-pasos-rangos, mast-rangos, bucl-rangos, pant-iconos-dibujos]
 toca: [src/aplicacion/pant/, src/aplicacion/comun/aplicacion.ts, src/interfaz/pantallas/pant-*.ts, src/interfaz/pantallas/bucl/, src/interfaz/render/, src/interfaz/cliente/, src/interfaz/publico/, src/interfaz/respuestas.ts, src/interfaz/servidor-http.ts, src/dominio/pant/, tests/unidad/aplicacion/pant/, tests/unidad/interfaz/, tests/unidad/dominio/pant/, docs/areas/PANT/maquetas/, docs/areas/PANT.md, config/en-rojo/PANT-*, docs/deuda-diseno.md, docs/tickets/pant-rangos.md]
-estado: abierto
+estado: hecho
 ---
 # PANT: Hoy con el color de cada fase, la pantalla «Progreso» y la tarjeta de los rangos
 

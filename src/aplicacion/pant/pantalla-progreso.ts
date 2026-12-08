@@ -27,9 +27,10 @@ import { leerTemaElegido } from './selector-de-tema.ts';
  *   `src/aplicacion/mast/rangos.ts` llamado dentro de `enDominio`;
  * - `barra`: solo en Bronce (en los tres niveles). `acierto` es el acierto sin ayuda de `consultarProgreso` (0 si aún no se mide),
  *   `umbral` es `umbral_dominio` y `texto` el acierto en porcentaje entero con «%» tras un espacio: «45 %» (PANT-11.4);
- * - `proximaPrueba`: solo en Plata y en Oro, `AAAA-MM-DD` (en UTC) de `fechasDeRetencion(dominadoDesde, semanas)[n]`, con `n` el
- *   número de pruebas de retención del objetivo que cuentan (las que `pruebaDeRetencionEnCurso` pone en una ventana, como en
- *   `src/dominio/mast/rangos.ts`): Plata, 0; Oro, 1 (PANT-11.5). Sin la fecha, la clave no sale.
+ * - `proximaPrueba`: solo en Plata y en Oro, `AAAA-MM-DD` (en UTC) de la primera de `fechasDeRetencion(dominadoDesde, semanas)` cuya
+ *   ventana no tiene prueba del objetivo (la ventana de cada intento de retención la da `pruebaDeRetencionEnCurso`, como en
+ *   `src/dominio/mast/rangos.ts`; los ítems de una misma prueba cuentan una vez): Plata, la primera; Oro, la segunda (PANT-11.5).
+ *   Sin la fecha, la clave no sale.
  * El modelo lleva el tema elegido (`leerTemaElegido`) y ninguna clave de clasificación, comparación, comunidad, racha ni puntos (PANT-11.7).
  */
 export function modeloDeProgreso(entorno: Entorno, dominio: string): Resultado<ModeloDeProgreso> {
@@ -117,8 +118,8 @@ function barraDeBronce(
   };
 }
 
-// La fecha, `AAAA-MM-DD` en UTC, de la próxima prueba de retención, solo en Plata y en Oro (PANT-11.5). Con `n` pruebas que
-// cuentan hechas, la próxima es la de la posición `n` de las fechas de retención; si ya no hay más, no hay fecha.
+// La fecha, `AAAA-MM-DD` en UTC, de la próxima prueba de retención, solo en Plata y en Oro (PANT-11.5): la primera de las fechas de
+// retención en cuya ventana aún no hay ninguna prueba; si ya las tienen todas, no hay fecha.
 function proximaPrueba(contexto: ContextoDeProgreso, objetivo: string, rango: string | undefined): string | undefined {
   if (rango !== 'Plata' && rango !== 'Oro') {
     return undefined;
@@ -130,12 +131,15 @@ function proximaPrueba(contexto: ContextoDeProgreso, objetivo: string, rango: st
   }
   const semanas = parametroListaNumerica(contexto.entorno.dependencias.leerParametros(), 'retencion_diferida_semanas');
   const fechas = fechasDeRetencion(dominadoDesde, semanas);
-  // Como en `rangoDeObjetivo`: solo cuentan las pruebas que caen en una ventana; una anterior a la primera fecha no cuenta.
-  const hechas = estado.respuestas.intentos.filter(
-    (intento) =>
-      intento.objetivo === objetivo &&
-      intento.contexto === 'retencion' &&
-      pruebaDeRetencionEnCurso(fechas, intento.fecha) !== undefined,
-  ).length;
-  return fechas[hechas]?.toISOString().split('T', 1)[0];
+  // Como en `rangoDeObjetivo`: una prueba cuenta en la ventana que le toca, y una anterior a la primera fecha no cuenta. Una prueba
+  // presenta todos los ítems del objetivo y cada uno es un intento: se cuentan ventanas, no intentos.
+  const conPrueba = new Set(
+    estado.respuestas.intentos
+      .filter((intento) => intento.objetivo === objetivo && intento.contexto === 'retencion')
+      .map((intento) => pruebaDeRetencionEnCurso(fechas, intento.fecha)),
+  );
+  return fechas
+    .find((_, posicion) => !conPrueba.has(posicion))
+    ?.toISOString()
+    .split('T', 1)[0];
 }
