@@ -5,18 +5,18 @@
  */
 export class TareasDelDominio {
   // Un `Set` conserva el orden de inserción, que es el orden en que se practicaron, y no repite ids.
-  private ids: ReadonlySet<string> = new Set();
-  private hechos = 0;
+  private readonly ids = new Set<string>();
+  private cambiosHechos = 0;
 
   /**
    * Los cambios que se guardan en `progreso.json` (PANT-2): uno por cada `marcar` que añade una tarea nueva.
    * `restaurar` no cuenta.
    */
   get cambios(): number {
-    return this.hechos;
+    return this.cambiosHechos;
   }
 
-  /** Los ids practicados, en el orden en que se practicaron. Un conjunto nuevo en cada cambio: quien lo guardó no lo ve crecer. */
+  /** Los ids practicados, en el orden en que se practicaron. */
   get practicadas(): ReadonlySet<string> {
     return this.ids;
   }
@@ -26,14 +26,13 @@ export class TareasDelDominio {
     if (this.ids.has(tarea)) {
       return;
     }
-    // Se sustituye el conjunto en vez de añadir al que ya había: quien guardó `practicadas` no lo ve crecer.
-    this.ids = new Set([...this.ids, tarea]);
-    this.hechos += 1;
+    this.ids.add(tarea);
+    this.cambiosHechos += 1;
   }
 
-  /** Vuelve a poner lo que `progreso.json` tenía guardado, sin contar un cambio ni dejar que quien restaura lo cambie después. */
+  /** Vuelve a poner lo que `progreso.json` tenía guardado, sin contar un cambio. */
   restaurar(practicadas: readonly string[]): void {
-    // `new Set` copia la lista: si quien restaura la cambia después, las practicadas no cambian.
-    this.ids = new Set(practicadas);
+    this.ids.clear();
+    practicadas.forEach((tarea) => this.ids.add(tarea));
   }
 }

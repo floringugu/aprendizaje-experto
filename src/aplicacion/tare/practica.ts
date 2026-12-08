@@ -25,11 +25,7 @@ export function pedirTarea(entorno: Entorno, peticion: PeticionDominio): Resulta
         'Las tareas de práctica llegan en la fase avanzado_experto: primero domina los objetivos del dominio.',
       );
     }
-    const id = siguienteTareaPorPracticar(
-      contenido.tareas.map((candidata) => candidata.id),
-      estado.tareas.practicadas,
-    );
-    const elegida = contenido.tareas.find((candidata) => candidata.id === id);
+    const elegida = siguienteTareaPorPracticar(contenido.tareas, estado.tareas.practicadas);
     if (elegida === undefined) {
       return rechazarPorCausa(
         CAUSA_SIN_TAREAS_POR_PRACTICAR,

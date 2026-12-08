@@ -26,15 +26,6 @@ describe('TareasDelDominio', () => {
     expect(tareas.cambios).toBe(2);
   });
 
-  it('@TARE-1.1 `practicadas` es un conjunto nuevo tras cada cambio: quien guardó el anterior no lo ve crecer', () => {
-    const tareas = new TareasDelDominio();
-    tareas.marcar('T1');
-    const guardado = tareas.practicadas;
-    tareas.marcar('T2');
-    expect([...guardado]).toStrictEqual(['T1']);
-    expect([...tareas.practicadas]).toStrictEqual(['T1', 'T2']);
-  });
-
   it('@TARE-1.1 restaurar pone las tareas guardadas, en su orden, sin contar un cambio', () => {
     const tareas = new TareasDelDominio();
     tareas.restaurar(['T3', 'T1']);
