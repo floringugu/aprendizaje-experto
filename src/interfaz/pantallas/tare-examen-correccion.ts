@@ -2,18 +2,9 @@ import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { posicionDeLaPregunta } from '../../aplicacion/pant/pantalla-examen.ts';
 import type { Pagina, PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
+import { criterioDeLaConsulta } from './tare/consulta.ts';
 import { cuerpoDeCorreccion } from './tare/correccion.ts';
 import { resultadoTrasCorregir, TITULO_DEL_EXAMEN } from './tare/pagina-de-corrigiendo.ts';
-
-const PRIMER_CRITERIO = 1;
-/** Un entero con signo opcional: `Number('')` da 0 y `Number('1.5')` no es entero, así que se mira el texto antes. */
-const ENTERO = /^-?\d+$/u;
-
-/** El `criterio` de la consulta; sin él o con algo que no es un entero, el primero. `cuerpoDeCorreccion` lo acota al rango. */
-function criterioDeLaConsulta(parametros: URLSearchParams): number {
-  const texto = parametros.get('criterio');
-  return texto !== null && ENTERO.test(texto) ? Number(texto) : PRIMER_CRITERIO;
-}
 
 async function paginaDeLaCorreccion({ aplicacion, parametros }: PeticionDePantalla): Promise<Resultado<Pagina>> {
   const dominio = parametros.get('dominio');
