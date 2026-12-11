@@ -1,0 +1,8 @@
+{
+  "descripcion": "Cuántas claves equivocadas seguidas aguanta el servidor antes de dejar de aceptar intentos de emparejar. Con ese número de fallos seguidos, ni la clave buena empareja hasta que pasa el tiempo de bloqueo (MOVI-3).",
+  "valor": 5,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El informe no trata de la seguridad de la red ni del emparejamiento. La clave del QR es de 128 bits y de un solo uso (PANT-1), así que adivinarla no es realista y el límite es una segunda capa para cuando el servidor se ve desde internet por la dirección pública de Funnel. 5 deja margen para que quien está delante del PC se equivoque al escribir o escanee un QR viejo, y corta una prueba de claves a ciegas. Decisión del dueño (08-12-2026, ticket specs-movil, decisión 3: un límite de intentos) con el número del autor, sin evidencia propia."
+}
