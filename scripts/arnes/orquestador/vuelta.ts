@@ -61,6 +61,7 @@ export function ticketRecienAbierto(ticket: Ticket): TicketPropio {
     modelo: modeloDeLaMarcha(ticket.modelo, { actual: undefined, sinAvanzar: 0 }),
     relevos: 0,
     reanudaciones: 0,
+    revisiones: 0,
     sinAvanzar: 0,
     situacion: 'en-marcha',
   };

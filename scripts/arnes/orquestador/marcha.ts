@@ -13,9 +13,20 @@ import { directorioDeWorktree, retirarWorktree } from '../comun/worktrees.ts';
 import { agotada, cuentasDisponibles, entornoDelHijo, sinCuentaDisponible } from './cuentas.ts';
 import { conCuenta, conTicket, sinTicket } from './estado.ts';
 import type { Almacen, TicketPropio } from './estado.ts';
-import { cabeza, lanzarClaude, prDelCarril, sondear } from './procesos.ts';
-import { esParadaDeSesion, queHacer } from './reglas-de-parada.ts';
-import type { Accion } from './reglas-de-parada.ts';
+import { RAMA_DE_ORIGEN } from '../comun/ramas.ts';
+import {
+  cabeza,
+  cambiosDelPr,
+  fusionAutomatica,
+  lanzarClaude,
+  prActual,
+  prDelCarril,
+  sondear,
+  transcriptsDelCarril,
+} from './procesos.ts';
+import { esParadaDeSesion, hayQueQuitarLaFusion, queHacer } from './reglas-de-parada.ts';
+import type { AccionFinal, PrDelCarril } from './reglas-de-parada.ts';
+import { faltasDeLaRevision, leerLaSesion } from './revision.ts';
 import { modeloDeLaMarcha } from './seleccion.ts';
 import type { Fallo, LecturaDelStream } from './stream.ts';
 
@@ -23,11 +34,14 @@ const MINUTO = 60 * 1000;
 /** Cuánto se espera para volver a probar las cuentas cuando ninguna responde por otra cosa que el límite. */
 const PAUSA_SIN_RESPUESTA = 5 * MINUTO;
 
-// La frase de la prueba de humo del 14-11-2026, la de los hijos del 04 al 11-12-2026. Lo que sigue al
-// PR (fusión automática y esperar a la CI) lo pide CLAUDE.md, «Al terminar».
+// La frase de la prueba de humo del 14-11-2026, la de los hijos del 04 al 11-12-2026, y desde el
+// ticket arnes-orquestador-revision, sin la fusión automática: la activa el orquestador cuando ve la
+// revisión del PR (revision.ts).
 export const PETICION =
-  'Haz el ticket de este carril hasta abrir su PR. No hay nadie delante: no preguntes; si necesitas ' +
-  'una decisión del dueño, termina con la marca de decisión pendiente del arnés.';
+  'Haz el ticket de este carril hasta abrir su PR, sin activar su fusión automática: la activa el ' +
+  'orquestador cuando ve tus revisores y, si cambias pantallas, tus capturas de agent-browser. No hay ' +
+  'nadie delante: no preguntes; si necesitas una decisión del dueño, termina con la marca de decisión ' +
+  'pendiente del arnés.';
 export const TRAS_EL_LIMITE = 'La sesión se cortó por el límite de la cuenta. Sigue con el encargo donde lo dejaste.';
 const TRAS_LA_CUENTA = 'La sesión se cortó por un fallo de la cuenta. Sigue con el encargo donde lo dejaste.';
 
@@ -186,16 +200,84 @@ async function lanzarSesion(
   return lectura;
 }
 
-/** Reúne lo que se sabe de la sesión que acaba de terminar y aplica las reglas. */
-async function alTerminar(contexto: Contexto, id: string, { sesion, fallo }: LecturaDelStream): Promise<Accion> {
+/**
+ * Reúne lo que se sabe de la sesión que acaba de terminar y aplica las reglas hasta una acción final:
+ * si la revisión del PR está completa, activa su fusión automática y espera a GitHub, y vuelve a mirar.
+ * Si el ticket vuelve al hijo con la fusión automática activada, se la quita.
+ */
+async function alTerminar(contexto: Contexto, id: string, { sesion, fallo }: LecturaDelStream): Promise<AccionFinal> {
+  const directorio = directorioDeWorktree(contexto.principal, id);
   // Los hooks del carril son los de la carpeta principal, y anotan en su registro (docs/plan.md §5).
   const paradas = leerRegistro(contexto.principal).filter((parada) => parada.sesion === sesion);
   const parada = paradas.map(({ resultado }) => resultado).findLast(esParadaDeSesion);
-  const pr = await prDelCarril(directorioDeWorktree(contexto.principal, id));
-  const { relevos = 0, reanudaciones = 0 } = propio(contexto, id) ?? {};
-  const accion = queHacer({ parada, pr, fallo, relevos, reanudaciones });
+  const { relevos = 0, reanudaciones = 0, revisiones = 0 } = propio(contexto, id) ?? {};
+  let pr = prActual(directorio);
+  let esperado = false;
+  let activada = false;
+  for (;;) {
+    const faltas = faltasDelCarril(directorio, pr);
+    const accion = queHacer({ parada, pr, fallo, faltas, esperado, relevos, reanudaciones, revisiones });
+    if (accion.tipo === 'esperar') {
+      pr = await prDelCarril(directorio);
+      esperado = true;
+      continue;
+    }
+    anotar(contexto, { tipo: 'decision', ticket: id, accion });
+    if (accion.tipo !== 'fusionar') {
+      quitarLaFusionSiHaceFalta(contexto, { id, directorio, accion, pr });
+      return accion;
+    }
+    const motivo = activada
+      ? `GitHub no muestra la fusión automática del PR #${String(accion.pr)} tras activarla`
+      : activarLaFusion(directorio, accion.pr);
+    if (motivo !== undefined) return decidir(contexto, id, { tipo: 'cola', motivo });
+    activada = true;
+    pr = prActual(directorio);
+  }
+}
+
+/** Lo que le falta a la revisión del PR abierto del carril (revision.ts), con sus commits y sus transcripts. */
+function faltasDelCarril(directorio: string, pr: PrDelCarril | undefined): string[] {
+  if (pr?.estado !== 'abierto') return [];
+  const cambios = cambiosDelPr(directorio, { base: RAMA_DE_ORIGEN, cabeza: 'HEAD' });
+  return faltasDeLaRevision(cambios, leerLaSesion(transcriptsDelCarril(directorio)));
+}
+
+/** Activa la fusión automática del PR; si gh falla, devuelve el motivo para la cola. */
+function activarLaFusion(directorio: string, pr: number): string | undefined {
+  const { ok, texto } = fusionAutomatica(directorio, { pr, activar: true });
+  return ok ? undefined : `no se pudo activar la fusión automática del PR #${String(pr)}: ${texto}`;
+}
+
+function decidir(contexto: Contexto, id: string, accion: AccionFinal): AccionFinal {
   anotar(contexto, { tipo: 'decision', ticket: id, accion });
   return accion;
+}
+
+/** Si el ticket vuelve al hijo con la fusión automática activada, se la quita: así no se fusiona sin revisar lo nuevo. */
+function quitarLaFusionSiHaceFalta(
+  contexto: Contexto,
+  {
+    id,
+    directorio,
+    accion,
+    pr,
+  }: {
+    readonly id: string;
+    readonly directorio: string;
+    readonly accion: AccionFinal;
+    readonly pr: PrDelCarril | undefined;
+  },
+): void {
+  if (pr === undefined || !hayQueQuitarLaFusion(accion, pr)) return;
+  const { ok, texto } = fusionAutomatica(directorio, { pr: pr.numero, activar: false });
+  if (!ok) {
+    anotar(contexto, {
+      tipo: 'aviso',
+      ticket: id,
+      texto: `no se pudo quitar la fusión automática del PR #${String(pr.numero)}: ${texto}`,
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -205,7 +287,7 @@ async function alTerminar(contexto: Contexto, id: string, { sesion, fallo }: Lec
 interface Decidido {
   readonly id: string;
   readonly cuenta: string;
-  readonly accion: Accion;
+  readonly accion: AccionFinal;
   /** ¿Tiene la rama del carril commits nuevos tras la sesión? */
   readonly avanzo: boolean;
 }
@@ -227,7 +309,10 @@ function aplicar(contexto: Contexto, { id, cuenta, accion, avanzo }: Decidido): 
       return { tipo: 'nueva' };
     case 'reanudar':
       cambiar((t) => ({ ...t, reanudaciones: t.reanudaciones + 1 }));
-      return reanudar('sigue');
+      return reanudar(accion.frase);
+    case 'revisar':
+      cambiar((t) => ({ ...t, revisiones: t.revisiones + 1 }));
+      return reanudar(accion.frase);
     case 'limite':
       marcarCuenta(contexto, { id, cuenta, fallo: { tipo: 'limite', reinicio: accion.reinicio } });
       return reanudar(TRAS_EL_LIMITE);

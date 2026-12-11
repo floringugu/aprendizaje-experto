@@ -7,14 +7,15 @@
 //
 //   node scripts/arnes/orquestador.ts             la marcha de verdad (lo lanza el servicio)
 //   node scripts/arnes/orquestador.ts --en-seco   qué lanzaría ahora, sin abrir ni escribir nada
+//   node scripts/arnes/orquestador.ts --en-seco --pr <n>   qué haría con el PR n al terminar su sesión
 //   node scripts/arnes/orquestador.ts instalar    escribe el servicio y lo (re)arranca
 import type { ChildProcess } from 'node:child_process';
 import { setTimeout as esperar } from 'node:timers/promises';
-import { carpetaPrincipal } from './comun/checkout.ts';
+import { carpetaPrincipal, leerNombreDeRama } from './comun/checkout.ts';
 import { anotarEnElDiario, carpetaDelOrquestador } from './comun/diario-noche.ts';
 import { prsAbiertos, situacionDelRepositorio } from './comun/estado-tickets.ts';
 import type { Situacion } from './comun/estado-tickets.ts';
-import { traerOrigen } from './comun/ramas.ts';
+import { RAMA_DE_ORIGEN, traerOrigen } from './comun/ramas.ts';
 import { RAIZ } from './comun/raiz.ts';
 import type { Ticket } from './comun/tickets.ts';
 import { abrirWorktree, directorioDeWorktree } from './comun/worktrees.ts';
@@ -22,15 +23,21 @@ import { abrirAlmacen, conTicket } from './orquestador/estado.ts';
 import { llevarTicket, retirar } from './orquestador/marcha.ts';
 import type { Contexto } from './orquestador/marcha.ts';
 import {
+  cabezaDelPr,
+  cambiosDelPr,
   carpetaDeTokens,
   commitDeOrigen,
   leerBateria,
   llegadas,
   medirJuguete,
   prActual,
+  prPorNumero,
   tokenDeGitHub,
+  transcriptsDelCarril,
   tokensDeLosHijos,
 } from './orquestador/procesos.ts';
+import { queHacer } from './orquestador/reglas-de-parada.ts';
+import { faltasDeLaRevision, leerLaSesion, textoDeLaRevision } from './orquestador/revision.ts';
 import { politicaDeBateria } from './orquestador/seleccion.ts';
 import { instalarServicio } from './orquestador/servicio.ts';
 import {
@@ -198,14 +205,57 @@ function enSeco(): number {
   return 0;
 }
 
+/** Los relevos, reanudaciones y revisiones que lleva el ticket según el estado del orquestador; 0 si no es suyo. */
+function contadoresDe(carril: string): { relevos: number; reanudaciones: number; revisiones: number } {
+  const propio = abrirAlmacen(carpetaDelOrquestador(), false)
+    .leer()
+    .tickets.find(({ id }) => id === carril);
+  return {
+    relevos: propio?.relevos ?? 0,
+    reanudaciones: propio?.reanudaciones ?? 0,
+    revisiones: propio?.revisiones ?? 0,
+  };
+}
+
+/**
+ * Qué haría con el PR `numero` si la sesión de su carril acabara ahora sin cambios: lee sus commits
+ * en GitHub (también los de uno ya fusionado) y los transcripts del carril, sin tocar el PR ni el estado.
+ */
+function enSecoConPr(numero: number): number {
+  const problema = traerOrigen(PRINCIPAL);
+  if (problema !== undefined) console.log(`Sigo con lo último que se trajo de origin. ${problema}`);
+  const leido = prPorNumero(PRINCIPAL, numero);
+  if (leido === undefined) {
+    console.error(`gh no encuentra el PR #${String(numero)}.`);
+    return 1;
+  }
+  const { pr, rama } = leido;
+  const carril = leerNombreDeRama(rama)?.carril ?? rama;
+  const cabeza = cabezaDelPr(RAIZ, numero);
+  if (cabeza === undefined) {
+    console.error(`No se pueden traer los commits del PR #${String(numero)}.`);
+    return 1;
+  }
+  const cambios = cambiosDelPr(RAIZ, { base: RAMA_DE_ORIGEN, cabeza });
+  const sesion = leerLaSesion(transcriptsDelCarril(directorioDeWorktree(PRINCIPAL, carril)));
+  const faltas = pr.estado === 'abierto' ? faltasDeLaRevision(cambios, sesion) : [];
+  const base = { parada: 'sin-cambios', pr, fallo: undefined, faltas, esperado: false } as const;
+  const accion = queHacer({ ...base, ...contadoresDe(carril) });
+  console.log(`En seco, el PR #${String(numero)} (${pr.estado}, CI ${pr.ci}), del carril ${carril}.`);
+  console.log(textoDeLaRevision(cambios, sesion).join('\n'));
+  console.log(`Si su sesión acabara ahora sin cambios: ${JSON.stringify(accion)}`);
+  return 0;
+}
+
 async function principal(): Promise<number> {
-  const [orden = ''] = process.argv.slice(2);
+  const [orden = '', opcion, valor] = process.argv.slice(2);
+  if (orden === '--en-seco' && opcion === '--pr') return enSecoConPr(Number(valor));
   if (orden === 'instalar') {
     return instalarServicio({ principal: PRINCIPAL, node: process.execPath, path: process.env['PATH'] ?? '' });
   }
   if (orden === '--en-seco') return enSeco();
   if (orden !== '') {
-    console.error('Uso: node scripts/arnes/orquestador.ts [--en-seco | instalar]');
+    console.error('Uso: node scripts/arnes/orquestador.ts [--en-seco [--pr <n>] | instalar]');
     return 1;
   }
   if (process.env['CLAUDECODE'] !== undefined) {

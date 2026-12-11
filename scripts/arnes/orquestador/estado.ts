@@ -22,6 +22,8 @@ export interface TicketPropio {
   readonly cuenta?: string;
   readonly relevos: number;
   readonly reanudaciones: number;
+  /** Las veces que se le ha pedido lo que le falta a la revisión de su PR. */
+  readonly revisiones: number;
   /** Relevos seguidos sin commits nuevos en la rama del carril. */
   readonly sinAvanzar: number;
   /** «en-marcha»: el orquestador lo lleva; «cola»: espera al dueño, con su carril abierto. */
@@ -98,7 +100,12 @@ function leerEstado(ruta: string, apartarSiEstaRoto: boolean): EstadoDelOrquesta
   try {
     const valor = JSON.parse(readFileSync(ruta, 'utf8')) as Partial<EstadoDelOrquestador>;
     if (!Array.isArray(valor.tickets)) throw new Error('sin «tickets»');
-    return { ...ESTADO_VACIO, ...valor };
+    // Los tickets de antes del ticket arnes-orquestador-revision no traen «revisiones».
+    const tickets = (valor.tickets as (Omit<TicketPropio, 'revisiones'> & { revisiones?: number })[]).map((ticket) => ({
+      ...ticket,
+      revisiones: ticket.revisiones ?? 0,
+    }));
+    return { ...ESTADO_VACIO, ...valor, tickets };
   } catch (error) {
     console.error(`No se puede leer ${ruta} (${String(error)}): empiezo vacío.`);
     if (apartarSiEstaRoto) renameSync(ruta, `${ruta}.roto`);
