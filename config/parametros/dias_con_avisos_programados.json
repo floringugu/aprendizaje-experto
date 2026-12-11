@@ -4,5 +4,5 @@
   "seccion": ["2.4"],
   "nivel_evidencia": "extrapolación del autor",
   "extrapolacion": true,
-  "nota": "El informe respalda el disparador fijo de inicio de sesión como intención de implementación (sección 2.4, tabla de la sección 3), pero no dice con cuántos días de antelación programarlo. 7 es una semana, el mismo periodo que el bucle (periodicidad_bucle_dias), y queda bajo el límite de 64 avisos pendientes de iOS, que es un dato de plataforma y no del informe. El informe tampoco trata de plataformas ni de avisos del sistema. Si la persona no abre la app en una semana, deja de recibir avisos de repasos hasta que la abra. Convención del autor, sin evidencia propia."
+  "nota": "El informe respalda el disparador fijo de inicio de sesión como intención de implementación que forma la persona, bien establecido en conducta general (sección 2.4, tabla de la sección 3), pero no dice con cuántos días de antelación programarlo. 7 es una semana, el mismo periodo que el bucle (periodicidad_bucle_dias), y queda bajo el límite de 64 avisos pendientes de iOS, que es un dato de plataforma y no del informe. El informe tampoco trata de plataformas ni de avisos del sistema. Si la persona no abre la app en una semana, deja de recibir avisos de repasos hasta que la abra. Convención del autor, sin evidencia propia."
 }

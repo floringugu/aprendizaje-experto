@@ -1,6 +1,6 @@
 # language: es
 @MOVI @extrapolacion
-Característica: App del móvil: entrar en la nube, la cola de la IA, practicar sin conexión, sincronizar y avisar
+Característica: App del móvil: entrar en la nube, la cola de la IA, practicar sin conexión, sincronizar, redactar desde el móvil y avisar
   El 08-12-2026 el dueño pidió una app nativa para el móvil, y el 11-12-2026 decidió su arquitectura
   (`docs/tickets/specs-movil.md`, «Decisiones del dueño (11-12-2026)»). En la versión 1 la persona
   practica en el móvil, también sin conexión, con las reglas de siempre, y el progreso vive en el
@@ -8,26 +8,32 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
   nube, Firebase Firestore, con el plan gratuito, que no ejecuta código propio. Un servicio del PC
   del dueño abre él la conexión con la nube, oye la cola, hace cada petición con la IA del PC y deja
   el resultado en la nube. El PC no abre ningún puerto ni tiene dirección pública. Con el PC
-  apagado, practicar y sincronizar siguen igual, y las peticiones a la IA esperan en la cola. La app
-  programa en el móvil los avisos de los repasos del día y del bucle semanal. Las tareas, el examen
+  apagado, practicar y sincronizar siguen igual, y las peticiones a la IA esperan en la cola: la
+  corrección de las preguntas abiertas y la redacción de material de un PDF que se sube desde el
+  móvil. La app programa en el móvil los avisos de los repasos del día y del bucle semanal. Las tareas, el examen
   final y los avisos al instante («Corrección lista», «Borrador listo») quedan para la versión 2.
 
   Todo lo de aquí es decisión del dueño y del autor: el informe no dice nada de la nube, de la
-  sincronización ni del móvil. Solo los avisos de los repasos se apoyan en una idea del informe, y
-  solo en parte: el disparador fijo de inicio de sesión de las intenciones de implementación
-  (sección 3). Que un aviso del sistema haga el papel de la intención que la persona forma, el
-  informe no lo dice.
+  sincronización, del móvil ni de los avisos del sistema. Dos reglas se apoyan en parte en el
+  informe. Los avisos de los repasos, en el disparador fijo de inicio de sesión de las intenciones
+  de implementación (sección 2.4 y tabla de la sección 3, bien establecido en conducta general);
+  que un aviso del sistema haga el papel de la intención que forma la persona, el informe no lo
+  dice. Y que su texto no hable de rachas ni de puntos, en lo que el informe dice de ellos
+  (sección 2.7): de las rachas, no hay evidencia de que mejoren el aprendizaje; de los puntos, no se
+  sabe qué parte del efecto de la gamificación es suya, y puntos y tablas suben la cantidad, no la
+  calidad.
 
   Antecedentes:
     Dado el dominio de prueba «ficticio» con los objetivos O1, O2 y O3, en ese orden
 
   @MOVI-1 @extrapolacion
   Regla: Solo la cuenta del dueño lee y escribe en la nube, y solo el servicio del PC escribe el material y los resultados
-    La app entra en la nube con la cuenta del dueño, y el servicio del PC con su propia credencial,
-    que no sale del PC (cómo, en «## Dudas» de `docs/tickets/specs-movil.md`). Como la nube no
-    ejecuta código propio, lo que cada uno puede leer y escribir lo deciden sus reglas de seguridad.
-    La app escribe la copia del progreso y sus peticiones a la IA, y lee el material y los
-    resultados de sus peticiones. El material y los resultados solo los escribe el servicio del PC:
+    La app entra en la nube con la cuenta de Google del dueño, y el servicio del PC con una cuenta
+    de servicio cuya clave es un fichero del PC, fuera del repositorio (respuesta del dueño del
+    11-12-2026, `docs/tickets/specs-movil.md`). Como la nube no ejecuta código propio, lo que cada
+    uno puede leer y escribir lo deciden sus reglas de seguridad, que solo dejan pasar a la cuenta
+    del dueño. La app escribe la copia del progreso, sus peticiones a la IA y los trozos del PDF de
+    una petición de redactar (MOVI-9), y lee el material y los resultados de sus peticiones. El material y los resultados solo los escribe el servicio del PC:
     así nadie con el móvil en la mano puede fabricar una corrección ni cambiar el material aprobado.
 
     @MOVI-1.1 @extrapolacion
@@ -38,6 +44,7 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
       Entonces la nube no se lo permite
       Y la copia del progreso de la nube sigue teniendo 20 intentos de O1
       Y la cola de la IA no tiene ninguna petición
+      Y la nube no tiene ningún trozo de «libro.pdf»
 
       Ejemplos:
         | quién                                    | acción                            |
@@ -45,10 +52,12 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
         | una app que no ha entrado en la nube     | mandar su copia del progreso      |
         | una app que no ha entrado en la nube     | leer el material                  |
         | una app que no ha entrado en la nube     | pedir a la IA que corrija I8      |
+        | una app que no ha entrado en la nube     | subir un trozo de «libro.pdf»     |
         | una app que entró con otra cuenta        | leer la copia del progreso        |
         | una app que entró con otra cuenta        | mandar su copia del progreso      |
         | una app que entró con otra cuenta        | leer el material                  |
         | una app que entró con otra cuenta        | pedir a la IA que corrija I8      |
+        | una app que entró con otra cuenta        | subir un trozo de «libro.pdf»     |
 
     @MOVI-1.2 @extrapolacion
     Escenario: Con la cuenta del dueño, la app manda su copia y sus peticiones y lee el material
@@ -85,7 +94,8 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
     petición espera sin límite de tiempo. Una petición hecha sin conexión sale del móvil cuando
     vuelve la conexión. Hay un solo servicio, así que una petición que dejó a medias se rehace al
     arrancar, y cada petición tiene un solo resultado. El servicio solo hace los tipos de petición
-    que conoce, con su petición a la IA de siempre (`config/peticion-ia.md`). Medido el 06-12-2026 en
+    que conoce, con su petición a la IA de siempre (`config/peticion-ia.md`): en la versión 1,
+    corregir una pregunta abierta (MOVI-3) y redactar material de un PDF (MOVI-9). Medido el 06-12-2026 en
     `pant-cierre`, generar ítems de un PDF de un párrafo tardó unos 20 s con la IA del PC, y la ida
     y vuelta por la nube tarda menos de 1 s (decisión 4 del 11-12-2026).
 
@@ -160,18 +170,24 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
       Entonces la petición de corregir I8 tiene su resultado en la nube
       Y el servicio del PC no escucha en ningún puerto
 
-  @MOVI-3 @extrapolacion
+  @MOVI-3 @evidencia-2.2 @evidencia-3 @extrapolacion
   Regla: La corrección de una pregunta abierta llega por la cola, y su intento cuenta cuando llega
     Las preguntas abiertas de la práctica las corrige la IA (RECU-7). En el móvil, la persona
     responde y declara su confianza antes de ver la corrección, como siempre (RECU-7.4), y la app
     pide la corrección a la cola. Mientras no llega, la pregunta no tiene intento, como la que la IA
     no pudo corregir (RECU-7.8), y la sesión sigue con el ítem siguiente. Cuando llega el resultado,
     con las correcciones de la IA, la app decide con las reglas de siempre si es acierto, fallo o
-    nota dudosa (RECU-7.5 y RECU-7.6), y registra el intento con la fecha en que la persona
-    respondió. Si llega durante la sesión y es un fallo, la pregunta vuelve en la misma sesión
-    (RECU-7.10); si llega después, el fallo cuenta y la pregunta vuelve con los repasos de siempre.
-    El progreso solo lo escribe el móvil: el servicio del PC devuelve las correcciones, no el
-    intento.
+    nota dudosa (RECU-7.5 y RECU-7.6), registra el intento con la fecha en que la persona respondió
+    y le enseña la corrección como en RECU-7.9; si es dudosa, con «Nota dudosa: no cuenta para el
+    dominio». Si llega durante la sesión y es un fallo, la pregunta vuelve en la misma sesión
+    (RECU-7.10): el reintento no pide la confianza y su corrección vuelve a ir por la cola. Si llega
+    después, el fallo cuenta y la pregunta vuelve con los repasos de siempre. El progreso solo lo
+    escribe el móvil: el servicio del PC devuelve las correcciones, no el intento.
+
+    Que la corrección pueda llegar días después de responder, con el PC apagado, es decisión del
+    dueño (11-12-2026). El informe pide la recuperación con feedback correctivo (sección 2.2 y tabla
+    de la sección 3), pero no dice cuánto puede tardar ese feedback: esperar al PC es extrapolación
+    del autor.
 
     Antecedentes:
       Dado que la app entró con la cuenta del dueño
@@ -213,6 +229,7 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
       Y que el servicio del PC dejó en la nube el resultado de I8, con los niveles 2, 2 y 2 en «Argumento»
       Cuando la persona abre la app
       Entonces I8 tiene un acierto registrado en el móvil con la fecha 2026-03-09
+      Y la persona puede consultar la corrección de I8, como en RECU-7.9
 
     @MOVI-3.5 @extrapolacion
     Escenario: Un fallo que llega durante la sesión hace volver la pregunta en la misma sesión
@@ -222,6 +239,14 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
       Y llega su resultado, con los niveles 1, 1 y 1 en «Argumento», mientras responde a I1
       Entonces I8 tiene un fallo registrado en el móvil
       Y I8 se le presenta otra vez en la misma sesión
+
+    @MOVI-3.6 @extrapolacion
+    Escenario: El reintento de una pregunta fallada no pide la confianza y su corrección vuelve a ir por la cola
+      Dado que el servicio del PC está en marcha
+      Y que la persona falló I8 en su primer intento de la sesión, con la corrección llegada por la cola
+      Cuando se le presenta I8 otra vez y responde de nuevo
+      Entonces no se le pide que declare su confianza
+      Y la cola de la IA tiene una petición nueva de corregir I8
 
   @MOVI-4 @extrapolacion
   Regla: Sin conexión se practica con las reglas de siempre
@@ -274,7 +299,8 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
   Regla: Sincronizar sube a la nube la copia del progreso y baja el material que publicó el PC
     El progreso del móvil es el que manda: la copia que sube sustituye a la de la nube. El material
     lo publica en la nube el servicio del PC: el aprobado (`contenido/<dominio>.json`), al arrancar
-    y cada vez que cambia; los borradores sin aprobar no salen del PC (PLAN-4, MATE-6). Sincronizar
+    y cada vez que cambia. Los borradores sin aprobar no entran en el material (PLAN-4, MATE-6): al
+    móvil solo vuelven, como resultado de su petición, los que pidió él (MOVI-9). Sincronizar
     no necesita el PC: con el PC apagado, la copia sube y baja el material que ya estaba publicado.
     La app sincroniza sola al abrirse si hay conexión, y la persona puede sincronizar a mano. Sin
     conexión, la copia espera en el móvil y sube sola cuando vuelve la conexión. Un móvil que entra
@@ -311,12 +337,12 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
       Y el móvil sigue teniendo 20 intentos de O1
 
     @MOVI-5.4 @extrapolacion
-    Escenario: Los borradores sin aprobar no salen del PC
+    Escenario: Los borradores sin aprobar no entran en el material
       Dado que el servicio del PC está en marcha
       Y que contenido/borradores/ficticio.json tiene, sin aprobar, el objetivo O5 y el ítem I50 de O1
       Cuando la app sincroniza
       Entonces el material de la nube no tiene el objetivo O5 ni el ítem I50
-      Y el móvil no tiene el objetivo O5 ni el ítem I50
+      Y el material del móvil no tiene el objetivo O5 ni el ítem I50
 
     @MOVI-5.5 @extrapolacion
     Escenario: Un corte a mitad de sincronizar no deja nada a medias
@@ -394,14 +420,15 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
       Entonces el móvil tiene 20 intentos de O1
       Y la copia del progreso de la nube sigue teniendo 20 intentos de O1
 
-  @MOVI-6 @evidencia-3 @extrapolacion
+  @MOVI-6 @evidencia-2.4 @evidencia-3 @extrapolacion
   Regla: Los avisos son opcionales: apagados al principio, y la persona elige la hora
     El informe respalda como herramienta barata para iniciar sesiones los planes «si X, entonces Y»
-    con un disparador fijo (sección 3, intenciones de implementación; el estudio de Gollwitzer y
-    Sheeran de 2006 está marcado (†)). Un aviso a una hora fija se parece a ese disparador, pero el
-    informe no trata de avisos del sistema: es extrapolación del autor. Para que el aviso sea de la
-    persona y no de la app, nace apagado y la persona lo enciende y elige la hora. El permiso de avisos del sistema se pide al encenderlos,
-    no al abrir la app. Todos los avisos de la versión 1 son locales: los programa el móvil, sin
+    que forma la persona, con un disparador fijo (sección 2.4 y tabla de la sección 3, intenciones
+    de implementación: bien establecido en conducta general; los estudios de Gollwitzer y Sheeran de
+    2006 y de 2024 están marcados (†)). Un aviso a una hora fija se parece a ese disparador, pero el informe no
+    trata de avisos del sistema: es extrapolación del autor. Para que el aviso sea de la persona y
+    no de la app, nace apagado y la persona lo enciende y elige la hora. El permiso de avisos del
+    sistema se pide al encenderlos, no al abrir la app. Todos los avisos de la versión 1 son locales: los programa el móvil, sin
     la nube, sin el PC y sin conexión.
 
     @MOVI-6.1 @extrapolacion
@@ -433,15 +460,17 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
       Cuando la persona apaga los avisos
       Entonces no hay ningún aviso programado
 
-  @MOVI-7 @evidencia-3 @extrapolacion
+  @MOVI-7 @evidencia-2.4 @evidencia-2.7 @evidencia-3 @extrapolacion
   Regla: Cada día con repasos tiene un aviso a la hora elegida que dice cuántos son
     La app programa el aviso de cada uno de los próximos días con repasos, hasta el número de días
     configurado, para que suene aunque la persona no abra la app. Los repasos atrasados cuentan en
-    el primer día con aviso. El texto solo informa: no menciona rachas, puntos ni días sin practicar, porque
-    el informe no trata de avisos ni de rachas, y un aviso que premia o reprocha sería un bucle de
-    recompensa que la teoría de la autodeterminación, solo una asociación con el rendimiento
-    (sección 2.4, `docs/investigacion.md:162`), no respalda. La app recalcula los avisos al abrirse, al sincronizar y al
-    terminar una sesión.
+    el primer día con aviso. El texto solo informa: no menciona rachas, puntos ni días sin
+    practicar. El informe no trata de avisos, pero sí de rachas y puntos (sección 2.7 y sus filas de
+    la tabla de la sección 3): de las rachas no hay evidencia de que mejoren el aprendizaje, de los
+    puntos no se sabe qué parte del efecto es suya, y pide no premiar la actividad y, si hay rachas,
+    no destacar la rota. Un aviso que premia o reprocha iría contra eso.
+    La teoría de la autodeterminación (sección 2.4), solo una asociación con el rendimiento, queda
+    como contexto. La app recalcula los avisos al abrirse, al sincronizar y al terminar una sesión.
 
     Antecedentes:
       Dado que los avisos están encendidos a las 08:00
@@ -497,7 +526,7 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
       Cuando la persona hace los 2 repasos
       Entonces no hay aviso para el 2026-03-09
 
-    @MOVI-7.7 @extrapolacion
+    @MOVI-7.7 @evidencia-2.7 @evidencia-3 @extrapolacion
     Escenario: El texto del aviso no dice nada más que cuántos repasos hay
       Dado que es el 2026-03-09 a las 07:00
       Y que hay 5 repasos programados para el 2026-03-09
@@ -546,3 +575,115 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
       Cuando la persona ejecuta el bucle semanal
       Entonces no hay aviso del bucle para el 2026-03-09
       Y hay un aviso del bucle para el 2026-03-16 a las 08:00
+
+  @MOVI-9 @extrapolacion
+  Regla: Para redactar desde el móvil, el PDF pasa por la nube en trozos, el PC lo añade y redacta, y los borradores vuelven al móvil
+    La persona elige en el móvil un PDF y, si tiene más de 20 páginas, el trozo que quiere redactar
+    (MATE-2: «Desde» y «Hasta», como mucho `maximo_paginas_por_borrador`). El PDF se queda guardado
+    en el móvil, y la nube solo hace de paso: la app lo parte en trozos de menos de 1 MiB, lo más
+    que cabe en un documento de la nube, y los sube por la cola con la petición de redactar. Ningún
+    documento de la nube tiene el PDF entero. El servicio del PC espera a tener todos los trozos,
+    los junta, añade el documento al material del PC como si se añadiera en el PC (MATE-1), con el
+    texto que saca y guarda en el PC lo que ya existe en MATE, y borra los trozos de la nube. Después
+    redacta el borrador como MATE-2 y lo deja en `contenido/borradores/<dominio>.json`, como
+    siempre, y en el resultado de la petición, que es como vuelve al móvil. Un borrador no entra en
+    el material ni en ninguna sesión hasta que se aprueba (MATE-6, PLAN-4); dónde se revisa y se
+    aprueba lo que vuelve al móvil, en «## Dudas» de `docs/tickets/specs-movil.md`. Para el trozo
+    siguiente de un documento que el PC ya tiene, la petición lleva solo el documento y las páginas,
+    sin volver a subir el PDF: volver a añadirlo vacía lo redactado (MATE-2.29). El resultado de
+    cada petición dice si el PC tiene ya el documento, así que, tras un fallo de la IA, el reintento
+    tampoco vuelve a subirlo; el trozo que falló no cuenta como redactado (MATE-2.28). Si al añadirlo
+    el PC avisa de páginas sin texto (MATE-1.7), el aviso vuelve con el resultado.
+
+    Es decisión del dueño (11-12-2026); el informe no trata de esto. Dato que vio el dueño: el libro
+    de prueba pesa 5,4 MB en PDF, unos 8 trozos, y 2,6 MB en texto, que se queda en el PC; la nube
+    gratis da 1 GiB guardado y 20 000 escrituras al día.
+
+    Antecedentes:
+      Dado que la app entró con la cuenta del dueño
+      Y que el móvil tiene «libro.pdf», un PDF de 50 páginas que pesa 5,4 MB
+
+    @MOVI-9.1 @extrapolacion
+    Escenario: Pedir un borrador sube el PDF en trozos de menos de 1 MiB y lo deja en el móvil
+      Dado que el servicio del PC está apagado
+      Cuando la persona pide en el móvil un borrador de las páginas 1 a 20 de «libro.pdf» para «ficticio»
+      Entonces la petición de redactar «libro.pdf» está en la cola de la IA, sin resultado
+      Y la nube tiene los trozos de «libro.pdf», cada uno de menos de 1 MiB
+      Y ningún documento de la nube tiene «libro.pdf» entero
+      Y el móvil sigue teniendo «libro.pdf»
+      Y la app dice «El borrador llegará cuando el PC esté encendido.» junto a «libro.pdf»
+
+    @MOVI-9.2 @extrapolacion
+    Escenario: El servicio junta los trozos, añade el documento al material del PC y deja la nube sin trozos
+      Dado que el servicio del PC está apagado
+      Y que la persona pidió en el móvil un borrador de las páginas 1 a 20 de «libro.pdf» para «ficticio»
+      Cuando el servicio del PC arranca
+      Entonces el material de «ficticio» del PC incluye «libro.pdf», con su texto, como si se hubiera añadido en el PC
+      Y la nube no tiene ningún trozo de «libro.pdf»
+      Y el servicio pide a la IA del PC el borrador de las páginas 1 a 20 de «libro.pdf»
+
+    @MOVI-9.3 @extrapolacion
+    Escenario: El borrador vuelve al móvil y no entra en el material
+      Dado que el servicio del PC está en marcha
+      Y que la IA del PC redacta de las páginas 1 a 20 de «libro.pdf» el objetivo O5 y el ítem I50 de O1
+      Cuando la persona pide en el móvil un borrador de las páginas 1 a 20 de «libro.pdf» para «ficticio»
+      Entonces contenido/borradores/ficticio.json tiene, sin aprobar, el objetivo O5 y el ítem I50
+      Y la petición de redactar «libro.pdf» tiene como resultado el borrador con el objetivo O5 y el ítem I50
+      Y la app tiene el borrador con el objetivo O5 y el ítem I50
+      Y el material de la nube no tiene el objetivo O5 ni el ítem I50
+      Y el material del móvil no tiene el objetivo O5 ni el ítem I50
+
+    @MOVI-9.4 @extrapolacion
+    Escenario: Un PDF a medio subir no se redacta hasta que llegan todos sus trozos
+      Dado que el servicio del PC está en marcha
+      Cuando la persona pide en el móvil un borrador de las páginas 1 a 20 de «libro.pdf» para «ficticio»
+      Y la conexión se corta cuando solo ha subido una parte de los trozos
+      Entonces el servicio no pide nada a la IA del PC
+      Y la petición de redactar «libro.pdf» sigue esperando en la cola
+      Y al volver la conexión, la petición de redactar «libro.pdf» tiene un solo resultado
+      Y la nube no tiene ningún trozo de «libro.pdf»
+
+    @MOVI-9.5 @extrapolacion
+    Esquema del escenario: Si el PC no puede añadir el documento o la IA falla, el resultado lo dice y la nube queda sin trozos
+      Dado que el servicio del PC está en marcha
+      Y que <situación>
+      Cuando la persona pide en el móvil un borrador de las páginas 1 a 20 de «libro.pdf» para «ficticio»
+      Entonces la petición de redactar «libro.pdf» tiene un resultado que dice <motivo>
+      Y la nube no tiene ningún trozo de «libro.pdf»
+      Y el móvil sigue teniendo «libro.pdf»
+
+      Ejemplos:
+        | situación                                   | motivo                                                                       |
+        | ninguna página de «libro.pdf» tiene texto   | que ninguna de sus páginas tiene texto y que no lee texto de imágenes        |
+        | la IA del PC no responde                    | que la IA no pudo hacerla                                                    |
+
+    @MOVI-9.6 @extrapolacion
+    Escenario: El trozo siguiente de un documento que el PC ya tiene no vuelve a subir el PDF
+      Dado que el servicio del PC está en marcha
+      Y que el PC añadió «libro.pdf» al material de «ficticio» y redactó sus páginas 1 a 20, pedidas desde el móvil
+      Cuando la persona pide en el móvil un borrador de las páginas 21 a 40 de «libro.pdf»
+      Entonces la nube no recibe ningún trozo de «libro.pdf»
+      Y el servicio pide a la IA del PC el borrador de las páginas 21 a 40 de «libro.pdf»
+      Y el material de «ficticio» del PC tiene redactadas de «libro.pdf» las páginas 1 a 40
+
+    @MOVI-9.7 @extrapolacion
+    Escenario: Un trozo que pasa del máximo no sale del móvil, como en MATE-2.21
+      Cuando la persona pide en el móvil un borrador de las páginas 1 a 21 de «libro.pdf» para «ficticio»
+      Entonces la app no pide ningún borrador e indica que el máximo es de 20 páginas por borrador
+      Y la cola de la IA no tiene ninguna petición
+      Y la nube no tiene ningún trozo de «libro.pdf»
+
+    @MOVI-9.8 @extrapolacion
+    Escenario: Tras un fallo de la IA, el reintento no vuelve a subir el PDF
+      Dado que el servicio del PC está en marcha
+      Y que la petición de redactar las páginas 1 a 20 de «libro.pdf» para «ficticio» tiene un resultado que dice que la IA no pudo hacerla
+      Cuando la persona vuelve a pedir en el móvil el borrador de las páginas 1 a 20 de «libro.pdf»
+      Entonces la nube no recibe ningún trozo de «libro.pdf»
+      Y el servicio pide a la IA del PC el borrador de las páginas 1 a 20 de «libro.pdf»
+
+    @MOVI-9.9 @extrapolacion
+    Escenario: El aviso de las páginas sin texto vuelve al móvil con el resultado
+      Dado que el servicio del PC está en marcha
+      Y que las páginas 2 y 3 de «libro.pdf» no tienen texto
+      Cuando la persona pide en el móvil un borrador de las páginas 1 a 20 de «libro.pdf» para «ficticio»
+      Entonces la app enseña junto a «libro.pdf» el aviso de MATE-1.7, que nombra las páginas 2 y 3
