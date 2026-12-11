@@ -20,6 +20,7 @@ function observacion(cambios: Partial<Observacion>): Observacion {
     parada: undefined,
     pr: undefined,
     fallo: undefined,
+    dudas: [],
     faltas: [],
     esperado: false,
     relevos: 0,
@@ -92,13 +93,40 @@ describe('queHacer: una fila de la tabla de reglas de parada, un test', () => {
     expect(queHacer(observacion({ parada: 'sin-cambios', pr: pr({ ci: 'pendiente' }) }))).toEqual(fusionar);
   });
 
-  it('con la fusión automática activada espera a GitHub; si tras esperar sigue abierto, a la cola', () => {
+  it('con la fusión automática activada espera a GitHub; si tras esperar sigue abierto con la CI en verde, espera tu visto bueno', () => {
     const conFusion = pr({ fusionAutomatica: true });
     expect(queHacer(observacion({ pr: conFusion }))).toEqual({ tipo: 'esperar' });
-    expect(queHacer(observacion({ pr: conFusion, esperado: true }))).toEqual({
-      tipo: 'cola',
-      motivo: 'el PR #42 tiene la CI en verde y la fusión automática activada: espera tu aprobación en GitHub',
-    });
+    expect(queHacer(observacion({ pr: conFusion, esperado: true }))).toEqual({ tipo: 'visto-bueno', pr: 42 });
+  });
+
+  it('las dudas del ticket van a la cola con sus preguntas, aunque haya PR y le falte la revisión', () => {
+    const dudas = ['¿Cuál de las dos?', '¿Y si no?'];
+    expect(queHacer(observacion({ dudas }))).toEqual({ tipo: 'dudas', preguntas: dudas });
+    expect(queHacer(observacion({ parada: 'sin-cambios', dudas }))).toEqual({ tipo: 'dudas', preguntas: dudas });
+    const conPr = observacion({ dudas, pr: pr({}), faltas: ['llama a revisor-codigo'] });
+    expect(queHacer(conPr)).toEqual({ tipo: 'dudas', preguntas: dudas });
+  });
+
+  it('las dudas van tras el relevo: un relevo con dudas sigue siendo un relevo', () => {
+    const dudas = ['¿Cuál de las dos?'];
+    expect(queHacer(observacion({ parada: 'relevo', dudas }))).toEqual({ tipo: 'sesion-nueva' });
+    const agotados = observacion({ parada: 'relevo', dudas, relevos: MAXIMO_DE_RELEVOS });
+    expect(queHacer(agotados).tipo).toBe('cola');
+  });
+
+  it('las dudas van antes que la parada «decision»: con dudas, la decisión pendiente se pregunta al dueño', () => {
+    const dudas = ['¿Cuál de las dos?'];
+    expect(queHacer(observacion({ parada: 'decision', dudas }))).toEqual({ tipo: 'dudas', preguntas: dudas });
+    expect(queHacer(observacion({ parada: 'con-cambios', dudas }))).toEqual({ tipo: 'dudas', preguntas: dudas });
+    expect(queHacer(observacion({ parada: 'decision' })).tipo).toBe('cola');
+  });
+
+  it('las dudas van tras el PR fusionado y tras un fallo de la sesión', () => {
+    const dudas = ['¿Cuál de las dos?'];
+    expect(queHacer(observacion({ dudas, pr: pr({ estado: 'fusionado' }) }))).toEqual({ tipo: 'hecho', pr: 42 });
+    expect(queHacer(observacion({ dudas, fallo: LIMITE })).tipo).toBe('limite');
+    expect(queHacer(observacion({ dudas, fallo: CUENTA_CAIDA })).tipo).toBe('cuenta-caida');
+    expect(queHacer(observacion({ dudas, fallo: CORTE_DE_RED, reanudaciones: 0 })).tipo).toBe('reanudar');
   });
 
   it('a un PR al que le falta la revisión se le pide al hijo, hasta 2 veces; después, cola', () => {
@@ -256,8 +284,13 @@ describe('hayQueQuitarLaFusion', () => {
     expect(hayQueQuitarLaFusion({ tipo: 'revisar', frase: 'x' }, conFusion)).toBe(true);
     expect(hayQueQuitarLaFusion({ tipo: 'reanudar', frase: 'x' }, conFusion)).toBe(true);
     expect(hayQueQuitarLaFusion({ tipo: 'sesion-nueva' }, conFusion)).toBe(true);
+    expect(hayQueQuitarLaFusion({ tipo: 'dudas', preguntas: ['¿Cuál?'] }, conFusion)).toBe(true);
     expect(hayQueQuitarLaFusion({ tipo: 'cola', motivo: 'x' }, conFusion)).toBe(false);
+    expect(hayQueQuitarLaFusion({ tipo: 'visto-bueno', pr: 42 }, conFusion)).toBe(false);
     expect(hayQueQuitarLaFusion({ tipo: 'revisar', frase: 'x' }, pr({}))).toBe(false);
+    expect(hayQueQuitarLaFusion({ tipo: 'dudas', preguntas: ['¿Cuál?'] }, pr({}))).toBe(false);
+    expect(hayQueQuitarLaFusion({ tipo: 'dudas', preguntas: ['¿Cuál?'] }, pr({ estado: 'cerrado' }))).toBe(false);
+    expect(hayQueQuitarLaFusion({ tipo: 'dudas', preguntas: ['¿Cuál?'] }, undefined)).toBe(false);
     expect(hayQueQuitarLaFusion({ tipo: 'revisar', frase: 'x' }, undefined)).toBe(false);
   });
 });

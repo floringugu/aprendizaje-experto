@@ -93,18 +93,39 @@ describe('abrirAlmacen', () => {
     expect(tickets.map(({ revisiones }) => revisiones)).toEqual([0, 1]);
   });
 
-  it('aLaCola apunta en cola.jsonl la fecha, el ticket y el motivo, una línea cada vez', () => {
+  it('entrar apunta en cola.jsonl la entrada con su id, su fecha y su clase, una línea cada vez', () => {
     const carpeta = directorioTemporal();
     const almacen = abrirAlmacen(carpeta, true);
-    almacen.aLaCola('uno', 'paró con una decisión pendiente');
-    almacen.aLaCola('dos', 'CI en rojo');
+    almacen.entrar({ ticket: 'uno', clase: 'fallo', texto: 'paró con una decisión pendiente' });
+    almacen.entrar({ ticket: 'dos', clase: 'visto-bueno', texto: 'el PR #7 espera tu aprobación' });
     const lineas = readFileSync(path.join(carpeta, 'cola.jsonl'), 'utf8').trimEnd().split('\n');
-    const anotadas = lineas.map((linea) => JSON.parse(linea) as { fecha: string; ticket: string; motivo: string });
-    expect(anotadas.map(({ ticket, motivo }) => ({ ticket, motivo }))).toEqual([
-      { ticket: 'uno', motivo: 'paró con una decisión pendiente' },
-      { ticket: 'dos', motivo: 'CI en rojo' },
-    ]);
+    expect(lineas).toHaveLength(2);
+    const anotadas = lineas.map((linea) => JSON.parse(linea) as { fecha: string });
     expect(anotadas.every(({ fecha }) => !Number.isNaN(Date.parse(fecha)))).toBe(true);
+    expect(almacen.leerLaCola()).toMatchObject([
+      { tipo: 'entra', id: 'c1', ticket: 'uno', clase: 'fallo', texto: 'paró con una decisión pendiente' },
+      { tipo: 'entra', id: 'c2', ticket: 'dos', clase: 'visto-bueno', texto: 'el PR #7 espera tu aprobación' },
+    ]);
+  });
+
+  it('entrar guarda la pregunta preparada de una duda', () => {
+    const almacen = abrirAlmacen(directorioTemporal(), true);
+    const pregunta = {
+      pregunta: '¿Cuál?',
+      opciones: [
+        { texto: 'A', porque: 'por esto', fuente: 'docs/plan.md:1' },
+        { texto: 'B', porque: 'por lo otro', fuente: 'docs/plan.md:2' },
+      ],
+    };
+    almacen.entrar({ ticket: 'uno', clase: 'duda', texto: 'la duda', pregunta });
+    expect(almacen.leerLaCola()).toMatchObject([{ id: 'c1', clase: 'duda', pregunta }]);
+  });
+
+  it('anotarEnLaCola añade otro suceso a la cola, y leerLaCola lo devuelve tras las entradas', () => {
+    const almacen = abrirAlmacen(directorioTemporal(), true);
+    almacen.entrar({ ticket: 'uno', clase: 'fallo', texto: 'motivo' });
+    almacen.anotarEnLaCola({ tipo: 'cerrada', ticket: 'uno' });
+    expect(almacen.leerLaCola().map(({ tipo }) => tipo)).toEqual(['entra', 'cerrada']);
   });
 
   it('rutaDelStream es un «.tsv» de streams/ con el ticket y la hora, sin los signos que molestan en un nombre', () => {
@@ -121,8 +142,10 @@ describe('abrirAlmacen en seco', () => {
     writeFileSync(path.join(carpeta, 'estado.json'), JSON.stringify({ ...ESTADO_VACIO, tickets: [propio('uno')] }));
     const almacen = abrirAlmacen(carpeta, false);
     almacen.cambiar((estado) => sinTicket(estado, 'uno'));
-    almacen.aLaCola('uno', 'motivo');
+    almacen.entrar({ ticket: 'uno', clase: 'fallo', texto: 'motivo' });
+    almacen.anotarEnLaCola({ tipo: 'cerrada', ticket: 'uno' });
     expect(almacen.leer().tickets).toEqual([]);
+    expect(almacen.leerLaCola()).toEqual([]);
     expect(readdirSync(carpeta)).toEqual(['estado.json']);
     expect(JSON.parse(readFileSync(path.join(carpeta, 'estado.json'), 'utf8'))).toMatchObject({
       tickets: [{ id: 'uno' }],
