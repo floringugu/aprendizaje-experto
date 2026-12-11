@@ -308,13 +308,15 @@ Característica: Instrumentación y exportación CSV
       Y sus respuestas.csv, cambios_ayuda.csv, objetivos_dominados.csv y cambios_fase.csv tienen las mismas filas
       Pero pantallas_calibracion.csv y tarjetas_abiertas.csv tienen filas distintas
 
-  @INST-5 @evidencia-2.2 @extrapolacion
+  @INST-5 @evidencia-4 @extrapolacion
   Regla: El ajuste de los parámetros deja tres registros para poder comparar los valores
     Cada valor asignado a un objetivo (PLAN-6), cada movimiento de un valor (PLAN-7) y cada
     optimización de los pesos de FSRS (PLAN-8) son una fila. El «brazo» de una asignación dice si el
     valor es el actual, el actual menos un salto o el actual más un salto en el momento de asignarlo
     («actual», «menos», «mas»). Los pesos van en una sola celda, separados por «;». El parámetro de cada fila es «retencion_objetivo_fsrs», «pasos_retirados_por_ajuste», «fraccion_1_semana» o «fraccion_1_ano». La forma de los
-    ficheros es decisión del autor. Solo se exportan: la aplicación no se los enseña a la persona.
+    ficheros es decisión del autor. Los tres CSV solo se exportan; lo que la persona ve en pantalla de
+    estas filas es lo de PLAN-8.5 y PLAN-9, en «Ajustes». Si un parámetro tiene solo dos valores
+    que caben en el rango (PLAN-7), las columnas del valor que falta quedan vacías.
 
     @INST-5.1 @extrapolacion
     Escenario: Cada asignación a un objetivo es una fila
@@ -327,6 +329,13 @@ Característica: Instrumentación y exportación CSV
       Dado que con la retención 0,88 hay 10 pruebas con un acierto de 0,6, con 0,90 hay 10 con 0,7 y con 0,92 hay 10 con 0,8
       Cuando se ejecuta el bucle semanal el 2026-03-09 a las 10:00:00 y la retención objetivo pasa de 0,90 a 0,92
       Entonces cambios_parametros.csv tiene la fila «2026-03-09T10:00:00.000,retencion_objetivo_fsrs,0.9,0.92,10,0.6,10,0.7,10,0.8»
+
+    @INST-5.5 @extrapolacion
+    Escenario: Un movimiento con solo dos valores deja vacías las columnas del que falta
+      Dado que el ritmo actual de los pasos por ajuste es 1 y su rango, de 1 a 2
+      Y que con el ritmo 1 hay 10 pruebas con un acierto de 0,6 y con el ritmo 2 hay 10 con 0,8
+      Cuando se ejecuta el bucle semanal el 2026-03-09 a las 10:00:00
+      Entonces cambios_parametros.csv tiene la fila «2026-03-09T10:00:00.000,pasos_retirados_por_ajuste,1,2,,,10,0.6,10,0.8»
 
     @INST-5.3 @extrapolacion
     Escenario: Cada optimización de los pesos de FSRS es una fila

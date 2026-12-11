@@ -13,10 +13,11 @@ Característica: Planificación de repasos espaciados
   en olvidar.
 
   Los parámetros de eficiencia se ajustan a cada persona con el tiempo (PLAN-5 a PLAN-9). El valor
-  de `config/parametros/` es el de la evidencia: la media de los estudios, que hace de valor de
-  partida y de prior. El valor actual de la persona empieza siendo ese y solo se mueve con sus datos.
-  Los escenarios de PLAN-1 a PLAN-3 y los de AYUD-2 describen un objetivo que usa el valor actual de
-  la persona, sin variación; mientras no se haya movido, es el de la configuración.
+  de `config/parametros/` es el valor de partida y hace de prior: unos vienen de un estudio y otros
+  son extrapolación del autor, y cada fichero dice cuál. El valor actual de la persona empieza
+  siendo ese y solo se mueve con sus datos. Los escenarios de PLAN-1, PLAN-3 y AYUD-2 lo dicen en
+  su `Dado`: describen un objetivo que usa el valor actual de la persona, sin variación asignada;
+  mientras no se haya movido, es el de la configuración.
 
   Antecedentes:
     Dado el dominio de prueba «ficticio» con los objetivos O1, O2 y O3, en ese orden
@@ -28,6 +29,7 @@ Característica: Planificación de repasos espaciados
     Antecedentes:
       Dado que el algoritmo de repetición espaciada configurado es FSRS
       Y que la retención objetivo de FSRS configurada es del 90 %
+      Y que los objetivos usan el valor actual de la persona, sin variación asignada
 
     @PLAN-1.1 @evidencia-4 @extrapolacion
     Esquema del escenario: La corrección decide la calificación que recibe FSRS
@@ -96,6 +98,7 @@ Característica: Planificación de repasos espaciados
     Antecedentes:
       Dado que la fracción configurada para el horizonte de 1 semana es del 30 %
       Y que la fracción configurada para el horizonte de 1 año es del 7,5 % con un horizonte de 365 días
+      Y que los objetivos usan el valor actual de la persona, sin variación asignada
 
     @PLAN-3.1 @evidencia-2.2 @extrapolacion
     Esquema del escenario: El intervalo de un problema depende del horizonte elegido
@@ -140,7 +143,7 @@ Característica: Planificación de repasos espaciados
       Cuando la persona hace los repasos del día
       Entonces no se le presenta I9
 
-  @PLAN-5 @evidencia-2.2 @evidencia-4 @extrapolacion
+  @PLAN-5 @evidencia-4 @extrapolacion
   Regla: Solo se ajustan cuatro parámetros de eficiencia, y los de medida no cambian nunca
     Se ajustan la fracción de cada horizonte de los problemas, la retención objetivo de FSRS, los
     pasos que retira cada ajuste semanal de la ayuda y los pesos de FSRS. Nada más. Los parámetros
@@ -195,7 +198,7 @@ Característica: Planificación de repasos espaciados
       Cuando responde un problema nuevo en cada uno
       Entonces el intervalo de los dos, sin variación, es el 35 % de 7 días
 
-    @PLAN-5.5 @evidencia-2.2 @extrapolacion
+    @PLAN-5.5 @evidencia-4 @extrapolacion
     Escenario: El acierto de la sesión no mueve ningún valor: manda la retención diferida
       Dado que la fracción de 1 semana tiene 10 pruebas con cada uno de sus tres valores
       Y que con 0,25 el acierto de práctica es del 95 % y el de retención, del 60 %
@@ -204,7 +207,7 @@ Característica: Planificación de repasos espaciados
       Cuando se ejecuta el bucle semanal
       Entonces la fracción de 1 semana actual es 0,35
 
-  @PLAN-6 @evidencia-2.2 @extrapolacion
+  @PLAN-6 @extrapolacion
   Regla: Las variaciones se asignan al azar a cada objetivo, y la persona no las elige
     Para no confundir causa y selección, el ajuste no aprende de lo que ocurre con cada ítem (los
     ítems fáciles recibirían los intervalos largos). La primera vez que la persona practica un
@@ -242,9 +245,9 @@ Característica: Planificación de repasos espaciados
 
     @PLAN-6.3 @extrapolacion
     Escenario: Los valores que se saldrían del rango no se sortean
-      Dado que la retención objetivo actual de la persona es 0,95 y el ritmo actual de los pasos por ajuste es 2
+      Dado que la retención objetivo actual de la persona es 0,94 y el ritmo actual de los pasos por ajuste es 2
       Cuando la persona practica O1 por primera vez
-      Entonces la retención objetivo de O1 es 0,93 o 0,95
+      Entonces la retención objetivo de O1 es 0,92 o 0,94
       Y el ritmo de pasos por ajuste de O1 es 1 o 2
 
     @PLAN-6.4 @extrapolacion
@@ -260,10 +263,11 @@ Característica: Planificación de repasos espaciados
       Entonces hay objetivos con la misma retención objetivo y fracciones de 1 semana distintas
 
     @PLAN-6.6 @extrapolacion
-    Escenario: La persona no elige ni ve a qué valor le ha tocado cada objetivo
+    Escenario: La persona no elige a qué valor le ha tocado cada objetivo, y las pantallas de estudio no se lo dicen
       Cuando la persona practica O1 por primera vez
       Entonces ninguna pantalla le ofrece elegir ni cambiar los valores de O1
       Y ninguna pantalla de estudio le dice que O1 tiene valores distintos
+      Y la exportación asignaciones_parametros.csv sí los contiene (INST-5)
 
     @PLAN-6.7 @extrapolacion
     Escenario: Un objetivo conserva sus valores tras moverse el valor actual y tras perder el dominio
@@ -289,23 +293,26 @@ Característica: Planificación de repasos espaciados
       Entonces O1 tiene asignada una fracción de 1 año de 0,0625, de 0,075 o de 0,0875
       Y conserva su fracción de 1 semana de 0,35
 
-  @PLAN-7 @evidencia-2.2 @extrapolacion
+  @PLAN-7 @evidencia-4 @extrapolacion
   Regla: Un valor solo se mueve en el bucle semanal, con datos suficientes y un salto cada vez
-    Para cada parámetro se comparan tres valores: el actual y los dos de su alrededor que caben en
-    el rango. De cada valor se cuentan las pruebas de retención diferida de los objetivos a los que
+    Para cada parámetro se comparan tres valores: el actual y los dos de su alrededor, o solo los
+    que caben en el rango (en el borde del rango o con el ritmo de 1 a 2 son dos). De cada valor se cuentan las pruebas de retención diferida de los objetivos a los que
     se asignó (MAST-7), sin importar cuándo se asignó, y se mide su acierto: el de los problemas de
     esas pruebas para la fracción, el de los hechos para la retención de FSRS y el de los
     reservados («transferencia», MAST-8.4) para el ritmo de la ayuda. Una prueba cuenta para un
     valor si tiene ítems del tipo que mide. Si cada uno de los valores tiene al menos las pruebas
-    mínimas, el valor actual se mueve un salto hacia el de mayor acierto. Con empate en cabeza no
-    se mueve. Ocurre tras los cinco pasos del bucle (BUCL-2.1), que no cambia, y el valor nuevo vale
-    desde el siguiente repaso que se programe: las fechas ya programadas no se recalculan. El
-    mínimo de pruebas, el salto, el rango y el límite de un salto por ciclo semanal son decisión
-    del dueño del 11-12-2026. Comparar por valor concreto, no mover con empate en cabeza y no
-    recalcular lo ya programado, no: son del carril.
+    mínimas, y el de mayor acierto supera al actual en la diferencia mínima o más, el valor actual
+    se mueve un salto hacia él. La diferencia se mide en puntos de porcentaje, con cada acierto
+    redondeado al punto entero. Si no la alcanza, o hay empate en cabeza, no se mueve. Ocurre tras los cinco pasos del bucle (BUCL-2.1), que no cambia, y el valor nuevo vale
+    desde el siguiente repaso que se programe: el movimiento no recalcula las fechas ya programadas,
+    y el paso 4 de un bucle posterior (BUCL-2.3) las recalcula con el valor actual de la persona. El
+    mínimo de pruebas, el salto, el rango, el límite de un salto por ciclo semanal y la diferencia
+    mínima (0,10) son decisión del dueño del 11-12-2026. Comparar por valor concreto, no mover con
+    empate en cabeza y no recalcular lo ya programado, no: son del carril.
 
     Antecedentes:
       Dado que el mínimo de pruebas por valor configurado es 10
+      Y que la diferencia mínima para mover configurada es 0,10
       Y que el salto de la retención objetivo de FSRS configurado es 0,02 y su rango, de 0,80 a 0,95
       Y que la retención objetivo actual de la persona es 0,90
 
@@ -318,8 +325,8 @@ Característica: Planificación de repasos espaciados
       Entonces la retención objetivo actual de la persona sigue siendo 0,90
       Y no se registra ningún cambio en cambios_parametros.csv
 
-    @PLAN-7.2 @evidencia-2.2 @extrapolacion
-    Esquema del escenario: Con datos suficientes se mueve un salto hacia el valor de mayor acierto de retención
+    @PLAN-7.2 @evidencia-4 @extrapolacion
+    Esquema del escenario: Con datos suficientes y diferencia suficiente se mueve un salto hacia el valor de mayor acierto de retención
       Dado que con la retención 0,88 hay 10 pruebas con un acierto del <menos>
       Y que con la retención 0,90 hay 10 pruebas con un acierto del <actual>
       Y que con la retención 0,92 hay 10 pruebas con un acierto del <más>
@@ -333,12 +340,18 @@ Característica: Planificación de repasos espaciados
         | 60 %  | 80 %   | 70 % | 0,90    |
 
     @PLAN-7.3 @extrapolacion
-    Escenario: Con empate en cabeza no se mueve
-      Dado que con la retención 0,88 hay 10 pruebas con un acierto del 80 %
-      Y que con la retención 0,90 hay 10 pruebas con un acierto del 80 %
-      Y que con la retención 0,92 hay 10 pruebas con un acierto del 60 %
+    Esquema del escenario: Con empate en cabeza o sin la diferencia mínima no se mueve
+      Dado que con la retención 0,88 hay 10 pruebas con un acierto del <menos>
+      Y que con la retención 0,90 hay 10 pruebas con un acierto del <actual>
+      Y que con la retención 0,92 hay 10 pruebas con un acierto del <más>
       Cuando se ejecuta el bucle semanal
       Entonces la retención objetivo actual de la persona sigue siendo 0,90
+      Y no se registra ningún cambio en cambios_parametros.csv
+
+      Ejemplos:
+        | menos | actual | más  |
+        | 80 %  | 80 %   | 60 % |
+        | 60 %  | 70 %   | 75 % |
 
     @PLAN-7.4 @extrapolacion
     Escenario: Como mucho se mueve un salto por bucle semanal
@@ -352,12 +365,12 @@ Característica: Planificación de repasos espaciados
 
     @PLAN-7.5 @extrapolacion
     Escenario: El valor no sale del rango
-      Dado que la retención objetivo actual de la persona es 0,95
-      Y que con la retención 0,93 hay 10 pruebas con un acierto del 60 %
-      Y que con la retención 0,95 hay 10 pruebas con un acierto del 70 %
+      Dado que la retención objetivo actual de la persona es 0,94
+      Y que con la retención 0,92 hay 10 pruebas con un acierto del 60 %
+      Y que con la retención 0,94 hay 10 pruebas con un acierto del 70 %
       Cuando se ejecuta el bucle semanal
-      Entonces la retención objetivo actual de la persona sigue siendo 0,95
-      Y la retención 0,97 no se asigna a ningún objetivo
+      Entonces la retención objetivo actual de la persona sigue siendo 0,94
+      Y la retención 0,96 no se asigna a ningún objetivo
 
     @PLAN-7.6 @extrapolacion
     Escenario: Los datos de un valor anterior se reutilizan cuando el valor actual se mueve
@@ -403,17 +416,18 @@ Característica: Planificación de repasos espaciados
       Entonces el siguiente repaso de H1 sigue en la misma fecha
 
     @PLAN-7.11 @extrapolacion
-    Esquema del escenario: El mínimo de pruebas y los saltos se leen de la configuración
-      Dado que se cambia el parámetro «minimo_pruebas_por_brazo» a <mínimo> y «salto_retencion_objetivo_fsrs» a <salto>
-      Y que con cada uno de los valores de la retención hay <pruebas> pruebas, y el acierto es mayor cuanto más alto el valor
+    Esquema del escenario: El mínimo de pruebas, la diferencia y los saltos se leen de la configuración
+      Dado que se cambia el parámetro «minimo_pruebas_por_brazo» a <mínimo>, «salto_retencion_objetivo_fsrs» a <salto> y «diferencia_minima_para_mover» a <diferencia>
+      Y que con cada uno de los valores de la retención hay <pruebas> pruebas, y el acierto sube 20 puntos de un valor al siguiente
       Cuando se ejecuta el bucle semanal
       Entonces la retención objetivo actual de la persona es <después>
 
       Ejemplos:
-        | mínimo | salto | pruebas | después |
-        | 5      | 0,02  | 5       | 0,92    |
-        | 5      | 0,01  | 5       | 0,91    |
-        | 5      | 0,02  | 4       | 0,90    |
+        | mínimo | salto | diferencia | pruebas | después |
+        | 5      | 0,02  | 0,10       | 5       | 0,92    |
+        | 5      | 0,01  | 0,10       | 5       | 0,91    |
+        | 5      | 0,02  | 0,10       | 4       | 0,90    |
+        | 5      | 0,02  | 0,30       | 5       | 0,90    |
 
     @PLAN-7.12 @extrapolacion
     Escenario: El salto de la fracción es un cuarto de la anchura de su rango
@@ -432,14 +446,14 @@ Característica: Planificación de repasos espaciados
       Cuando se ejecuta el bucle semanal
       Entonces el ritmo actual de los pasos por ajuste es 2
 
-  @PLAN-8 @evidencia-2.5 @evidencia-4 @extrapolacion
+  @PLAN-8 @evidencia-4 @extrapolacion
   Regla: Los pesos de FSRS se optimizan con los repasos de la persona
     FSRS ya es un modelo de memoria por ítem, así que sus pesos no se ajustan con variaciones al
     azar: los calcula un optimizador a partir de los repasos registrados. El optimizador usa los
     primeros intentos de cada sesión, con las calificaciones que recibió FSRS (PLAN-1), y se ejecuta
     cuando hay repasos suficientes y han pasado los días configurados desde la última optimización, o
     antes si los repasos se han duplicado desde entonces. Mientras no haya repasos suficientes,
-    valen los pesos por defecto de la librería. La sección 2.5 no verificó ensayos de FSRS. Los
+    valen los pesos por defecto de la librería. Que FSRS sea un modelo por ítem, que tenga 21 pesos y que convenga optimizarlos es razonamiento del autor, y el informe no lo trata: su sección 2.5 no verificó ensayos de FSRS. Los
     pesos son de la persona, no de un dominio. Es decisión del dueño del 11-12-2026. Que el
     optimizador no calcule nada sin repasos suficientes, y qué pasa si falla, lo añade el carril.
 
@@ -455,7 +469,7 @@ Característica: Planificación de repasos espaciados
       Entonces el optimizador no se ejecuta
       Y FSRS usa los pesos por defecto
 
-    @PLAN-8.2 @evidencia-2.5 @extrapolacion
+    @PLAN-8.2 @extrapolacion
     Escenario: Con repasos suficientes se optimizan por primera vez
       Dado que la persona tiene 400 repasos de hechos registrados y nunca se han optimizado los pesos
       Cuando se ejecuta el bucle semanal
@@ -524,7 +538,7 @@ Característica: Planificación de repasos espaciados
       Dado que la persona movió la retención objetivo de FSRS de 0,90 a 0,92 el 2026-03-09
       Y que con 0,88 hubo 10 pruebas con un acierto del 60 %, con 0,90 hubo 10 con un 70 % y con 0,92 hubo 10 con un 80 %
       Cuando abre la pantalla «Ajustes»
-      Entonces ve «Retención objetivo de FSRS: 0,92 (de la evidencia: 0,90)»
+      Entonces ve «Retención objetivo de FSRS: 0,92 (valor de partida: 0,90)»
       Y ve «Desde el 2026-03-09, de 0,90, con 30 pruebas de retención: 80 % con 0,92, 70 % con 0,90 y 60 % con 0,88»
 
     @PLAN-9.2 @extrapolacion
