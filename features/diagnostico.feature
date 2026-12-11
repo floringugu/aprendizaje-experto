@@ -7,6 +7,8 @@ Característica: Diagnóstico inicial
   Las «tareas simples» del diagnóstico son ítems de tipo «problema» que se corrigen solos; las tareas
   con rúbrica son de TARE.
 
+  El diagnóstico se hace en la app del móvil, no en la web del PC, que no deja practicar (PANT-1).
+
   Antecedentes:
     Dado el dominio de prueba «ficticio» con los objetivos O1, O2 y O3, en ese orden
     Y que cada objetivo tiene 20 ítems de diagnóstico: 10 de tipo «hecho» y 10 de tipo «problema»

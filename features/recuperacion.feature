@@ -8,6 +8,8 @@ Característica: Práctica de recuperación con feedback correctivo
   el que desplaza la atención hacia la persona puede empeorar el rendimiento (Kluger y DeNisi, 1996,
   marcado con (†) en la bibliografía).
 
+  Las sesiones y los reintentos de esta característica se hacen en la app del móvil, no en la web del PC, que no deja practicar (PANT-1).
+
   Antecedentes:
     Dado el dominio de prueba «ficticio» con los objetivos O1, O2 y O3, en ese orden
     Y que O1 tiene el ítem I1 con las opciones «a», «b» y «c», la correcta «b» y el feedback «Porque b cumple la regla R1.»

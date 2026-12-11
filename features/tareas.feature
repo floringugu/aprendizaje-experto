@@ -8,6 +8,8 @@ Característica: Tareas representativas y exámenes de nivel
   profesionales acreditados, en dos evaluaciones separadas al menos 3 meses y con casos no vistos.
   Esos umbrales son una convención propuesta, no un estándar validado.
 
+  Las tareas y el examen final no se hacen en la web del PC, que no deja practicar (PANT-1.8).
+
   La aplicación es autónoma (decisión del dueño, 06-12-2026): no hay evaluador externo ni se
   registran sus notas, como hacían TARE-2 y TARE-3 hasta esa fecha. La aplicación hace de evaluador
   con el «Examen final»: lo escribe la IA (TARE-2), el nivel experto lo dan dos exámenes aprobados

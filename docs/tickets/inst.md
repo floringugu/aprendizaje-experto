@@ -12,3 +12,7 @@ estado: abierto
 **Hecho cuando:** `make cerrar-area A=INST` da verde y el área está cerrada (plan §16), con `make check` en verde.
 
 **Leer primero:** `features/instrumentacion.feature`; `tests/aceptacion/pasos/instrumentacion.ts`; `src/aplicacion/inst/exportacion.ts` y `csv.ts`; `docs/areas/PANT.md`.
+
+## Decisiones del dueño (11-12-2026)
+
+1. **Los CSV se exportan desde la app del móvil, no desde la web del PC.** La web del PC ya no deja practicar y el progreso vive en el móvil (`docs/tickets/specs-web-sin-practica.md`). La pantalla de exportación de este ticket es, por tanto, del móvil, y la división de INST en tickets debe tenerlo en cuenta: la regla de MOVI y la pantalla del móvil las añade el ticket `specs-racha-constancia`.

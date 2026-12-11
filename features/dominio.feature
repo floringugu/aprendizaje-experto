@@ -7,6 +7,8 @@ Característica: Criterio de dominio
   confianza ni con la autoevaluación (sección 2.5). El umbral del 85 % es de la Fase 1 y es
   extrapolación del autor (sección 4).
 
+  Los intentos, los repasos y las pruebas que dan o quitan el dominio se hacen en la app del móvil; la web del PC solo enseña el progreso, sin escribirlo (PANT-1).
+
   El acierto sin ayuda de un objetivo es la fracción de sus ítems no reservados cuyo último intento
   fue correcto. De cada sesión cuenta solo el primer intento de cada ítem: los reintentos de la
   misma sesión (RECU-6) no cuentan, porque la persona acaba de ver la respuesta y un objetivo se
