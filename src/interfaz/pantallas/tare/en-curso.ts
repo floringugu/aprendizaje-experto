@@ -1,5 +1,6 @@
 import { segundosQueQuedan, textoDelTiempo } from '../../../aplicacion/pant/pantalla-examen.ts';
 import type { ExamenPresentado } from '../../../aplicacion/tare/examen-final.ts';
+import { MS_POR_MINUTO } from '../../../dominio/comun/unidades.ts';
 import { escapar } from '../../render/documento.ts';
 import { campoDelDominio, marcoDelExamen } from './marco.ts';
 
@@ -8,10 +9,6 @@ import { campoDelDominio, marcoDelExamen } from './marco.ts';
 // `src/interfaz/cliente/`); el servidor pinta el valor del momento de la página.
 
 const SALIDA_A_HOY = { href: '/', etiqueta: 'Salir del examen: el tiempo sigue contando' };
-
-// Constantes técnicas de tiempo (como en `pantalla-examen.ts`): los números sueltos no se escriben.
-const MS_POR_SEGUNDO = Number('1000');
-const SEGUNDOS_POR_MINUTO = Number('60');
 
 type Pregunta = ExamenPresentado['preguntas'][number];
 
@@ -34,7 +31,7 @@ export function terminaEn(examen: ExamenPresentado): string {
   if (Number.isNaN(empezado)) {
     return examen.empezadoEn;
   }
-  const msDeDuracion = examen.duracion.minutos * SEGUNDOS_POR_MINUTO * MS_POR_SEGUNDO;
+  const msDeDuracion = examen.duracion.minutos * MS_POR_MINUTO;
   return new Date(empezado + msDeDuracion).toISOString();
 }
 

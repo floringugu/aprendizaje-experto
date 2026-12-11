@@ -1,7 +1,7 @@
 // El nivel experto lo dan los exámenes finales aprobados (TARE-3), no el criterio de dominio: dominar todos los
 // objetivos, aun en la fase avanzado/experto, no lo da (@MAST-6.5). La regla es del dominio (`nivelSegunExamenes`);
 // aquí se le dan los exámenes entregados del dominio y las cifras de la configuración.
-import { enPorcentaje } from '../../dominio/comun/porcentaje.ts';
+import { enPorcentaje, porcentajeDeAcierto } from '../../dominio/comun/porcentaje.ts';
 import { aciertoDelExamen } from '../../dominio/tare/examen-final.ts';
 import { nivelSegunExamenes } from '../../dominio/tare/nivel-experto.ts';
 import type { Entorno } from '../comun/estado.ts';
@@ -45,8 +45,7 @@ function listarAprobados(examenes: readonly ReturnType<typeof conAcierto>[]): re
     .map(({ entregadoEn, acierto }) => ({
       fecha: soloElDia(entregadoEn),
       acierto,
-      // Sin preguntas que cuenten (`cuentan` 0) el examen no se aprueba (TARE-4.4): aquí `cuentan` nunca es 0.
-      porcentaje: enPorcentaje(acierto.acertadas / acierto.cuentan),
+      porcentaje: porcentajeDeAcierto(acierto),
     }));
 }
 

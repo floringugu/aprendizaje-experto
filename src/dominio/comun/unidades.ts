@@ -1,8 +1,8 @@
 // Constantes técnicas: unidades que no son decisiones pedagógicas y por eso no van en
 // config/parametros/. Es el único fichero de src/ donde se permiten números sueltos.
 
-const MS_POR_SEGUNDO = 1000;
-const SEGUNDOS_POR_MINUTO = 60;
+export const MS_POR_SEGUNDO = 1000;
+export const SEGUNDOS_POR_MINUTO = 60;
 const MINUTOS_POR_HORA = 60;
 const HORAS_POR_DIA = 24;
 const DIAS_POR_SEMANA = 7;

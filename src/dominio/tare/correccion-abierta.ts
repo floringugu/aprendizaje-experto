@@ -3,6 +3,7 @@
 // dudosa. Quien llama pide las pasadas a la IA (`correcciones_por_pregunta_abierta` veces, cada una por separado) y
 // le pasa a `juntarPasadas` las que se leyeron.
 
+import { esLista, esRegistro } from '../comun/guardas.ts';
 import { sinIndefinidos } from '../comun/sin-indefinidos.ts';
 
 /** Un criterio de la rúbrica, con sus niveles y descriptores y, si lo hay, el nivel que basta para acertar. */
@@ -49,11 +50,6 @@ export interface AbiertaCorregida {
 }
 
 // --- Lo que necesita `leerPasada` ---
-
-// Una lista también es un `object` para JavaScript, pero el JSON de la IA no la admite donde va un objeto.
-const esRegistro = (valor: unknown): valor is Readonly<Record<string, unknown>> =>
-  typeof valor === 'object' && valor !== null && !Array.isArray(valor);
-const esLista = (valor: unknown): valor is readonly unknown[] => Array.isArray(valor);
 
 /** El criterio y la nota de un elemento de `criterios`. */
 interface NotaLeida {

@@ -8,6 +8,7 @@ import type {
   PeticionDeCorreccion,
   PeticionDeExamen,
 } from '../../aplicacion/comun/puertos.ts';
+import { esEnteroNoNegativo, esRegistro } from '../../dominio/comun/guardas.ts';
 import { MS_PLAZO_REDACCION_CLAUDE_CODE } from '../../dominio/comun/unidades.ts';
 import {
   EJECUTABLE_POR_DEFECTO,
@@ -72,7 +73,7 @@ export function crearIaDeExamenesEnPc(opciones: OpcionesClaudeCode): IaDeExamene
       const bloque = bloqueDeEscribir(peticion, ficheros);
       const entrega = await consultar(contexto, { herramientas, esquema: ESQUEMA_DEL_EXAMEN, bloque }, ficheros);
       // Tal cual: `null` es «no encontré modelos» (F9), y lo demás lo comprueba la aplicación.
-      return esObjeto(entrega) ? entrega['examen'] : undefined;
+      return esRegistro(entrega) ? entrega['examen'] : undefined;
     },
     async corregirRespuesta(peticion) {
       // No hay documentos que escribir: todo lo que la IA necesita va en el bloque. La entrega va tal cual, sin
@@ -110,10 +111,6 @@ interface FicheroDelDocumento {
   readonly documento: string;
   readonly fichero: string;
   readonly contenido: Uint8Array | string;
-}
-
-function esObjeto(valor: unknown): valor is Record<string, unknown> {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -217,8 +214,6 @@ function bloqueDeCorregir(peticion: PeticionDeCorreccion): object {
 // Reconocer los exámenes
 // ---------------------------------------------------------------------------------------------------------
 
-const esEnteroNoNegativo = (valor: unknown): valor is number =>
-  typeof valor === 'number' && Number.isInteger(valor) && valor >= 0;
 const esPositivo = (valor: unknown): valor is number => typeof valor === 'number' && valor > 0;
 
 /**
@@ -226,7 +221,7 @@ const esPositivo = (valor: unknown): valor is number => typeof valor === 'number
  * sin lista de `examenes` no reconoce ninguno. Los demás se descartan; no se rechaza por ellos.
  */
 function modelosReconocidos(entrega: unknown, documentos: readonly DocumentoLeido[]): readonly ModeloReconocido[] {
-  const examenes = esObjeto(entrega) ? entrega['examenes'] : undefined;
+  const examenes = esRegistro(entrega) ? entrega['examenes'] : undefined;
   if (!Array.isArray(examenes)) return [];
   const enviados = new Set(documentos.map(({ documento }) => documento));
   return examenes.flatMap((examen: unknown) => {
@@ -236,7 +231,7 @@ function modelosReconocidos(entrega: unknown, documentos: readonly DocumentoLeid
 }
 
 function comoModeloReconocido(examen: unknown, enviados: ReadonlySet<string>): ModeloReconocido | undefined {
-  if (!esObjeto(examen)) return undefined;
+  if (!esRegistro(examen)) return undefined;
   const { documento, preguntas_cerradas: cerradas, preguntas_abiertas: abiertas, minutos } = examen;
   if (typeof documento !== 'string' || !enviados.has(documento)) return undefined;
   if (!esEnteroNoNegativo(cerradas) || !esEnteroNoNegativo(abiertas)) return undefined;

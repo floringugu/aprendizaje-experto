@@ -4,6 +4,7 @@
 // cual en `progreso.json` y se vuelve a leer con `leerExamen`.
 
 import { sinIndefinidos } from '../comun/sin-indefinidos.ts';
+import { proporcionDeAcierto } from '../comun/porcentaje.ts';
 import { MS_POR_MINUTO } from '../comun/unidades.ts';
 import type { AbiertaCorregida, CriterioCorregido } from './correccion-abierta.ts';
 import { falta, leerExamen } from './lectura-del-examen.ts';
@@ -213,9 +214,9 @@ function contarAciertos(preguntas: readonly PreguntaConResultado[]): AciertoDelE
   return { acertadas: cuentan.filter(({ resultado }) => resultado === 'acertada').length, cuentan: cuentan.length };
 }
 
-// Sin preguntas que cuentan, `acertadas / cuentan` es NaN (0 / 0) y NaN no es menor que nada: no está por debajo.
-const estaPorDebajo = ({ acertadas, cuentan }: AciertoDelExamen['acierto'], aciertoMinimo: number): boolean =>
-  acertadas / cuentan < aciertoMinimo;
+// Sin preguntas que cuentan no hay acierto que comparar: no está por debajo (`proporcionDeAcierto` daría 0, que sí lo estaría).
+const estaPorDebajo = (acierto: AciertoDelExamen['acierto'], aciertoMinimo: number): boolean =>
+  acierto.cuentan > 0 && proporcionDeAcierto(acierto) < aciertoMinimo;
 
 /**
  * Aprobado si hay alguna pregunta que cuenta y `acertadas / cuentan ≥ aciertoMinimo` (TARE-3, TARE-4.4). Un
