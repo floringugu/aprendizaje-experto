@@ -19,8 +19,9 @@
 #   make abrir N=<carril> F=<fase> A=<ÁREA>  crea un carril, con su primera rama desde origin/main; si tiene
 #                              ticket, sin F ni A (salen de él) y, si no está listo, solo con FORZAR=1
 #   make retirar N=<carril>    borra el carril y todas sus ramas, ya fusionadas en origin/main
-#   make orquestador [EN_SECO=1]  el orquestador (docs/plan.md §6); con EN_SECO=1, qué lanzaría ahora, sin
-#                              abrir nada. Lo normal es que lo lance su servicio de systemd
+#   make orquestador [EN_SECO=1 [PR=<n>]]  el orquestador (docs/plan.md §6); con EN_SECO=1, qué lanzaría
+#                              ahora, sin abrir nada, y con PR=<n>, qué haría con ese PR al terminar su
+#                              sesión. Lo normal es que lo lance su servicio de systemd
 #   make orquestador-instalar  escribe el servicio de usuario del orquestador y lo (re)arranca
 # Uno para la conversación de un carril, cuando GitHub ha fusionado el PR de su rama:
 #   make rama                  pasa el carril a su rama siguiente, desde origin/main
@@ -97,9 +98,10 @@ rama:
 
 # El orquestador (docs/plan.md §6): lleva solo los tickets listos de origin/main hasta su PR fusionado.
 # Lo lanza su servicio de usuario de systemd, que escribe orquestador-instalar. EN_SECO=1 dice qué
-# lanzaría ahora, con qué modelo y con qué cuenta, sin abrir ni escribir nada.
+# lanzaría ahora, con qué modelo y con qué cuenta, sin abrir ni escribir nada; con PR=<n>, qué haría
+# con ese PR (sus revisores, capturas y faltas) si la sesión de su carril acabara ahora.
 orquestador:
-	@node scripts/arnes/orquestador.ts $(if $(EN_SECO),--en-seco)
+	@node scripts/arnes/orquestador.ts $(if $(EN_SECO),--en-seco $(if $(PR),--pr $(PR)))
 
 orquestador-instalar:
 	@node scripts/arnes/orquestador.ts instalar

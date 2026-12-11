@@ -118,6 +118,24 @@ function faltasDeLasCapturas({ ficheros, commits }: CambiosDelPr, { capturas }: 
   return faltas;
 }
 
+/** Lo que el modo en seco con --pr dice de la revisión: revisores, llamadas leídas, capturas y faltas. */
+export function textoDeLaRevision(cambios: CambiosDelPr, sesion: LoQueHizoLaSesion): string[] {
+  const revisores = revisoresDelPr(cambios.ficheros);
+  const faltas = faltasDeLaRevision(cambios, sesion);
+  const hora = (fecha: Date): string => fecha.toISOString().slice(0, 16).replace('T', ' ');
+  return [
+    `Revisores que piden sus rutas: ${revisores.length === 0 ? 'ninguno' : revisores.join(', ')}.`,
+    ...sesion.llamadas.map(
+      ({ revisor, fecha, veredicto }) => `  ${hora(fecha)} ${revisor}: ${veredicto ?? '(sin informe)'}`,
+    ),
+    tocaPantallas(cambios.ficheros)
+      ? `Toca pantallas; capturas de agent-browser: ${sesion.capturas.length === 0 ? 'ninguna' : sesion.capturas.map(hora).join(', ')}.`
+      : 'No toca pantallas.',
+    faltas.length === 0 ? 'A la revisión no le falta nada.' : 'Le falta:',
+    ...faltas.map((falta) => `  - ${falta}`),
+  ];
+}
+
 // ---------------------------------------------------------------------------
 // Los commits del PR («git log --format=%x00%cI --name-only»)
 // ---------------------------------------------------------------------------
@@ -193,7 +211,7 @@ function leerUso(lectura: Lectura, bloque: Bloque, fecha: Date): void {
     lectura.llamadas.push(llamada);
     lectura.porUso.set(String(bloque['id']), llamada);
   }
-  if (bloque['name'] === 'Bash' && typeof orden === 'string' && /agent-browser[\s\S]*screenshot/.test(orden)) {
+  if (bloque['name'] === 'Bash' && typeof orden === 'string' && /agent-browser\b[^\n;&|]*\bscreenshot\b/.test(orden)) {
     lectura.capturas.push(fecha);
   }
 }

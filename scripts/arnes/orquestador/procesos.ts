@@ -126,6 +126,22 @@ function prDeLaRama(directorio: string, rama: string): PrDelCarril | undefined {
   return leerPr((JSON.parse(resultado.stdout) as unknown[])[0]);
 }
 
+/** El PR número `numero` y su rama, según gh (el modo en seco con --pr); undefined si gh falla. */
+export function prPorNumero(directorio: string, numero: number): { pr: PrDelCarril; rama: string } | undefined {
+  const argumentos = ['pr', 'view', String(numero), '--json', `${CAMPOS_DEL_PR},headRefName`];
+  const resultado = spawnSync('gh', argumentos, { cwd: directorio, encoding: 'utf8' });
+  if (resultado.status !== 0) return undefined;
+  const valor = JSON.parse(resultado.stdout) as { headRefName?: unknown };
+  const pr = leerPr(valor);
+  return pr === undefined || typeof valor.headRefName !== 'string' ? undefined : { pr, rama: valor.headRefName };
+}
+
+/** El último commit del PR `numero` en GitHub (pull/<n>/head, que sigue ahí tras fusionarlo); undefined si no se trae. */
+export function cabezaDelPr(directorio: string, numero: number): string | undefined {
+  if (git(directorio, ['fetch', '--quiet', 'origin', `pull/${String(numero)}/head`]).codigo !== 0) return undefined;
+  return git(directorio, ['rev-parse', 'FETCH_HEAD']).salida.trim();
+}
+
 /** El PR de la rama actual del carril, sin esperar. */
 export function prActual(directorio: string): PrDelCarril | undefined {
   return prDeLaRama(directorio, git(directorio, ['branch', '--show-current']).salida.trim());
@@ -165,8 +181,9 @@ export function cambiosDelPr(
 }
 
 /**
- * Los transcripts de las sesiones principales lanzadas en `directorio` (~/.claude/projects/, con la
- * ruta escrita como la escribe Claude Code), juntos. Los de sus subagentes, no.
+ * Los transcripts de las sesiones lanzadas en `directorio` (~/.claude/projects/, con la ruta escrita
+ * como la escribe Claude Code), juntos: primero los de las sesiones y después los de sus subagentes
+ * (<sesión>/subagents/), que a veces hacen las capturas (tare-practica-pantallas, 11-12-2026).
  */
 export function transcriptsDelCarril(
   directorio: string,
@@ -174,8 +191,20 @@ export function transcriptsDelCarril(
 ): string {
   const carpeta = path.join(proyectos, directorio.replaceAll(/[^a-zA-Z0-9]/g, '-'));
   if (!existsSync(carpeta)) return '';
-  const transcripts = readdirSync(carpeta).filter((nombre) => nombre.endsWith('.jsonl'));
-  return transcripts.map((nombre) => readFileSync(path.join(carpeta, nombre), 'utf8')).join('\n');
+  const entradas = readdirSync(carpeta, { withFileTypes: true });
+  const sesiones = entradas
+    .filter((e) => e.isFile() && e.name.endsWith('.jsonl'))
+    .map((e) => path.join(carpeta, e.name));
+  const subagentes = entradas
+    .filter((e) => e.isDirectory())
+    .map((e) => path.join(carpeta, e.name, 'subagents'))
+    .filter((ruta) => existsSync(ruta))
+    .flatMap((ruta) =>
+      readdirSync(ruta)
+        .filter((nombre) => nombre.endsWith('.jsonl'))
+        .map((nombre) => path.join(ruta, nombre)),
+    );
+  return [...sesiones, ...subagentes].map((ruta) => readFileSync(ruta, 'utf8')).join('\n');
 }
 
 /**
