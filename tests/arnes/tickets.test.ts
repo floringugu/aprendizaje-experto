@@ -42,6 +42,19 @@ describe('leerTicket', () => {
   });
 });
 
+describe('el campo opcional «modelo»', () => {
+  it('acepta sonnet y opus, y sin él el ticket no lo lleva', () => {
+    expect(ticket('uno', { modelo: 'opus' }).modelo).toBe('opus');
+    expect(ticket('uno', { modelo: 'sonnet' }).modelo).toBe('sonnet');
+    expect(ticket('uno').modelo).toBeUndefined();
+  });
+
+  it('rechaza cualquier otro valor', () => {
+    expect(problemaAlLeer(texto({ modelo: 'haiku' }))).toMatch(/«modelo».*sonnet, opus/);
+    expect(problemaAlLeer(texto({ modelo: '[opus]' }))).toMatch(/«modelo»/);
+  });
+});
+
 describe('apartado', () => {
   it('da el párrafo del apartado hasta la línea en blanco, o undefined si no está', () => {
     expect(apartado(ticket('uno'), 'Hecho cuando')).toBe('make check en verde.');

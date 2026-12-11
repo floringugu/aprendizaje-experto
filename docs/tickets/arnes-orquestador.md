@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: []
-toca: [scripts/arnes/orquestador/, scripts/arnes/despachador.ts, scripts/arnes/aprobar.ts, scripts/arnes/manana.ts, scripts/arnes/comun/despachador.ts, scripts/arnes/comun/aprobados.ts, scripts/arnes/comun/diario-noche.ts, scripts/arnes/comun/fases.ts, scripts/arnes/comun/tickets.ts, tests/arnes/, Makefile, CLAUDE.md, docs/plan.md, docs/tickets/_plantilla.md, docs/tickets/arnes-orquestador.md, docs/tickets/arnes-orquestador-revision.md, docs/tickets/arnes-orquestador-cola.md]
-estado: abierto
+toca: [scripts/arnes/orquestador/, scripts/arnes/orquestador.ts, scripts/arnes/comun/anuncio-carril.ts, scripts/arnes/despachador.ts, scripts/arnes/aprobar.ts, scripts/arnes/manana.ts, scripts/arnes/comun/despachador.ts, scripts/arnes/comun/aprobados.ts, scripts/arnes/comun/diario-noche.ts, scripts/arnes/comun/fases.ts, scripts/arnes/comun/tickets.ts, tests/arnes/, Makefile, CLAUDE.md, docs/plan.md, docs/tickets/_plantilla.md, docs/tickets/arnes-orquestador.md, docs/tickets/arnes-orquestador-revision.md, docs/tickets/arnes-orquestador-cola.md]
+estado: hecho
 ---
 # ARNES: el orquestador, siempre encendido, lanza y reanuda solo cada ticket listo
 

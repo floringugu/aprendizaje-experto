@@ -26,6 +26,9 @@ El nombre del fichero es el id del ticket y el nombre del carril: minúsculas, n
   aquí en el mismo PR. Solo un ticket ARNES lleva docs/plan.md: los demás escriben en el propio
   ticket, en una sección «## …», lo que iban a apuntar en el plan.
 - estado: abierto, hecho o descartado. El último PR del ticket pone «hecho».
+- modelo (opcional, una línea «modelo: opus» antes de «estado»): sonnet u opus, el modelo con que el
+  orquestador lanza el ticket; lo fija la entrevista del ticket. Sin él, Sonnet con esfuerzo high, que
+  sube a Opus tras dos relevos sin avanzar.
 «Qué», «Hecho cuando» y «Leer primero» son un párrafo cada uno: el aviso del carril lee hasta la
 línea en blanco. Después va «## Por qué» y, a continuación, el detalle en otras secciones «## …». Las
 reglas, en docs/plan.md §6, «Tickets».
