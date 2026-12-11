@@ -3,7 +3,7 @@ fase: impl
 area: TARE
 depende: [tare-practica, tare-examen, tare-examen-correccion, tare-examen-pantallas, tare-practica-pantallas, arnes-quitar-hora]
 toca: [src/, tests/unidad/, config/cerradas/TARE, config/en-rojo/TARE-*, docs/areas/TARE.md, docs/areas/TARE/, docs/tickets/tare-examen-cierre.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # TARE: cerrar el área
 

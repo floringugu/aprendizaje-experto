@@ -103,12 +103,21 @@ El ticket no escribió un Diseño con alternativas. Lo descartado por el dueño 
 
 ## Deuda pagada
 
-Ninguna. El ticket solo añade campos a los tipos de las consultas. La revisión de código anotó `D-TARE-3` a `D-TARE-10`.
+Cierre del área (`tare-examen-cierre`, 11-12-2026), sin cambiar el comportamiento: `make check` verde antes y después de cada lote. El dueño decidió pagar las partidas pequeñas y locales y dejar anotadas, con su porqué, las que cambian el guardado o la arquitectura.
+
+- **Pagadas:** D-TARE-3, 4, 6, 7, 9, 10, 15, 17, 19, 20, 22 y 24; D-TARE-5 (lo de TARE) y D-TARE-16 en parte. Con el lote C, sin id propio: las constantes de tiempo (`MS_POR_SEGUNDO`, `SEGUNDOS_POR_MINUTO` en `src/dominio/comun/unidades.ts`), `estaEnBlanco` en `tare-tarea.ts`, las guardas de forma (`src/dominio/comun/guardas.ts`) y el cálculo del porcentaje de acierto (`proporcionDeAcierto` y `porcentajeDeAcierto` en `porcentaje.ts`).
+- **Se quedan:** D-TARE-2, 8, 11, 12, 13, 14, 18, 21, 23, 25 a 28. Cada fila de `docs/deuda-diseno.md` lleva «Se queda (tare-examen-cierre, 11-12-2026)» con el porqué: casi todas tocan `tests/aceptacion/`, `features/` o la regla de capas `cliente-aislado`, que impl no puede cambiar, o el guardado (D-TARE-12, D-TARE-27).
+- **Corregida la tabla:** D-TARE-3 y D-TARE-4 estaban dos veces; las filas repetidas eran idénticas a D-TARE-11 y D-TARE-12 y se unieron sin perder ninguna.
+- **Nuevas de la revisión de cierre:** D-TARE-29 a 34 (`revisor-codigo`, 12 hallazgos), D-TARE-30 y 35 a 41 (`revisor-evidencia`, 8 hallazgos, ninguno grave), D-TARE-42 a 46 (lo que los lotes C y D no pagaron: `terminaEn`, `esPositivo`, guardas de otras áreas, nombres `ExamenDelDominio`/`TareasDelDominio`, `estado-examen.ts`), D-TARE-47 (pantalla frente a maqueta) y D-TARE-48 (mutantes vivos).
 
 ## Mutación
 
-La mutación entera no se pasó en local; la CI pasa la incremental (ticket `tare-datos-pantallas`, 07-12-2026). Los datos nuevos tienen test unitario cada uno, con valores concretos.
+`npx stryker run --force --mutate <65 ficheros de TARE y los que tocó el cierre>` (11-12-2026, 22 minutos, sobre el código con el lote C): **95,08 %** (umbral `break` 95 %), 4 266 mutantes, 151 vivos. El registro está en `reports/mutacion-tare.log` del carril (fuera de git). Los menos cubiertos de TARE son `src/interfaz/pantallas/tare/tarea.ts` (80,95 %, 12 vivos), `empezar.ts` (89,29 %, 10), `correccion.ts` (94,51 %, 8) y `src/aplicacion/tare/corregir-tarea.ts` (89,23 %, 7): casi todos cambian texto o atributos de HTML sin que un test los mire. No se mataron en este ticket: quedan en D-TARE-48. La lista `--mutate` de la ejecución no lleva las exclusiones de `stryker.config.json` (`criterio-dominio.ts` sale con 45 %, `csv.ts`, `rangos.ts`); la CI pasa la configuración entera, con su incremental.
+
+## Pantallas frente a la maqueta
+
+Revisadas con `agent-browser` a 412 px, en claro y oscuro, tras el lote C: 28 escenarios (examen: empezar, en curso, corrigiendo, resultado, corrección y nivel experto; práctica: tarea, corrección, lista), 56 capturas. Sin errores en la consola, sin desborde horizontal y con toques de 44 px o más (salvo los radios de la pregunta cerrada, dentro de una fila de 60 px). El desborde de 2 px que a veces mide la ficha de `tarea-correccion` es de la animación de entrada y desaparece a los 1,5 s. Cuatro diferencias menores con la maqueta, sin cambiar pantallas: D-TARE-47. Las capturas elegidas (12 escenarios × claro y oscuro) y sus medidas están en `docs/areas/TARE/capturas-cierre/` (`<escenario>-<claro|oscuro>-412.png`, `medidas.jsonl`).
 
 ## Bloqueos de los hooks
 
-`make bloqueos A=TARE` (07-12-2026): el registro no tiene anotaciones con esta área en curso.
+`make bloqueos A=TARE` solo funciona desde la carpeta principal, que tiene el registro; desde este carril no se pudo medir. Lo mide el dueño con `cd /home/florin/aprendizaje-experto && make bloqueos A=TARE` (el 07-12-2026 el registro no tenía anotaciones con esta área en curso).
