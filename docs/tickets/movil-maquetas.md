@@ -7,7 +7,7 @@ estado: abierto
 ---
 # MOVI: las maquetas de la versión 1 en Expo, con datos de prueba, para que el dueño las apruebe
 
-**Qué:** las pantallas de la versión 1 en `movil/`, con datos de prueba y sin lógica real: Hoy, la sesión de práctica (cada modalidad que pinta hoy la web), el bucle semanal, Ajustes, el estado sin conexión, sincronizar (cuándo fue la última vez y qué pasó), emparejar con el QR del PC, y el permiso de los avisos. El diseño es nativo (barra de pestañas, hojas que suben, gestos), con la identidad de la web. Se entra a ellas por una ruta de maquetas que la app real no enseña. `docs/areas/MOVI/maquetas/` guarda un índice con cada pantalla y estado, sus capturas y los supuestos para el dueño.
+**Qué:** las pantallas de la versión 1 en `movil/`, con datos de prueba y sin lógica real: Hoy, la sesión de práctica (cada modalidad que pinta hoy la web), el bucle semanal, Ajustes, el estado sin conexión, sincronizar (cuándo fue la última vez y qué pasó, también «sin conexión: la copia se subirá al volver»), entrar con la cuenta del dueño, una pregunta abierta cuya corrección espera al PC y la que llega más tarde, y el permiso de los avisos. El diseño es nativo (barra de pestañas, hojas que suben, gestos), con la identidad de la web. Se entra a ellas por una ruta de maquetas que la app real no enseña. `docs/areas/MOVI/maquetas/` guarda un índice con cada pantalla y estado, sus capturas y los supuestos para el dueño.
 
 **Hecho cuando:** cada pantalla y estado de la lista se ve en Expo web con `agent-browser` a 412 px, en claro y en oscuro, con las capturas en `docs/areas/MOVI/maquetas/capturas/` y en el PR. La exportación web (`npx expo export --platform web`) queda lista para que el orquestador la enseñe al dueño en un artefacto. `make check` y `npm run tickets` dan verde, y el PR no lleva la fusión automática: se fusiona cuando el dueño apruebe la maqueta.
 
@@ -22,3 +22,7 @@ Ninguna pantalla se hace sin una maqueta aprobada (plan §17), y el dueño quier
 1. **Maquetas nuevas para el móvil**, no las de la web: se rediseña cada pantalla pensando en nativo.
 2. **Directamente en Expo**, no en HTML, y el dueño las aprueba en la exportación web y en su móvil.
 3. **La misma identidad**: los colores, la fuente y los cuatro temas de la web.
+
+## Decisiones del dueño (11-12-2026)
+
+Las de `docs/tickets/specs-movil.md`: ya no hay emparejamiento con el QR del PC, sino entrar en Firebase (cómo, en sus «## Dudas»), y las correcciones de las preguntas abiertas pueden esperar al PC (MOVI-2 y MOVI-3).
