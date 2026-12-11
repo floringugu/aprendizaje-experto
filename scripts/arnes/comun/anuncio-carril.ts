@@ -7,7 +7,7 @@ import path from 'node:path';
 import { checkoutDelRepositorio, faseYAreaDelCheckout, nombreDelCarril, rutaDeLaEntrada } from './checkout.ts';
 import { campo, campoTexto } from './entrada-hook.ts';
 import { situacionDelRepositorio, solapesDelCarril, textoDeSolape } from './estado-tickets.ts';
-import { MODELO_POR_FASE, OBJETIVO_POR_FASE, PROPOSITO_POR_FASE } from './fases.ts';
+import { type Fase, MODELO_POR_FASE, type ModeloDeFase, OBJETIVO_POR_FASE, PROPOSITO_POR_FASE } from './fases.ts';
 import { avisoDeRelevoPendiente, carrilesConRelevo } from './relevo.ts';
 import { apartado, rutaDelTicket, type Ticket, ticketsDe } from './tickets.ts';
 
@@ -32,9 +32,7 @@ export function anuncioDelCarril(raiz: string, entrada: unknown): AnuncioDelCarr
   const { fase, area } = faseYAreaDelCheckout(carril);
   const objetivo = OBJETIVO_POR_FASE[fase];
   const ticket = ticketsDe(carril).tickets.find(({ id }) => id === nombre);
-  const { esfuerzo } = MODELO_POR_FASE[fase];
-  const modelo = ticket?.modelo ?? MODELO_POR_FASE[fase].modelo;
-  const quienPide = ticket?.modelo === undefined ? 'La fase' : 'El ticket';
+  const { modelo, esfuerzo, quienPide } = modeloDelCarril(fase, ticket);
   const blanca = listaBlanca(carril);
   const relevos = carrilesConRelevo([carril]);
   const avisos = [
@@ -61,6 +59,13 @@ export function anuncioDelCarril(raiz: string, entrada: unknown): AnuncioDelCarr
       ...(relevos.length === 0 ? [] : [avisoDeRelevoPendiente(relevos)]),
     ].join('\n'),
   };
+}
+
+/** El modelo y el esfuerzo de la conversación: el modelo del ticket, si lo fija, o el de la fase. */
+function modeloDelCarril(fase: Fase, ticket: Ticket | undefined): ModeloDeFase & { quienPide: string } {
+  const deLaFase = MODELO_POR_FASE[fase];
+  if (ticket?.modelo === undefined) return { ...deLaFase, quienPide: 'La fase' };
+  return { ...deLaFase, modelo: ticket.modelo, quienPide: 'El ticket' };
 }
 
 /** La ruta y el nombre del carril de la entrada; undefined sin path, fuera del repositorio o en la carpeta principal. */
