@@ -40,7 +40,7 @@ El dueño respondió el 11-12-2026 a la duda 1 de `docs/tickets/specs-movil.md`:
 - **Alternativa.** Que este PR espere a `specs-movil-2` y lo rehaga sobre él.
 
 **¿«Ajustes» de la web del PC sigue siendo de lectura y de temas, y el experimento de releer se empieza y se cancela solo en el móvil?** Respuesta: pendiente.
-- **Hallazgo.** CALI-7.2 y 7.4, CALI-8 y CALI-10.4 ofrecen empezar, cancelar y hacer el experimento desde «Ajustes» y «Hoy» (`features/calibracion.feature:475`, `:488`, `:679`), y PANT-3 a PANT-8 ponen los temas en «Ajustes». PANT-1.8 dice que la web no ofrece el experimento, pero no se ha reescrito cada escenario.
+- **Hallazgo.** CALI-7.2 y 7.4, CALI-8 y CALI-10.4 ofrecen empezar, cancelar y hacer el experimento desde «Ajustes» y «Hoy» (`features/calibracion.feature:475`, `:488`, `:679`), y PANT-3 a PANT-8 ponen los temas en «Ajustes». PANT-1.3 dice que la web no ofrece el experimento, pero no se ha reescrito cada escenario.
 - **Propuesta (recomendada).** La web conserva los temas y las vistas de «Ajustes» que solo leen (PLAN-5.1, 8.5, 8.6 y 9, CALI-7.3, 10.3 y 11.7), y el experimento se empieza, se cancela y se hace en la app. Los escenarios de CALI valen así, sin cambiarlos, porque la descripción de la feature lo dice.
 - **Alternativa.** Reescribir cada escenario de CALI-7, 8 y 10 con «en la app del móvil» y llevarlos a `config/en-rojo/`.
 
