@@ -6,7 +6,10 @@ Característica: Instrumentación y exportación CSV
   jueces: la IA aplica la rúbrica de cada pregunta abierta del examen final (TARE-4). También
   propone registros de horas focalizadas, pero quedan fuera por decisión del dueño (06-12-2026):
   ninguna regla de la aplicación los usa. La aplicación registra cada evento y lo exporta en un CSV por tipo de evento,
-  con columnas fijas. La forma de los ficheros es decisión del autor.
+  con columnas fijas. La forma de los ficheros es decisión del autor. La exportación se hace desde la
+  app del móvil, que es donde vive el progreso, y no desde la web del PC, que no deja practicar
+  (PANT-1): decisión del dueño del 11-12-2026. Donde un escenario dice que la persona exporta,
+  exporta desde la app.
 
   Los CSV usan coma como separador, una fila de cabecera, UTF-8, fechas ISO 8601 y punto decimal.
   Un texto libre, como el de una autoexplicación, que contenga comas o saltos de línea sale entre
@@ -206,8 +209,13 @@ Característica: Instrumentación y exportación CSV
 
     @INST-2.3 @extrapolacion
     Escenario: Se pueden exportar los doce CSV
-      Cuando la persona abre la exportación
+      Cuando la persona abre la exportación de la app del móvil
       Entonces puede descargar respuestas.csv, cambios_ayuda.csv, objetivos_dominados.csv, cambios_fase.csv, examenes_finales.csv, autoexplicaciones.csv, experimentos.csv, pantallas_calibracion.csv, tarjetas_abiertas.csv, asignaciones_parametros.csv, cambios_parametros.csv y pesos_fsrs.csv
+
+    @INST-2.4 @extrapolacion
+    Escenario: La web del PC no exporta ningún CSV
+      Cuando la persona abre en el propio PC las pantallas de la web
+      Entonces no ve ninguna exportación ni ningún enlace para descargar un CSV
 
   @INST-3 @evidencia-2.5 @extrapolacion
   Regla: La diferencia entre confianza y acierto se compara por semanas, antes y después de la primera pantalla
