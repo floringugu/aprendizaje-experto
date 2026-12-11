@@ -1,13 +1,14 @@
 // El estado del orquestador, en su carpeta (carpetaDelOrquestador, en comun/diario-noche.ts), fuera
 // del repositorio: estado.json (los tickets que lleva, las cuentas, la última medida de «make
-// juguete» y los tickets cuyo carril no se pudo abrir), cola.jsonl (lo que espera al dueño) y los
-// streams de las sesiones en streams/. Con él, el orquestador sabe tras reiniciarse qué carriles abrió
+// juguete» y los tickets cuyo carril no se pudo abrir), cola.jsonl (lo que espera al dueño, cola.ts),
+// los streams de las sesiones en streams/ y los partes en partes/ (parte.ts). Con él, el orquestador sabe tras reiniciarse qué carriles abrió
 // él: los demás no los toca.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Fase } from '../comun/fases.ts';
-import { anotarLinea } from '../comun/jsonl.ts';
 import type { Modelo } from '../comun/tickets.ts';
+import { anotarEnLaCola, leerCola, siguienteId } from './cola.ts';
+import type { EntradaDeLaCola, LineaDeLaCola, SucesoDeLaCola } from './cola.ts';
 import type { EstadoDeCuenta, EstadosDeCuentas } from './cuentas.ts';
 
 /** Un ticket cuyo carril abrió el orquestador. */
@@ -64,8 +65,11 @@ export interface Almacen {
   readonly carpeta: string;
   leer: () => EstadoDelOrquestador;
   cambiar: (cambio: (estado: EstadoDelOrquestador) => EstadoDelOrquestador) => void;
-  /** Lo apunta en cola.jsonl, para el dueño. */
-  aLaCola: (ticket: string, motivo: string) => void;
+  /** Mete una entrada en la cola del dueño (cola.jsonl), con el id siguiente. */
+  entrar: (entrada: Omit<EntradaDeLaCola, 'tipo' | 'id' | 'fecha'>) => void;
+  /** Anota otro suceso en la cola: que se pasaron las respuestas o que se retiró el carril. */
+  anotarEnLaCola: (suceso: SucesoDeLaCola) => void;
+  leerLaCola: () => LineaDeLaCola[];
   /** La ruta del stream de una sesión nueva del ticket. */
   rutaDelStream: (ticket: string) => string;
 }
@@ -85,9 +89,13 @@ export function abrirAlmacen(carpeta: string, escribir: boolean): Almacen {
       estado = cambio(estado);
       if (escribir) writeFileSync(ruta, `${JSON.stringify(estado, undefined, 2)}\n`);
     },
-    aLaCola: (ticket, motivo) => {
-      if (escribir) anotarLinea(path.join(carpeta, 'cola.jsonl'), { fecha: new Date().toISOString(), ticket, motivo });
+    entrar: (entrada) => {
+      if (escribir) anotarEnLaCola(carpeta, { tipo: 'entra', id: siguienteId(leerCola(carpeta)), ...entrada });
     },
+    anotarEnLaCola: (suceso) => {
+      if (escribir) anotarEnLaCola(carpeta, suceso);
+    },
+    leerLaCola: () => leerCola(carpeta),
     rutaDelStream: (ticket) => {
       const sello = new Date().toISOString().replaceAll(/[-:]|\.\d+Z$/g, '');
       return path.join(carpeta, 'streams', `${ticket}-${sello}.tsv`);

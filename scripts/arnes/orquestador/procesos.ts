@@ -1,6 +1,8 @@
 // Los efectos del orquestador: lanzar «claude -p», la sonda de las cuentas, preguntar a GitHub por un
 // PR, activar o quitar su fusión automática, leer lo que cambia el PR y los transcripts del carril,
-// medir «make juguete», leer la batería, los tokens de los hijos y la llegada de los tickets a main. Las decisiones están en los módulos puros de esta carpeta.
+// medir «make juguete», leer la batería, los tokens de los hijos, la llegada de los tickets a main, los PR
+// fusionados (el parte) y si el servicio está en marcha, y preparar una duda con un «claude -p» corto.
+// Las decisiones están en los módulos puros de esta carpeta.
 import { spawn, spawnSync } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
@@ -18,6 +20,8 @@ import { leerCommits } from './revision.ts';
 import type { CambiosDelPr } from './revision.ts';
 import { llegadasDeLosTickets } from './seleccion.ts';
 import type { Bateria } from './seleccion.ts';
+import type { Fusionado } from './parte.ts';
+import { NOMBRE_DEL_SERVICIO } from './servicio.ts';
 import { eventoDeLaLinea, leerStream, sesionDe } from './stream.ts';
 import type { LecturaDelStream } from './stream.ts';
 
@@ -103,6 +107,43 @@ export async function sondear(token: string, directorio: string): Promise<Lectur
   return leerStream(lineas.join('\n'));
 }
 
+/** Cuánto puede durar la preparación de una duda antes de matarla. */
+const TOPE_DE_LA_PREPARACION_MS = 15 * 60 * 1000;
+
+/**
+ * Un «claude -p» corto que devuelve su salida, como el de la preparación de una duda (dudas.ts). Cada
+ * línea de su salida va a `salida` con su hora, como los streams de las sesiones, para el gasto del
+ * parte. A los 15 minutos se mata; lo que haya escrito para entonces es lo que devuelve.
+ */
+export async function prepararConClaude({
+  directorio,
+  argumentos,
+  entorno,
+  salida,
+}: {
+  readonly directorio: string;
+  readonly argumentos: readonly string[];
+  readonly entorno: NodeJS.ProcessEnv;
+  readonly salida: string;
+}): Promise<string> {
+  const proceso = spawn('claude', argumentos, {
+    cwd: directorio,
+    env: entorno,
+    stdio: ['ignore', 'pipe', openSync(`${salida}.err`, 'a')],
+  });
+  const final = once(proceso, 'close').catch(() => undefined);
+  if (proceso.stdout === null) throw new Error('claude se ha lanzado sin salida que leer.');
+  const tope = setTimeout(() => proceso.kill('SIGTERM'), TOPE_DE_LA_PREPARACION_MS);
+  const lineas: string[] = [];
+  for await (const linea of createInterface({ input: proceso.stdout })) {
+    lineas.push(linea);
+    appendFileSync(salida, `${new Date().toISOString()}\t${linea}\n`);
+  }
+  await final;
+  clearTimeout(tope);
+  return lineas.join('\n');
+}
+
 /** El commit de la rama actual del checkout. */
 export function cabeza(directorio: string): string {
   return git(directorio, ['rev-parse', 'HEAD']).salida.trim();
@@ -156,6 +197,34 @@ export async function prDelCarril(directorio: string): Promise<PrDelCarril | und
     pr = prActual(directorio);
   }
   return pr;
+}
+
+/** Los PR fusionados desde `desde`, según gh (el parte); undefined si gh falla. */
+export function prsFusionadosDesde(directorio: string, desde: Date): Fusionado[] | undefined {
+  const busqueda = `merged:>=${desde.toISOString().replace(/\.\d+Z$/, 'Z')}`;
+  const argumentos = [
+    'pr',
+    'list',
+    '--state',
+    'merged',
+    '--search',
+    busqueda,
+    '--limit',
+    '200',
+    '--json',
+    'number,title',
+  ];
+  const resultado = spawnSync('gh', argumentos, { cwd: directorio, encoding: 'utf8' });
+  if (resultado.status !== 0) return undefined;
+  return (JSON.parse(resultado.stdout) as { number: number; title: string }[]).map(({ number, title }) => ({
+    numero: number,
+    titulo: title,
+  }));
+}
+
+/** ¿Está en marcha el servicio del orquestador? */
+export function servicioActivo(): boolean {
+  return spawnSync('systemctl', ['--user', 'is-active', '--quiet', NOMBRE_DEL_SERVICIO]).status === 0;
 }
 
 /** Activa (`activar: true`) o quita la fusión automática del PR, con rebase, con la cuenta de los hijos. */

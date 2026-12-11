@@ -3,12 +3,16 @@
 // conversación que lo vigile. Cada 5 minutos trae origin, retira los carriles propios cuyo PR ya está
 // fusionado y abre y lanza los tickets listos que elige vuelta.ts; cada ticket lleva su marcha
 // (orquestador/marcha.ts), a la vez que los demás. Solo toca los carriles que abrió él, que apunta en
-// su estado (orquestador/estado.ts); al arrancar, reanuda los que estaban en marcha.
+// su estado (orquestador/estado.ts); al arrancar, reanuda los que estaban en marcha. Cada 30 segundos
+// pasa al hijo las respuestas del dueño a su cola (orquestador/cola.ts) cuando las tiene todas.
 //
 //   node scripts/arnes/orquestador.ts             la marcha de verdad (lo lanza el servicio)
 //   node scripts/arnes/orquestador.ts --en-seco   qué lanzaría ahora, sin abrir ni escribir nada
 //   node scripts/arnes/orquestador.ts --en-seco --pr <n>   qué haría con el PR n al terminar su sesión
 //   node scripts/arnes/orquestador.ts instalar    escribe el servicio y lo (re)arranca
+//   node scripts/arnes/orquestador.ts parte [--en-seco]       el parte del día (orquestador/parte.ts)
+//   node scripts/arnes/orquestador.ts responder <ticket> <texto>   responde a su entrada más antigua de la cola
+//   node scripts/arnes/orquestador.ts vigilar     imprime cada entrada nueva de la cola (para Monitor)
 import type { ChildProcess } from 'node:child_process';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { carpetaPrincipal, leerNombreDeRama } from './comun/checkout.ts';
@@ -19,9 +23,12 @@ import { RAMA_DE_ORIGEN, traerOrigen } from './comun/ramas.ts';
 import { RAIZ } from './comun/raiz.ts';
 import type { Ticket } from './comun/tickets.ts';
 import { abrirWorktree, directorioDeWorktree } from './comun/worktrees.ts';
+import { colaDe, fraseDeLaRespuesta, ticketsPorReanudar } from './orquestador/cola.ts';
+import { dudasDelCarril, ticketDelCarril } from './orquestador/dudas.ts';
 import { abrirAlmacen, conTicket } from './orquestador/estado.ts';
-import { llevarTicket, retirar } from './orquestador/marcha.ts';
-import type { Contexto } from './orquestador/marcha.ts';
+import { llevarTicket, reanudar, retirar } from './orquestador/marcha.ts';
+import type { Contexto, Siguiente } from './orquestador/marcha.ts';
+import { ordenParte, ordenResponder, ordenVigilar } from './orquestador/ordenes.ts';
 import {
   cabezaDelPr,
   cambiosDelPr,
@@ -50,6 +57,8 @@ import {
 
 const PRINCIPAL = carpetaPrincipal(RAIZ);
 const VUELTA = 5 * 60 * 1000;
+/** Cada cuánto se mira si el dueño ha respondido todo lo de un ticket en la cola. */
+const PASO_DE_LAS_RESPUESTAS = 30 * 1000;
 
 function decir(texto: string): void {
   console.log(`${new Date().toLocaleTimeString('es-ES')} ${texto}`);
@@ -70,16 +79,23 @@ interface Marcha {
   midiendoJuguete: boolean;
 }
 
-/** Arranca la marcha del ticket propio `id`; si falla, el ticket queda en la cola con el error. */
-function arrancar(marcha: Marcha, id: string, ticket: Ticket | undefined): void {
+/**
+ * Arranca la marcha del ticket propio `id`, con la sesión `primera` si la trae; si falla, el ticket
+ * queda en la cola con el error.
+ */
+function arrancar(
+  marcha: Marcha,
+  id: string,
+  { ticket, primera }: { ticket: Ticket | undefined; primera?: Siguiente },
+): void {
   if (marcha.enMarcha.has(id)) return;
   marcha.enMarcha.add(id);
   const { almacen } = marcha.contexto;
-  llevarTicket(marcha.contexto, id, ticket?.modelo)
+  llevarTicket(marcha.contexto, id, { delTicket: ticket?.modelo, ...(primera === undefined ? {} : { primera }) })
     .catch((error: unknown) => {
       const motivo = `la marcha del orquestador falló: ${String(error)}`;
       almacen.cambiar((estado) => conTicket(estado, id, (propio) => ({ ...propio, situacion: 'cola', motivo })));
-      almacen.aLaCola(id, motivo);
+      almacen.entrar({ ticket: id, clase: 'fallo', texto: motivo });
       decir(`${id}: ${motivo}`);
     })
     .finally(() => marcha.enMarcha.delete(id));
@@ -97,7 +113,29 @@ function abrirYLanzar(marcha: Marcha, ticket: Ticket, commit: string): void {
     return;
   }
   almacen.cambiar((estado) => ({ ...estado, tickets: [...estado.tickets, ticketRecienAbierto(ticket)] }));
-  arrancar(marcha, ticket.id, ticket);
+  arrancar(marcha, ticket.id, { ticket });
+}
+
+/**
+ * Pasa al hijo las respuestas del dueño: cada ticket propio con todas sus entradas de la cola
+ * respondidas vuelve a la marcha, con sus contadores a cero, reanudando su sesión con las respuestas.
+ * Solo el servicio escribe el estado; la orden «responder» solo anota en la cola.
+ */
+function pasarRespuestas(marcha: Marcha): void {
+  const { almacen } = marcha.contexto;
+  const cola = colaDe(almacen.leerLaCola());
+  for (const id of ticketsPorReanudar(cola)) {
+    if (marcha.enMarcha.has(id)) continue;
+    const frase = fraseDeLaRespuesta(cola.respondidas.get(id) ?? [], new Date().toLocaleDateString('es-ES'));
+    almacen.anotarEnLaCola({ tipo: 'pasada', ticket: id });
+    if (!almacen.leer().tickets.some((propio) => propio.id === id)) continue;
+    almacen.cambiar((estado) =>
+      conTicket(estado, id, (propio) => ({ ...propio, situacion: 'en-marcha', reanudaciones: 0, revisiones: 0 })),
+    );
+    decir(`${id}: el dueño ha respondido; lo reanudo con sus respuestas.`);
+    const ticket = ticketDelCarril(directorioDeWorktree(PRINCIPAL, id), id);
+    arrancar(marcha, id, { ticket, primera: reanudar(frase) });
+  }
 }
 
 /** Retira el carril de los tickets propios de la cola cuyo PR ha fusionado GitHub (el dueño, por ejemplo). */
@@ -151,11 +189,7 @@ function alArrancar(marcha: Marcha): void {
   decir(`Orquestador en marcha, con las cuentas ${[...tokens.keys()].join(', ') || '(ninguna)'}.`);
   const { tickets } = situacionDeAhora();
   for (const { id } of propiosEnMarcha(almacen.leer())) {
-    arrancar(
-      marcha,
-      id,
-      tickets.find((ticket) => ticket.id === id),
-    );
+    arrancar(marcha, id, { ticket: tickets.find((ticket) => ticket.id === id) });
   }
 }
 
@@ -182,13 +216,18 @@ async function enMarcha(): Promise<number> {
     midiendoJuguete: false,
   };
   alArrancar(marcha);
+  let ultima = 0;
   for (;;) {
     try {
-      vuelta(marcha);
+      pasarRespuestas(marcha);
+      if (Date.now() - ultima >= VUELTA) {
+        ultima = Date.now();
+        vuelta(marcha);
+      }
     } catch (error) {
       decir(`La vuelta ha fallado: ${String(error)}`);
     }
-    await esperar(VUELTA);
+    await esperar(PASO_DE_LAS_RESPUESTAS);
   }
 }
 
@@ -239,7 +278,8 @@ function enSecoConPr(numero: number): number {
   const cambios = cambiosDelPr(RAIZ, { base: RAMA_DE_ORIGEN, cabeza });
   const sesion = leerLaSesion(transcriptsDelCarril(directorioDeWorktree(PRINCIPAL, carril)));
   const faltas = pr.estado === 'abierto' ? faltasDeLaRevision(cambios, sesion) : [];
-  const base = { parada: 'sin-cambios', pr, fallo: undefined, faltas, esperado: false } as const;
+  const dudas = dudasDelCarril(directorioDeWorktree(PRINCIPAL, carril), carril);
+  const base = { parada: 'sin-cambios', pr, fallo: undefined, dudas, faltas, esperado: false } as const;
   const accion = queHacer({ ...base, ...contadoresDe(carril) });
   console.log(`En seco, el PR #${String(numero)} (${pr.estado}, CI ${pr.ci}), del carril ${carril}.`);
   console.log(textoDeLaRevision(cambios, sesion).join('\n'));
@@ -247,17 +287,32 @@ function enSecoConPr(numero: number): number {
   return 0;
 }
 
+/** Las órdenes con nombre; «parte», «responder» y «vigilar» son de la conversación del día (orquestador/ordenes.ts). */
+const ORDENES: Readonly<Record<string, ((argumentos: readonly string[]) => number | Promise<number>) | undefined>> = {
+  '--en-seco': () => enSeco(),
+  instalar: () => instalarServicio({ principal: PRINCIPAL, node: process.execPath, path: process.env['PATH'] ?? '' }),
+  parte: ([opcion]) =>
+    ordenParte({ principal: PRINCIPAL, carpeta: carpetaDelOrquestador(), enSeco: opcion === '--en-seco' }),
+  responder: ([ticket, ...palabras]) => {
+    if (ticket === undefined || palabras.length === 0) return uso();
+    return ordenResponder({ carpeta: carpetaDelOrquestador(), ticket, texto: palabras.join(' ') });
+  },
+  vigilar: () => ordenVigilar(carpetaDelOrquestador()),
+};
+
+function uso(): number {
+  console.error(
+    'Uso: node scripts/arnes/orquestador.ts [--en-seco [--pr <n>] | instalar | parte [--en-seco] | responder <ticket> <texto> | vigilar]',
+  );
+  return 1;
+}
+
 async function principal(): Promise<number> {
   const [orden = '', opcion, valor] = process.argv.slice(2);
   if (orden === '--en-seco' && opcion === '--pr') return enSecoConPr(Number(valor));
-  if (orden === 'instalar') {
-    return instalarServicio({ principal: PRINCIPAL, node: process.execPath, path: process.env['PATH'] ?? '' });
-  }
-  if (orden === '--en-seco') return enSeco();
-  if (orden !== '') {
-    console.error('Uso: node scripts/arnes/orquestador.ts [--en-seco [--pr <n>] | instalar]');
-    return 1;
-  }
+  const ejecutar = ORDENES[orden];
+  if (ejecutar !== undefined) return ejecutar(process.argv.slice(3));
+  if (orden !== '') return uso();
   if (process.env['CLAUDECODE'] !== undefined) {
     console.error(
       'El orquestador lo lanza su servicio (make orquestador-instalar), no Claude Code; en seco, sí: make orquestador EN_SECO=1.',

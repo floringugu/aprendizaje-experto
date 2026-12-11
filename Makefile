@@ -27,7 +27,8 @@
 #   make rama                  pasa el carril a su rama siguiente, desde origin/main
 # Y de consulta: make bloqueos A=<ÁREA> resume lo que anotaron los hooks mientras el área estaba en curso;
 # make tickets lista los tickets de docs/tickets/ con su estado, y make tablero los muestra en una página web;
-# make manana dice qué ha hecho el orquestador desde que arrancó; make juguete mide cuánto chocarían dos áreas
+# make parte [EN_SECO=1] da el parte del orquestador desde el último (con EN_SECO=1, sin guardarlo);
+# make juguete mide cuánto chocarían dos áreas
 # nuevas, antes de abrir varios carriles de la misma fase.
 
 ESTATICOS := tipos lint formato duplicacion codigo-muerto capas unidad tickets
@@ -43,7 +44,7 @@ define ejecutar_pasos
 	printf '\n✓ Todo en verde.\n'
 endef
 
-.PHONY: check check-specs check-aceptacion check-aceptacion-resto cerrar-area check-implementador mutacion fase abrir retirar rama orquestador orquestador-instalar manana bloqueos tickets tablero juguete instalar formatear
+.PHONY: check check-specs check-aceptacion check-aceptacion-resto cerrar-area check-implementador mutacion fase abrir retirar rama orquestador orquestador-instalar parte bloqueos tickets tablero juguete instalar formatear
 
 check:
 	$(call ejecutar_pasos,$(ESTATICOS) specs aceptacion cobertura-ids)
@@ -106,10 +107,11 @@ orquestador:
 orquestador-instalar:
 	@node scripts/arnes/orquestador.ts instalar
 
-# Lo que ha hecho el orquestador desde que arrancó, según su diario (~/.local/state/orquestador/):
-# lo fusionado y la cola del dueño, cada ticket con su motivo. No guarda nada.
-manana:
-	@node scripts/arnes/manana.ts
+# El parte del orquestador (docs/plan.md §6, «La cola del dueño»), sin IA, desde el último: lo fusionado,
+# los carriles abiertos, los tickets que han quedado listos, la cola del dueño, el gasto por ticket y la
+# cuota de cada cuenta. Lo guarda en ~/.local/state/orquestador/partes/; con EN_SECO=1, no.
+parte:
+	@node scripts/arnes/orquestador.ts parte $(if $(EN_SECO),--en-seco)
 
 # Lo que anotaron los hooks en .claude/registro-stop.jsonl mientras el área estaba en curso (el push,
 # el implementador y las paradas del Stop), para el archivo del área (docs/areas/<ÁREA>.md).
