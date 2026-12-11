@@ -12,7 +12,7 @@ import { directorioDeWorktree } from '../comun/worktrees.ts';
 import { dudasNuevas } from './cola.ts';
 import type { Opcion, Pregunta } from './cola.ts';
 import { cuentasDisponibles, entornoDelHijo } from './cuentas.ts';
-import type { Contexto } from './marcha.ts';
+import type { Contexto } from './contexto.ts';
 import { prepararConClaude } from './procesos.ts';
 
 /** Lo que gasta como mucho la preparación de una duda. */
@@ -86,13 +86,13 @@ export function argumentosDeLaPreparacion(duda: Duda): string[] {
 
 /**
  * La pregunta de la salida de «claude -p --output-format json»: su «structured_output» o, si no lo
- * trae, el JSON de su «result». undefined si no tiene la forma del esquema.
+ * trae o no vale, el JSON de su «result». undefined si no tiene la forma del esquema.
  */
 export function preguntaDeLaSalida(salida: string): Pregunta | undefined {
   const resultado = json(salida);
   if (typeof resultado !== 'object' || resultado === null) return undefined;
   const { structured_output: estructurada, result } = resultado as Record<string, unknown>;
-  return leerPregunta(estructurada ?? (typeof result === 'string' ? json(sinBloque(result)) : undefined));
+  return leerPregunta(estructurada) ?? (typeof result === 'string' ? leerPregunta(json(sinBloque(result))) : undefined);
 }
 
 function json(texto: string): unknown {

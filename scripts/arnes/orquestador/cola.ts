@@ -8,8 +8,7 @@
 import path from 'node:path';
 import { anotarLinea, leerLineas } from '../comun/jsonl.ts';
 
-export const CLASES = ['duda', 'fallo', 'visto-bueno'] as const;
-export type Clase = (typeof CLASES)[number];
+export type Clase = 'duda' | 'fallo' | 'visto-bueno';
 
 /** Una opción de la pregunta que prepara el Opus (dudas.ts): la recomendada va primero. */
 export interface Opcion {
