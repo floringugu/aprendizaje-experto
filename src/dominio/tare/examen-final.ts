@@ -4,6 +4,7 @@
 // cual en `progreso.json` y se vuelve a leer con `leerExamen`.
 
 import { sinIndefinidos } from '../comun/sin-indefinidos.ts';
+import { MS_POR_MINUTO } from '../comun/unidades.ts';
 import type { AbiertaCorregida, CriterioCorregido } from './correccion-abierta.ts';
 import { falta, leerExamen } from './lectura-del-examen.ts';
 import type {
@@ -51,12 +52,12 @@ function faltasDeProporcion({ modelos, preguntas }: ExamenComprobado): Falta[] {
   const preguntasDeModelos = abiertasDeModelos + sumar(modelos, 'preguntas_cerradas');
   const esperadas = Math.round((preguntas.length * abiertasDeModelos) / preguntasDeModelos);
   const abiertas = preguntas.filter(({ tipo }) => tipo === 'abierta').length;
-  // Sin preguntas en los modelos, `esperadas` es NaN (0 / 0) y ninguna diferencia con NaN es mayor que 1: no se mira (F5).
-  // Por eso se pregunta por «mayor que 1» y no por «como mucho 1»: con NaN, esta última daría `false` y se rechazaría.
-  const fueraDeProporcion = Math.abs(abiertas - esperadas) > 1;
   // Los límites que se enseñan a la persona: lo esperado menos uno (sin bajar de 0) y lo esperado más uno.
-  return fueraDeProporcion
-    ? [{ codigo: 'abiertas_fuera_de_proporcion', abiertas, minimo: Math.max(0, esperadas - 1), maximo: esperadas + 1 }]
+  const minimo = Math.max(0, esperadas - 1);
+  const maximo = esperadas + 1;
+  // Sin preguntas en los modelos, `esperadas` es NaN (0 / 0) y con NaN las dos comparaciones dan `false`: no se mira (F5).
+  return abiertas < minimo || abiertas > maximo
+    ? [{ codigo: 'abiertas_fuera_de_proporcion', abiertas, minimo, maximo }]
     : [];
 }
 
@@ -135,10 +136,6 @@ export function origenDeLaDuracion(examen: ExamenComprobado): OrigenDeLaDuracion
   // Un examen leído con `leerExamen` siempre tiene un modelo con minutos si la duración sale de los modelos; sin él, no hay a quién citar.
   return { origen: 'modelo', ...sinIndefinidos({ documento: elegido?.documento, universidad: elegido?.universidad }) };
 }
-
-// Los milisegundos de un minuto, sacados de la propia fecha (un minuto después del origen) porque `unidades.ts`
-// todavía no los exporta y en `src/` no hay números sueltos.
-const MS_POR_MINUTO = new Date(0).setUTCMinutes(1);
 
 /** El instante en que se acaba el tiempo del examen: `empezadoEn` más sus minutos. */
 export function finDelExamen(examen: ExamenComprobado, empezadoEn: Date): Date {

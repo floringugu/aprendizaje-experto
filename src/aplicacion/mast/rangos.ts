@@ -4,6 +4,7 @@
 // enseguida (MAST-9.6, MAST-10.2).
 import { medirAcierto } from '../../dominio/mast/acierto.ts';
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
+import { esFaseAvanzada } from '../../dominio/mast/fases.ts';
 import type { RangoCalculado } from '../../dominio/mast/rangos.ts';
 import { rangoDeDominio, rangoDeObjetivo } from '../../dominio/mast/rangos.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
@@ -84,7 +85,7 @@ export function consultarRangoDeDominio(entorno: Entorno, peticion: PeticionDomi
   return enDominio(entorno, peticion.dominio, ({ estado }) => {
     const { fase } = estado.avance;
     // El nivel experto solo cuenta en `avanzado_experto`: en las demás fases no se mira ni se entrega ningún examen.
-    if (fase !== 'avanzado_experto') {
+    if (!esFaseAvanzada(fase)) {
       return aceptar(sinIndefinidos({ rango: rangoDeDominio(fase, false) }));
     }
     const nivel = evaluarNivelExperto(entorno, peticion);

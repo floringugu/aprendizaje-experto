@@ -102,7 +102,7 @@ export interface ResultadoBucle {
      * intentos en la semana. Las pantallas del bucle nombran por él los objetivos de sus frases y sus tarjetas, no por el id.
      */
     readonly nombresPorObjetivo: Readonly<Record<string, string>>;
-    readonly pideAutoevaluacion: boolean;
+    readonly pideAutoevaluacion: false;
   };
   readonly calibracion: Calibracion;
   readonly ajustes: readonly AjusteAyuda[];

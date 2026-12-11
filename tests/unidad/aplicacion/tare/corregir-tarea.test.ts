@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TareaContenido } from '../../../../src/aplicacion/comun/contenido.ts';
 import type { PeticionDeCorreccion } from '../../../../src/aplicacion/comun/puertos.ts';
-import type { Resultado } from '../../../../src/aplicacion/comun/resultado.ts';
 import { crearCasosDeTareas } from '../../../../src/aplicacion/tare/casos-de-tareas.ts';
 import {
   CAUSA_SIN_CORRECCION,
@@ -10,6 +9,7 @@ import {
   CAUSA_TRABAJO_EN_BLANCO,
 } from '../../../../src/aplicacion/tare/corregir-tarea.ts';
 import type { CasosDeTareas, CorreccionDeTarea } from '../../../../src/aplicacion/tare/tareas.ts';
+import { aceptado, rechazado } from '../comun/resultado-de-prueba.ts';
 import { escribirMesa, mesaDe, objetivo, tarea } from '../comun/revision-fabricas.ts';
 import { DOMINIO, INICIO, PASADAS_POR_PREGUNTA, prepararExamen, type Preparado } from './preparacion-examen.ts';
 
@@ -75,25 +75,9 @@ function conT1Practicada(...notas: number[]): Preparada {
   return preparada;
 }
 
-/** La corrección, o un error claro si se rechazó. */
-function corregida(resultado: Resultado<CorreccionDeTarea>): CorreccionDeTarea {
-  if (resultado.ok) {
-    return resultado.valor;
-  }
-  throw new Error(`Se esperaba una corrección y se rechazó: ${resultado.motivo}`);
-}
-
-/** El rechazo, o un error claro si se corrigió. */
-function rechazo(resultado: Resultado<CorreccionDeTarea>): Extract<Resultado<CorreccionDeTarea>, { ok: false }> {
-  if (resultado.ok) {
-    throw new Error('Se esperaba un rechazo y se corrigió la tarea');
-  }
-  return resultado;
-}
-
 /** Entrega `trabajo` de T1 y da la corrección. */
 async function entregarT1(preparada: Preparada, trabajo = TRABAJO): Promise<CorreccionDeTarea> {
-  return corregida(await preparada.tareas.entregarTrabajoDeTarea({ dominio: DOMINIO, tarea: 'T1', trabajo }));
+  return aceptado(await preparada.tareas.entregarTrabajoDeTarea({ dominio: DOMINIO, tarea: 'T1', trabajo }));
 }
 
 describe('entregarTrabajoDeTarea: la mediana de cada criterio (TARE-1.7)', () => {
@@ -190,13 +174,13 @@ describe('entregarTrabajoDeTarea: lo que ve la persona (TARE-1.9)', () => {
   it('@TARE-1.9 la persona consulta la corrección guardada de la tarea', async () => {
     const preparada = conT1Practicada(2, 1, 1);
     const entregada = await entregarT1(preparada);
-    const consultada = corregida(preparada.tareas.consultarCorreccionDeTarea({ dominio: DOMINIO, tarea: 'T1' }));
+    const consultada = aceptado(preparada.tareas.consultarCorreccionDeTarea({ dominio: DOMINIO, tarea: 'T1' }));
     expect(consultada).toStrictEqual(entregada);
   });
 
   it('@TARE-1.9 consultar sin haber entregado el trabajo se rechaza con CAUSA_SIN_CORRECCION', () => {
     const preparada = conT1Practicada(1, 1, 1);
-    const fallo = rechazo(preparada.tareas.consultarCorreccionDeTarea({ dominio: DOMINIO, tarea: 'T1' }));
+    const fallo = rechazado(preparada.tareas.consultarCorreccionDeTarea({ dominio: DOMINIO, tarea: 'T1' }));
     expect(fallo.causa).toBe(CAUSA_SIN_CORRECCION);
   });
 
@@ -204,7 +188,7 @@ describe('entregarTrabajoDeTarea: lo que ve la persona (TARE-1.9)', () => {
     const preparada = conT1Practicada(2, 2, 2, 0, 0, 0);
     await entregarT1(preparada);
     await entregarT1(preparada, 'Mi segundo trabajo');
-    const consultada = corregida(preparada.tareas.consultarCorreccionDeTarea({ dominio: DOMINIO, tarea: 'T1' }));
+    const consultada = aceptado(preparada.tareas.consultarCorreccionDeTarea({ dominio: DOMINIO, tarea: 'T1' }));
     expect(consultada.criterios[0]?.notas).toStrictEqual([0, 0, 0]);
     expect(preparada.ia.correcciones).toHaveLength(PASADAS_POR_PREGUNTA * 2);
   });
@@ -245,7 +229,7 @@ describe('entregarTrabajoDeTarea: no cuenta para el dominio, la ayuda ni la fase
 describe('entregarTrabajoDeTarea: rechazos', () => {
   it('@TARE-1.2 una tarea que no existe en el contenido aprobado se rechaza sin llamar a la IA', async () => {
     const preparada = conT1Practicada(1, 1, 1);
-    const fallo = rechazo(
+    const fallo = rechazado(
       await preparada.tareas.entregarTrabajoDeTarea({ dominio: DOMINIO, tarea: 'T9', trabajo: 'x' }),
     );
     expect(fallo.causa).toBe(CAUSA_TAREA_DESCONOCIDA);
@@ -255,7 +239,7 @@ describe('entregarTrabajoDeTarea: rechazos', () => {
   it('@TARE-1.2 una tarea que la persona aún no ha practicado se rechaza sin llamar a la IA', async () => {
     const preparada = conT1Practicada(1, 1, 1);
     // Solo T1 está presentada: T2 existe, pero no se ha practicado.
-    const fallo = rechazo(
+    const fallo = rechazado(
       await preparada.tareas.entregarTrabajoDeTarea({ dominio: DOMINIO, tarea: 'T2', trabajo: 'x' }),
     );
     expect(fallo.causa).toBe(CAUSA_TAREA_NO_PRACTICADA);
@@ -266,7 +250,9 @@ describe('entregarTrabajoDeTarea: rechazos', () => {
     '@TARE-1.2 un trabajo en blanco (%j) se rechaza sin llamar a la IA',
     async (trabajo) => {
       const preparada = conT1Practicada(1, 1, 1);
-      const fallo = rechazo(await preparada.tareas.entregarTrabajoDeTarea({ dominio: DOMINIO, tarea: 'T1', trabajo }));
+      const fallo = rechazado(
+        await preparada.tareas.entregarTrabajoDeTarea({ dominio: DOMINIO, tarea: 'T1', trabajo }),
+      );
       expect(fallo.causa).toBe(CAUSA_TRABAJO_EN_BLANCO);
       expect(preparada.ia.correcciones).toHaveLength(0);
       expect(preparada.estado.tareas.correccionDe('T1')).toBeUndefined();
@@ -321,6 +307,6 @@ describe('entregarTrabajoDeTarea: la IA no rechaza nunca', () => {
     preparada.tareas.pedirTarea({ dominio: DOMINIO });
     preparada.quitarLaIa();
     const resultado = await preparada.tareas.entregarTrabajoDeTarea({ dominio: DOMINIO, tarea: 'T2', trabajo: 'Algo' });
-    expect(corregida(resultado).respuestaDeReferencia).toBe('');
+    expect(aceptado(resultado).respuestaDeReferencia).toBe('');
   });
 });

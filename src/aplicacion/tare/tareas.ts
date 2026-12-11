@@ -13,7 +13,7 @@ export interface TareaPresentada {
   /** El texto profesional del que parte la tarea, si parte de uno: su `fuente` del contenido (TARE-1.5). */
   readonly fuente?: Fuente;
   /** Siempre falso: la persona no puntúa su propio trabajo (TARE-1.2). */
-  readonly pideAutoevaluacion: boolean;
+  readonly pideAutoevaluacion: false;
 }
 
 export interface TareaListada {
@@ -71,10 +71,11 @@ export interface CasosDeTareas extends CasosDeExamenFinal {
    */
   consultarTarea(peticion: { readonly dominio: string; readonly tarea: string }): Resultado<TareaPresentada>;
   /**
-   * La persona entrega su trabajo de una tarea que ya se le presentó (si no, se rechaza) y la IA lo corrige con el mismo
-   * método que las preguntas abiertas del examen (`corregirRespuesta` de `IaDeExamenes`, `correcciones_por_pregunta_abierta`
-   * veces, mediana por criterio, nota dudosa con `diferencia_maxima_nota_dudosa`). La corrección sustituye a la anterior de
-   * esa tarea. No toca el dominio, la ayuda ni la fase, ni escribe en `respuestas.csv` (TARE-1.2, TARE-1.7 a TARE-1.10).
+   * La persona entrega su trabajo de una tarea y la IA lo corrige (TARE-1.2, TARE-1.7 a TARE-1.10). La corrección
+   * sustituye a la anterior de esa tarea. Rechaza, sin pedir nada a la IA, con `CAUSA_TAREA_DESCONOCIDA` si la tarea no
+   * existe en el contenido aprobado, `CAUSA_TAREA_NO_PRACTICADA` si aún no se le ha presentado y `CAUSA_TRABAJO_EN_BLANCO`
+   * si el trabajo está vacío. Sin IA o sin ninguna pasada legible no rechaza: la corrección queda sin criterios. No toca el
+   * dominio, la ayuda ni la fase, ni escribe en `respuestas.csv`.
    */
   entregarTrabajoDeTarea(peticion: PeticionDeTrabajo): Promise<Resultado<CorreccionDeTarea>>;
   /** La última corrección de la tarea; se rechaza si la persona aún no ha entregado su trabajo (TARE-1.9). */

@@ -42,8 +42,10 @@ export async function entregarTrabajoDeTarea(
     return tarea;
   }
   // La IA es asíncrona: se espera fuera de `enDominio`.
-  const corregida = await corregirConLaIa(entorno, tarea.valor, peticion.trabajo);
-  const correccion = correccionDeLaTarea(tarea.valor, corregida);
+  // La referencia (`''` si la tarea no la tiene) se calcula al construir lo que va a la IA y es la misma que ve la persona.
+  const aCorregir = tareaACorregir(tarea.valor, peticion.trabajo);
+  const corregida = await corregirConLaIa(entorno, aCorregir);
+  const correccion = correccionDeLaTarea(tarea.valor.id, aCorregir.peticion.respuestaDeReferencia, corregida);
   // Fase 2: la guarda, y sustituye a la anterior. Solo está en memoria: no es un cambio de `progreso.json` (TARE-1.10).
   return enDominio(entorno, peticion.dominio, ({ estado }) => {
     estado.tareas.guardarCorreccion(correccion);
@@ -129,24 +131,22 @@ function tareaACorregir(tarea: TareaContenido, trabajo: string): AbiertaACorregi
 }
 
 /** La IA corrige el trabajo; `undefined` si no hay IA configurada o no se pudo leer ninguna pasada. */
-async function corregirConLaIa(
-  entorno: Entorno,
-  tarea: TareaContenido,
-  trabajo: string,
-): Promise<AbiertaCorregida | undefined> {
+async function corregirConLaIa(entorno: Entorno, aCorregir: AbiertaACorregir): Promise<AbiertaCorregida | undefined> {
   const ia = entorno.dependencias.leerIaDeExamenes();
   // Las cifras se leen solo si hay IA, y en cada uso: un cambio en la configuración cuenta enseguida.
-  return ia === undefined
-    ? undefined
-    : corregirPregunta(ia, tareaACorregir(tarea, trabajo), cifrasDeLaCorreccion(entorno));
+  return ia === undefined ? undefined : corregirPregunta(ia, aCorregir, cifrasDeLaCorreccion(entorno));
 }
 
 /** La corrección que ve la persona; sin criterios si la IA no pudo corregir. No lleva nota en conjunto (TARE-1.10). */
-function correccionDeLaTarea(tarea: TareaContenido, corregida: AbiertaCorregida | undefined): CorreccionDeTarea {
+function correccionDeLaTarea(
+  tarea: string,
+  respuestaDeReferencia: string,
+  corregida: AbiertaCorregida | undefined,
+): CorreccionDeTarea {
   return {
-    tarea: tarea.id,
+    tarea,
     criterios: (corregida?.criterios ?? []).map(criterioDeLaTarea),
-    respuestaDeReferencia: tarea.referencia ?? '',
+    respuestaDeReferencia,
     avisos: ['la_nota_de_la_ia_puede_tener_errores'],
   };
 }

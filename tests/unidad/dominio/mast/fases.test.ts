@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { faseTrasDominio, faseTrasProblemas } from '../../../../src/dominio/mast/fases.ts';
+import { esFaseAvanzada, faseTrasDominio, faseTrasProblemas } from '../../../../src/dominio/mast/fases.ts';
 
 const UMBRAL = 0.85;
+
+describe('esFaseAvanzada', () => {
+  it('@MAST-6.2 solo avanzado_experto es la fase avanzada', () => {
+    expect(esFaseAvanzada('avanzado_experto')).toBe(true);
+    expect(esFaseAvanzada('intermedio')).toBe(false);
+    expect(esFaseAvanzada('novato')).toBe(false);
+    expect(esFaseAvanzada('diagnostico')).toBe(false);
+  });
+});
 
 describe('faseTrasDominio', () => {
   it('@MAST-6.1 de novato pasa a intermedio cuando todos los objetivos están dominados', () => {

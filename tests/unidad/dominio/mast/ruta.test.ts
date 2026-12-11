@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { objetivosPendientes, recorrerRuta } from '../../../../src/dominio/mast/ruta.ts';
+import { objetivosPendientes, recorrerRuta, todosLosObjetivosDominados } from '../../../../src/dominio/mast/ruta.ts';
 
 const OBJETIVOS = ['O1', 'O2', 'O3'];
 
 describe('objetivosPendientes', () => {
   it('@DIAG-2.1 conserva el orden del contenido', () => {
     expect(objetivosPendientes(['O1', 'O2', 'O3'], new Set(['O2']))).toEqual(['O1', 'O3']);
+  });
+});
+
+describe('todosLosObjetivosDominados', () => {
+  it('@TARE-2.1 es cierto solo cuando no queda ningún objetivo por dominar', () => {
+    expect(todosLosObjetivosDominados(['O1', 'O2'], new Set(['O1', 'O2', 'O9']))).toBe(true);
+    expect(todosLosObjetivosDominados(['O1', 'O2'], new Set(['O1']))).toBe(false);
+  });
+
+  it('@TARE-2.1 un dominio sin objetivos cuenta como dominado', () => {
+    expect(todosLosObjetivosDominados([], new Set())).toBe(true);
   });
 });
 

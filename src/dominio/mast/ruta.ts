@@ -7,6 +7,11 @@ export function objetivosPendientes(objetivos: readonly string[], dominados: Rea
   return objetivos.filter((objetivo) => !dominados.has(objetivo));
 }
 
+/** Si no queda ningún objetivo por dominar: es la condición del examen final y de la fase avanzada. */
+export function todosLosObjetivosDominados(objetivos: readonly string[], dominados: ReadonlySet<string>): boolean {
+  return objetivosPendientes(objetivos, dominados).length === 0;
+}
+
 /** «cerrado»: aún no se puede practicar. «abierto»: se practica. «dominado»: llegó al umbral. */
 export type EstadoEnRuta = 'cerrado' | 'abierto' | 'dominado';
 
