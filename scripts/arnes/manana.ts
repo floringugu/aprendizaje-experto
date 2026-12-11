@@ -1,9 +1,9 @@
-// make manana (docs/plan.md §6, «Noche desatendida»): qué hizo el Despachador en su última noche.
+// make manana (docs/plan.md §6, «El orquestador»): qué ha hecho el orquestador desde que arrancó.
 // Lee su diario (comun/diario-noche.ts) y pregunta a GitHub cómo está ahora el PR de cada ticket de
 // la cola. No guarda nada.
 import { spawnSync } from 'node:child_process';
 import { carpetaPrincipal } from './comun/checkout.ts';
-import { leerDiario, textoDeLaManana, ultimaNoche } from './comun/diario-noche.ts';
+import { carpetaDelOrquestador, leerDiario, textoDeLaManana, ultimaNoche } from './comun/diario-noche.ts';
 import { RAIZ } from './comun/raiz.ts';
 import { ramasDelCarril } from './comun/ramas.ts';
 
@@ -28,10 +28,8 @@ function estadoDelPr(ticket: string): string {
 }
 
 function principal(): number {
-  const noche = ultimaNoche(leerDiario(PRINCIPAL));
-  console.log(
-    noche === undefined ? 'El Despachador no ha anotado ninguna noche.' : textoDeLaManana(noche, estadoDelPr),
-  );
+  const noche = ultimaNoche(leerDiario(carpetaDelOrquestador()));
+  console.log(noche === undefined ? 'El orquestador no ha anotado nada.' : textoDeLaManana(noche, estadoDelPr));
   return 0;
 }
 

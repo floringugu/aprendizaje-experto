@@ -15,7 +15,9 @@ import { git } from './git.ts';
 
 export const CARPETA_DE_TICKETS = 'docs/tickets';
 
-const CLAVES = ['fase', 'area', 'depende', 'toca', 'estado'];
+const CLAVES = ['fase', 'area', 'depende', 'toca', 'estado', 'modelo'];
+export const MODELOS = ['sonnet', 'opus'] as const;
+export type Modelo = (typeof MODELOS)[number];
 const ESTADOS_ESCRITOS = ['abierto', 'hecho', 'descartado'] as const;
 type EstadoEscrito = (typeof ESTADOS_ESCRITOS)[number];
 
@@ -36,6 +38,11 @@ export interface Ticket {
   readonly toca: readonly string[];
   /** Lo único de estado que se escribe a mano: el último PR del ticket pone «hecho». */
   readonly estado: EstadoEscrito;
+  /**
+   * Opcional: el modelo con que el orquestador lanza el ticket, que fija la entrevista del ticket. Sin
+   * él, Sonnet, que sube a Opus tras dos relevos sin avanzar (orquestador/seleccion.ts).
+   */
+  readonly modelo?: Modelo;
   /** El Markdown que sigue al frontmatter, con el título. */
   readonly cuerpo: string;
 }
@@ -95,7 +102,9 @@ function leerFrontmatter(campos: ReadonlyMap<string, Valor>): Omit<Ticket, 'id' 
   const depende = lista(campos, 'depende');
   const toca = lista(campos, 'toca');
   if (depende === undefined || toca === undefined) return '«depende» y «toca» tienen que ser listas: [a, b], o [].';
-  return { fase, area, depende, toca, estado };
+  const modelo = modeloDe(campos);
+  if (typeof modelo === 'string') return modelo;
+  return { fase, area, depende, toca, estado, ...modelo };
 }
 
 function texto(campos: ReadonlyMap<string, Valor>, clave: string): string | undefined {
@@ -106,6 +115,18 @@ function texto(campos: ReadonlyMap<string, Valor>, clave: string): string | unde
 function lista(campos: ReadonlyMap<string, Valor>, clave: string): readonly string[] | undefined {
   const valor = campos.get(clave);
   return typeof valor === 'string' ? undefined : valor;
+}
+
+/** El campo opcional «modelo», listo para añadirlo al ticket, o el problema si no vale. */
+function modeloDe(campos: ReadonlyMap<string, Valor>): { readonly modelo?: Modelo } | string {
+  const modelo = campos.get('modelo');
+  if (modelo === undefined) return {};
+  if (typeof modelo === 'string' && esModelo(modelo)) return { modelo };
+  return `«modelo» tiene que ser uno de estos: ${MODELOS.join(', ')}.`;
+}
+
+function esModelo(valor: string): valor is Modelo {
+  return (MODELOS as readonly string[]).includes(valor);
 }
 
 function esEstadoEscrito(valor: string): valor is EstadoEscrito {
