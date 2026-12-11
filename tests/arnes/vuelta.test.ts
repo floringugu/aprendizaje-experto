@@ -214,7 +214,8 @@ describe('el modo en seco no abre nada', () => {
     expect(lanzar.map(({ id }) => id)).toEqual(['uno']);
     textoEnSeco({ lanzar, porFase: [] }, estado, { cuentas: ['oauth-token'], ahora: new Date() });
     almacen.cambiar((actual) => ({ ...actual, vetados: { uno: COMMIT } }));
-    almacen.aLaCola('uno', 'prueba');
+    almacen.entrar({ ticket: 'uno', clase: 'fallo', texto: 'prueba' });
+    almacen.anotarEnLaCola({ tipo: 'cerrada', ticket: 'uno' });
 
     expect(readdirSync(carpeta)).toEqual(['estado.json']);
     expect(readFileSync(rutaDelEstado, 'utf8')).toBe(antes);

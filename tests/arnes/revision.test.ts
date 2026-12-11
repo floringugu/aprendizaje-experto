@@ -149,7 +149,7 @@ describe('faltasDeLaRevision: un PR de pantallas sin capturas de agent-browser n
 
 describe('las faltas en las reglas de parada', () => {
   const PR = { numero: 9, estado: 'abierto', ci: 'verde', rojas: [], fusionAutomatica: false } as const;
-  const base = { parada: 'sin-cambios', pr: PR, fallo: undefined, esperado: false } as const;
+  const base = { parada: 'sin-cambios', pr: PR, fallo: undefined, dudas: [], esperado: false } as const;
   const contadores = { relevos: 0, reanudaciones: 0, revisiones: 0 };
 
   it('un revisor que falta o trae hallazgos vuelve al hijo con lo que le falta', () => {
