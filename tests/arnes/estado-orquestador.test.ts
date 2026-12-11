@@ -82,6 +82,16 @@ describe('abrirAlmacen', () => {
     expect(abrirAlmacen(carpeta, true).leer()).toEqual({ ...ESTADO_VACIO, tickets: [propio('uno')] });
   });
 
+  it('un ticket de un estado.json antiguo sin «revisiones» empieza con 0', () => {
+    const carpeta = directorioTemporal();
+    const { revisiones: _, ...antiguo } = propio('uno', { revisiones: 3 });
+    escribirFicheros(carpeta, {
+      'estado.json': JSON.stringify({ tickets: [antiguo, propio('dos', { revisiones: 1 })] }),
+    });
+    const { tickets } = abrirAlmacen(carpeta, true).leer();
+    expect(tickets.map(({ revisiones }) => revisiones)).toEqual([0, 1]);
+  });
+
   it('aLaCola apunta en cola.jsonl la fecha, el ticket y el motivo, una línea cada vez', () => {
     const carpeta = directorioTemporal();
     const almacen = abrirAlmacen(carpeta, true);

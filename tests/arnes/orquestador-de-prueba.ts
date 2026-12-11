@@ -14,6 +14,7 @@ export function propio(id: string, cambios: Partial<TicketPropio> = {}): TicketP
     modelo: 'sonnet',
     relevos: 0,
     reanudaciones: 0,
+    revisiones: 0,
     sinAvanzar: 0,
     situacion: 'en-marcha',
     ...cambios,

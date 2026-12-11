@@ -113,7 +113,7 @@ describe('el diario y el resumen de la mañana', () => {
     const paradas: Anotacion[] = [
       { fecha: '2026-11-15T00:30:00', tipo: 'inicio' },
       sesion('2026-11-15T00:31:00', 'medio'),
-      decision('2026-11-15T00:32:00', 'medio', { tipo: 'reanudar' }),
+      decision('2026-11-15T00:32:00', 'medio', { tipo: 'reanudar', frase: 'sigue' }),
       sesion('2026-11-15T00:33:00', 'caida'),
       decision('2026-11-15T00:34:00', 'caida', { tipo: 'cuenta-caida', motivo: 'la cuenta 1 falla' }),
     ];
