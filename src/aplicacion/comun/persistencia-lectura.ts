@@ -83,18 +83,40 @@ export function elementos(registro: Registro, propiedad: string, prefijo: string
 
 export const ausente = (registro: Registro, propiedad: string): boolean => registro[propiedad] === undefined;
 
+/** Un lector de una propiedad, como `texto` o `cifra`: lee `registro[propiedad]`, que `prefijo` sitúa en el fichero. */
+export type Lector<Valor> = (registro: Registro, propiedad: string, prefijo: string) => Valor;
+
+/**
+ * El lector de una lista cuyos elementos lee `lector`; cualquier otra cosa, o un elemento que `lector` no admita, es
+ * un fichero roto que nombra el lugar del elemento (`tareas[2]`).
+ */
+export function listaDe<Valor>(lector: Lector<Valor>): Lector<Valor[]> {
+  return (registro, propiedad, prefijo) => {
+    const lista: unknown = registro[propiedad];
+    if (!Array.isArray(lista)) return falla(prefijo, propiedad);
+    const elementosDeLaLista: readonly unknown[] = lista;
+    return elementosDeLaLista.map((elemento, posicion) => {
+      // El elemento se lee como la propiedad de un registro de uno: así falla con su lugar, sin otro mensaje.
+      const lugar = `${propiedad}[${String(posicion)}]`;
+      return lector({ [lugar]: elemento }, lugar, prefijo);
+    });
+  };
+}
+
+/** Como `listaDe`, pero una propiedad que falta es una lista vacía: la lista es opcional en el fichero. */
+export function listaOpcionalDe<Valor>(lector: Lector<Valor>): Lector<Valor[]> {
+  const lista = listaDe(lector);
+  return (registro, propiedad, prefijo) => (ausente(registro, propiedad) ? [] : lista(registro, propiedad, prefijo));
+}
+
+/** Una lista de textos. */
+export const listaDeTextos = listaDe(texto);
+
+/** Una lista de textos que, si falta la propiedad, es la vacía. */
+export const listaOpcionalDeTextos = listaOpcionalDe(texto);
+
 /** La misma entrada con su `fecha` en texto ISO, que es como va en el fichero. */
 export const conFechaEnTexto = <Entrada extends { readonly fecha: Date }>(entrada: Entrada) => ({
   ...entrada,
   fecha: entrada.fecha.toISOString(),
 });
-
-/** Una lista de textos; cualquier otra cosa, o un elemento que no sea texto, es un fichero roto. */
-export function listaDeTextos(registro: Registro, propiedad: string, prefijo: string): string[] {
-  const lista: unknown = registro[propiedad];
-  if (!Array.isArray(lista)) return falla(prefijo, propiedad);
-  const elementosDeLaLista: readonly unknown[] = lista;
-  return elementosDeLaLista.map((elemento, posicion) =>
-    typeof elemento === 'string' ? elemento : falla(prefijo, `${propiedad}[${String(posicion)}]`),
-  );
-}

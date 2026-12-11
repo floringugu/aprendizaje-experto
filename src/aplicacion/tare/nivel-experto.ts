@@ -5,7 +5,7 @@ import { enPorcentaje } from '../../dominio/comun/porcentaje.ts';
 import { aciertoDelExamen } from '../../dominio/tare/examen-final.ts';
 import { nivelSegunExamenes } from '../../dominio/tare/nivel-experto.ts';
 import type { Entorno } from '../comun/estado.ts';
-import { parametroNumerico } from '../comun/parametros.ts';
+import { aciertoParaAprobar, parametroNumerico } from '../comun/parametros.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import type { ParametrosJson } from '../comun/puertos.ts';
 import type { Resultado } from '../comun/resultado.ts';
@@ -65,7 +65,7 @@ export function evaluarNivelExperto(entorno: Entorno, peticion: PeticionDominio)
   return alDia(entorno, peticion.dominio, ({ estado }) => {
     // Las cifras se leen en cada evaluación, no al arrancar: un cambio en la configuración cuenta enseguida (TARE-3.5).
     const parametros = entorno.dependencias.leerParametros();
-    const aciertoMinimo = parametroNumerico(parametros, 'acierto_examen_final');
+    const aciertoMinimo = aciertoParaAprobar(parametros);
     const regla = reglaDelNivel(parametros, aciertoMinimo);
     const examenes = estado.examen.entregados.map((entregado) => conAcierto(entregado, aciertoMinimo));
     const nivel = nivelSegunExamenes(examenes, {

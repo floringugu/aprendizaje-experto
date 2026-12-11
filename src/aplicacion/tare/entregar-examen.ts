@@ -1,7 +1,7 @@
 import type { AbiertaCorregida } from '../../dominio/tare/correccion-abierta.ts';
 import { aciertoDelExamen, corregirEntrega, finDelExamen } from '../../dominio/tare/examen-final.ts';
 import { enDominio, type Entorno, type Situacion } from '../comun/estado.ts';
-import { parametroNumerico } from '../comun/parametros.ts';
+import { aciertoParaAprobar } from '../comun/parametros.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import { aceptar, rechazar, type Resultado } from '../comun/resultado.ts';
 import { cifrasDeLaCorreccion, corregirConLaIa, type CifrasDeCorreccion } from './corregir-examen.ts';
@@ -122,7 +122,7 @@ function entregar(entorno: Entorno, situacion: Situacion, entrega: Entrega): voi
  * (MAST-6.3). Que sus intentos anteriores ya no cuenten lo decide el criterio de dominio (`intentosCuentanDesde`).
  */
 export function devolverAPractica(entorno: Entorno, situacion: Situacion, entregado: ExamenEntregado): void {
-  const minimo = parametroNumerico(entorno.dependencias.leerParametros(), 'acierto_examen_final');
+  const minimo = aciertoParaAprobar(entorno.dependencias.leerParametros());
   const { aprobado, objetivosFallados } = aciertoDelExamen(entregado.preguntas, minimo);
   // Un examen aprobado no quita el dominio de nada, aunque un objetivo se haya quedado corto (`intentosCuentanDesde`).
   if (aprobado) return;

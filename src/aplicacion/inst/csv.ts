@@ -11,7 +11,7 @@ import { aciertoDelExamen } from '../../dominio/tare/examen-final.ts';
 import type { PreguntaCorregida } from '../../dominio/tare/examen-final.ts';
 import type { Entorno, EstadoDominio } from '../comun/estado.ts';
 import type { CasosDeExportacion } from './exportacion.ts';
-import { parametroNumerico } from '../comun/parametros.ts';
+import { aciertoParaAprobar } from '../comun/parametros.ts';
 import type { ParametrosJson } from '../comun/puertos.ts';
 import type { Resultado } from '../comun/resultado.ts';
 import { aceptar } from '../comun/resultado.ts';
@@ -156,7 +156,7 @@ function filasDeExamenes(estado: EstadoDominio, parametros: ParametrosJson): rea
   if (entregados.length === 0) {
     return [];
   }
-  const aciertoMinimo = parametroNumerico(parametros, 'acierto_examen_final');
+  const aciertoMinimo = aciertoParaAprobar(parametros);
   // La posición del examen en el dominio cuenta desde 1.
   return entregados.flatMap((entregado, posicion) => filasDelExamen(entregado, posicion + 1, aciertoMinimo));
 }

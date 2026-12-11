@@ -19,7 +19,7 @@ import type { CasosDeDominio, EvaluacionFase, EvaluacionObjetivo, ObjetivoConsul
 import type { Entorno, Situacion } from '../comun/estado.ts';
 import { enDominio, recorridoDeRuta } from '../comun/estado.ts';
 import type { IntentoNuevo } from '../diag/estado-respuestas.ts';
-import { parametroNumerico } from '../comun/parametros.ts';
+import { aciertoParaAprobar, parametroNumerico } from '../comun/parametros.ts';
 import type { ParametrosJson } from '../comun/puertos.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
 import { diagnosticoPendiente, enDominioSegunLaRegla } from '../diag/regla-del-diagnostico.ts';
@@ -51,9 +51,7 @@ export function intentosQueCuentanDesde(
   const entregados = estado.examen.entregados.filter(
     (examen) => hasta === undefined || examen.entregadoEn.getTime() <= hasta.getTime(),
   );
-  return entregados.length === 0
-    ? new Map()
-    : intentosCuentanDesde(entregados, parametroNumerico(parametros, 'acierto_examen_final'));
+  return entregados.length === 0 ? new Map() : intentosCuentanDesde(entregados, aciertoParaAprobar(parametros));
 }
 
 /**

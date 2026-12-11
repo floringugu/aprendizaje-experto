@@ -4,6 +4,7 @@
 
 import type { CriterioCorregido, AbiertaCorregida } from '../../dominio/tare/correccion-abierta.ts';
 import { estaEnBlanco } from '../../dominio/recu/abiertas.ts';
+import { AVISO_NOTA_DE_LA_IA } from '../comun/aviso-nota-de-la-ia.ts';
 import type { TareaContenido } from '../comun/contenido.ts';
 import { enDominio, type Entorno } from '../comun/estado.ts';
 import { aceptar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
@@ -147,7 +148,7 @@ function correccionDeLaTarea(
     tarea,
     criterios: (corregida?.criterios ?? []).map(criterioDeLaTarea),
     respuestaDeReferencia,
-    avisos: ['la_nota_de_la_ia_puede_tener_errores'],
+    avisos: [AVISO_NOTA_DE_LA_IA],
   };
 }
 

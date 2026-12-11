@@ -89,3 +89,11 @@ export function parametroListaDeObjetos<Textos extends string, Numeros extends s
     return elemento;
   });
 }
+
+/**
+ * El acierto con el que se aprueba un examen final, como fracción de 0 a 1 (0,85 es 85 %): el parámetro
+ * `acierto_examen_final`. Falla, como `parametroNumerico`, si falta o no es un número.
+ */
+export function aciertoParaAprobar(parametros: ParametrosJson): number {
+  return parametroNumerico(parametros, 'acierto_examen_final');
+}

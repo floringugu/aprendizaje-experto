@@ -1,3 +1,5 @@
+import type { AvisoNotaDeLaIa } from '../comun/aviso-nota-de-la-ia.ts';
+
 // Lo que ve la persona de la corrección de la IA de una tarea (TARE-1.7 a TARE-1.10). Va aparte de `tareas.ts` para que
 // `estado-tareas.ts` la guarde sin importar los casos del examen final (que cerrarían un ciclo entre capas).
 
@@ -25,5 +27,5 @@ export interface CorreccionDeTarea {
   /** En el orden de la rúbrica de la tarea. */
   readonly criterios: readonly CriterioDeTareaCorregido[];
   readonly respuestaDeReferencia: string;
-  readonly avisos: readonly 'la_nota_de_la_ia_puede_tener_errores'[];
+  readonly avisos: readonly AvisoNotaDeLaIa[];
 }

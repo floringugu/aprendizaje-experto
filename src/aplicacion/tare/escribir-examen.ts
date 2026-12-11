@@ -52,8 +52,8 @@ export function empezarExamenFinal(
   entorno: Entorno,
   peticion: PeticionDominio,
 ): Promise<Resultado<ResultadoDeEmpezar>> {
-  const preparado = prepararElExamen(entorno, peticion.dominio);
-  return preparado.ok ? pedirYPresentar(entorno, preparado.valor) : Promise.resolve(preparado);
+  const puede = quienPuedeEmpezar(entorno, peticion.dominio);
+  return puede.ok ? pedirYPresentar(entorno, puede.valor) : Promise.resolve(puede);
 }
 
 const MOTIVO_SIN_IA = 'Para escribir el examen final hay que configurar una IA en Ajustes.';
@@ -71,15 +71,16 @@ const SIN_MODELOS: ResultadoDeEmpezar = {
 /** Un documento del material tal como lo lee la IA, con su nombre. */
 type DocumentoLeido = LecturaDelDocumento & { readonly documento: string };
 
-/** Lo que pasa de los pasos 1 a 3, que no esperan a la IA, a los que sí la esperan. */
-interface Preparado {
+/** Lo que sabe quien puede empezar el examen (pasos 1 a 3, que no esperan a la IA): se construye una sola vez. */
+interface PuedeEmpezar {
   readonly dominio: string;
   readonly situacion: Situacion;
   readonly ia: IaDeExamenes;
+  readonly contexto: ContextoDelExamen;
 }
 
-/** Los pasos 1 a 3: el dominio, que se pueda empezar y que haya IA. */
-function prepararElExamen(entorno: Entorno, dominio: string): Resultado<Preparado> {
+/** Quién puede empezar, pasos 1 a 3: el dominio, que se pueda empezar y que haya IA. */
+function quienPuedeEmpezar(entorno: Entorno, dominio: string): Resultado<PuedeEmpezar> {
   return enDominio(entorno, dominio, (situacion) => {
     entregarSiSeAcabo(entorno, situacion);
     if (!todosDominados(situacion)) {
@@ -93,23 +94,27 @@ function prepararElExamen(entorno: Entorno, dominio: string): Resultado<Preparad
       return rechazar(MOTIVO_POR_CORREGIR);
     }
     const ia = entorno.dependencias.leerIaDeExamenes();
-    return ia === undefined ? rechazarPorCausa('sin_ia', MOTIVO_SIN_IA) : aceptar({ dominio, situacion, ia });
+    return ia === undefined
+      ? rechazarPorCausa('sin_ia', MOTIVO_SIN_IA)
+      : aceptar({ dominio, situacion, ia, contexto: contextoDelExamen(situacion) });
   });
 }
 
 /**
- * Los pasos 4 a 6: los modelos, el examen de la IA y, si no hay modelos en internet, el aviso. Si la IA rechaza una
- * de sus promesas no se captura: este caso se rechaza igual y el estado queda como estaba.
+ * Los pasos 4 a 8 en dos partes: lo que se pide a la IA y, si escribió el examen, cómo se comprueba y presenta. Si la
+ * IA rechaza una de sus promesas no se captura: este caso se rechaza igual y el estado queda como estaba.
  */
-async function pedirYPresentar(
-  entorno: Entorno,
-  { dominio, situacion, ia }: Preparado,
-): Promise<Resultado<ResultadoDeEmpezar>> {
-  const documentos = documentosLegibles(entorno.dependencias.ficheros, dominio);
-  const modelos = await reconocerModelos(ia, documentos);
-  const examen = await ia.escribirExamen(peticionDeExamen(situacion, modelos));
+async function pedirYPresentar(entorno: Entorno, puede: PuedeEmpezar): Promise<Resultado<ResultadoDeEmpezar>> {
+  const examen = await pedirElExamen(entorno, puede);
   // `null` solo lo da la IA que debía buscar modelos en internet y no halló ninguno (TARE-2.5).
-  return examen === null ? aceptar(SIN_MODELOS) : comprobarYEmpezar(entorno, situacion, examen);
+  return examen === null ? aceptar(SIN_MODELOS) : comprobarYEmpezar(entorno, puede, examen);
+}
+
+/** Los pasos 4 y 5: reconoce los modelos del material y pide el examen a la IA; `null` si no halló modelos. */
+async function pedirElExamen(entorno: Entorno, puede: PuedeEmpezar): Promise<unknown> {
+  const documentos = documentosLegibles(entorno.dependencias.ficheros, puede.dominio);
+  const modelos = await reconocerModelos(puede.ia, documentos);
+  return puede.ia.escribirExamen(peticionDeExamen(puede, modelos));
 }
 
 /** Los documentos del material que se pueden leer; uno cuyo fichero ya no está se salta, como si no existiera. */
@@ -159,8 +164,11 @@ function contextoDelExamen({ contenido, estado }: Situacion): ContextoDelExamen 
 }
 
 /** El paso 5: lo que se le pide a la IA. */
-function peticionDeExamen(situacion: Situacion, modelos: readonly ModeloConLectura[]): PeticionDeExamen {
-  const { enunciadosDelContenido, enunciadosDeExamenes } = contextoDelExamen(situacion);
+function peticionDeExamen(
+  { situacion, contexto }: PuedeEmpezar,
+  modelos: readonly ModeloConLectura[],
+): PeticionDeExamen {
+  const { enunciadosDelContenido, enunciadosDeExamenes } = contexto;
   return {
     objetivos: situacion.contenido.objetivos.map(({ id, instruccion }) => ({ id, instruccion })),
     modelos: modelos.map(({ modelo }) => modelo),
@@ -178,8 +186,12 @@ function faltaPresentada({ examenDel, ...resto }: Falta): FaltaPresentada {
 }
 
 /** Los pasos 7 y 8: lo comprueba y, si cumple, empieza a contar el tiempo desde ahora y lo presenta. */
-function comprobarYEmpezar(entorno: Entorno, situacion: Situacion, examen: unknown): Resultado<ResultadoDeEmpezar> {
-  const lectura = comprobarExamen(examen, contextoDelExamen(situacion));
+function comprobarYEmpezar(
+  entorno: Entorno,
+  { situacion, contexto }: PuedeEmpezar,
+  examen: unknown,
+): Resultado<ResultadoDeEmpezar> {
+  const lectura = comprobarExamen(examen, contexto);
   if (!lectura.ok) {
     return aceptar({ presentado: false, faltas: lectura.faltas.map(faltaPresentada), ofrece: 'pedirlo_otra_vez' });
   }
