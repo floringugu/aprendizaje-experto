@@ -26,6 +26,8 @@ import {
 } from './procesos.ts';
 import { esParadaDeSesion, hayQueQuitarLaFusion, queHacer } from './reglas-de-parada.ts';
 import type { AccionFinal, PrDelCarril } from './reglas-de-parada.ts';
+import type { Clase } from './cola.ts';
+import { dudasDelCarril, meterLasDudas } from './dudas.ts';
 import { faltasDeLaRevision, leerLaSesion } from './revision.ts';
 import { modeloDeLaMarcha } from './seleccion.ts';
 import type { Fallo, LecturaDelStream } from './stream.ts';
@@ -33,15 +35,19 @@ import type { Fallo, LecturaDelStream } from './stream.ts';
 const MINUTO = 60 * 1000;
 /** Cuánto se espera para volver a probar las cuentas cuando ninguna responde por otra cosa que el límite. */
 const PAUSA_SIN_RESPUESTA = 5 * MINUTO;
+/** Tras esto sin ninguna cuenta que responda, el ticket va a la cola del dueño. */
+export const SIN_CUENTA_A_LA_COLA = 24 * 60 * MINUTO;
 
-// La frase de la prueba de humo del 14-11-2026, la de los hijos del 04 al 11-12-2026, y desde el
-// ticket arnes-orquestador-revision, sin la fusión automática: la activa el orquestador cuando ve la
-// revisión del PR (revision.ts).
+// La frase de la prueba de humo del 14-11-2026, la de los hijos del 04 al 11-12-2026; desde el ticket
+// arnes-orquestador-revision, sin la fusión automática: la activa el orquestador cuando ve la revisión
+// del PR (revision.ts); y desde arnes-orquestador-cola, las decisiones del dueño, como dudas del
+// ticket (CLAUDE.md, «Dudas»), que el orquestador lleva a su cola (dudas.ts).
 export const PETICION =
   'Haz el ticket de este carril hasta abrir su PR, sin activar su fusión automática: la activa el ' +
   'orquestador cuando ve tus revisores y, si cambias pantallas, tus capturas de agent-browser. No hay ' +
-  'nadie delante: no preguntes; si necesitas una decisión del dueño, termina con la marca de decisión ' +
-  'pendiente del arnés.';
+  'nadie delante: no preguntes; si necesitas una decisión del dueño, escríbela como duda en tu ticket, ' +
+  'commitea y sigue con lo que no dependa de ella; si no queda nada, termina: el orquestador se la ' +
+  'pregunta al dueño y te reanuda con su respuesta.';
 export const TRAS_EL_LIMITE = 'La sesión se cortó por el límite de la cuenta. Sigue con el encargo donde lo dejaste.';
 const TRAS_LA_CUENTA = 'La sesión se cortó por un fallo de la cuenta. Sigue con el encargo donde lo dejaste.';
 
@@ -70,11 +76,17 @@ function propio(contexto: Contexto, id: string): TicketPropio | undefined {
 
 /**
  * Lleva el ticket `id`, cuyo carril abrió el orquestador, hasta que queda hecho o en la cola.
- * `delTicket` es su campo «modelo», si lo tiene.
+ * `delTicket` es su campo «modelo», si lo tiene; `primera`, la sesión con que empieza (tras tus
+ * respuestas, por ejemplo). Sin ella, una nueva o, si ya tenía, la misma con «sigue».
  */
-export async function llevarTicket(contexto: Contexto, id: string, delTicket: Modelo | undefined): Promise<void> {
+export async function llevarTicket(
+  contexto: Contexto,
+  id: string,
+  { delTicket, primera }: { readonly delTicket: Modelo | undefined; readonly primera?: Siguiente },
+): Promise<void> {
   const directorio = directorioDeWorktree(contexto.principal, id);
-  let siguiente: Siguiente = propio(contexto, id)?.sesion === undefined ? { tipo: 'nueva' } : reanudar('sigue');
+  let siguiente: Siguiente =
+    primera ?? (propio(contexto, id)?.sesion === undefined ? { tipo: 'nueva' } : reanudar('sigue'));
   for (;;) {
     while (contexto.hayQueParar()) await esperar(PAUSA_SIN_RESPUESTA);
     const cuenta = await elegirCuenta(contexto, id);
@@ -86,13 +98,13 @@ export async function llevarTicket(contexto: Contexto, id: string, delTicket: Mo
       continue;
     }
     const accion = await alTerminar(contexto, id, lectura);
-    const proxima = aplicar(contexto, { id, cuenta, accion, avanzo: cabeza(directorio) !== antes });
+    const proxima = await aplicar(contexto, { id, cuenta, accion, avanzo: cabeza(directorio) !== antes });
     if (proxima === undefined) return;
     siguiente = proxima;
   }
 }
 
-function reanudar(frase: string): Siguiente {
+export function reanudar(frase: string): Siguiente {
   return { tipo: 'reanudar', frase };
 }
 
@@ -102,12 +114,17 @@ function reanudar(frase: string): Siguiente {
 
 /**
  * Una cuenta que responde a la sonda, empezando por la de la última sesión del ticket. Sin ninguna,
- * espera a que la primera agotada se reinicie; si todas están caídas, deja el ticket en la cola y
- * devuelve undefined.
+ * espera a que la primera agotada se reinicie; si todas están caídas o no responde ninguna en
+ * SIN_CUENTA_A_LA_COLA, deja el ticket en la cola y devuelve undefined.
  */
 async function elegirCuenta(contexto: Contexto, id: string): Promise<string | undefined> {
   const directorio = directorioDeWorktree(contexto.principal, id);
+  const limite = Date.now() + SIN_CUENTA_A_LA_COLA;
   for (;;) {
+    if (Date.now() >= limite) {
+      aLaCola(contexto, id, { motivo: 'ninguna cuenta de los hijos ha respondido en 24 h' });
+      return undefined;
+    }
     const libres = disponibles(contexto, propio(contexto, id)?.cuenta);
     for (const cuenta of libres) {
       const { fallo } = await sondear(contexto.tokens.get(cuenta) ?? '', directorio);
@@ -121,11 +138,11 @@ async function elegirCuenta(contexto: Contexto, id: string): Promise<string | un
     }
     const sin = sinCuentaDisponible([...contexto.tokens.keys()], contexto.almacen.leer().cuentas);
     if (sin.tipo === 'sin-cuentas') {
-      aLaCola(contexto, id, 'no queda ninguna cuenta de los hijos que funcione');
+      aLaCola(contexto, id, { motivo: 'no queda ninguna cuenta de los hijos que funcione' });
       return undefined;
     }
     contexto.decir(`${id}: todas las cuentas agotadas; espero hasta las ${sin.hasta.toLocaleTimeString('es-ES')}.`);
-    await esperar(Math.max(0, sin.hasta.getTime() - Date.now()) + MINUTO);
+    await esperar(Math.min(Math.max(0, sin.hasta.getTime() - Date.now()) + MINUTO, Math.max(0, limite - Date.now())));
   }
 }
 
@@ -134,7 +151,7 @@ function disponibles(contexto: Contexto, preferida: string | undefined): string[
   return cuentasDisponibles([...contexto.tokens.keys()], cuentas, { ahora: new Date(), preferida });
 }
 
-/** Apunta que la cuenta está agotada o caída. Una caída va además a la cola del dueño. Otro error no la marca. */
+/** Apunta que la cuenta está agotada o caída. Una caída se avisa en el diario, y el parte la enseña. Otro error no la marca. */
 function marcarCuenta(
   contexto: Contexto,
   { id, cuenta, fallo }: { readonly id: string; readonly cuenta: string; readonly fallo: Fallo },
@@ -146,7 +163,6 @@ function marcarCuenta(
   if (fallo.tipo === 'cuenta') {
     contexto.almacen.cambiar((estado) => conCuenta(estado, cuenta, { caida: fallo.texto }));
     const motivo = `la cuenta ${cuenta} falla y la salto hasta que la arregles: ${fallo.texto}`;
-    contexto.almacen.aLaCola(id, motivo);
     anotar(contexto, { tipo: 'aviso', ticket: id, texto: motivo });
   }
 }
@@ -164,9 +180,14 @@ interface PeticionDeSesion {
 
 /** Los argumentos de «claude»: la petición o la reanudación, el modelo, esfuerzo high y el modo auto. */
 export function argumentosDeLaSesion(siguiente: Siguiente, sesion: string | undefined, modelo: Modelo): string[] {
-  const peticion =
-    siguiente.tipo === 'reanudar' && sesion !== undefined ? [siguiente.frase, '--resume', sesion] : [PETICION];
-  return ['-p', ...peticion, '--model', modelo, '--effort', 'high', '--permission-mode', 'auto'];
+  if (siguiente.tipo === 'nueva') return ['-p', PETICION, ...resto(modelo)];
+  // Sin sesión que reanudar, la frase va tras la petición: así no se pierde una respuesta del dueño.
+  if (sesion === undefined) return ['-p', `${PETICION}\n\n${siguiente.frase}`, ...resto(modelo)];
+  return ['-p', siguiente.frase, '--resume', sesion, ...resto(modelo)];
+}
+
+function resto(modelo: Modelo): string[] {
+  return ['--model', modelo, '--effort', 'high', '--permission-mode', 'auto'];
 }
 
 async function lanzarSesion(
@@ -216,7 +237,8 @@ async function alTerminar(contexto: Contexto, id: string, { sesion, fallo }: Lec
   let activada = false;
   for (;;) {
     const faltas = faltasDelCarril(directorio, pr);
-    const accion = queHacer({ parada, pr, fallo, faltas, esperado, relevos, reanudaciones, revisiones });
+    const dudas = dudasDelCarril(directorio, id);
+    const accion = queHacer({ parada, pr, fallo, dudas, faltas, esperado, relevos, reanudaciones, revisiones });
     if (accion.tipo === 'esperar') {
       pr = await prDelCarril(directorio);
       esperado = true;
@@ -254,21 +276,16 @@ function decidir(contexto: Contexto, id: string, accion: AccionFinal): AccionFin
   return accion;
 }
 
+interface AlVolver {
+  readonly id: string;
+  readonly directorio: string;
+  readonly accion: AccionFinal;
+  readonly pr: PrDelCarril | undefined;
+}
+
 /** Si el ticket vuelve al hijo con la fusión automática activada, se la quita: así no se fusiona sin revisar lo nuevo. */
-function quitarLaFusionSiHaceFalta(
-  contexto: Contexto,
-  {
-    id,
-    directorio,
-    accion,
-    pr,
-  }: {
-    readonly id: string;
-    readonly directorio: string;
-    readonly accion: AccionFinal;
-    readonly pr: PrDelCarril | undefined;
-  },
-): void {
+function quitarLaFusionSiHaceFalta(contexto: Contexto, al: AlVolver): void {
+  const { id, directorio, accion, pr } = al;
   if (pr === undefined || !hayQueQuitarLaFusion(accion, pr)) return;
   const { ok, texto } = fusionAutomatica(directorio, { pr: pr.numero, activar: false });
   if (!ok) {
@@ -293,7 +310,7 @@ interface Decidido {
 }
 
 /** Aplica la acción y devuelve la sesión siguiente; undefined si el ticket queda hecho o en la cola. */
-function aplicar(contexto: Contexto, { id, cuenta, accion, avanzo }: Decidido): Siguiente | undefined {
+async function aplicar(contexto: Contexto, { id, cuenta, accion, avanzo }: Decidido): Promise<Siguiente | undefined> {
   const cambiar = (cambio: (ticket: TicketPropio) => TicketPropio): void => {
     contexto.almacen.cambiar((estado) => conTicket(estado, id, cambio));
   };
@@ -302,7 +319,14 @@ function aplicar(contexto: Contexto, { id, cuenta, accion, avanzo }: Decidido): 
       retirar(contexto, id, accion.pr);
       return undefined;
     case 'cola':
-      aLaCola(contexto, id, accion.motivo);
+      aLaCola(contexto, id, { motivo: accion.motivo });
+      return undefined;
+    case 'visto-bueno':
+      aLaCola(contexto, id, { motivo: `el PR #${String(accion.pr)} espera tu aprobación`, clase: 'visto-bueno' });
+      return undefined;
+    case 'dudas':
+      ponerEnLaCola(contexto, id, `espera tus respuestas a ${String(accion.preguntas.length)} dudas`);
+      await meterLasDudas(contexto, { id, preguntas: accion.preguntas });
       return undefined;
     case 'sesion-nueva':
       cambiar((t) => ({ ...t, relevos: t.relevos + 1, sinAvanzar: avanzo ? 0 : t.sinAvanzar + 1 }));
@@ -322,10 +346,14 @@ function aplicar(contexto: Contexto, { id, cuenta, accion, avanzo }: Decidido): 
   }
 }
 
-/** El ticket espera al dueño, con su carril abierto. */
-function aLaCola(contexto: Contexto, id: string, motivo: string): void {
+/** El ticket espera al dueño, con su carril abierto, y entra en su cola como `clase`. */
+function aLaCola(contexto: Contexto, id: string, { motivo, clase = 'fallo' }: { motivo: string; clase?: Clase }): void {
+  ponerEnLaCola(contexto, id, motivo);
+  contexto.almacen.entrar({ ticket: id, clase, texto: motivo });
+}
+
+function ponerEnLaCola(contexto: Contexto, id: string, motivo: string): void {
   contexto.almacen.cambiar((estado) => conTicket(estado, id, (ticket) => ({ ...ticket, situacion: 'cola', motivo })));
-  contexto.almacen.aLaCola(id, motivo);
   contexto.decir(`${id}: a la cola; ${motivo}.`);
 }
 
@@ -340,6 +368,7 @@ export function retirar(contexto: Contexto, id: string, pr: number): void {
   );
   if (ok) {
     contexto.almacen.cambiar((estado) => sinTicket(estado, id));
+    contexto.almacen.anotarEnLaCola({ tipo: 'cerrada', ticket: id });
     return;
   }
   const motivo = `El carril no se ha retirado: ${mensajes.join(' ')}`;

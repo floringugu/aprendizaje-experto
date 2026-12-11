@@ -41,6 +41,8 @@ export interface Observacion {
   readonly pr: PrDelCarril | undefined;
   /** Por qué falló la sesión, si su resultado trae «is_error» (stream.ts). */
   readonly fallo: Fallo | undefined;
+  /** Las dudas sin responder del ticket en el carril (dudas.ts), que el hijo escribió para el dueño. */
+  readonly dudas: readonly string[];
   /** Lo que le falta a la revisión del PR abierto (revision.ts); vacío si nada. */
   readonly faltas: readonly string[];
   /** ¿Se ha esperado ya a GitHub (procesos.ts, prDelCarril) tras activar la fusión automática? */
@@ -68,7 +70,11 @@ export type Accion =
   | { readonly tipo: 'limite'; readonly reinicio: Date | undefined }
   /** La cuenta falla por otra cosa que el límite: se salta, se avisa al dueño y la sesión sigue con otra. */
   | { readonly tipo: 'cuenta-caida'; readonly motivo: string }
-  /** El ticket queda para el dueño, con su carril abierto. */
+  /** El hijo dejó dudas en su ticket: van a la cola del dueño, y el ticket espera sus respuestas. */
+  | { readonly tipo: 'dudas'; readonly preguntas: readonly string[] }
+  /** El PR, con la CI en verde y la fusión automática activada, espera la aprobación del dueño en GitHub. */
+  | { readonly tipo: 'visto-bueno'; readonly pr: number }
+  /** El ticket queda para el dueño, con su carril abierto: un fallo que el hijo no arregla. */
   | { readonly tipo: 'cola'; readonly motivo: string };
 
 /** Lo que la marcha aplica: «fusionar» y «esperar» se resuelven antes, mirando otra vez. */
@@ -80,15 +86,16 @@ export const FRASE_SIN_PR =
 
 /**
  * La regla que toca, por este orden: PR fusionado; límite de la cuenta; cuenta caída; otro error de
- * la sesión (vuelve al hijo, como sin cambios ni PR); la parada anotada (relevo, decisión, cambios sin
- * commitear); el PR (prDelPr), y, sin PR ni cambios, vuelve al hijo. Lo que no casa con ninguna va a
- * la cola.
+ * la sesión (vuelve al hijo, como sin cambios ni PR); un relevo; las dudas del ticket; la parada
+ * anotada (decisión, cambios sin commitear); el PR (conPr), y, sin PR ni cambios, vuelve al hijo. Lo
+ * que no casa con ninguna va a la cola.
  */
 export function queHacer(observacion: Observacion): Accion {
   const { pr, parada, fallo } = observacion;
   if (pr?.estado === 'fusionado') return { tipo: 'hecho', pr: pr.numero };
   if (fallo !== undefined) return trasUnFallo(observacion, fallo);
   if (parada === 'relevo') return trasUnRelevo(observacion);
+  if (observacion.dudas.length > 0) return { tipo: 'dudas', preguntas: observacion.dudas };
   if (parada === 'decision') return cola('paró con una decisión pendiente');
   if (parada === 'con-cambios') return cola('paró con cambios sin commitear');
   if (pr !== undefined) return conPr(observacion, pr);
@@ -135,7 +142,7 @@ function conPr(observacion: Observacion, pr: PrDelCarril): Accion {
   if (!pr.fusionAutomatica) return { tipo: 'fusionar', pr: pr.numero };
   if (!observacion.esperado) return { tipo: 'esperar' };
   if (pr.ci === 'pendiente') return cola(`${numero} sigue con la CI sin terminar`);
-  return cola(`${numero} tiene la CI en verde y la fusión automática activada: espera tu aprobación en GitHub`);
+  return { tipo: 'visto-bueno', pr: pr.numero };
 }
 
 function revisar({ faltas, revisiones }: Observacion, { numero }: PrDelCarril): Accion {
@@ -160,10 +167,13 @@ function fraseDeLaCiRoja({ numero, rojas }: PrDelCarril): string {
   );
 }
 
-/** ¿Hay que quitar la fusión automática del PR antes de devolver el ticket al hijo? Así no se fusiona sin revisar lo que cambie. */
+/**
+ * ¿Hay que quitar la fusión automática del PR? Si el ticket vuelve al hijo, para que no se fusione sin
+ * revisar lo que cambie; si espera las respuestas a sus dudas, para que no se fusione sin ellas.
+ */
 export function hayQueQuitarLaFusion(accion: AccionFinal, pr: PrDelCarril | undefined): boolean {
-  const vuelveAlHijo = accion.tipo === 'reanudar' || accion.tipo === 'revisar' || accion.tipo === 'sesion-nueva';
-  return vuelveAlHijo && pr?.estado === 'abierto' && pr.fusionAutomatica;
+  const quitar = ['reanudar', 'revisar', 'sesion-nueva', 'dudas'].includes(accion.tipo);
+  return quitar && pr?.estado === 'abierto' && pr.fusionAutomatica;
 }
 
 // ---------------------------------------------------------------------------
