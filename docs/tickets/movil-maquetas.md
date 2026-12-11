@@ -1,0 +1,24 @@
+---
+fase: impl
+area: MOVI
+depende: [movil-base]
+toca: [movil/, docs/areas/MOVI/maquetas/, docs/tickets/movil-maquetas.md]
+estado: abierto
+---
+# MOVI: las maquetas de la versión 1 en Expo, con datos de prueba, para que el dueño las apruebe
+
+**Qué:** las pantallas de la versión 1 en `movil/`, con datos de prueba y sin lógica real: Hoy, la sesión de práctica (cada modalidad que pinta hoy la web), el bucle semanal, Ajustes, el estado sin conexión, sincronizar (cuándo fue la última vez y qué pasó), emparejar con el QR del PC, y el permiso de los avisos. El diseño es nativo (barra de pestañas, hojas que suben, gestos), con la identidad de la web. Se entra a ellas por una ruta de maquetas que la app real no enseña. `docs/areas/MOVI/maquetas/` guarda un índice con cada pantalla y estado, sus capturas y los supuestos para el dueño.
+
+**Hecho cuando:** cada pantalla y estado de la lista se ve en Expo web con `agent-browser` a 412 px, en claro y en oscuro, con las capturas en `docs/areas/MOVI/maquetas/capturas/` y en el PR. La exportación web (`npx expo export --platform web`) queda lista para que el orquestador la enseñe al dueño en un artefacto. `make check` y `npm run tickets` dan verde, y el PR no lleva la fusión automática: se fusiona cuando el dueño apruebe la maqueta.
+
+**Leer primero:** `docs/tickets/arnes-movil.md`; `docs/areas/PANT/maquetas/index.html`, la lista de pantallas de la web; `docs/areas/PANT/DESIGN.md`; `docs/tickets/tare-maqueta-practica.md`, el modelo de un ticket de maqueta con sus supuestos; y `features/movil.feature`.
+
+## Por qué
+
+Ninguna pantalla se hace sin una maqueta aprobada (plan §17), y el dueño quiere maquetas nuevas, pensadas para el móvil (decisión 6 de `docs/tickets/arnes-movil.md`).
+
+## Decisiones del dueño (08-12-2026)
+
+1. **Maquetas nuevas para el móvil**, no las de la web: se rediseña cada pantalla pensando en nativo.
+2. **Directamente en Expo**, no en HTML, y el dueño las aprueba en la exportación web y en su móvil.
+3. **La misma identidad**: los colores, la fuente y los cuatro temas de la web.

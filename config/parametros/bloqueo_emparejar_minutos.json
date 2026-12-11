@@ -1,0 +1,8 @@
+{
+  "descripcion": "Minutos que el servidor deja de aceptar intentos de emparejar después de llegar al límite de claves equivocadas seguidas (MOVI-3).",
+  "valor": 15,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "El informe no trata de la seguridad de la red. 15 minutos hacen que probar claves a ciegas sea lento (5 intentos cada 15 minutos) y no dejan a la persona sin poder emparejar durante más tiempo del que tarda en volver a intentarlo. Convención del autor, sin evidencia propia."
+}
