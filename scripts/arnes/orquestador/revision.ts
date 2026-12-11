@@ -11,17 +11,17 @@
 // un mensaje «<agent-message from="<id>"> … The report follows:», con cada línea sangrada.
 import { eventoDeLaLinea } from './stream.ts';
 
-export const REVISORES = ['revisor-codigo', 'revisor-evidencia'] as const;
+const REVISORES = ['revisor-codigo', 'revisor-evidencia'] as const;
 export type Revisor = (typeof REVISORES)[number];
 
 /** Las rutas que piden cada revisor (plan §7). Una ruta que acaba en «/» es una carpeta. */
-export const RUTAS_DE_REVISOR: Readonly<Record<Revisor, readonly string[]>> = {
+const RUTAS_DE_REVISOR: Readonly<Record<Revisor, readonly string[]>> = {
   'revisor-codigo': ['src/', 'tests/'],
   'revisor-evidencia': ['features/', 'config/parametros/', 'config/peticion-ia.md', 'src/'],
 };
 
 /** Las pantallas: un PR que las toca no se fusiona sin capturas de agent-browser (plan §17.2.1). */
-export const RUTAS_DE_PANTALLAS: readonly string[] = ['src/interfaz/cliente/', 'src/interfaz/publico/'];
+const RUTAS_DE_PANTALLAS: readonly string[] = ['src/interfaz/cliente/', 'src/interfaz/publico/'];
 
 /** Lo que el PR cambia respecto a origin/main. */
 export interface CambiosDelPr {

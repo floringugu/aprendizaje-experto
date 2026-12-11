@@ -84,7 +84,8 @@ describe('abrirAlmacen', () => {
 
   it('un ticket de un estado.json antiguo sin «revisiones» empieza con 0', () => {
     const carpeta = directorioTemporal();
-    const { revisiones: _, ...antiguo } = propio('uno', { revisiones: 3 });
+    const antiguo: Record<string, unknown> = { ...propio('uno', { revisiones: 3 }) };
+    delete antiguo['revisiones'];
     escribirFicheros(carpeta, {
       'estado.json': JSON.stringify({ tickets: [antiguo, propio('dos', { revisiones: 1 })] }),
     });
