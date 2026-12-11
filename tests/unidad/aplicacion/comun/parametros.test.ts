@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parametroListaDeObjetos, parametroTexto } from '../../../../src/aplicacion/comun/parametros.ts';
+import {
+  aciertoParaAprobar,
+  parametroListaDeObjetos,
+  parametroTexto,
+} from '../../../../src/aplicacion/comun/parametros.ts';
 import type { ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
 
 // Los dos lectores que añadió PLAN a los de números: un campo de texto de un objeto y una lista de objetos.
@@ -85,5 +89,21 @@ describe('parametroListaDeObjetos', () => {
     ['con el otro campo numérico en texto', { ...UNO_BUENO, fraccion_usada: '0.3' }],
   ])('falla, nombrando todos los campos, si un elemento es %s', (_caso, elemento) => {
     expect(() => parametroListaDeObjetos(con([UNO_BUENO, elemento]), 'x', CAMPOS)).toThrow(MENSAJE);
+  });
+});
+
+describe('aciertoParaAprobar', () => {
+  it('@TARE-5.1 devuelve la fracción de `acierto_examen_final`, sin convertirla a porcentaje', () => {
+    expect(aciertoParaAprobar({ acierto_examen_final: { valor: 0.85 } })).toBe(0.85);
+  });
+
+  it.each([[undefined], ['0,85'], [null]])('falla, nombrando el parámetro, si su valor es %j', (valor) => {
+    expect(() => aciertoParaAprobar({ acierto_examen_final: { valor } })).toThrow(
+      'El parámetro «acierto_examen_final» de config/parametros/ falta o no es un número',
+    );
+  });
+
+  it('falla si el parámetro no existe', () => {
+    expect(() => aciertoParaAprobar({})).toThrow('«acierto_examen_final»');
   });
 });

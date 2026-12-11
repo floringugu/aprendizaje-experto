@@ -10,6 +10,7 @@ import {
   elementos,
   falla,
   fecha,
+  listaDe,
   subregistro,
   texto,
   unoDe,
@@ -120,7 +121,7 @@ function criteriosDe(campos: Registro, prefijo: string): readonly CriterioCorreg
 function criterioCorregidoDe(campos: Registro, prefijo: string): CriterioCorregido {
   return {
     criterio: texto(campos, 'criterio', prefijo),
-    notas: notasDe(campos, prefijo),
+    notas: notasDe(campos, 'notas', prefijo),
     mediana: cifra(campos, 'mediana', prefijo),
     justificacion: texto(campos, 'justificacion', prefijo),
     descriptorDeLaMediana: texto(campos, 'descriptorDeLaMediana', prefijo),
@@ -132,16 +133,7 @@ function criterioCorregidoDe(campos: Registro, prefijo: string): CriterioCorregi
 }
 
 /** Una lista de números finitos (como `cifra`); cualquier otra cosa, o un elemento que no lo sea, nombra el lugar. */
-function notasDe(campos: Registro, prefijo: string): readonly number[] {
-  const lista: unknown = campos['notas'];
-  if (!Array.isArray(lista)) {
-    return falla(prefijo, 'notas');
-  }
-  const notas: readonly unknown[] = lista;
-  return notas.map((nota, posicion) =>
-    typeof nota === 'number' && Number.isFinite(nota) ? nota : falla(prefijo, `notas[${String(posicion)}]`),
-  );
-}
+const notasDe = listaDe(cifra);
 
 /**
  * El examen como va en el fichero, con las fechas en texto ISO y sin `respuesta` en las preguntas sin responder.

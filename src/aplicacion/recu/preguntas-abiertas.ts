@@ -1,6 +1,7 @@
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import { aciertoDeLaAbierta, estaEnBlanco } from '../../dominio/recu/abiertas.ts';
 import type { AbiertaCorregida } from '../../dominio/tare/correccion-abierta.ts';
+import { AVISO_NOTA_DE_LA_IA } from '../comun/aviso-nota-de-la-ia.ts';
 import { esAbierto, type ItemAbierto } from '../comun/contenido.ts';
 import { enDominio, type Entorno, type Situacion } from '../comun/estado.ts';
 import type { PeticionDominio } from '../comun/peticiones.ts';
@@ -8,8 +9,7 @@ import { aceptar, rechazar, type Resultado } from '../comun/resultado.ts';
 import type { ContextoRespuesta } from '../comun/sesiones.ts';
 import type { RespuestaPendiente } from '../diag/estado-respuestas.ts';
 import { cifrasDeLaCorreccion, corregirPregunta, type AbiertaACorregir } from '../tare/corregir-examen.ts';
-import type { CorreccionDePregunta } from '../tare/examen-final.ts';
-import { criteriosMostrados } from '../tare/resultado-examen.ts';
+import { criteriosMostrados, type CorreccionDeCriterios } from '../tare/resultado-examen.ts';
 import { buscarItem, itemQueSePuedeResponder, registrarIntento } from './respuestas.ts';
 import { sesionTrasNoContar } from './sesion-en-curso.ts';
 
@@ -26,9 +26,9 @@ export type ResultadoDeAbierta = 'acertada' | 'fallada' | 'dudosa';
 /**
  * La corrección de una pregunta abierta, con lo que enseña la pantalla (RECU-7.9): cada criterio con la mediana
  * de las pasadas de la IA, su descriptor, el del nivel más alto y la justificación, la respuesta de referencia y
- * el aviso de que la nota puede tener errores. Es la de TARE-4 sin el id de la pregunta del examen.
+ * el aviso de que la nota puede tener errores. Comparte con la del examen final (TARE-4) los criterios, los avisos y la nota dudosa.
  */
-export interface CorreccionDeAbierta extends Omit<CorreccionDePregunta, 'pregunta' | 'resultado'> {
+export interface CorreccionDeAbierta extends CorreccionDeCriterios {
   readonly item: string;
   readonly resultado: ResultadoDeAbierta;
   readonly respuestaDeReferencia: string;
@@ -276,7 +276,7 @@ function correccionDeLaAbierta(item: ItemAbierto, corregida: AbiertaCorregida): 
     item: item.id,
     resultado: corregida.resultado,
     criterios: criteriosMostrados(corregida.criterios),
-    avisos: ['la_nota_de_la_ia_puede_tener_errores'],
+    avisos: [AVISO_NOTA_DE_LA_IA],
     notaDudosa: corregida.resultado === 'dudosa',
     respuestaDeReferencia: item.respuesta.referencia,
   };

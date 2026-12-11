@@ -1,5 +1,5 @@
 import type { TareasDelDominio } from '../tare/estado-tareas.ts';
-import { ausente, listaDeTextos } from './persistencia-lectura.ts';
+import { listaOpcionalDeTextos } from './persistencia-lectura.ts';
 import type { Registro } from './persistencia-lectura.ts';
 
 // Las tareas practicadas en `progreso.json` (TARE-1): la propiedad `tareas` de cada dominio,
@@ -13,7 +13,7 @@ import type { Registro } from './persistencia-lectura.ts';
  * nombra el lugar) si `tareas` no es una lista de textos. Un id que ya no es de ninguna tarea del contenido se conserva.
  */
 export function cargarTareas(tareas: TareasDelDominio, dominio: Registro, prefijo: string): void {
-  tareas.restaurar(ausente(dominio, 'tareas') ? [] : listaDeTextos(dominio, 'tareas', prefijo));
+  tareas.restaurar(listaOpcionalDeTextos(dominio, 'tareas', prefijo));
 }
 
 /** Las tareas practicadas como van en el fichero. Sin ninguna no se escribe `tareas`: el fichero es el de antes de TARE-1. */

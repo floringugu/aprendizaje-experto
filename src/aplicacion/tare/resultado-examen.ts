@@ -8,7 +8,8 @@ import {
   type ResultadoDePregunta as ResultadoDeLaCorreccion,
 } from '../../dominio/tare/examen-final.ts';
 import type { Entorno, Situacion } from '../comun/estado.ts';
-import { parametroNumerico } from '../comun/parametros.ts';
+import { AVISO_NOTA_DE_LA_IA, type AvisoNotaDeLaIa } from '../comun/aviso-nota-de-la-ia.ts';
+import { aciertoParaAprobar } from '../comun/parametros.ts';
 import { aceptar, rechazar, type Resultado } from '../comun/resultado.ts';
 import type { ExamenEntregado, ExamenPorCorregir } from './estado-examen.ts';
 
@@ -48,8 +49,8 @@ export interface ResultadoDelExamen {
   readonly objetivosFallados: readonly string[];
 }
 
-export interface CorreccionDePregunta {
-  readonly pregunta: string;
+/** Lo que tiene en común la corrección de la IA de una respuesta abierta: el examen final y la práctica. */
+export interface CorreccionDeCriterios {
   readonly criterios: readonly {
     readonly criterio: string;
     /** La mediana de las correcciones de la IA. */
@@ -62,14 +63,19 @@ export interface CorreccionDePregunta {
     /** Las notas de cada pasada, en orden. */
     readonly notas: readonly number[];
   }[];
-  readonly resultado: ResultadoDePregunta;
-  readonly avisos: readonly 'la_nota_de_la_ia_puede_tener_errores'[];
+  readonly avisos: readonly AvisoNotaDeLaIa[];
   readonly notaDudosa: boolean;
+}
+
+/** La corrección de una pregunta del examen final: la de `CorreccionDeCriterios` con el id de la pregunta y su `resultado`. */
+export interface CorreccionDePregunta extends CorreccionDeCriterios {
+  readonly pregunta: string;
+  readonly resultado: ResultadoDePregunta;
 }
 
 /**
  * La corrección de una pregunta del examen final: la de `CorreccionDePregunta` con su `enunciado` y la `respuesta` de la
- * persona (sin la propiedad si no la respondió). La práctica (`CorreccionDeAbierta`, RECU) deriva de la anterior, sin estos dos.
+ * persona (sin la propiedad si no la respondió). La práctica (`CorreccionDeAbierta`, RECU) comparte con ella `CorreccionDeCriterios`.
  */
 export interface CorreccionDelExamen extends CorreccionDePregunta {
   readonly enunciado: string;
@@ -128,7 +134,7 @@ export function preguntasDe(visto: Visto): {
  * descriptor, el del nivel más alto, la justificación y, si el criterio lo tiene, el nivel que basta para acertar
  * (`nivelQueBasta`; sin la propiedad si no). La comparten el examen y las preguntas abiertas de la práctica (RECU-7.9).
  */
-export function criteriosMostrados(criterios: readonly CriterioCorregido[]): CorreccionDePregunta['criterios'] {
+export function criteriosMostrados(criterios: readonly CriterioCorregido[]): CorreccionDeCriterios['criterios'] {
   return criterios.map((criterio) => ({
     criterio: criterio.criterio,
     nivel: criterio.mediana,
@@ -151,7 +157,7 @@ export function correccionDe(pregunta: PreguntaVista): CorreccionDelExamen {
     ...sinIndefinidos({ respuesta: pregunta.respuesta }),
     criterios: criteriosMostrados(pregunta.criterios ?? []),
     resultado: pregunta.resultado,
-    avisos: ['la_nota_de_la_ia_puede_tener_errores'],
+    avisos: [AVISO_NOTA_DE_LA_IA],
     notaDudosa: pregunta.resultado === 'dudosa',
   };
 }
@@ -170,7 +176,7 @@ export function resultadoDelUltimo(entorno: Entorno, situacion: Situacion): Resu
  * mismo que una respondida mal (TARE-2.10).
  */
 export function resultadoDe(entorno: Entorno, visto: Visto): ResultadoDelExamen {
-  const minimo = parametroNumerico(entorno.dependencias.leerParametros(), 'acierto_examen_final');
+  const minimo = aciertoParaAprobar(entorno.dependencias.leerParametros());
   const { preguntas, corrigiendo } = preguntasDe(visto);
   const corregidas = preguntas.flatMap(({ objetivo, resultado }) =>
     resultado === 'corrigiendo' ? [] : [{ objetivo, resultado }],

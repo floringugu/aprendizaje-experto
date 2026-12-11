@@ -26,7 +26,7 @@ import {
   subregistro,
   texto,
   unoDe,
-  listaDeTextos,
+  listaOpcionalDeTextos,
 } from './persistencia-lectura.ts';
 import type { Registro } from './persistencia-lectura.ts';
 import { autoexplicacionesAJson, cargarAutoexplicaciones } from './persistencia-autoexplicaciones.ts';
@@ -248,7 +248,7 @@ function bucleGuardadoDe(campos: Registro, prefijo: string): BucleGuardado {
     ajustes: elementos(campos, 'ajustes', prefijo).map(({ campos: ajuste, prefijo: lugar }) => ajusteDe(ajuste, lugar)),
     // Un bucle sin tarjetas no escribe `tarjetas`; un fichero anterior a las tarjetas no trae ninguno de los dos.
     ...(ausente(campos, 'tarjetas') ? {} : { tarjetas: texto(campos, 'tarjetas', prefijo) }),
-    tarjetasEnsenadas: ausente(campos, 'tarjetasEnsenadas') ? [] : listaDeTextos(campos, 'tarjetasEnsenadas', prefijo),
+    tarjetasEnsenadas: listaOpcionalDeTextos(campos, 'tarjetasEnsenadas', prefijo),
   };
 }
 
