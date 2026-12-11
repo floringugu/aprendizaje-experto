@@ -31,7 +31,7 @@ Aprobada por el dueño el 08-12-2026 (PR #305): `docs/areas/TARE/maquetas/practi
 
 ## Dudas
 
-**¿Qué texto sale cuando la IA no corrige porque se agotó su límite de uso?** Respuesta: pendiente.
+**¿Qué texto sale cuando la IA no corrige porque se agotó su límite de uso?** Respuesta (dueño, 11-12-2026): un solo texto en todos los casos, «La IA no pudo corregir tu trabajo ahora.», con el trabajo conservado y «Entregar otra vez» (la propuesta recomendada).
 - **Hallazgo.** La decisión 5 pide, para el límite de uso de la IA, «el mismo texto que da el examen en ese caso». Pero el examen no da ninguno propio: `corregirPregunta` (`src/aplicacion/tare/corregir-examen.ts:115`) recoge las pasadas con `Promise.allSettled` y se traga el rechazo `LimiteDeUsoDeLaIa`, de modo que ni el examen ni la tarea (`corregir-tarea.ts`) distinguen el límite de «sin IA» o «sin pasada legible». La pantalla solo ve una corrección sin criterios.
 - **Propuesta (recomendada).** Un solo texto en todos los casos, «La IA no pudo corregir tu trabajo ahora.», con el trabajo conservado y «Entregar otra vez». Es lo que cumple la decisión 5 tal como está en el código, sin tocar la lógica de la aplicación.
 - **Alternativa.** Un texto propio para el límite (p. ej. «Se ha agotado el uso de la IA por ahora.»): exige un ticket de aplicación que propague el rechazo hasta `consultarCorreccionDeTarea`, y otro texto igual en el examen.
