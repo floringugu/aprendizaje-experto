@@ -16,7 +16,7 @@ Característica: Calibración de la confianza
   El experimento de releer frente a recuperar (CALI-7 a CALI-12) deja que la persona lo compruebe
   con sus propios ítems: una mitad se estudia releyendo y la otra recuperando, y una prueba de las
   dos enseña cuántos aciertos dio cada una junto a la confianza que declaró. Es opcional y la
-  persona lo elige desde «Ajustes». La sección 2.5 dice que releer da sensación de dominio sin
+  persona lo elige desde «Ajustes» de la app del móvil. La sección 2.5 dice que releer da sensación de dominio sin
   dominio y que hay que medir con pruebas; el experimento es esa medida con los ítems de la
   persona. Que verlo cambie lo que la persona cree sobre cómo estudiar no lo prueba ningún estudio
   del informe: el experimento es extrapolación del autor. Como las pantallas de CALI-4 a CALI-6,
@@ -458,9 +458,9 @@ Característica: Calibración de la confianza
       Y las tarjetas se llaman «tarjetas» y los textos de las siluetas empiezan por el objetivo y el grupo de ítems
 
   @CALI-7 @evidencia-2.5 @extrapolacion
-  Regla: El experimento es opcional: solo se ofrece en «Ajustes» y la aplicación nunca lo propone
+  Regla: El experimento es opcional: solo se ofrece en «Ajustes» de la app del móvil y la aplicación nunca lo propone
     Empezarlo es decisión de la persona. Mientras no lo empiece, ninguna pantalla de estudio habla
-    de él. Solo hay uno en curso a la vez. Que se ofrezca solo en «Ajustes» es decisión del autor.
+    de él. Solo hay uno en curso a la vez. Que se ofrezca solo en «Ajustes» de la app es decisión del autor.
 
     Antecedentes:
       Dado que los ítems por mitad configurados son 10
@@ -470,13 +470,13 @@ Característica: Calibración de la confianza
     @CALI-7.1 @extrapolacion
     Escenario: Sin haberlo empezado, el experimento no aparece fuera de «Ajustes»
       Dado que la persona nunca ha empezado el experimento
-      Cuando abre la pantalla «Hoy», hace una sesión de práctica y se ejecuta el bucle semanal
+      Cuando en la app del móvil abre la pantalla «Hoy», hace una sesión de práctica y se ejecuta el bucle semanal
       Entonces ni «Hoy», ni la sesión de práctica, ni ningún paso del bucle semanal mencionan el experimento
 
     @CALI-7.2 @extrapolacion
     Escenario: «Ajustes» ofrece el experimento y dice en qué consiste
       Dado que la persona nunca ha empezado el experimento
-      Cuando abre la pantalla «Ajustes»
+      Cuando abre la pantalla «Ajustes» de la app del móvil
       Entonces ve la opción «Experimento: releer frente a recuperar»
       Y su texto dice «Se estudian 10 ítems releyendo y 10 recuperando, y a los 7 días se hace una prueba de los 20.»
 
@@ -490,7 +490,7 @@ Característica: Calibración de la confianza
     @CALI-7.4 @extrapolacion
     Escenario: La persona puede cancelar el experimento hasta terminar la prueba
       Dado que hay un experimento en curso en O2 cuyo estudio terminó
-      Cuando la persona lo cancela desde «Ajustes»
+      Cuando la persona lo cancela desde «Ajustes» de la app del móvil
       Entonces el experimento deja de estar en curso y no tiene prueba ni resultado
       Y respuestas.csv y experimentos.csv conservan todas sus filas
       Y la persona puede empezar otro experimento
@@ -510,7 +510,7 @@ Característica: Calibración de la confianza
     @CALI-8.1 @extrapolacion
     Escenario: Solo se puede elegir un objetivo que no esté dominado
       Dado que O1 está dominado y que O2 y O3 no lo están
-      Cuando la persona empieza el experimento
+      Cuando en la app del móvil la persona empieza el experimento
       Entonces puede elegir entre O2 y O3
       Y no puede elegir O1
 
@@ -518,7 +518,7 @@ Característica: Calibración de la confianza
     Escenario: Los ítems salen de los no reservados que la persona aún no ha respondido
       Dado que O2 tiene 35 ítems no reservados y 3 reservados
       Y que la persona ha respondido 12 de los no reservados
-      Cuando la persona empieza el experimento en O2
+      Cuando en la app del móvil la persona empieza el experimento en O2
       Entonces los 20 ítems del experimento son 20 de los 23 ítems no reservados de O2 sin ningún intento
       Y ninguno es reservado
 
@@ -526,7 +526,7 @@ Característica: Calibración de la confianza
     Esquema del escenario: Sin ítems suficientes el experimento no empieza
       Dado que O2 tiene <sin_intento> ítems no reservados sin ningún intento
       Y que el objetivo O2 se llama «Derivadas»
-      Cuando la persona empieza el experimento en O2
+      Cuando en la app del móvil la persona empieza el experimento en O2
       Entonces <resultado>
 
       Ejemplos:
@@ -550,7 +550,7 @@ Característica: Calibración de la confianza
 
     @CALI-8.5 @extrapolacion
     Escenario: La persona no puede elegir los ítems ni cambiarlos de mitad
-      Cuando la persona empieza el experimento en O2
+      Cuando en la app del móvil la persona empieza el experimento en O2
       Entonces no tiene ninguna opción para elegir ítems, quitar ítems ni pasar un ítem de una mitad a la otra
 
     @CALI-8.6 @extrapolacion
@@ -562,7 +562,7 @@ Característica: Calibración de la confianza
     @CALI-8.7 @extrapolacion
     Escenario: Un ítem que ya se presentó en el estudio de un experimento no entra en otro
       Dado que I1 de O2 se presentó en el estudio de un experimento anterior
-      Cuando la persona empieza otro experimento en O2
+      Cuando en la app del móvil la persona empieza otro experimento en O2
       Entonces I1 no está entre los ítems del experimento
 
   @CALI-9 @evidencia-2.5 @extrapolacion
@@ -680,7 +680,7 @@ Característica: Calibración de la confianza
 
     @CALI-10.4 @extrapolacion
     Esquema del escenario: Desde la fecha la prueba aparece en «Hoy» y en «Ajustes»
-      Cuando el 2026-03-09 la persona abre la pantalla «<pantalla>»
+      Cuando el 2026-03-09 la persona abre la pantalla «<pantalla>» de la app del móvil
       Entonces ve la prueba del experimento, de 20 ítems, lista para hacerse
 
       Ejemplos:
@@ -930,6 +930,6 @@ Característica: Calibración de la confianza
     @CALI-13.5 @extrapolacion
     Escenario: Al cancelar el experimento los ítems de la mitad releída dejan de verse con su respuesta
       Dado que I1 está en la mitad releída de un experimento en curso
-      Cuando la persona cancela el experimento
+      Cuando en la app del móvil la persona cancela el experimento
       Y se le presenta I1 a la persona en una sesión de práctica
       Entonces no ve cuál es la correcta ni el feedback hasta haber respondido
