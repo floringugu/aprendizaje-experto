@@ -234,7 +234,7 @@ Fuera de `make check` hay catorce objetivos más:
 - `make bloqueos A=<ÁREA>` (§5), que resume las anotaciones de los hooks de un área (paradas, comprobaciones del push y bloqueos del implementador) para su archivo;
 - `make tickets` y `make tablero` (§6, «Tickets»): los tickets de `docs/tickets/` con su estado, en texto y en una página web;
 - `make juguete` (§6, «Carriles»): añade un área de juguete en un worktree temporal, pasa `make check` y enumera las ediciones que tuvo que hacer en ficheros existentes;
-- `make orquestador [EN_SECO=1]`, `make orquestador-instalar` y `make manana` (§6, «El orquestador»): el primero lo lanza su servicio, que escribe el segundo; con `EN_SECO=1` dice qué lanzaría ahora, sin abrir nada; el tercero dice qué ha hecho el orquestador desde que arrancó;
+- `make orquestador [EN_SECO=1]`, `make orquestador-instalar` y `make manana` (§6, «El orquestador»): el primero lo lanza su servicio, que escribe el segundo; con `EN_SECO=1` dice qué lanzaría ahora, sin abrir nada, y con `PR=<n>`, qué haría con ese PR; el tercero dice qué ha hecho el orquestador desde que arrancó;
 - `make formatear`: formatea con Prettier todo el repositorio, que es como se arregla el paso `formato`.
 
 `make fase`, `make abrir`, `make retirar` y `make tablero` también se lanzan desde VS Code, con las tareas de `.vscode/tasks.json` (Ctrl+Shift+P → «Tasks: Run Task»).
@@ -545,7 +545,7 @@ Además, specs escribe rutas con dueño, así que sus PR siempre te esperan. Los
 1. **Abrir.** `make abrir N=<carril> F=<fase> A=<ÁREA>`, solo tú y desde cualquier checkout. El área es obligatoria. Si el carril tiene ticket, basta `make abrir N=<carril>`: la fase y el área salen del ticket, y se niega si no está listo («Tickets», abajo). Hace `git fetch`, crea `../<carpeta principal>-<carril>` con la rama `<fase>/<ÁREA>/<carril>` sacada de `origin/main`, enlaza su `node_modules` al de la carpeta principal y fija el modelo y el esfuerzo de la fase en sus ajustes locales, sin permisos: la fase y el área salen del nombre de la rama. Imprime «Entra en el carril <carril>.» y no abre ninguna ventana.
 2. **Entrar.** En una conversación nueva de la ventana principal pegas esa frase. Claude llama a `EnterWorktree` con la ruta del carril, y `anunciar-carril.ts` (§5) le dice la fase, el área, la lista blanca, el relevo pendiente, el modelo y, si lo hay, el ticket.
 3. **Trabajar.** Antes de `git push` y `gh pr create`, el hook del push ejecuta en el carril el objetivo de su fase. La guardia niega escribir en otros carriles, con las herramientas de edición o con un Bash que no solo lee (§5); leerlos se puede, y la carpeta principal no se frena. Las rutas de otra fase las niega el job `rutas` de la CI.
-4. **Terminar.** Claude hace los commits y después `git push -u origin HEAD` y `gh pr create --fill`. Después, `gh pr merge --auto --rebase` solo si el PR toca únicamente la lista blanca (lo mira con `gh pr diff --name-only`), y `gh pr checks --watch`. Nunca hace push a mitad de la conversación, salvo el PR de un ticket nuevo («Tickets», abajo). Si hay relevo, lo escribe en `<carril>/reports/relevo.md` y termina con `[RELEVO]`.
+4. **Terminar.** Claude hace los commits y después `git push -u origin HEAD` y `gh pr create --fill`. Después, `gh pr merge --auto --rebase` solo si el PR toca únicamente la lista blanca (lo mira con `gh pr diff --name-only`), y `gh pr checks --watch`. Una sesión del orquestador no la activa nunca: la activa él cuando ve sus revisores y, si toca pantallas, sus capturas («El orquestador», «La revisión»). Nunca hace push a mitad de la conversación, salvo el PR de un ticket nuevo («Tickets», abajo). Si hay relevo, lo escribe en `<carril>/reports/relevo.md` y termina con `[RELEVO]`.
 5. **Fusión.** El PR de la lista blanca se fusiona solo; el resto lo fusionas tú con bypass.
 6. **Después de cada fusión,** tú: `git pull --ff-only` en la carpeta principal, y `npm ci` si cambió `package-lock.json`. Así llegan los hooks nuevos a todas las conversaciones, que los cargan de la carpeta principal (§5).
 7. **Conversación siguiente del carril.** Si el PR está fusionado, Claude ejecuta `make rama`, que pasa el carril a la rama `<fase>/<ÁREA>/<carril>-2` (y después `-3`…) sacada de `origin/main`. Si no lo está, sigue en la misma rama.
@@ -629,24 +629,38 @@ El dato (principio 7) es escaso: un conflicto de fusión real en `scripts/arnes/
 
 **Cada vuelta** (cada 5 minutos): trae `origin`, retira los carriles propios cuyo PR ha fusionado GitHub, con lo mismo que `make retirar`, y abre y lanza los tickets listos que elige, primero los `ARNES`, que desbloquean al resto, y después el que lleva más tiempo en `main`. No lanza un ticket que ya tiene carril, ni uno que ya lleva, ni uno cuyo carril no pudo abrir con el mismo `origin/main` (se reintenta cuando `main` cambia). Solo toca los carriles que abrió él, que apunta en su estado: los que ya estaban abiertos acaban como antes.
 
-**Cada ticket** lleva su marcha, a la vez que los demás. Abre su carril con lo mismo que `make abrir N=<ticket>` y lanza en él `claude -p` con la frase «Haz el ticket de este carril hasta abrir su PR. No hay nadie delante: no preguntes; si necesitas una decisión del dueño, termina con la marca de decisión pendiente del arnés.», en `--permission-mode auto`, con `--output-format stream-json --verbose`, `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` y un entorno sin las variables de la sesión de Claude que lo lance.
+**Cada ticket** lleva su marcha, a la vez que los demás. Abre su carril con lo mismo que `make abrir N=<ticket>` y lanza en él `claude -p` con la frase «Haz el ticket de este carril hasta abrir su PR, sin activar su fusión automática: la activa el orquestador cuando ve tus revisores y, si cambias pantallas, tus capturas de agent-browser. No hay nadie delante: no preguntes; si necesitas una decisión del dueño, termina con la marca de decisión pendiente del arnés.», en `--permission-mode auto`, con `--output-format stream-json --verbose`, `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` y un entorno sin las variables de la sesión de Claude que lo lance.
 
 - **Modelo:** el del campo opcional `modelo` del ticket (`sonnet` u `opus`), que fija su entrevista; sin él, Sonnet. Siempre con esfuerzo high. Un ticket con dos relevos seguidos sin avanzar sube a Opus y ya no baja. `fases.ts` pone Sonnet con esfuerzo high en todas las fases (lo decidiste el 04-12-2026), y el aviso del carril dice el modelo del ticket si lo tiene.
 - **Cuentas:** las de los hijos, un token OAuth por fichero en `~/.config/claude-hijos/` (`oauth-token`, `oauth-token-2`…), nunca tu `/login`. Antes de lanzar, una sonda en Haiku («Responde solo: ok») dice si la cuenta responde. Al límite de una, la sesión sigue con la siguiente con `--resume` y «La sesión se cortó por el límite de la cuenta. Sigue con el encargo donde lo dejaste.»; agotadas todas, espera al `resetsAt` del stream (o una hora, sin él) y reanuda. Una cuenta que falla por otra cosa que el límite se salta y va a tu cola. En GitHub, `floringugu757-lgtm`: nunca `--admin`, nunca aprobar un PR, nunca tu cuenta.
 
-**Las reglas de parada** son la función pura `queHacer` de `scripts/arnes/orquestador/reglas-de-parada.ts`, con un test por fila. Cuando la sesión termina, el orquestador lee su stream, la última parada que el hook Stop le anotó y el PR de la rama, al que espera mientras su CI no termina, o mientras está en verde con la fusión automática activada (pregunta cada 30 segundos, 30 minutos como mucho). Se aplica la primera regla que se cumple:
+**Las reglas de parada** son la función pura `queHacer` de `scripts/arnes/orquestador/reglas-de-parada.ts`, con un test por fila. Cuando la sesión termina, el orquestador lee su stream, la última parada que el hook Stop le anotó, el PR de la rama y, si está abierto, su revisión («La revisión», abajo). Se aplica la primera regla que se cumple:
 
 | Orden | Lo que se observa al terminar la sesión | Lo que hace el orquestador |
 |---|---|---|
 | 1 | GitHub dice que el PR está fusionado | `hecho`: retira el carril, diga lo que diga la parada |
 | 2 | La cuenta llegó a su límite | La misma sesión con otra cuenta o, si no queda ninguna, tras el reinicio |
 | 3 | La cuenta falla por otra cosa que el límite | La salta, te avisa en la cola y sigue con otra |
-| 4 | La sesión terminó con otro error (`is_error`) | Como la regla 8: reanuda, hasta 2 veces |
+| 4 | La sesión terminó con otro error (`is_error`) | Un atasco: vuelve al hijo con el error |
 | 5 | El Stop anotó `relevo` | Sesión nueva en el mismo carril; el quinto relevo va a la cola |
 | 6 | El Stop anotó `decision` o `con-cambios` | Cola |
-| 7 | Hay PR, abierto o cerrado | Cola, con su motivo: la CI en rojo, sin terminar a los 30 minutos, en verde y esperando tu visto bueno, o cerrado sin fusionar |
-| 8 | El Stop anotó `sin-cambios` y no hay PR | Reanuda con `--resume` y «sigue»; la tercera parada así va a la cola |
-| 9 | Nada de lo anterior | Cola |
+| 7 | El PR está cerrado sin fusionar | Cola |
+| 8 | A la revisión del PR le falta algo | Vuelve al hijo con lo que le falta; la tercera vez, a la cola |
+| 9 | El PR tiene la CI en rojo | Un atasco: vuelve al hijo con las comprobaciones en rojo |
+| 10 | El PR está abierto sin la fusión automática | La activa con `gh pr merge --auto --rebase`, espera a GitHub y vuelve a mirar |
+| 11 | El PR tiene la fusión automática y ya se ha esperado | Cola, con su motivo: la CI sin terminar a los 30 minutos, o en verde y esperando tu aprobación en GitHub |
+| 12 | El Stop anotó `sin-cambios` y no hay PR | Un atasco: vuelve al hijo con «La sesión terminó sin cambios y sin PR. Sigue con el ticket de este carril hasta abrir su PR.» |
+| 13 | Nada de lo anterior | Cola |
+
+Un atasco (reglas 4, 9 y 12) vuelve al hijo con `--resume` y una frase que dice el fallo, y le pide que termine sin activar la fusión automática. Las tres comparten la cuenta: la tercera vez, a la cola con su motivo. Reabre «una CI en rojo, a la cola» del 13-11-2026 (era el ticket `noche-fallo-vuelve-al-agente`): desde el 04-12-2026, los hijos arreglan su CI solos casi siempre cuando se les reanuda con el fallo. La espera a GitHub pregunta cada 30 segundos, 30 minutos como mucho, mientras la CI no termina o está en verde con la fusión automática activada. Si el ticket vuelve al hijo con la fusión automática activada (una CI en rojo tras activarla, por ejemplo), el orquestador se la quita, para que no se fusione sin revisar lo que cambie.
+
+**La revisión** (ticket `arnes-orquestador-revision`, 11-12-2026; `scripts/arnes/orquestador/revision.ts`). Medido el 11-12-2026: desde el 01-12-2026, 97 carriles de producto abrieron un PR, y en 62 la sesión no llamó nunca a un revisor. Por eso lo comprueba el programa, no el hijo. Decidiste:
+
+- **Los revisores son los del propio hijo** (§7), sin un Aprobador aparte, como se decidió el 13-11-2026. Las rutas del PR dicen cuáles: `revisor-codigo` si toca `src/` o `tests/`, y `revisor-evidencia` si toca `features/`, `config/parametros/`, `config/peticion-ia.md` o `src/`. Para cada uno, su última llamada tiene que ser posterior al último commit del PR que toca esas rutas, y su informe tiene que empezar por «Sin hallazgos». Un PR que no toca ninguna, como uno de solo tickets, recibe la fusión automática con la CI en verde.
+- **Un PR de pantallas** (`src/interfaz/cliente/` o `src/interfaz/publico/`) lleva además sus capturas (`.png` fuera de `src/`), y la sesión las hizo con `agent-browser … screenshot` después del último commit que toca las pantallas (§17.2.1).
+- **Los PR con rutas con dueño también reciben la fusión automática,** que espera a que los apruebes en la app de GitHub, desde el móvil. Nada de `--admin` ni de cambios en los rulesets.
+
+Lo lee de los transcripts del carril, en `~/.claude/projects/`, con los de sus subagentes, que a veces hacen las capturas: un revisor en primer plano devuelve su informe en el resultado de la llamada, y uno en segundo plano, en un mensaje posterior (`<agent-message>` desde diciembre de 2026, `<task-notification>` antes). El stream no: no está medido que el de `claude -p` traiga los informes en segundo plano (§11). Le pide al hijo lo que falta, con una frase por falta, hasta 2 veces; a la tercera, a la cola.
 
 Un ticket de la cola conserva su carril. Si después fusionas su PR, la vuelta siguiente lo retira.
 
@@ -655,11 +669,11 @@ Un ticket de la cola conserva su carril. Si después fusionas su PR, la vuelta s
 **Los objetivos de make:**
 
 - **`make orquestador`:** la marcha de verdad. Se niega a Claude Code por la variable `CLAUDECODE`: lo lanza su servicio.
-- **`make orquestador EN_SECO=1`:** lee el `origin/main` real y dice qué lanzaría ahora, con qué modelo y con qué cuenta, sin abrir ni escribir nada. Claude puede lanzarlo.
+- **`make orquestador EN_SECO=1`:** lee el `origin/main` real y dice qué lanzaría ahora, con qué modelo y con qué cuenta, sin abrir ni escribir nada. Con `PR=<n>`, dice qué haría con ese PR si la sesión de su carril acabara ahora: los revisores que piden sus rutas, las llamadas que leyó con su veredicto, las capturas, lo que le falta y la regla que toca. Lee los commits del PR en GitHub, también los de uno ya fusionado. Claude puede lanzarlo.
 - **`make orquestador-instalar`:** escribe `~/.config/systemd/user/` con la unidad del servicio (con la ruta de `node` y el `PATH` de quien lo instala, porque systemd no lee el tuyo) y la (re)arranca. Se ejecuta desde la carpeta principal, tras fusionar un cambio del orquestador.
 - **`make manana`:** qué ha hecho el orquestador desde que arrancó: lo fusionado y la cola, cada ticket con su motivo, y cómo está ahora su PR según GitHub. No guarda nada.
 
-Se da por bueno en seco y luego de verdad: este ticket se cierra con los tests y el modo en seco, y la primera vuelta real, tras fusionar, la vigila el orquestador; si falla, va a tu cola. Siguen dos tickets en Opus: `arnes-orquestador-revision` (los revisores comprobados y los atascos) y `arnes-orquestador-cola` (tu cola, el parte y el skill `/orquestador`).
+Se da por bueno en seco y luego de verdad: este ticket se cierra con los tests y el modo en seco, y la primera vuelta real, tras fusionar, la vigila el orquestador; si falla, va a tu cola. `arnes-orquestador-revision` añadió la revisión y los atascos que vuelven al hijo; sigue `arnes-orquestador-cola` (tu cola, el parte y el skill `/orquestador`), en Opus.
 
 **La historia** (del 13-11 al 28-11-2026; el detalle está en `git log -- docs/plan.md` y en los tickets `noche-*`). El Despachador del paso 2 (ticket `noche-despachador`) lanzaba un ticket aprobado a la vez, de 00:30 a 07:00, y se probó con dos pasadas reales el 14-11-2026: `deuda-acciones-tipadas` llegó a su PR fusionado (PR #44) y `deuda-borrador-no-json` paró con una decisión pendiente; las dos usaron Opus con esfuerzo xhigh, y la ventana de 5 horas pasó del 52 % al 61 %. El paso 3 (`noche-lote`, una rama de integración para aceptación e impl) se quitó el 28-11-2026 sin pasada real, porque no te sacó del camino de la fusión, y con él se paró la noche. El paso 4 (`noche-usuario-y-tapa`) y los cuatro cambios que pediste el 15-11-2026 (`noche-tres-carriles`, `noche-cola-de-fusion`, `noche-fallo-vuelve-al-agente` y `noche-aprobador`) quedaron descartados; el orquestador recoge el primero, sin tope de carriles.
 
@@ -704,6 +718,7 @@ Hay tres. Los dos revisores son de solo lectura: solo tienen Read, Grep y Glob. 
 
 - `revisor-evidencia`, al final de la etapa 2;
 - los dos revisores, al cerrar cada área de la etapa 4;
+- en una sesión del orquestador, los que piden las rutas del PR, después del último commit que las toca y hasta un veredicto «Sin hallazgos»: sin eso, el orquestador no activa la fusión automática (§6, «La revisión»);
 - el implementador, en cada encargo de los pasos 3 y 4 de la etapa 4.
 
 ---
@@ -821,6 +836,7 @@ El job `mezcla` de la CI (`scripts/arnes/regla-commits.ts`) rechazaba un PR si a
 - **`make retirar` puede negarse con un PR ya fusionado.** `git cherry` compara cada parche con su contexto: si el rebase de GitHub lo cambia, porque otro PR tocó antes las líneas de al lado, la rama cuenta como sin fusionar. Pasó el 14-11-2026 con `mast-pasos-prepreguntas` (`f37ef6c`, en `main` como `71db500`), y hubo que borrar el carril a mano. Ticket `arnes-retirar-rebase`.
 - **El orquestador (§6) espera al reinicio del límite sin haberlo medido.** El cambio de cuenta con `--resume` se usó del 04 al 11-12-2026 con los scripts sueltos, pero con todas las cuentas agotadas supone que el stream trae `resetsAt` (sin él, vuelve a probar al cabo de una hora) y que `--resume` reanuda tras el reinicio la sesión que el límite cortó. El stream queda guardado en `~/.local/state/orquestador/streams/`: la primera vez que pase es el dato.
 - **El orquestador no corta nada.** No hay tope de tiempo por sesión. Si el servicio se para, systemd para también las sesiones que lanzó, y al arrancar el orquestador reanuda las marchas que estaban en curso.
+- **El orquestador lee la revisión de los transcripts, no del stream** (§6, «La revisión»). Lo medido es la forma de los transcripts de `~/.claude/projects/` del 11-12-2026; si Claude Code cambia dónde deja el informe de un subagente en segundo plano, el orquestador no verá el veredicto y le pedirá al hijo que espere a que termine, hasta mandar el ticket a la cola.
 - **La espera al PR es de 30 minutos.** Si la CI tarda más, el ticket va a la cola con «la CI sin terminar»; si GitHub lo fusiona después, la vuelta siguiente retira su carril.
 - **Lanza todo ticket listo, sin preguntarte.** Un ticket que llega a `main` se lanza en la vuelta siguiente: tu aprobación es su entrevista, y lo que no es de la lista blanca espera tu visto bueno en el PR. `make orquestador` se niega a Claude Code por la variable `CLAUDECODE`, pero Claude podría lanzarlo sin la variable; solo se lo impide `CLAUDE.md`. No hay dato de que lo haya intentado (principio 7).
 - **Las sesiones corren con tu usuario.** Van en `--permission-mode auto`, con los hooks como guardia y con las cuentas de Claude de los hijos, no la tuya. En GitHub usan `floringugu757-lgtm`, pero tu cuenta de administrador sigue en el llavero de `gh`, como de día; solo `CLAUDE.md` les impide usarla. El usuario de Linux aparte del paso 4 de la noche quedó descartado.
@@ -1064,6 +1080,7 @@ Aprobado el 20-10-2026. El 05-12-2026 el dueño cambió el estilo y la fuente (�
 ### 17.2.1 Cómo se miran y se revisan las pantallas (05-12-2026)
 
 - **`agent-browser`** es el navegador para mirar las pantallas y compararlas con la maqueta. Sustituye al de Playwright, que dejó de funcionar en las sesiones de este equipo. Lo instala el dueño, global y fuera del repositorio, así que no es una dependencia del proyecto.
+- **Un PR de pantallas lleva sus capturas de `agent-browser`** (11-12-2026, ticket `arnes-orquestador-revision`): las de las pantallas que cambia, hechas después de su último commit y commiteadas aparte, fuera de `src/`. Sin ellas no se fusiona: en una sesión del orquestador, este no le activa la fusión automática (§6, «La revisión»). Medido el 11-12-2026: `tare-practica-pantallas` usó `agent-browser` en 1 de sus 2 sesiones, y `pant-pantalla-completa` usó Playwright.
 - **`web-design-guidelines`** (de Vercel) revisa el código de una pantalla contra una lista de reglas de interfaz. Se pasa sobre los ficheros de la pantalla antes de abrir el PR de un ticket que las crea o las cambia, y está en el «Hecho cuando» de `pant-pantallas`, `pant-pantallas-material` y `pant-cierre`. Cada hallazgo se arregla o se justifica en el PR. Si choca con este §17, manda el §17: por ejemplo, el skill pide «Title Case» en botones y esta interfaz está en español, con sus textos fijados por las especificaciones.
 - Los dos skills están en `.claude/skills/`, fijados a un commit y con su licencia y el SHA-256 de cada fichero en `docs/tickets/arnes-diseno.md`, «Origen de los skills».
 
