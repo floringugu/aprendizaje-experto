@@ -3,7 +3,7 @@ fase: specs
 area: PLAN
 depende: [plan, specs-experimento-releer, PANT]
 toca: [features/planificador.feature, features/ayuda.feature, features/instrumentacion.feature, config/parametros/]
-estado: abierto
+estado: hecho
 ---
 # Los parámetros de eficiencia empiezan en la media de la evidencia y se ajustan a la persona con su retención diferida
 
@@ -15,7 +15,7 @@ estado: abierto
 
 ## Restricciones
 
-1. **Se optimiza la retención diferida y la transferencia** (pruebas a 1–4 semanas y reservados), nunca el acierto de la sesión ni el tiempo de uso. Optimizar lo inmediato empuja hacia intervalos cortos y práctica por bloques, que rinden más en el momento y se recuerdan peor después (docs/investigacion.md §2.2; Yan, Bjork y Bjork, 2016).
+1. **Se optimiza la retención diferida y la transferencia** (pruebas a 1–4 semanas y reservados), nunca el acierto de la sesión ni el tiempo de uso. Optimizar lo inmediato empuja hacia intervalos cortos y práctica por bloques, que rinden más en el momento y se recuerdan peor después (razonamiento del autor: el informe no lo trata; solo da los intervalos de Cepeda, §2.2).
 2. **Solo se adaptan parámetros de eficiencia:** intervalos de repaso de problemas, retención objetivo y pesos de FSRS, ritmo de retirada de la ayuda (`pasos_retirados_por_ajuste`). **Nunca los de medida:** `umbral_dominio`, `umbral_paso_a_avanzado`, `umbral_transferencia`, `minimo_problemas_reservados` ni los criterios de experto. Si se adaptaran, la forma más fácil de «progresar» sería bajarlos.
 3. **Variaciones al azar, no aprendizaje de lo observado.** Sin asignación al azar, «los ítems con intervalo largo se recuerdan mejor» puede deberse a que los fáciles reciben intervalos largos.
 4. **Prior fuerte y límites.** El valor de la evidencia pesa hasta que haya datos suficientes, y cada parámetro tiene un rango permitido. Con un usuario, el ajuste será lento: se asume.
@@ -33,12 +33,14 @@ Lo que el dueño no fijó y se escribió con la regla más simple. Las partes du
 - **Los tres parámetros se asignan por separado.** Cada uno hace su propio sorteo, de modo que la comparación de un parámetro no se mezcla con la de otro.
 - **Qué mide cada uno.** La fracción de problemas, el acierto de los problemas de las pruebas de retención (contexto «retencion»); la retención de FSRS, el de los hechos de esas pruebas; el ritmo de la ayuda, el de los reservados (contexto «transferencia», MAST-8.4).
 - **Los brazos son valores concretos.** Los tres valores que se comparan son el actual de la persona y los dos de su alrededor, y las pruebas se agrupan por el valor concreto que tenía asignado el objetivo, aunque se asignara antes de un movimiento. Así los datos ya reunidos se reutilizan.
-- **Cuándo se mueve.** En el bucle semanal, tras sus cinco pasos (BUCL-2.1 no cambia), y un solo salto hacia el brazo con mayor acierto, si cada brazo tiene al menos 10 pruebas. Con empate en cabeza no se mueve.
+- **Cuándo se mueve.** En el bucle semanal, tras sus cinco pasos (BUCL-2.1 no cambia), y un solo salto hacia el brazo con mayor acierto, si cada brazo tiene al menos 10 pruebas y el de mayor acierto supera al actual en 0,10 o más (`diferencia_minima_para_mover`, extrapolación del autor). Con empate en cabeza, o sin esa diferencia, no se mueve.
 - **Qué pasa con lo ya programado.** Un valor movido vale desde el siguiente repaso que se programe; las fechas ya programadas no se recalculan.
 - **Dónde lo ve la persona.** Solo en «Ajustes», como el experimento de releer (CALI-7): ni «Hoy», ni las sesiones, ni el bucle lo mencionan.
 - **Valores del optimizador.** 400 repasos como mínimo (el umbral de Anki 24.04) y 30 días entre optimizaciones, o antes si los repasos se duplican; extrapolación del autor.
 - **Los escenarios anteriores.** PLAN-1 a PLAN-3 y AYUD-2 describen a un objetivo con el valor actual de la persona, que sin datos es el de la configuración.
 - **CSV nuevos.** `asignaciones_parametros.csv`, `cambios_parametros.csv` y `pesos_fsrs.csv` (INST-5).
+- **Qué se hizo con la revisión de evidencia.** Las etiquetas `@evidencia-2.2`/`2.5` de las reglas de mecanismo pasaron a `@evidencia-4` o se quitaron; las secciones de los parámetros nuevos se alinearon con las de sus hermanos; «de la evidencia» pasó a «valor de partida». La diferencia se mide en puntos enteros (PLAN-7), el tope 0,95 de la retención no se alcanza desde 0,90 con salto 0,02 (los escenarios usan 0,94 como borde) y BUCL-2.3 recalcula con el valor actual (PLAN-7).
+- **No se hizo.** El nombre «eficiencia» sigue aunque la medida no incluya el coste (repasos, tiempo): el ticket ya lo llama así. Los parámetros `optimizador_fsrs_dias_entre_ejecuciones`, `salto_pasos_retirados_por_ajuste` y los rangos no tienen escenario propio de lectura de la configuración.
 - **Pendiente fuera del ticket.** La tabla de cobertura (`docs/cobertura-investigacion.md`) no cita PLAN-5 a PLAN-9; hace falta un ticket `specs-cobertura-parametros-adaptativos`.
 
 ## Dudas
@@ -84,17 +86,17 @@ Lo que el dueño no fijó y se escribió con la regla más simple. Las partes du
 - **Propuesta (recomendada).** Cuenta como parámetro de medida: nunca se adapta, y la spec lo nombra en la lista de los intocables junto a los demás.
 - **Alternativa.** Adaptable como el ritmo: más parámetros que mover con los mismos pocos datos, y el riesgo de la restricción 2 en un caso que ya usa el acierto inmediato.
 
-**¿Con qué diferencia se mueve un valor?** Respuesta: pendiente. (Duda nueva, al escribir PLAN-7.)
+**¿Con qué diferencia se mueve un valor?** Respuesta (dueño, 11-12-2026): la propuesta. Nuevo parámetro `diferencia_minima_para_mover` = 0,10 (extrapolación del autor); se cambian PLAN-7.2 y PLAN-7.3 y se añade su escenario de lectura de la configuración, como PLAN-7.11. (Duda nueva, al escribir PLAN-7.)
 - **Hallazgo.** La respuesta fija 10 pruebas por brazo como mínimo y un salto por ciclo, pero no cuánto mejor tiene que ser el brazo para ganar. Con 10 pruebas por brazo, una sola respuesta de diferencia ya mueve el valor: es ruido.
 - **Propuesta (recomendada).** La spec dice hoy «mayor acierto, sin empate». Añadir un parámetro `diferencia_minima_para_mover` (propongo 0,10, extrapolación del autor): el brazo ganador tiene que superar al actual en 10 puntos o más de acierto. Si el dueño lo aprueba, se cambian PLAN-7.2 y PLAN-7.3 y se añade el parámetro (con su escenario de lectura de la configuración, como PLAN-7.11).
 - **Alternativa.** Dejarlo como está: la restricción 4 (prior fuerte) descansa solo en el mínimo de 10 pruebas.
 
-**¿La persona puede desactivar el ajuste o volver al valor de la evidencia?** Respuesta: pendiente. (Duda nueva.)
+**¿La persona puede desactivar el ajuste o volver al valor de la evidencia?** Respuesta (dueño, 11-12-2026): no hace falta; no se añade nada. (Duda nueva.)
 - **Hallazgo.** Las restricciones piden que la persona vea qué se ha movido (restricción 5), no que pueda deshacerlo. El experimento de releer sí se puede cancelar desde «Ajustes» (CALI-7.4). El ajuste cambia las fechas de repaso de la persona sin que ella lo pida.
 - **Propuesta (recomendada).** No hay nada que desactivar en este ticket: es un ajuste de eficiencia, acotado a un rango pequeño y siempre visible en «Ajustes». Si el dueño lo quiere, es una regla más (PLAN-9) con su botón «Volver a los valores de la evidencia».
 - **Alternativa.** Incluir ya ese botón: la persona recupera el control, a costa de otra regla y de que la comparación se interrumpa cuando alguien lo pulsa.
 
-**¿Los valores 400 repasos y 30 días del optimizador, y que «Ajustes» sea el único sitio donde se ve, son los que quiere el dueño?** Respuesta: pendiente. (Duda nueva: la respuesta 1 fija el mecanismo pero no los valores.)
+**¿Los valores 400 repasos y 30 días del optimizador, y que «Ajustes» sea el único sitio donde se ve, son los que quiere el dueño?** Respuesta (dueño, 11-12-2026): se deja como está (400 repasos, 30 días, y solo en «Ajustes»). (Duda nueva: la respuesta 1 fija el mecanismo pero no los valores.)
 - **Hallazgo.** 400 es el umbral de Anki 24.04, que luego lo quitó; la ayuda de Anki pide «unos cientos» y optimizar «una vez al mes». No hay dato de cuántos repasos de hechos hace esta persona al día. Que solo se vea en «Ajustes» copia al experimento de CALI-7 y no sale del informe.
 - **Propuesta (recomendada).** Dejar 400 y 30 días, y «Ajustes» como único sitio, como están en PLAN-8 y PLAN-9; ambos son valores de `config/parametros/` o texto de una regla, fáciles de cambiar.
 - **Alternativa.** Avisar también en el bucle semanal con una línea («Se movió la fracción de repaso»): más visible, pero cambiaría BUCL-2.1 y se sale de `toca`.

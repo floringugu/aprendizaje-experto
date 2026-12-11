@@ -1,8 +1,8 @@
 {
   "descripcion": "Mínimo y máximo que puede tomar la retención objetivo de FSRS al ajustarse a la persona.",
   "valor": [0.8, 0.95],
-  "seccion": ["2.2", "4"],
+  "seccion": ["2.5", "4"],
   "nivel_evidencia": "extrapolación del autor",
   "extrapolacion": true,
-  "nota": "Decisión del dueño del 11-12-2026 (docs/tickets/specs-parametros-adaptativos.md). El informe no da ningún rango para este parámetro (sección 4, «Qué es extrapolación del autor»). El manual de Anki da 0,9 por defecto y desaconseja pasar de 0,97 porque el trabajo se dispara; el 0,95 es un tope más bajo, del autor, y el 0,80 también es del autor."
+  "nota": "Decisión del dueño del 11-12-2026 (docs/tickets/specs-parametros-adaptativos.md). El informe no da ningún rango para este parámetro. El manual de Anki da 0,9 por defecto y desaconseja pasar de 0,97 porque el trabajo se dispara; el 0,95 es un tope más bajo, del autor, y el 0,80 también es del autor."
 }

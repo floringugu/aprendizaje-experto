@@ -1,0 +1,8 @@
+{
+  "descripcion": "Puntos de acierto (en fracción de 1) que el valor de mayor acierto tiene que sacar al valor actual de un parámetro de eficiencia, en las pruebas de retención diferida, para que el valor actual se mueva hacia él.",
+  "valor": 0.1,
+  "seccion": ["4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Decisión del dueño del 11-12-2026 (docs/tickets/specs-parametros-adaptativos.md). Con el mínimo de 10 pruebas por valor, una sola respuesta de diferencia ya sería un movimiento: sería ruido. Extrapolación del autor: ningún estudio del informe fija la diferencia."
+}

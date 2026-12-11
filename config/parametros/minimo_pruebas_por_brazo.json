@@ -1,7 +1,7 @@
 {
   "descripcion": "Pruebas de retención diferida (de los objetivos que recibieron un mismo valor de un parámetro) que tiene que reunir cada uno de los tres valores que se comparan para que el parámetro pueda moverse.",
   "valor": 10,
-  "seccion": ["2.2", "4"],
+  "seccion": ["4"],
   "nivel_evidencia": "extrapolación del autor",
   "extrapolacion": true,
   "nota": "Decisión del dueño del 11-12-2026 (docs/tickets/specs-parametros-adaptativos.md). Mientras no se alcance, el valor de la evidencia (el de la configuración) es el que vale: es el prior de la restricción 4. Extrapolación del autor: con un usuario el ajuste será lento, y se asume."
