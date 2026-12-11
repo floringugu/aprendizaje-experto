@@ -9,6 +9,7 @@ export interface Frontmatter {
   depende?: string;
   toca?: string;
   estado?: string;
+  modelo?: string;
 }
 
 /** El texto de un ticket, con un frontmatter válido salvo lo que cambie `campos`. */
@@ -16,8 +17,9 @@ export function texto(
   campos: Frontmatter = {},
   cuerpo = '# Título\n\n**Hecho cuando:** make check\nen verde.\n',
 ): string {
-  const { fase = 'impl', area = 'MATE', depende = '[]', toca = '[]', estado = 'abierto' } = campos;
-  return `---\nfase: ${fase}\narea: ${area}\ndepende: ${depende}\ntoca: ${toca}\nestado: ${estado}\n---\n${cuerpo}`;
+  const { fase = 'impl', area = 'MATE', depende = '[]', toca = '[]', estado = 'abierto', modelo } = campos;
+  const delModelo = modelo === undefined ? '' : `modelo: ${modelo}\n`;
+  return `---\nfase: ${fase}\narea: ${area}\ndepende: ${depende}\ntoca: ${toca}\n${delModelo}estado: ${estado}\n---\n${cuerpo}`;
 }
 
 /** El ticket `id`, con el frontmatter de `texto` y, si se da, su `cuerpo`. */

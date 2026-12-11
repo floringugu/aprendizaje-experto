@@ -3,6 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-orquestador-revision]
 toca: [scripts/arnes/orquestador/, scripts/arnes/manana.ts, scripts/arnes/comun/diario-noche.ts, tests/arnes/, .claude/skills/orquestador/, Makefile, CLAUDE.md, docs/plan.md, docs/tickets/arnes-orquestador-cola.md]
+modelo: opus
 estado: abierto
 ---
 # ARNES: la cola del dueño, el parte diario y el skill `/orquestador` para decidir desde el móvil

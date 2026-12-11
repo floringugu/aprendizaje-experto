@@ -3,6 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-orquestador]
 toca: [scripts/arnes/orquestador/, tests/arnes/, CLAUDE.md, docs/plan.md, docs/tickets/arnes-orquestador-revision.md]
+modelo: opus
 estado: abierto
 ---
 # ARNES: el orquestador activa la fusión automática solo tras los revisores y las capturas de las pantallas, y devuelve los atascos al hijo
