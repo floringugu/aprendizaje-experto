@@ -9,6 +9,8 @@ Característica: Ayuda adaptativa con retirada progresiva
   últimos) son extrapolación del autor, y también lo es el umbral de retirada, 0,85
   (`umbral_retirada_ayuda`): el informe no da cifra, y es decisión del autor.
 
+  Todo lo que esta característica pone en una sesión, un repaso o el bucle semanal pasa en la app del móvil: la web del PC no deja practicar (PANT-1).
+
   El acierto sin ayuda que decide el ajuste es el de MAST: estudiar un ejemplo antes de un problema
   no le quita a ese problema la condición de «sin ayuda», porque mientras responde no ve el ejemplo.
   Que siga siendo «sin ayuda» es decisión del autor, no del informe.

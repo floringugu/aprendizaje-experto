@@ -6,6 +6,8 @@ Característica: Intercalado de categorías parecidas
   después de un aprendizaje inicial por bloques (tabla de la sección 3; Fase 2 de la sección 4). Que
   sea solo la fase intermedia es parte de la secuencia de fases, que es extrapolación (sección 4).
 
+  Las sesiones de esta característica se hacen en la app del móvil, no en la web del PC, que no deja practicar (PANT-1).
+
   Solo se intercalan problemas de objetivos dominados: un objetivo nuevo se aprende por bloques, y
   entra en la mezcla cuando se domina (INTE-4). El informe pide ese aprendizaje inicial por bloques
   antes de intercalar (tabla de la sección 3; Fase 1 de la sección 4), pero no dice cuándo entra un objetivo en la mezcla: eso

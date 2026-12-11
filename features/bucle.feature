@@ -6,6 +6,8 @@ Característica: Bucle semanal de retroalimentación
   proteger el sueño (sección 4). El entrenamiento en aprendizaje autorregulado está bien establecido
   (sección 2.5), pero la periodicidad semanal es extrapolación del autor.
 
+  El bucle semanal se hace en la app del móvil, no en la web del PC, que no deja practicar (PANT-1).
+
   Antecedentes:
     Dado el dominio de prueba «ficticio» con los objetivos O1, O2 y O3, en ese orden
     Y que la periodicidad del bucle configurada es de 7 días

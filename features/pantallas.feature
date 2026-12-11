@@ -1,86 +1,105 @@
 # language: es
 @PANT @extrapolacion
 Característica: Servidor y pantallas
-  La aplicación corre como un servidor en el PC y la persona entra desde el móvil por la wifi de
-  casa (plan §17). Esta área es el servidor, el emparejamiento por QR, la persistencia del estado y
-  los ajustes. Las pantallas de cada área (diagnóstico, práctica, dominio, material y plan) cumplen
-  las reglas de esas áreas; cada área nueva añade las suyas. Todo lo de aquí es decisión del autor:
-  el informe no dice nada de la interfaz ni de dónde se guarda el progreso.
+  La aplicación corre como un servidor en el PC, y su web se abre solo en el propio PC. El móvil no
+  entra por ella: tiene su app, que practica sin conexión y entra en Firebase con la cuenta de
+  Google (decisión del dueño del 11-12-2026, `docs/tickets/specs-movil.md`). La web del PC no deja practicar y sirve para añadir material y para enseñar el
+  progreso sin escribirlo; el progreso vive en el móvil y el PC guarda la copia que sube la app
+  (MOVI-5). Esta área es el servidor, la persistencia de esa copia y los ajustes. Las pantallas de
+  cada área (dominio, material y plan) cumplen las reglas de esas áreas; cada área nueva añade las
+  suyas. Todo lo de aquí es decisión del autor: el informe no dice nada de la interfaz ni de dónde
+  se guarda el progreso.
 
   Antecedentes:
     Dado el dominio de prueba «ficticio» con los objetivos O1, O2 y O3, en ese orden
 
   @PANT-1 @extrapolacion
-  Regla: Sin emparejar no se entra, y la clave del QR es de un solo uso
-    El servidor no usa HTTPS: el emparejamiento solo evita que otro dispositivo de la wifi de casa
-    vea o cambie el progreso (plan §17.5).
-
-    Antecedentes:
-      Dado que el servidor está en marcha y el PC muestra un QR con una clave de un solo uso
+  Regla: La web solo se abre en el propio PC y no deja practicar
+    Decisión del dueño (11-12-2026, `docs/tickets/specs-web-sin-practica.md`): se quita el
+    emparejamiento por QR, porque el móvil no abre la web y esta ya solo sirve para añadir
+    material. El servidor solo atiende al propio PC. La copia que sube la app (MOVI-5) no es una
+    pantalla y no cuenta aquí. Practicar, repasar, el
+    diagnóstico y el bucle semanal se hacen en la app del móvil: si se hicieran también en el PC, lo
+    que se practicara entre dos sincronizaciones se perdería, porque la copia del móvil sustituye a
+    la del PC (MOVI-5.1). «Hoy», «Progreso» y «Ajustes» están en la app del móvil y en la web del PC;
+    «Sesión de práctica» y las pantallas donde se practica, solo en la app. «Hoy» enseña en la web
+    los dominios con su fase (PANT-10), sin ofrecer repasos.
 
     @PANT-1.1 @extrapolacion
-    Escenario: El QR lleva la dirección del servidor y la clave
-      Cuando se lee el texto del QR
-      Entonces el texto es la dirección del servidor con la clave de un solo uso
+    Escenario: El propio PC ve las pantallas sin QR ni clave
+      Cuando la persona abre la pantalla «Hoy» en el propio PC
+      Entonces ve la pantalla «Hoy»
+      Y no se le pide ninguna clave ni se le enseña ningún QR
 
     @PANT-1.2 @extrapolacion
-    Esquema del escenario: Un dispositivo sin emparejar no ve ninguna pantalla
-      Cuando un dispositivo sin emparejar pide la pantalla «<pantalla>»
+    Esquema del escenario: Un dispositivo que no es el propio PC no ve ninguna pantalla
+      Cuando un dispositivo que no es el propio PC pide la pantalla «<pantalla>»
       Entonces el servidor no se la muestra
       Y la respuesta no contiene ningún dato del progreso
 
       Ejemplos:
-        | pantalla           |
-        | Hoy                |
-        | Sesión de práctica |
-        | Ajustes            |
+        | pantalla |
+        | Hoy      |
+        | Progreso |
+        | Ajustes  |
 
     @PANT-1.3 @extrapolacion
-    Escenario: La clave del QR empareja el dispositivo
-      Cuando un móvil entra con la clave del QR
-      Entonces el móvil queda emparejado
-      Y puede pedir la pantalla «Hoy» sin repetir la clave
+    Esquema del escenario: La web del PC no ofrece ninguna forma de practicar
+      Cuando la persona pide en la web del PC «<práctica>»
+      Entonces la web no se la ofrece
+      Y el progreso no cambia
+
+      Ejemplos:
+        | práctica                                           |
+        | una sesión de práctica                             |
+        | los repasos del día                                |
+        | una prueba de retención                            |
+        | el diagnóstico                                     |
+        | el bucle semanal                                   |
+        | un intento de exploración                          |
+        | una tarea de práctica o el examen final            |
+        | empezar, cancelar o hacer el experimento de releer |
 
     @PANT-1.4 @extrapolacion
-    Escenario: Una clave que no es la del QR no empareja
-      Cuando un móvil entra con una clave que no es la del QR
-      Entonces el móvil no queda emparejado
-      Y no ve ninguna pantalla
+    Escenario: Abrir las pantallas de la web no cambia el progreso
+      Dado que el móvil subió una copia del progreso con 20 intentos de O1, y O1 dominado
+      Cuando la persona abre en el propio PC las pantallas «Hoy» y «Progreso» del dominio «ficticio»
+      Entonces la copia del progreso sigue teniendo 20 intentos de O1 y O1 sigue dominado
 
     @PANT-1.5 @extrapolacion
-    Escenario: La clave no se puede usar dos veces
-      Dado que un móvil se emparejó con la clave del QR
-      Cuando otro dispositivo entra con esa misma clave
-      Entonces el otro dispositivo no queda emparejado
-      Y no ve ninguna pantalla
+    Escenario: El servidor no guarda una respuesta que le llegue
+      Dado que el móvil subió una copia del progreso con 20 intentos de O1
+      Cuando llega al servidor la respuesta de I1 de O1 con su confianza, sin que venga de una sincronización del móvil
+      Entonces el servidor no la guarda
+      Y la copia del progreso sigue teniendo 20 intentos de O1
 
   @PANT-2 @extrapolacion
-  Regla: El progreso sobrevive a un reinicio del servidor
-    Los intentos se guardan al declarar la confianza, que es cuando el intento está completo (CALI-1.1) y antes de que la persona vea el feedback. Un reintento (RECU-6) no declara confianza: se guarda al responderlo, también antes del feedback.
+  Regla: La copia del progreso sobrevive a un reinicio del servidor
+    El servidor del PC no guarda intentos: la web no deja practicar (PANT-1). Guarda la copia del progreso que sube la app del móvil (MOVI-5), y esa copia sustituye a la anterior. Las reglas de guardado de cada intento (2.2 y 2.3: al declarar la confianza, que es cuando el intento está completo, CALI-1.1, y antes de que la persona vea el feedback; un reintento, RECU-6, al responderlo) las cumple la app del móvil (MOVI-4), con el mismo núcleo.
 
     @PANT-2.1 @extrapolacion
-    Escenario: Tras un reinicio siguen los intentos, el dominio, la fase y los repasos
-      Dado que la persona respondió 20 ítems de O1 y declaró su confianza en cada uno
-      Y que O1, O2 y O3 están dominados y la fase es «intermedio»
-      Y que hay un repaso de I1 de O1 programado para el 2026-03-09
+    Escenario: Tras un reinicio siguen los intentos, el dominio, la fase y los repasos de la copia
+      Dado que el móvil subió una copia del progreso con 20 intentos de O1
+      Y que en la copia O1, O2 y O3 están dominados y la fase es «intermedio»
+      Y que en la copia hay un repaso de I1 de O1 programado para el 2026-03-09
       Cuando se reinicia el servidor
-      Y la persona abre la pantalla «Hoy»
+      Y la persona abre la pantalla «Hoy» en el propio PC
       Entonces O1 tiene 20 intentos registrados
       Y O1, O2 y O3 siguen dominados y la fase sigue siendo «intermedio»
       Y el repaso de I1 de O1 sigue programado para el 2026-03-09
 
     @PANT-2.2 @extrapolacion
-    Escenario: El intento se guarda al declarar la confianza, antes del feedback
-      Dado que la persona responde I1 de O1 y declara su confianza
-      Cuando se reinicia el servidor sin que la persona haya visto el feedback de I1
-      Entonces O1 tiene 1 intento registrado
+    Escenario: En la app, el intento se guarda al declarar la confianza, antes del feedback
+      Dado que la persona responde I1 de O1 en la app y declara su confianza
+      Cuando la app se cierra sin que la persona haya visto el feedback de I1
+      Entonces O1 tiene 1 intento registrado en la app
       Y es el intento de I1
 
     @PANT-2.3 @extrapolacion
-    Escenario: Una respuesta sin confianza declarada no se guarda, salvo un reintento
-      Dado que la persona responde I1 de O1 sin declarar su confianza
-      Cuando se reinicia el servidor
-      Entonces O1 no tiene ningún intento registrado
+    Escenario: En la app, una respuesta sin confianza declarada no se guarda, salvo un reintento
+      Dado que la persona responde I1 de O1 en la app sin declarar su confianza
+      Cuando la app se cierra
+      Entonces O1 no tiene ningún intento registrado en la app
       Y I1 sigue sin intento
 
   @PANT-3 @extrapolacion

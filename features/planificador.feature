@@ -7,6 +7,8 @@ Característica: Planificación de repasos espaciados
   «problema» se repasan cada «fracción × horizonte», con la fracción de Cepeda et al. (2008) para el
   horizonte de retención que elige la persona.
 
+  Los repasos del día y la práctica se hacen en la app del móvil; la web del PC solo enseña los valores en «Ajustes», sin practicar (PANT-1).
+
   El planificador recibe de cada ítem solo su primer intento de cada sesión: los reintentos de la
   misma sesión (RECU-6) no cuentan como repaso y no lo mueven. Es razonamiento del autor, y el informe
   no lo trata: el reintento llega con la respuesta recién vista y no dice cuánto tarda la persona
