@@ -1,193 +1,241 @@
 # language: es
-@MOVI @extrapolacion @evidencia-3
-Característica: App del móvil: emparejar, entrar desde internet, practicar sin conexión, sincronizar y avisar
-  El 08-12-2026 el dueño pidió una app nativa para el móvil (`docs/tickets/arnes-movil.md`). En la
-  versión 1 la persona practica en el móvil, también sin conexión, con las reglas de siempre. El
-  progreso vive en el móvil y el PC guarda una copia. Cuando la app ve el servidor del PC, le manda
-  esa copia y recoge el material nuevo. La app programa en el móvil los avisos de los repasos del día
-  y del bucle semanal. Y el móvil entra al servidor desde cualquier red, por la dirección pública de
-  Tailscale Funnel, con el emparejamiento de siempre (PANT-1) y un límite de intentos. Las tareas, el
-  examen final y los avisos al instante («Corrección lista», «Borrador listo») quedan para la
-  versión 2.
+@MOVI @extrapolacion
+Característica: App del móvil: entrar en la nube, la cola de la IA, practicar sin conexión, sincronizar y avisar
+  El 08-12-2026 el dueño pidió una app nativa para el móvil, y el 11-12-2026 decidió su arquitectura
+  (`docs/tickets/specs-movil.md`, «Decisiones del dueño (11-12-2026)»). En la versión 1 la persona
+  practica en el móvil, también sin conexión, con las reglas de siempre, y el progreso vive en el
+  móvil. La copia del progreso, el material aprobado y la cola de peticiones a la IA están en la
+  nube, Firebase Firestore, con el plan gratuito, que no ejecuta código propio. Un servicio del PC
+  del dueño abre él la conexión con la nube, oye la cola, hace cada petición con la IA del PC y deja
+  el resultado en la nube. El PC no abre ningún puerto ni tiene dirección pública. Con el PC
+  apagado, practicar y sincronizar siguen igual, y las peticiones a la IA esperan en la cola. La app
+  programa en el móvil los avisos de los repasos del día y del bucle semanal. Las tareas, el examen
+  final y los avisos al instante («Corrección lista», «Borrador listo») quedan para la versión 2.
 
-  Todo lo de aquí es decisión del dueño y del autor: el informe no dice nada de la sincronización,
-  de la red ni del móvil. Solo los avisos de los repasos se apoyan en una idea del informe, y solo en
-  parte: el disparador fijo de inicio de sesión de las intenciones de implementación (sección 3).
-  Que un aviso del sistema haga el papel de la intención que la persona forma, el informe no lo
-  dice.
+  Todo lo de aquí es decisión del dueño y del autor: el informe no dice nada de la nube, de la
+  sincronización ni del móvil. Solo los avisos de los repasos se apoyan en una idea del informe, y
+  solo en parte: el disparador fijo de inicio de sesión de las intenciones de implementación
+  (sección 3). Que un aviso del sistema haga el papel de la intención que la persona forma, el
+  informe no lo dice.
 
   Antecedentes:
     Dado el dominio de prueba «ficticio» con los objetivos O1, O2 y O3, en ese orden
 
   @MOVI-1 @extrapolacion
-  Regla: La app se empareja con el QR del PC, y sin emparejar no sincroniza
-    Es el emparejamiento de PANT-1: la misma clave de un solo uso del QR, que el PC muestra solo a
-    quien está delante de él. La app guarda el dispositivo emparejado y lo presenta en cada
-    sincronización.
-
-    Antecedentes:
-      Dado que el servidor está en marcha y el PC muestra un QR con una clave de un solo uso
+  Regla: Solo la cuenta del dueño lee y escribe en la nube, y solo el servicio del PC escribe el material y los resultados
+    La app entra en la nube con la cuenta del dueño, y el servicio del PC con su propia credencial,
+    que no sale del PC (cómo, en «## Dudas» de `docs/tickets/specs-movil.md`). Como la nube no
+    ejecuta código propio, lo que cada uno puede leer y escribir lo deciden sus reglas de seguridad.
+    La app escribe la copia del progreso y sus peticiones a la IA, y lee el material y los
+    resultados de sus peticiones. El material y los resultados solo los escribe el servicio del PC:
+    así nadie con el móvil en la mano puede fabricar una corrección ni cambiar el material aprobado.
 
     @MOVI-1.1 @extrapolacion
-    Escenario: La clave del QR empareja la app, que no la repite al sincronizar
-      Cuando la app entra con la clave del QR
-      Entonces la app queda emparejada
-      Y puede sincronizar sin repetir la clave
+    Esquema del escenario: Sin la cuenta del dueño, la nube no deja leer ni escribir nada
+      Dado que la copia del progreso de la nube tiene 20 intentos de O1
+      Y que el servicio del PC publicó el material de «ficticio»
+      Cuando <quién> intenta «<acción>»
+      Entonces la nube no se lo permite
+      Y la copia del progreso de la nube sigue teniendo 20 intentos de O1
+      Y la cola de la IA no tiene ninguna petición
+
+      Ejemplos:
+        | quién                                    | acción                            |
+        | una app que no ha entrado en la nube     | leer la copia del progreso        |
+        | una app que no ha entrado en la nube     | mandar su copia del progreso      |
+        | una app que no ha entrado en la nube     | leer el material                  |
+        | una app que no ha entrado en la nube     | pedir a la IA que corrija I8      |
+        | una app que entró con otra cuenta        | leer la copia del progreso        |
+        | una app que entró con otra cuenta        | mandar su copia del progreso      |
+        | una app que entró con otra cuenta        | leer el material                  |
+        | una app que entró con otra cuenta        | pedir a la IA que corrija I8      |
 
     @MOVI-1.2 @extrapolacion
-    Escenario: Una clave que no es la del QR no empareja la app
-      Cuando la app entra con una clave que no es la del QR
-      Entonces la app no queda emparejada
-      Y no puede sincronizar
+    Escenario: Con la cuenta del dueño, la app manda su copia y sus peticiones y lee el material
+      Dado que la app entró con la cuenta del dueño
+      Y que el servicio del PC publicó el material de «ficticio»
+      Cuando la app manda su copia del progreso con 20 intentos de O1
+      Y pide a la IA que corrija I8
+      Entonces la copia del progreso de la nube tiene 20 intentos de O1
+      Y la petición de corregir I8 está en la cola de la IA
+      Y la app tiene el material de «ficticio»
 
     @MOVI-1.3 @extrapolacion
-    Escenario: La clave del QR no se puede usar dos veces
-      Dado que una app se emparejó con la clave del QR
-      Cuando otra app entra con esa misma clave
-      Entonces la otra app no queda emparejada
-
-    @MOVI-1.4 @extrapolacion
-    Esquema del escenario: Una app sin emparejar no manda ni recibe nada
-      Dado que la copia del progreso del PC tiene 20 intentos de O1
-      Cuando una app sin emparejar intenta «<acción>»
-      Entonces el servidor no se lo permite
-      Y la respuesta no contiene ningún dato del progreso ni del material
-      Y la copia del progreso del PC sigue teniendo 20 intentos de O1
+    Esquema del escenario: Ni con la cuenta del dueño escribe la app el material ni los resultados
+      Dado que la app entró con la cuenta del dueño
+      Y que el servicio del PC publicó el material de «ficticio»
+      Y que la petición de corregir I8 está en la cola de la IA, sin resultado
+      Cuando la app intenta «<acción>»
+      Entonces la nube no se lo permite
+      Y el material de la nube no tiene el ítem I99
+      Y la petición de corregir I8 sigue en la cola, sin resultado
 
       Ejemplos:
-        | acción                  |
-        | mandar la copia         |
-        | recoger el material     |
+        | acción                                        |
+        | añadir el ítem I99 de O1 al material          |
+        | escribir el resultado de la petición de I8    |
+        | marcar como hecha la petición de I8           |
 
   @MOVI-2 @extrapolacion
-  Regla: Con la dirección pública de Funnel, el servidor solo da datos por ella
-    La dirección pública `https://<nombre>.<red>.ts.net` es el `ORIGEN` que el servidor ya conoce
-    (`docs/areas/PANT.md`, «Pantalla completa e HTTPS»): con ella, la dirección de casa y la de
-    Tailscale dejan de valer y mandan a la pública, así que hay una sola dirección y un solo
-    emparejamiento (plan §17.5). Funnel la abre a todo internet y no solo a los dispositivos del
-    dueño. Quien llega por Funnel lo hace desde el propio PC, con el `Host` de la dirección pública:
-    el servidor no ve de dónde viene de verdad. La página del PC con el QR no se ve nunca desde
-    internet.
+  Regla: Las peticiones a la IA esperan en la cola de la nube hasta que el servicio del PC las hace
+    La app escribe cada petición en la cola y sigue: practicar no espera a la IA. Mientras está
+    encendido, el servicio del PC oye la cola y hace cada petición en cuanto llega; al arrancar, hace
+    las que esperaban, de la más antigua a la más nueva. Las hace con la IA del PC, la suscripción de
+    Claude Code del dueño (plan §0 y §17.6), y deja el resultado en la nube. Con el PC apagado, la
+    petición espera sin límite de tiempo. Una petición hecha sin conexión sale del móvil cuando
+    vuelve la conexión. Hay un solo servicio, así que una petición que dejó a medias se rehace al
+    arrancar, y cada petición tiene un solo resultado. El servicio solo hace los tipos de petición
+    que conoce, con su petición a la IA de siempre (`config/peticion-ia.md`). Medido el 06-12-2026 en
+    `pant-cierre`, generar ítems de un PDF de un párrafo tardó unos 20 s con la IA del PC, y la ida
+    y vuelta por la nube tarda menos de 1 s (decisión 4 del 11-12-2026).
 
     Antecedentes:
-      Dado que la dirección pública de Funnel configurada es «pc.ejemplo.ts.net»
+      Dado que la app entró con la cuenta del dueño
+      Y que O1 tiene las preguntas abiertas I8 e I9
 
     @MOVI-2.1 @extrapolacion
-    Esquema del escenario: Con dirección pública, solo ella y el propio PC reciben datos
-      Dado que una app se emparejó con la clave del QR
-      Cuando llega una petición de la app con la dirección «<dirección>»
-      Entonces el servidor <resultado>
-
-      Ejemplos:
-        | dirección           | resultado                                              |
-        | pc.ejemplo.ts.net   | responde con los datos                                 |
-        | localhost           | responde con los datos                                 |
-        | 192.168.1.20        | no da ningún dato y manda a «pc.ejemplo.ts.net»        |
-        | 100.64.0.7          | no da ningún dato y manda a «pc.ejemplo.ts.net»        |
-        | otro.ejemplo.ts.net | no da ningún dato y manda a «pc.ejemplo.ts.net»        |
+    Escenario: Con el PC apagado, la petición espera en la cola y la app lo dice
+      Dado que el servicio del PC está apagado
+      Cuando la app pide a la IA que corrija I8
+      Entonces la petición de corregir I8 está en la cola de la IA, sin resultado
+      Y la app dice «La corrección llegará cuando el PC esté encendido.» junto a I8
 
     @MOVI-2.2 @extrapolacion
-    Escenario: Sin dirección pública configurada, el servidor sigue como en PANT y no acepta la de Funnel
-      Dado que no hay ninguna dirección pública de Funnel configurada
-      Y que las direcciones de siempre del servidor son «localhost», «192.168.1.20» y «100.64.0.7»
-      Cuando llega una petición con la dirección «pc.ejemplo.ts.net»
-      Entonces el servidor no da ningún dato
-      Y una petición con la dirección «192.168.1.20» sí recibe respuesta
+    Escenario: Al arrancar, el servicio hace las peticiones que esperaban, de la más antigua a la más nueva
+      Dado que el servicio del PC está apagado
+      Y que la app pidió a la IA que corrigiera I8 y después I9
+      Cuando el servicio del PC arranca
+      Entonces el servicio pide a la IA del PC la corrección de I8 y después la de I9
+      Y las peticiones de I8 y de I9 tienen cada una su resultado en la nube
+      Y la app tiene el resultado de I8 y el de I9
 
     @MOVI-2.3 @extrapolacion
-    Escenario: La página del QR no se ve desde la dirección pública, ni con una app emparejada
-      Dado que una app se emparejó con la clave del QR
-      Cuando la app pide la página del QR con la dirección «pc.ejemplo.ts.net»
-      Entonces el servidor no la muestra
-      Y no se ha abierto ninguna clave nueva
+    Escenario: Con el servicio en marcha, la petición se hace sin que nadie toque el PC
+      Dado que el servicio del PC está en marcha
+      Cuando la app pide a la IA que corrija I8
+      Entonces el servicio pide a la IA del PC la corrección de I8
+      Y la petición de corregir I8 tiene su resultado en la nube
 
     @MOVI-2.4 @extrapolacion
-    Escenario: La página del QR sigue viéndose desde el propio PC
-      Cuando el PC pide la página del QR con la dirección «localhost»
-      Entonces el servidor la muestra con una clave de un solo uso
+    Escenario: Una petición hecha sin conexión sale del móvil una sola vez, al volver la conexión
+      Dado que el servicio del PC está en marcha
+      Y que no hay conexión con la nube
+      Cuando la app pide a la IA que corrija I8
+      Y vuelve la conexión
+      Entonces la cola de la IA tiene una sola petición de corregir I8
+      Y la petición de corregir I8 tiene su resultado en la nube
+
+    @MOVI-2.5 @extrapolacion
+    Escenario: Una petición que el servicio dejó a medias se rehace al arrancar y tiene un solo resultado
+      Dado que el servicio del PC empezó la corrección de I8 y se apagó antes de dejar su resultado
+      Cuando el servicio del PC arranca
+      Entonces el servicio pide a la IA del PC la corrección de I8 otra vez
+      Y la petición de corregir I8 tiene un solo resultado
+
+    @MOVI-2.6 @extrapolacion
+    Escenario: Una petición que ya tiene su resultado no se hace otra vez
+      Dado que la petición de corregir I8 ya tiene su resultado en la nube
+      Cuando el servicio del PC arranca
+      Entonces el servicio no pide a la IA del PC la corrección de I8
+
+    @MOVI-2.7 @extrapolacion
+    Escenario: Si la IA del PC falla, el resultado lo dice y la petición sale de la cola
+      Dado que el servicio del PC está en marcha
+      Y que la IA del PC no responde
+      Cuando la app pide a la IA que corrija I8
+      Entonces la petición de corregir I8 tiene un resultado que dice que la IA no pudo hacerla
+      Y la petición de corregir I8 ya no espera en la cola
+
+    @MOVI-2.8 @extrapolacion
+    Escenario: Una petición de un tipo que el servicio no conoce no llega a la IA
+      Dado que el servicio del PC está en marcha
+      Cuando llega a la cola una petición del tipo «ejecutar una orden»
+      Entonces el servicio no pide nada a la IA del PC
+      Y la petición tiene un resultado que dice que su tipo no existe
+
+    @MOVI-2.9 @extrapolacion
+    Escenario: El servicio del PC recibe las peticiones sin escuchar en ningún puerto
+      Dado que el servicio del PC está en marcha
+      Cuando la app pide a la IA que corrija I8
+      Entonces la petición de corregir I8 tiene su resultado en la nube
+      Y el servicio del PC no escucha en ningún puerto
 
   @MOVI-3 @extrapolacion
-  Regla: Los intentos de emparejar con una clave equivocada están limitados
-    Cualquiera que sepa la dirección pública puede probar claves. La clave es de 128 bits y de un
-    solo uso, así que el límite es una segunda capa y no la única. Con tantos intentos fallidos
-    seguidos como el límite, el servidor deja de aceptar intentos de emparejar durante el tiempo de
-    bloqueo, y en ese tiempo ni la clave buena empareja. El límite es uno solo para todo el
-    servidor: las peticiones de Funnel llegan al servidor desde el propio PC, y la dirección de
-    origen no distingue a nadie. El bloqueo solo afecta a emparejar: las apps ya emparejadas siguen
-    sincronizando.
+  Regla: La corrección de una pregunta abierta llega por la cola, y su intento cuenta cuando llega
+    Las preguntas abiertas de la práctica las corrige la IA (RECU-7). En el móvil, la persona
+    responde y declara su confianza antes de ver la corrección, como siempre (RECU-7.4), y la app
+    pide la corrección a la cola. Mientras no llega, la pregunta no tiene intento, como la que la IA
+    no pudo corregir (RECU-7.8), y la sesión sigue con el ítem siguiente. Cuando llega el resultado,
+    con las correcciones de la IA, la app decide con las reglas de siempre si es acierto, fallo o
+    nota dudosa (RECU-7.5 y RECU-7.6), y registra el intento con la fecha en que la persona
+    respondió. Si llega durante la sesión y es un fallo, la pregunta vuelve en la misma sesión
+    (RECU-7.10); si llega después, el fallo cuenta y la pregunta vuelve con los repasos de siempre.
+    El progreso solo lo escribe el móvil: el servicio del PC devuelve las correcciones, no el
+    intento.
 
     Antecedentes:
-      Dado que el límite de intentos de emparejar configurado es de 5
-      Y que el tiempo de bloqueo de los intentos de emparejar configurado es de 15 minutos
-      Y que el servidor está en marcha y el PC muestra un QR con una clave de un solo uso
+      Dado que la app entró con la cuenta del dueño
+      Y que O1 tiene la pregunta abierta I8, cuya rúbrica tiene el criterio «Argumento» con los niveles 0, 1 y 2
+      Y que en «Argumento» basta el nivel 2 para acertar I8
 
     @MOVI-3.1 @extrapolacion
-    Esquema del escenario: Con tantas claves equivocadas seguidas como el límite, ni la clave del QR empareja
-      Dado que <fallos> claves equivocadas seguidas se probaron en el servidor
-      Cuando una app entra con la clave del QR
-      Entonces la app <resultado>
-
-      Ejemplos:
-        | fallos | resultado                |
-        | 0      | queda emparejada         |
-        | 4      | queda emparejada         |
-        | 5      | no queda emparejada      |
-        | 6      | no queda emparejada      |
+    Escenario: Responder una pregunta abierta pide su corrección, no registra intento y la sesión sigue
+      Dado que el servicio del PC está apagado
+      Y que la sesión tiene I8 y después I1 y I2 de O1
+      Cuando la persona responde a I8 y declara su confianza
+      Entonces la petición de corregir I8 está en la cola de la IA
+      Y I8 no tiene ningún intento registrado en el móvil
+      Y el siguiente ítem que se le presenta es I1
 
     @MOVI-3.2 @extrapolacion
-    Escenario: Con el bloqueo, el servidor dice que hay demasiados intentos y no da datos
-      Dado que 5 claves equivocadas seguidas se probaron en el servidor
-      Cuando una app entra con la clave del QR
-      Entonces el servidor responde que hay demasiados intentos
-      Y la respuesta no contiene ningún dato del progreso ni del material
-
-    @MOVI-3.3 @extrapolacion
-    Esquema del escenario: El bloqueo termina al pasar el tiempo de bloqueo
-      Dado que 5 claves equivocadas seguidas se probaron en el servidor
-      Cuando pasan <minutos> minutos
-      Y una app entra con la clave del QR
-      Entonces la app <resultado>
+    Esquema del escenario: Al llegar la corrección, el intento cuenta con las reglas de siempre y con la fecha de la respuesta
+      Dado que la persona respondió a I8 el 2026-03-09 y declaró su confianza
+      Y que la petición de corregir I8 está en la cola de la IA
+      Cuando llega el 2026-03-12 su resultado, con los niveles <niveles> en «Argumento»
+      Entonces <intento>
 
       Ejemplos:
-        | minutos | resultado           |
-        | 14      | no queda emparejada |
-        | 15      | queda emparejada    |
+        | niveles  | intento                                                          |
+        | 2, 2 y 1 | I8 tiene un acierto registrado en el móvil con la fecha 2026-03-09 |
+        | 1, 2 y 1 | I8 tiene un fallo registrado en el móvil con la fecha 2026-03-09   |
+        | 0, 2 y 1 | I8 es «nota dudosa» y no tiene ningún intento registrado en el móvil |
+
+    @MOVI-3.3 @extrapolacion
+    Escenario: Si la IA no pudo corregir, la pregunta queda sin intento y la app lo dice
+      Dado que la persona respondió a I8 y declaró su confianza
+      Cuando llega el resultado de la petición de corregir I8, que dice que la IA no pudo hacerla
+      Entonces I8 no tiene ningún intento registrado en el móvil
+      Y la app le indica que no se ha podido corregir I8
 
     @MOVI-3.4 @extrapolacion
-    Escenario: El límite cuenta los intentos de todas las direcciones juntos
-      Dado que se probaron 3 claves equivocadas desde la dirección de Funnel
-      Y que se probaron 2 claves equivocadas desde la dirección de casa
-      Cuando una app entra con la clave del QR
-      Entonces la app no queda emparejada
+    Escenario: Una corrección que llega con la app cerrada cuenta al abrirla
+      Dado que la persona respondió a I8 el 2026-03-09, declaró su confianza y cerró la app
+      Y que el servicio del PC dejó en la nube el resultado de I8, con los niveles 2, 2 y 2 en «Argumento»
+      Cuando la persona abre la app
+      Entonces I8 tiene un acierto registrado en el móvil con la fecha 2026-03-09
 
     @MOVI-3.5 @extrapolacion
-    Escenario: Emparejar bien pone la cuenta de fallos a cero
-      Dado que 4 claves equivocadas seguidas se probaron en el servidor
-      Y que una app entra con la clave del QR y queda emparejada
-      Y que el PC muestra un QR con una clave nueva
-      Y que 4 claves equivocadas seguidas se probaron en el servidor
-      Cuando otra app entra con la clave nueva
-      Entonces la otra app queda emparejada
-
-    @MOVI-3.6 @extrapolacion
-    Escenario: Una app ya emparejada sigue sincronizando durante el bloqueo
-      Dado que una app se emparejó con la clave del QR
-      Y que 5 claves equivocadas seguidas se probaron en el servidor
-      Cuando la app sincroniza
-      Entonces la sincronización termina
+    Escenario: Un fallo que llega durante la sesión hace volver la pregunta en la misma sesión
+      Dado que el servicio del PC está en marcha
+      Y que la sesión tiene I8 y después I1, I2 e I3 de O1
+      Cuando la persona responde a I8 y declara su confianza
+      Y llega su resultado, con los niveles 1, 1 y 1 en «Argumento», mientras responde a I1
+      Entonces I8 tiene un fallo registrado en el móvil
+      Y I8 se le presenta otra vez en la misma sesión
 
   @MOVI-4 @extrapolacion
   Regla: Sin conexión se practica con las reglas de siempre
-    La app usa la misma lógica que el PC (`src/dominio/`), sin copiarla: los repasos del día, el
-    dominio, la fase y los rangos salen de las mismas reglas con los mismos datos. Lo que la persona
-    practica se guarda en el móvil, con las mismas reglas de guardado que PANT-2. Para practicar sin
-    conexión hace falta haber recogido el material al menos una vez.
+    La app usa la misma lógica que el PC (`src/dominio/` y `src/aplicacion/`), sin copiarla: los
+    repasos del día, el dominio, la fase y los rangos salen de las mismas reglas con los mismos
+    datos. Lo que la persona practica se guarda en el móvil, con las mismas reglas de guardado que
+    PANT-2. Para practicar sin conexión hace falta haber recogido el material de la nube al menos una
+    vez.
 
     @MOVI-4.1 @extrapolacion
     Escenario: Sin conexión, los repasos del día son los que daría el PC con los mismos datos
       Dado que la app recogió el material de «ficticio» y tiene el progreso de la persona
       Y que hay repasos de I1, I2 y I3 de O1 programados para el 2026-03-09
-      Y que no hay conexión con el servidor
+      Y que no hay conexión con la nube
       Cuando la persona abre la sesión de repasos el 2026-03-09
       Entonces los ítems de la sesión son I1, I2 e I3 de O1
       Y son los mismos, en el mismo orden, que da la lógica de siempre con esos datos
@@ -195,7 +243,7 @@ Característica: App del móvil: emparejar, entrar desde internet, practicar sin
     @MOVI-4.2 @extrapolacion
     Escenario: Lo practicado sin conexión sobrevive al cierre de la app
       Dado que la app recogió el material de «ficticio»
-      Y que no hay conexión con el servidor
+      Y que no hay conexión con la nube
       Y que la persona respondió 20 ítems de O1 y declaró su confianza en cada uno
       Cuando se cierra la app y se abre otra vez
       Entonces O1 tiene 20 intentos registrados en el móvil
@@ -209,88 +257,124 @@ Característica: App del móvil: emparejar, entrar desde internet, practicar sin
 
     @MOVI-4.4 @extrapolacion
     Escenario: Los ajustes se cambian sin conexión y se conservan
-      Dado que no hay conexión con el servidor
+      Dado que no hay conexión con la nube
       Y que la persona cambia el tema a «Mar», el modo a «oscuro» y apaga la vibración
       Cuando se cierra la app y se abre otra vez
       Entonces el tema es «Mar», el modo es «oscuro» y la vibración está apagada
 
     @MOVI-4.5 @extrapolacion
-    Escenario: Sin haber recogido nunca el material, la app dice que hace falta conectar una vez
-      Dado que la app está emparejada y nunca ha recogido material
-      Y que no hay conexión con el servidor
+    Escenario: Sin haber recogido nunca el material, la app dice que hace falta conectarse una vez
+      Dado que la app entró con la cuenta del dueño y nunca ha recogido material
+      Y que no hay conexión con la nube
       Cuando la persona abre la sesión de repasos
-      Entonces la app dice que para empezar tiene que conectar con el PC una vez
+      Entonces la app dice que para empezar tiene que conectarse a internet una vez
       Y no le presenta ningún ítem
 
   @MOVI-5 @extrapolacion
-  Regla: Sincronizar manda la copia del progreso al PC y recoge el material nuevo
-    El progreso del móvil es el que manda: lo que el móvil manda sustituye a la copia del PC. De
-    vuelta, el PC solo manda material nuevo y aprobado (`contenido/<dominio>.json`): los borradores
-    sin aprobar no salen del PC (PLAN-4, MATE-6). La app sincroniza sola al abrirse si ve el
-    servidor, y la persona puede sincronizar a mano.
+  Regla: Sincronizar sube a la nube la copia del progreso y baja el material que publicó el PC
+    El progreso del móvil es el que manda: la copia que sube sustituye a la de la nube. El material
+    lo publica en la nube el servicio del PC: el aprobado (`contenido/<dominio>.json`), al arrancar
+    y cada vez que cambia; los borradores sin aprobar no salen del PC (PLAN-4, MATE-6). Sincronizar
+    no necesita el PC: con el PC apagado, la copia sube y baja el material que ya estaba publicado.
+    La app sincroniza sola al abrirse si hay conexión, y la persona puede sincronizar a mano. Sin
+    conexión, la copia espera en el móvil y sube sola cuando vuelve la conexión. Un móvil que entra
+    sin progreso recupera la copia de la nube en vez de pisarla.
 
     Antecedentes:
-      Dado que la app está emparejada
+      Dado que la app entró con la cuenta del dueño
 
     @MOVI-5.1 @extrapolacion
-    Escenario: La copia del PC pasa a ser la del móvil
+    Escenario: La copia de la nube pasa a ser la del móvil
       Dado que la persona respondió 20 ítems de O1 en el móvil y declaró su confianza en cada uno
       Y que O1, O2 y O3 están dominados y la fase es «intermedio» en el móvil
       Y que hay un repaso de I1 de O1 programado para el 2026-03-09 en el móvil
-      Y que la copia del progreso del PC tiene 10 intentos de O1
+      Y que la copia del progreso de la nube tiene 10 intentos de O1
       Cuando la app sincroniza
-      Entonces la copia del PC tiene 20 intentos de O1
-      Y en la copia del PC, O1, O2 y O3 están dominados y la fase es «intermedio»
-      Y en la copia del PC, el repaso de I1 de O1 está programado para el 2026-03-09
+      Entonces la copia del progreso de la nube tiene 20 intentos de O1
+      Y en la copia del progreso de la nube, O1, O2 y O3 están dominados y la fase es «intermedio»
+      Y en la copia del progreso de la nube, el repaso de I1 de O1 está programado para el 2026-03-09
 
     @MOVI-5.2 @extrapolacion
     Escenario: Sincronizar dos veces seguidas no cambia nada la segunda vez
       Dado que la persona respondió 20 ítems de O1 en el móvil y declaró su confianza en cada uno
       Y que la app sincronizó
       Cuando la app sincroniza otra vez sin que la persona haya practicado
-      Entonces la copia del PC sigue teniendo 20 intentos de O1
+      Entonces la copia del progreso de la nube sigue teniendo 20 intentos de O1
       Y el móvil sigue teniendo 20 intentos de O1
 
     @MOVI-5.3 @extrapolacion
-    Escenario: La app recoge el material nuevo y no toca el progreso
+    Escenario: La app recoge el material que publicó el PC y no toca el progreso
       Dado que la persona respondió 20 ítems de O1 en el móvil y declaró su confianza en cada uno
-      Y que desde la última sincronización el PC añadió el objetivo O4 con los ítems I40, I41 e I42
+      Y que desde la última sincronización el PC publicó el objetivo O4 con los ítems I40, I41 e I42
       Cuando la app sincroniza
       Entonces el móvil tiene el objetivo O4 con los ítems I40, I41 e I42
       Y el móvil sigue teniendo 20 intentos de O1
 
     @MOVI-5.4 @extrapolacion
-    Escenario: Los borradores sin aprobar no llegan al móvil
-      Dado que contenido/borradores/ficticio.json tiene, sin aprobar, el objetivo O5 y el ítem I50 de O1
+    Escenario: Los borradores sin aprobar no salen del PC
+      Dado que el servicio del PC está en marcha
+      Y que contenido/borradores/ficticio.json tiene, sin aprobar, el objetivo O5 y el ítem I50 de O1
       Cuando la app sincroniza
-      Entonces el móvil no tiene el objetivo O5 ni el ítem I50
+      Entonces el material de la nube no tiene el objetivo O5 ni el ítem I50
+      Y el móvil no tiene el objetivo O5 ni el ítem I50
 
     @MOVI-5.5 @extrapolacion
     Escenario: Un corte a mitad de sincronizar no deja nada a medias
       Dado que la persona respondió 20 ítems de O1 en el móvil y declaró su confianza en cada uno
-      Y que la copia del progreso del PC tiene 10 intentos de O1
+      Y que la copia del progreso de la nube tiene 10 intentos de O1
       Cuando la app sincroniza y la conexión se corta antes de terminar
-      Entonces la copia del PC sigue teniendo 10 intentos de O1
+      Entonces la copia del progreso de la nube sigue teniendo 10 intentos de O1
       Y el móvil sigue teniendo 20 intentos de O1
-      Y la siguiente sincronización deja la copia del PC con 20 intentos de O1
+      Y al volver la conexión, la copia del progreso de la nube tiene 20 intentos de O1
 
     @MOVI-5.6 @extrapolacion
-    Escenario: Al abrir la app con el servidor a la vista, sincroniza sin que la persona haga nada
+    Escenario: Al abrir la app con conexión, sincroniza sin que la persona haga nada
       Dado que la persona respondió 20 ítems de O1 en el móvil sin sincronizar
-      Y que el servidor está a la vista
+      Y que hay conexión con la nube
       Cuando la persona abre la app
-      Entonces la copia del PC tiene 20 intentos de O1
+      Entonces la copia del progreso de la nube tiene 20 intentos de O1
 
     @MOVI-5.7 @extrapolacion
-    Escenario: Sin conexión, sincronizar no cambia nada y la app sigue funcionando
+    Escenario: Sin conexión, la copia espera en el móvil y la persona sigue practicando
       Dado que la persona respondió 20 ítems de O1 en el móvil y declaró su confianza en cada uno
-      Y que no hay conexión con el servidor
+      Y que la copia del progreso de la nube tiene 10 intentos de O1
+      Y que no hay conexión con la nube
       Cuando la persona sincroniza a mano
-      Entonces la app dice que no hay conexión con el PC
+      Entonces la app dice que la copia se subirá cuando haya conexión
+      Y la copia del progreso de la nube sigue teniendo 10 intentos de O1
       Y el móvil sigue teniendo 20 intentos de O1
-      Y la persona puede seguir practicando
+      Y la persona puede abrir la sesión de repasos
 
     @MOVI-5.8 @extrapolacion
+    Escenario: La copia que esperaba sin conexión sube sola al volver la conexión
+      Dado que la persona sincronizó a mano sin conexión con 20 intentos de O1 en el móvil
+      Y que la copia del progreso de la nube tiene 10 intentos de O1
+      Cuando vuelve la conexión
+      Entonces la copia del progreso de la nube tiene 20 intentos de O1
+
+    @MOVI-5.9 @extrapolacion
+    Escenario: Con el PC apagado, la copia sube y baja el material que ya estaba publicado
+      Dado que el servicio del PC publicó el material de «ficticio» y después se apagó
+      Y que la persona respondió 20 ítems de O1 en el móvil y declaró su confianza en cada uno
+      Y que el móvil no tiene material
+      Cuando la app sincroniza
+      Entonces la copia del progreso de la nube tiene 20 intentos de O1
+      Y el móvil tiene el material de «ficticio»
+
+    @MOVI-5.10 @extrapolacion
+    Escenario: Aprobar material en el PC lo publica en la nube
+      Dado que el servicio del PC está en marcha
+      Cuando la persona aprueba en el PC el objetivo O4 con los ítems I40, I41 e I42
+      Entonces el material de la nube tiene el objetivo O4 con los ítems I40, I41 e I42
+
+    @MOVI-5.11 @extrapolacion
+    Escenario: El material aprobado con el servicio apagado se publica al arrancar
+      Dado que el servicio del PC está apagado
+      Y que contenido/ficticio.json tiene el objetivo O4, que el material de la nube no tiene
+      Cuando el servicio del PC arranca
+      Entonces el material de la nube tiene el objetivo O4
+
+    @MOVI-5.12 @extrapolacion
     Esquema del escenario: La pantalla de sincronizar dice cuándo fue la última vez y qué pasó
       Dado que la última sincronización fue el 2026-03-02 y su resultado fue «<resultado>»
       Cuando la persona abre la pantalla de sincronizar
@@ -298,10 +382,17 @@ Característica: App del móvil: emparejar, entrar desde internet, practicar sin
       Y ve el resultado «<resultado>»
 
       Ejemplos:
-        | resultado                    |
-        | terminó                      |
-        | no había conexión con el PC  |
-        | se cortó a mitad             |
+        | resultado                                     |
+        | terminó                                       |
+        | sin conexión: la copia se subirá al volver    |
+
+    @MOVI-5.13 @extrapolacion
+    Escenario: Un móvil que entra sin progreso recupera la copia de la nube y no la pisa
+      Dado que la copia del progreso de la nube tiene 20 intentos de O1
+      Y que la app acaba de entrar con la cuenta del dueño en un móvil sin progreso
+      Cuando la app sincroniza
+      Entonces el móvil tiene 20 intentos de O1
+      Y la copia del progreso de la nube sigue teniendo 20 intentos de O1
 
   @MOVI-6 @evidencia-3 @extrapolacion
   Regla: Los avisos son opcionales: apagados al principio, y la persona elige la hora
@@ -311,7 +402,7 @@ Característica: App del móvil: emparejar, entrar desde internet, practicar sin
     informe no trata de avisos del sistema: es extrapolación del autor. Para que el aviso sea de la
     persona y no de la app, nace apagado y la persona lo enciende y elige la hora. El permiso de avisos del sistema se pide al encenderlos,
     no al abrir la app. Todos los avisos de la versión 1 son locales: los programa el móvil, sin
-    servidor y sin conexión.
+    la nube, sin el PC y sin conexión.
 
     @MOVI-6.1 @extrapolacion
     Escenario: Sin cambiar nada, los avisos están apagados y la app no pide el permiso
@@ -346,7 +437,7 @@ Característica: App del móvil: emparejar, entrar desde internet, practicar sin
   Regla: Cada día con repasos tiene un aviso a la hora elegida que dice cuántos son
     La app programa el aviso de cada uno de los próximos días con repasos, hasta el número de días
     configurado, para que suene aunque la persona no abra la app. Los repasos atrasados cuentan en
-    el primer día. El texto solo informa: no menciona rachas, puntos ni días sin practicar, porque
+    el primer día con aviso. El texto solo informa: no menciona rachas, puntos ni días sin practicar, porque
     el informe no trata de avisos ni de rachas, y un aviso que premia o reprocha sería un bucle de
     recompensa que la teoría de la autodeterminación, solo una asociación con el rendimiento
     (sección 2.4, `docs/investigacion.md:162`), no respalda. La app recalcula los avisos al abrirse, al sincronizar y al
@@ -397,7 +488,7 @@ Característica: App del móvil: emparejar, entrar desde internet, practicar sin
       Y que hay 4 repasos programados para el 2026-03-09 y 2 para el 2026-03-10
       Cuando la app recalcula los avisos
       Entonces no hay aviso para el 2026-03-09
-      Y el aviso del 2026-03-10 dice «Hoy tienes 2 repasos»
+      Y el aviso del 2026-03-10 dice «Hoy tienes 6 repasos»
 
     @MOVI-7.6 @extrapolacion
     Escenario: Hacer todos los repasos de hoy antes de la hora quita el aviso de hoy
@@ -415,10 +506,10 @@ Característica: App del móvil: emparejar, entrar desde internet, practicar sin
       Entonces el texto del aviso del 2026-03-09 es exactamente «Hoy tienes 5 repasos»
 
     @MOVI-7.8 @extrapolacion
-    Escenario: Los avisos se programan sin conexión con el servidor
+    Escenario: Los avisos se programan sin conexión con la nube
       Dado que es el 2026-03-09 a las 07:00
       Y que hay 5 repasos programados para el 2026-03-09
-      Y que no hay conexión con el servidor
+      Y que no hay conexión con la nube
       Cuando la app recalcula los avisos
       Entonces hay un aviso programado para el 2026-03-09 a las 08:00
 
