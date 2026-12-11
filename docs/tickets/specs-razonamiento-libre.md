@@ -3,7 +3,7 @@ fase: specs
 area: RECU
 depende: [PANT]
 toca: [features/recuperacion.feature, features/calibracion.feature, features/instrumentacion.feature]
-estado: abierto
+estado: descartado
 ---
 # Al responder un ítem, la persona puede escribir por qué eligió esa respuesta, y queda registrado
 
@@ -45,3 +45,7 @@ De LearnHarness (github.com/amosblomqvist/learnharness, AGPL-3.0), visto el 13-1
 - **En qué ítems.** En todos, solo en los problemas (no en los hechos), o solo desde la fase intermedia, como AYUD-6.
 - **Los reintentos.** Si el reintento de RECU-6 lo pide; la confianza no se pide ahí (CALI-1).
 - **El CSV.** Una columna nueva en el CSV de intentos o un fichero propio, como autoexplicaciones.csv.
+
+## Descartado (11-12-2026)
+
+Decisión del dueño: si la persona elige una respuesta, no tiene sentido pedirle además que la explique. El diagnóstico que buscaba el campo (despiste, idea equivocada o adivinanza) lo dará `specs-concepciones-erroneas`: cada opción incorrecta llevará la concepción errónea que la hace atractiva, así que la opción elegida dirá cuál es. Además, el campo no tenía respaldo directo (sus escenarios irían con `@extrapolacion`), y ninguna IA podría usar el texto: el análisis de errores con LLM tiene nivel «muy bajo» (`docs/investigacion-ia-generativa.md` §2.4).
