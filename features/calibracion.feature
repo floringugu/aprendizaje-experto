@@ -6,7 +6,7 @@ Característica: Calibración de la confianza
   instrumentos) y el bucle semanal la compara con su acierto (paso 2). La confianza solo sirve para
   calibrar: nunca mide el progreso (sección 2.5; mito 10 de la sección 5).
 
-  Las pantallas, las pruebas y el experimento de esta característica son de la app del móvil: la web del PC no deja practicar ni empezar o cancelar el experimento (PANT-1.8).
+  Las pantallas, las pruebas y el experimento de esta característica son de la app del móvil: la web del PC no deja practicar ni empezar o cancelar el experimento (PANT-1.3).
 
   Las pantallas de calibración (CALI-4 a CALI-6) enseñan esa comparación con los ítems de la persona,
   por objetivo y con el paso del tiempo, y no solo con tres números. Son extrapolación del autor:
