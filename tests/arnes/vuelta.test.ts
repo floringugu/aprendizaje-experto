@@ -135,7 +135,15 @@ describe('lo que lleva el orquestador: solo sus carriles', () => {
   });
 
   it('un ticket recién abierto se apunta en marcha, con el modelo de su primera sesión y sin relevos', () => {
-    const base = { id: 'x', fase: 'impl', relevos: 0, reanudaciones: 0, sinAvanzar: 0, situacion: 'en-marcha' };
+    const base = {
+      id: 'x',
+      fase: 'impl',
+      relevos: 0,
+      reanudaciones: 0,
+      revisiones: 0,
+      sinAvanzar: 0,
+      situacion: 'en-marcha',
+    };
     expect(ticketRecienAbierto(ticket('x'))).toEqual({ ...base, modelo: 'sonnet' });
     expect(ticketRecienAbierto(ticket('x', { modelo: 'opus', fase: 'specs' }))).toEqual({
       ...base,
