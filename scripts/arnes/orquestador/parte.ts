@@ -32,7 +32,7 @@ export interface CarrilDelParte {
 }
 
 /** Una sesión o una preparación de una duda, con lo que gastó. */
-export interface Gasto {
+interface Gasto {
   readonly ticket: string;
   readonly usd: number;
 }
@@ -149,7 +149,10 @@ export function textoDelParte(datos: DatosDelParte): string {
 }
 
 function seccion(titulo: string, lineas: readonly string[]): string {
-  return [`${titulo}:`, ...(lineas.length === 0 ? ['  nada'] : lineas.map((linea) => `  ${linea}`))].join('\n');
+  return [
+    `${titulo}:`,
+    ...(lineas.length === 0 ? ['  nada'] : lineas.map((linea) => `  ${linea.replaceAll('\n', '\n  ')}`)),
+  ].join('\n');
 }
 
 function textoDelCarril({ nombre, pr, commiteados, propio }: CarrilDelParte): string {

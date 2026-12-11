@@ -12,7 +12,8 @@ import type { Modelo } from '../comun/tickets.ts';
 import { directorioDeWorktree, retirarWorktree } from '../comun/worktrees.ts';
 import { agotada, cuentasDisponibles, entornoDelHijo, sinCuentaDisponible } from './cuentas.ts';
 import { conCuenta, conTicket, sinTicket } from './estado.ts';
-import type { Almacen, TicketPropio } from './estado.ts';
+import type { TicketPropio } from './estado.ts';
+import type { Contexto } from './contexto.ts';
 import { RAMA_DE_ORIGEN } from '../comun/ramas.ts';
 import {
   cabeza,
@@ -36,7 +37,7 @@ const MINUTO = 60 * 1000;
 /** Cuánto se espera para volver a probar las cuentas cuando ninguna responde por otra cosa que el límite. */
 const PAUSA_SIN_RESPUESTA = 5 * MINUTO;
 /** Tras esto sin ninguna cuenta que responda, el ticket va a la cola del dueño. */
-export const SIN_CUENTA_A_LA_COLA = 24 * 60 * MINUTO;
+const SIN_CUENTA_A_LA_COLA = 24 * 60 * MINUTO;
 
 // La frase de la prueba de humo del 14-11-2026, la de los hijos del 04 al 11-12-2026; desde el ticket
 // arnes-orquestador-revision, sin la fusión automática: la activa el orquestador cuando ve la revisión
@@ -50,18 +51,6 @@ export const PETICION =
   'pregunta al dueño y te reanuda con su respuesta.';
 export const TRAS_EL_LIMITE = 'La sesión se cortó por el límite de la cuenta. Sigue con el encargo donde lo dejaste.';
 const TRAS_LA_CUENTA = 'La sesión se cortó por un fallo de la cuenta. Sigue con el encargo donde lo dejaste.';
-
-export interface Contexto {
-  readonly principal: string;
-  readonly almacen: Almacen;
-  /** Las cuentas de los hijos con su token, en orden. */
-  readonly tokens: ReadonlyMap<string, string>;
-  /** Los «claude» en marcha, para pararlos si la batería se agota. */
-  readonly procesos: Set<ChildProcess>;
-  /** ¿Pide la batería parar las sesiones? */
-  readonly hayQueParar: () => boolean;
-  readonly decir: (texto: string) => void;
-}
 
 /** La sesión que toca: una nueva, que empieza por leer el carril, o la misma, reanudada con una frase. */
 export type Siguiente = { readonly tipo: 'nueva' } | { readonly tipo: 'reanudar'; readonly frase: string };

@@ -27,7 +27,8 @@ import { colaDe, fraseDeLaRespuesta, ticketsPorReanudar } from './orquestador/co
 import { dudasDelCarril, ticketDelCarril } from './orquestador/dudas.ts';
 import { abrirAlmacen, conTicket } from './orquestador/estado.ts';
 import { llevarTicket, reanudar, retirar } from './orquestador/marcha.ts';
-import type { Contexto, Siguiente } from './orquestador/marcha.ts';
+import type { Contexto } from './orquestador/contexto.ts';
+import type { Siguiente } from './orquestador/marcha.ts';
 import { ordenParte, ordenResponder, ordenVigilar } from './orquestador/ordenes.ts';
 import {
   cabezaDelPr,
