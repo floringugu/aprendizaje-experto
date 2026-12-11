@@ -9,7 +9,7 @@ import { campo, campoTexto } from './entrada-hook.ts';
 import { situacionDelRepositorio, solapesDelCarril, textoDeSolape } from './estado-tickets.ts';
 import { MODELO_POR_FASE, OBJETIVO_POR_FASE, PROPOSITO_POR_FASE } from './fases.ts';
 import { avisoDeRelevoPendiente, carrilesConRelevo } from './relevo.ts';
-import { apartado, rutaDelTicket, ticketsDe } from './tickets.ts';
+import { apartado, rutaDelTicket, type Ticket, ticketsDe } from './tickets.ts';
 
 const RUTA_CODEOWNERS = '.github/CODEOWNERS';
 
@@ -31,7 +31,10 @@ export function anuncioDelCarril(raiz: string, entrada: unknown): AnuncioDelCarr
   const { carril, nombre } = enCarril;
   const { fase, area } = faseYAreaDelCheckout(carril);
   const objetivo = OBJETIVO_POR_FASE[fase];
-  const { modelo, esfuerzo } = MODELO_POR_FASE[fase];
+  const ticket = ticketsDe(carril).tickets.find(({ id }) => id === nombre);
+  const { esfuerzo } = MODELO_POR_FASE[fase];
+  const modelo = ticket?.modelo ?? MODELO_POR_FASE[fase].modelo;
+  const quienPide = ticket?.modelo === undefined ? 'La fase' : 'El ticket';
   const blanca = listaBlanca(carril);
   const relevos = carrilesConRelevo([carril]);
   const avisos = [
@@ -51,10 +54,10 @@ export function anuncioDelCarril(raiz: string, entrada: unknown): AnuncioDelCarr
         ? `El carril no tiene lista blanca (${RUTA_CODEOWNERS}): todo PR espera al visto bueno del dueño.`
         : `Un PR que solo toca la lista blanca (${RUTA_CODEOWNERS}) se fusiona solo: ${blanca.join(', ')}. ` +
           'Lo demás espera al visto bueno del dueño.',
-      `La fase pide ${modelo} con esfuerzo ${esfuerzo}. Si la conversación usa otro modelo, pídele al dueño «/model ${modelo}».`,
+      `${quienPide} pide ${modelo} con esfuerzo ${esfuerzo}. Si la conversación usa otro modelo, pídele al dueño «/model ${modelo}».`,
       `Los enlaces a ficheros del carril van con ruta absoluta (${carril}/…): las relativas apuntan a la carpeta principal.`,
       'Los demás carriles son de otras conversaciones: se pueden leer, pero no se escriben.',
-      ...lineasDelTicket(raiz, carril, nombre),
+      ...(ticket === undefined ? [] : lineasDelTicket(raiz, ticket)),
       ...(relevos.length === 0 ? [] : [avisoDeRelevoPendiente(relevos)]),
     ].join('\n'),
   };
@@ -72,11 +75,10 @@ function carrilDeLaEntrada(raiz: string, entrada: unknown): { carril: string; no
 /**
  * Lo que dice el ticket del carril, leído de su árbol de trabajo: título, «Hecho cuando», «Leer
  * primero», «toca» y los carriles abiertos con que se solapa, con lo último que se trajo de origin
- * (sin fetch ni gh, que pueden tardar). Vacío si el carril no tiene ticket.
+ * (sin fetch ni gh, que pueden tardar).
  */
-function lineasDelTicket(raiz: string, carril: string, nombre: string): string[] {
-  const ticket = ticketsDe(carril).tickets.find(({ id }) => id === nombre);
-  if (ticket === undefined) return [];
+function lineasDelTicket(raiz: string, ticket: Ticket): string[] {
+  const nombre = ticket.id;
   const hechoCuando = apartado(ticket, 'Hecho cuando');
   const leerPrimero = apartado(ticket, 'Leer primero');
   const solapes = solapesDelCarril(nombre, situacionDelRepositorio(raiz, new Map()));

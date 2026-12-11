@@ -45,6 +45,15 @@ describe('anuncioDelCarril', () => {
     expect(paraClaude).not.toContain('Se solapa');
   });
 
+  it('con ticket que fija su modelo, el aviso pide ese modelo en vez del de la fase', () => {
+    const { principal, carril } = carrilPasos();
+    escribirFicheros(carril, { 'docs/tickets/pasos.md': texto({ modelo: 'opus' }) });
+    const anuncio = anuncioDelCarril(principal, entrarEn(principal, carril));
+    expect(anuncio?.paraElDueno).toContain('Carril pasos: fase specs (opus, esfuerzo high)');
+    expect(anuncio?.paraClaude).toContain('El ticket pide opus con esfuerzo high.');
+    expect(anuncio?.paraClaude).toContain('«/model opus»');
+  });
+
   it('con ticket, dice con qué carriles abiertos se solapa su huella', () => {
     const principal = principalConOrigen({ 'src/a.ts': '', 'docs/tickets/pasos.md': texto({ toca: '[src/a.ts]' }) });
     gitBien(principal, ['fetch', '--quiet', 'origin']);

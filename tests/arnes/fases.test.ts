@@ -10,7 +10,7 @@ import { RAIZ } from '../../scripts/arnes/comun/raiz.ts';
 
 describe('avisoDeModelo', () => {
   it('no avisa si la conversación usa el modelo de la fase, o si no se sabe cuál usa', () => {
-    expect(avisoDeModelo('impl', 'claude-opus-5-5')).toBeUndefined();
+    expect(avisoDeModelo('impl', 'claude-sonnet-5-5')).toBeUndefined();
     expect(avisoDeModelo('specs', 'claude-sonnet-5-5')).toBeUndefined();
     expect(avisoDeModelo('aceptacion', undefined)).toBeUndefined();
   });
