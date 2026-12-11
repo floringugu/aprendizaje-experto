@@ -1,6 +1,6 @@
 // Los efectos del orquestador: lanzar «claude -p», la sonda de las cuentas, preguntar a GitHub por un
-// PR, medir «make juguete», leer la batería, los tokens de los hijos y la llegada de los tickets a
-// main. Las decisiones están en los módulos puros de esta carpeta.
+// PR, activar o quitar su fusión automática, leer lo que cambia el PR y los transcripts del carril,
+// medir «make juguete», leer la batería, los tokens de los hijos y la llegada de los tickets a main. Las decisiones están en los módulos puros de esta carpeta.
 import { spawn, spawnSync } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
@@ -13,7 +13,9 @@ import { git } from '../comun/git.ts';
 import { RAMA_DE_ORIGEN } from '../comun/ramas.ts';
 import { cuentasDeLosHijos, entornoDelHijo } from './cuentas.ts';
 import { CAMPOS_DEL_PR, hayQueEsperarAlPr, leerPr } from './reglas-de-parada.ts';
-import type { PrSegunGitHub } from './reglas-de-parada.ts';
+import type { PrDelCarril } from './reglas-de-parada.ts';
+import { leerCommits } from './revision.ts';
+import type { CambiosDelPr } from './revision.ts';
 import { llegadasDeLosTickets } from './seleccion.ts';
 import type { Bateria } from './seleccion.ts';
 import { eventoDeLaLinea, leerStream, sesionDe } from './stream.ts';
@@ -117,7 +119,7 @@ export function llegadas(principal: string): Map<string, number> {
 }
 
 /** El PR más reciente de la rama, según gh; undefined si no tiene o gh falla. */
-function prDeLaRama(directorio: string, rama: string): PrSegunGitHub | undefined {
+function prDeLaRama(directorio: string, rama: string): PrDelCarril | undefined {
   const argumentos = ['pr', 'list', '--head', rama, '--state', 'all', '--limit', '1', '--json', CAMPOS_DEL_PR];
   const resultado = spawnSync('gh', argumentos, { cwd: directorio, encoding: 'utf8' });
   if (resultado.status !== 0) return undefined;
@@ -125,12 +127,12 @@ function prDeLaRama(directorio: string, rama: string): PrSegunGitHub | undefined
 }
 
 /** El PR de la rama actual del carril, sin esperar. */
-export function prActual(directorio: string): PrSegunGitHub | undefined {
+export function prActual(directorio: string): PrDelCarril | undefined {
   return prDeLaRama(directorio, git(directorio, ['branch', '--show-current']).salida.trim());
 }
 
 /** El PR de la rama actual del carril, tras esperar a que su CI termine y, si se fusiona solo, a que GitHub lo fusione. */
-export async function prDelCarril(directorio: string): Promise<PrSegunGitHub | undefined> {
+export async function prDelCarril(directorio: string): Promise<PrDelCarril | undefined> {
   const limite = Date.now() + ESPERA_DEL_PR;
   let pr = prActual(directorio);
   while (pr !== undefined && hayQueEsperarAlPr(pr) && Date.now() < limite) {
@@ -138,6 +140,42 @@ export async function prDelCarril(directorio: string): Promise<PrSegunGitHub | u
     pr = prActual(directorio);
   }
   return pr;
+}
+
+/** Activa (`activar: true`) o quita la fusión automática del PR, con rebase, con la cuenta de los hijos. */
+export function fusionAutomatica(
+  directorio: string,
+  { pr, activar }: { readonly pr: number; readonly activar: boolean },
+): { readonly ok: boolean; readonly texto: string } {
+  const opciones = activar ? ['--auto', '--rebase'] : ['--disable-auto'];
+  const resultado = spawnSync('gh', ['pr', 'merge', String(pr), ...opciones], { cwd: directorio, encoding: 'utf8' });
+  return { ok: resultado.status === 0, texto: `${resultado.stdout}${resultado.stderr}`.trim() };
+}
+
+/** Los ficheros y los commits de `cabeza` respecto a `base`, en el checkout `directorio`. */
+export function cambiosDelPr(
+  directorio: string,
+  { base, cabeza }: { readonly base: string; readonly cabeza: string },
+): CambiosDelPr {
+  const ficheros = git(directorio, ['diff', '--name-only', `${base}...${cabeza}`])
+    .salida.split('\n')
+    .filter((linea) => linea !== '');
+  const commits = leerCommits(git(directorio, ['log', '--format=%x00%cI', '--name-only', `${base}..${cabeza}`]).salida);
+  return { ficheros, commits };
+}
+
+/**
+ * Los transcripts de las sesiones principales lanzadas en `directorio` (~/.claude/projects/, con la
+ * ruta escrita como la escribe Claude Code), juntos. Los de sus subagentes, no.
+ */
+export function transcriptsDelCarril(
+  directorio: string,
+  proyectos = path.join(homedir(), '.claude', 'projects'),
+): string {
+  const carpeta = path.join(proyectos, directorio.replaceAll(/[^a-zA-Z0-9]/g, '-'));
+  if (!existsSync(carpeta)) return '';
+  const transcripts = readdirSync(carpeta).filter((nombre) => nombre.endsWith('.jsonl'));
+  return transcripts.map((nombre) => readFileSync(path.join(carpeta, nombre), 'utf8')).join('\n');
 }
 
 /**
