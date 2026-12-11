@@ -28,8 +28,8 @@ describe('ajustesConFase', () => {
     });
     expect(leer(ajustesConFase('  \n', 'impl', undefined))).toEqual({
       env: { ARNES_FASE: 'impl' },
-      model: 'opus',
-      effortLevel: 'xhigh',
+      model: 'sonnet',
+      effortLevel: 'high',
     });
   });
 
@@ -50,7 +50,7 @@ describe('ajustesConFase', () => {
 
   it('escribe JSON con sangría y un salto de línea al final', () => {
     expect(ajustesConFase(undefined, 'impl', undefined)).toBe(
-      '{\n  "env": {\n    "ARNES_FASE": "impl"\n  },\n  "model": "opus",\n  "effortLevel": "xhigh"\n}\n',
+      '{\n  "env": {\n    "ARNES_FASE": "impl"\n  },\n  "model": "sonnet",\n  "effortLevel": "high"\n}\n',
     );
   });
 

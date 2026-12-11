@@ -19,13 +19,14 @@
 #   make abrir N=<carril> F=<fase> A=<ÁREA>  crea un carril, con su primera rama desde origin/main; si tiene
 #                              ticket, sin F ni A (salen de él) y, si no está listo, solo con FORZAR=1
 #   make retirar N=<carril>    borra el carril y todas sus ramas, ya fusionadas en origin/main
-#   make aprobar [N=<ticket>] [QUITAR=1]  aprueba el ticket para la noche, o lo quita; sin N, enseña la lista
-#   make despachar             se niega: la noche está parada (docs/plan.md §6)
+#   make orquestador [EN_SECO=1]  el orquestador (docs/plan.md §6); con EN_SECO=1, qué lanzaría ahora, sin
+#                              abrir nada. Lo normal es que lo lance su servicio de systemd
+#   make orquestador-instalar  escribe el servicio de usuario del orquestador y lo (re)arranca
 # Uno para la conversación de un carril, cuando GitHub ha fusionado el PR de su rama:
 #   make rama                  pasa el carril a su rama siguiente, desde origin/main
 # Y de consulta: make bloqueos A=<ÁREA> resume lo que anotaron los hooks mientras el área estaba en curso;
 # make tickets lista los tickets de docs/tickets/ con su estado, y make tablero los muestra en una página web;
-# make manana dice qué hizo el Despachador en su última noche; make juguete mide cuánto chocarían dos áreas
+# make manana dice qué ha hecho el orquestador desde que arrancó; make juguete mide cuánto chocarían dos áreas
 # nuevas, antes de abrir varios carriles de la misma fase.
 
 ESTATICOS := tipos lint formato duplicacion codigo-muerto capas unidad tickets
@@ -41,7 +42,7 @@ define ejecutar_pasos
 	printf '\n✓ Todo en verde.\n'
 endef
 
-.PHONY: check check-specs check-aceptacion check-aceptacion-resto cerrar-area check-implementador mutacion fase abrir retirar rama aprobar despachar manana bloqueos tickets tablero juguete instalar formatear
+.PHONY: check check-specs check-aceptacion check-aceptacion-resto cerrar-area check-implementador mutacion fase abrir retirar rama orquestador orquestador-instalar manana bloqueos tickets tablero juguete instalar formatear
 
 check:
 	$(call ejecutar_pasos,$(ESTATICOS) specs aceptacion cobertura-ids)
@@ -94,19 +95,17 @@ retirar:
 rama:
 	@node scripts/arnes/worktrees.ts rama
 
-# La noche desatendida (docs/plan.md §6). Solo el dueño. aprobar da permiso para ejecutar el ticket N sin
-# nadie delante: lo apunta en una lista que vive fuera del repositorio (QUITAR=1 lo quita; sin N, la enseña).
-# despachar se niega mientras la noche está parada: el Despachador (scripts/arnes/despachador.ts) se queda
-# sin lanzar hasta que un ticket posterior al paso 5 del rediseño del arnés la rehaga.
-aprobar:
-	@node scripts/arnes/aprobar.ts '$(N)' '$(QUITAR)'
+# El orquestador (docs/plan.md §6): lleva solo los tickets listos de origin/main hasta su PR fusionado.
+# Lo lanza su servicio de usuario de systemd, que escribe orquestador-instalar. EN_SECO=1 dice qué
+# lanzaría ahora, con qué modelo y con qué cuenta, sin abrir ni escribir nada.
+orquestador:
+	@node scripts/arnes/orquestador.ts $(if $(EN_SECO),--en-seco)
 
-despachar:
-	@echo 'La noche está parada (docs/plan.md §6): make despachar no lanza el Despachador hasta que un ticket posterior al paso 5 del rediseño del arnés la rehaga.' >&2
-	@exit 1
+orquestador-instalar:
+	@node scripts/arnes/orquestador.ts instalar
 
-# Lo que hizo el Despachador en su última noche, según su diario (reports/noche/ de la carpeta principal):
-# lo fusionado y la cola de la mañana, cada ticket con su motivo. No guarda nada.
+# Lo que ha hecho el orquestador desde que arrancó, según su diario (~/.local/state/orquestador/):
+# lo fusionado y la cola del dueño, cada ticket con su motivo. No guarda nada.
 manana:
 	@node scripts/arnes/manana.ts
 

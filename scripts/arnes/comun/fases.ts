@@ -59,14 +59,13 @@ export interface ModeloDeFase {
  * Modelo y esfuerzo con que empiezan las conversaciones de cada fase. «make fase» y «make abrir»
  * los escriben en el .claude/settings.local.json del checkout y el aviso de SessionStart los repite.
  *
- * Opus en la fase impl, donde la conversación principal diseña: el paso «Mecanismo», los
- * comentarios de interfaz y las firmas (los cuerpos van al implementador, que usa Sonnet).
- * Sonnet, más barato por token, con un escalón menos de esfuerzo, para escribir specs y steps.
+ * Sonnet con esfuerzo high en todas las fases: lo decidió el dueño el 04-12-2026. Un ticket
+ * puede pedir Opus con su campo «modelo», y el orquestador sube a Opus el que no avanza.
  */
 export const MODELO_POR_FASE: Readonly<Record<Fase, ModeloDeFase>> = {
   specs: { modelo: 'sonnet', esfuerzo: 'high' },
   aceptacion: { modelo: 'sonnet', esfuerzo: 'high' },
-  impl: { modelo: 'opus', esfuerzo: 'xhigh' },
+  impl: { modelo: 'sonnet', esfuerzo: 'high' },
 };
 
 /**
