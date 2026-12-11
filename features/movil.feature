@@ -1,6 +1,6 @@
 # language: es
 @MOVI @extrapolacion
-Característica: App del móvil: entrar en la nube, la cola de la IA, practicar sin conexión, sincronizar, redactar desde el móvil y avisar
+Característica: App del móvil: entrar en la nube, la cola de la IA, practicar sin conexión, sincronizar, redactar y revisar material desde el móvil y avisar
   El 08-12-2026 el dueño pidió una app nativa para el móvil, y el 11-12-2026 decidió su arquitectura
   (`docs/tickets/specs-movil.md`, «Decisiones del dueño (11-12-2026)»). En la versión 1 la persona
   practica en el móvil, también sin conexión, con las reglas de siempre, y el progreso vive en el
@@ -9,9 +9,10 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
   del dueño abre él la conexión con la nube, oye la cola, hace cada petición con la IA del PC y deja
   el resultado en la nube. El PC no abre ningún puerto ni tiene dirección pública. Con el PC
   apagado, practicar y sincronizar siguen igual, y las peticiones a la IA esperan en la cola: la
-  corrección de las preguntas abiertas y la redacción de material de un PDF que se sube desde el
-  móvil. La app programa en el móvil los avisos de los repasos del día y del bucle semanal. Las tareas, el examen
-  final y los avisos al instante («Corrección lista», «Borrador listo») quedan para la versión 2.
+  corrección de las preguntas abiertas, la redacción de material de un PDF que se sube desde el
+  móvil y las decisiones de la persona al revisar en el móvil lo redactado. La app programa en el
+  móvil los avisos de los repasos del día y del bucle semanal. Las tareas, el examen final y los
+  avisos al instante («Corrección lista», «Borrador listo») quedan para la versión 2.
 
   Todo lo de aquí es decisión del dueño y del autor: el informe no dice nada de la nube, de la
   sincronización, del móvil ni de los avisos del sistema. Dos reglas se apoyan en parte en el
@@ -95,8 +96,10 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
     vuelve la conexión. Hay un solo servicio, así que una petición que dejó a medias se rehace al
     arrancar, y cada petición tiene un solo resultado. El servicio solo hace los tipos de petición
     que conoce, con su petición a la IA de siempre (`config/peticion-ia.md`): en la versión 1,
-    corregir una pregunta abierta (MOVI-3) y redactar material de un PDF (MOVI-9). Medido el 06-12-2026 en
-    `pant-cierre`, generar ítems de un PDF de un párrafo tardó unos 20 s con la IA del PC, y la ida
+    corregir una pregunta abierta (MOVI-3), redactar material de un PDF (MOVI-9) y revisar un
+    borrador (MOVI-10), que el servicio aplica sin la IA. Las peticiones hechas y sus resultados se
+    quedan en la nube: en la versión 1 no se borran (respuesta del dueño del 11-12-2026). Medido el
+    06-12-2026 en `pant-cierre`, generar ítems de un PDF de un párrafo tardó unos 20 s con la IA del PC, y la ida
     y vuelta por la nube tarda menos de 1 s (decisión 4 del 11-12-2026).
 
     Antecedentes:
@@ -300,7 +303,8 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
     El progreso del móvil es el que manda: la copia que sube sustituye a la de la nube. El material
     lo publica en la nube el servicio del PC: el aprobado (`contenido/<dominio>.json`), al arrancar
     y cada vez que cambia. Los borradores sin aprobar no entran en el material (PLAN-4, MATE-6): al
-    móvil solo vuelven, como resultado de su petición, los que pidió él (MOVI-9). Sincronizar
+    móvil solo vuelven, como resultado de su petición, los que pidió él (MOVI-9), que se revisan
+    allí (MOVI-10). Sincronizar
     no necesita el PC: con el PC apagado, la copia sube y baja el material que ya estaba publicado.
     La app sincroniza sola al abrirse si hay conexión, y la persona puede sincronizar a mano. Sin
     conexión, la copia espera en el móvil y sube sola cuando vuelve la conexión. Un móvil que entra
@@ -587,8 +591,8 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
     texto que saca y guarda en el PC lo que ya existe en MATE, y borra los trozos de la nube. Después
     redacta el borrador como MATE-2 y lo deja en `contenido/borradores/<dominio>.json`, como
     siempre, y en el resultado de la petición, que es como vuelve al móvil. Un borrador no entra en
-    el material ni en ninguna sesión hasta que se aprueba (MATE-6, PLAN-4); dónde se revisa y se
-    aprueba lo que vuelve al móvil, en «## Dudas» de `docs/tickets/specs-movil.md`. Para el trozo
+    el material ni en ninguna sesión hasta que se aprueba (MATE-6, PLAN-4), y lo que vuelve al móvil
+    se revisa y se aprueba en el móvil (MOVI-10). Para el trozo
     siguiente de un documento que el PC ya tiene, la petición lleva solo el documento y las páginas,
     sin volver a subir el PDF: volver a añadirlo vacía lo redactado (MATE-2.29). El resultado de
     cada petición dice si el PC tiene ya el documento, así que, tras un fallo de la IA, el reintento
@@ -687,3 +691,116 @@ Característica: App del móvil: entrar en la nube, la cola de la IA, practicar 
       Y que las páginas 2 y 3 de «libro.pdf» no tienen texto
       Cuando la persona pide en el móvil un borrador de las páginas 1 a 20 de «libro.pdf» para «ficticio»
       Entonces la app enseña junto a «libro.pdf» el aviso de MATE-1.7, que nombra las páginas 2 y 3
+
+  @MOVI-10 @extrapolacion
+  Regla: Lo que vuelve al móvil se revisa en el móvil, y cada decisión viaja por la cola hasta el PC, que la aplica
+    La persona revisa en el móvil los borradores que pidió desde el móvil (MOVI-9), con las reglas
+    de la revisión del PC: por objetivo, pieza a pieza, con aprobar, corregir y descartar, con
+    «Deshacer» y «Ver fuente», y sin aprobar en bloque (MATE-4 y MATE-5). Las marcas de MATE-3 se
+    calculan contra el texto del documento, que se queda en el PC, así que las calcula el servicio
+    del PC: el resultado de la petición de redactar trae el borrador con sus marcas, los avisos de
+    los problemas reservados (MATE-3.6 y 3.7) y, para «Ver fuente», el texto de cada página que
+    citan sus piezas. Como el material solo lo escribe el servicio del PC (MOVI-1), cada decisión de
+    la persona sale del móvil como una petición de un tercer tipo, revisar, que el servicio aplica
+    sin la IA, con lo mismo que la revisión del PC, y que publica el material si cambia el aprobado
+    (MOVI-5.10). Su resultado dice cómo quedó la pieza, con las marcas otra vez calculadas si se
+    corrigió (MATE-4.7). Con el PC apagado, la decisión espera en la cola, y la pieza aprobada entra
+    en la práctica del móvil cuando el PC la aplica y la app sincroniza. Si una corrección tiene el
+    formato del contenido se comprueba en el móvil, con la misma lógica que en el PC (MATE-4.8), así
+    que la que no lo tiene no sale del móvil.
+
+    Es decisión del dueño (11-12-2026, `docs/tickets/specs-movil.md`); el informe no trata de esto.
+
+    Antecedentes:
+      Dado que la app entró con la cuenta del dueño
+      Y que el PC añadió «apuntes.pdf» al material de «ficticio», pedido desde el móvil, y su página 12 dice «La regla R1 también se aplica a los casos límite.»
+      Y que la petición de redactar «apuntes.pdf» para «ficticio» devolvió al móvil estos ítems pendientes de O1:
+        | ítem | fuente                                                                         |
+        | I7   | «apuntes.pdf», página 12, «La regla R1 también se aplica a los casos límite.»  |
+        | I8   | sin fuente                                                                     |
+        | I9   | «apuntes.pdf», página 12, «La regla R2 también se aplica a los casos límite.»  |
+
+    @MOVI-10.1 @extrapolacion
+    Escenario: El borrador se revisa en el móvil, por objetivo, con las marcas que calculó el PC
+      Dado que el servicio del PC está apagado
+      Cuando la persona abre en el móvil la revisión del borrador de «ficticio»
+      Entonces ve I7, I8 e I9 bajo O1
+      Y I7 no tiene ninguna marca
+      Y I8 tiene la marca «No está en tu material»
+      Y I9 tiene la marca «Cita no encontrada»
+      Y la revisión no ofrece aprobar ninguna pieza en bloque
+
+    @MOVI-10.2 @extrapolacion
+    Escenario: «Ver fuente» se abre en el móvil con el PC apagado
+      Dado que el servicio del PC está apagado
+      Cuando la persona abre en el móvil «Ver fuente» de I7
+      Entonces se abre una hoja con el fragmento «La regla R1 también se aplica a los casos límite.» dentro del texto de la página 12 de «apuntes.pdf»
+
+    @MOVI-10.3 @extrapolacion
+    Escenario: Con el PC apagado, aprobar espera en la cola y no cambia el material
+      Dado que el servicio del PC está apagado
+      Cuando la persona aprueba I7 en el móvil
+      Entonces la petición de revisar que aprueba I7 está en la cola de la IA, sin resultado
+      Y la app dice «Se aplicará cuando el PC esté encendido.» junto a I7
+      Y I7 sigue pendiente en contenido/borradores/ficticio.json
+      Y el material de la nube no tiene el ítem I7
+
+    @MOVI-10.4 @extrapolacion
+    Escenario: Al arrancar, el servicio aplica la aprobación como en el PC, sin la IA, y la publica
+      Dado que el servicio del PC está apagado
+      Y que la persona aprobó I7 en el móvil
+      Cuando el servicio del PC arranca
+      Entonces el servicio no pide nada a la IA del PC
+      Y I7 ya no está en contenido/borradores/ficticio.json
+      Y contenido/ficticio.json tiene I7 con la fuente «apuntes.pdf», página 12, «La regla R1 también se aplica a los casos límite.»
+      Y el material de la nube tiene el ítem I7
+      Y la revisión del borrador de «ficticio» en el móvil ya no tiene I7
+      Y tras sincronizar, el material del móvil tiene el ítem I7
+
+    @MOVI-10.5 @extrapolacion
+    Esquema del escenario: Descartar y corregir en el móvil las aplica el PC como en MATE-4.5 y MATE-4.6
+      Dado que el servicio del PC está en marcha
+      Cuando la persona <acción> en el móvil
+      Entonces <en el PC>
+      Y contenido/ficticio.json no cambia
+      Y la revisión del borrador de «ficticio» en el móvil <en el móvil>
+
+      Ejemplos:
+        | acción                                            | en el PC                                                                             | en el móvil                                    |
+        | descarta I8                                       | I8 ya no está en contenido/borradores/ficticio.json                                  | ya no tiene I8                                 |
+        | corrige el enunciado de I7 y guarda la corrección | I7 sigue pendiente en contenido/borradores/ficticio.json, con el enunciado corregido | tiene I7 pendiente, con el enunciado corregido |
+
+    @MOVI-10.6 @extrapolacion
+    Escenario: Al corregir la cita en el móvil, el PC vuelve a calcular sus marcas
+      Dado que el servicio del PC está en marcha
+      Cuando la persona corrige en el móvil el fragmento de I9 a «La regla R1 también se aplica a los casos límite.» y guarda la corrección
+      Entonces I9 sigue pendiente en contenido/borradores/ficticio.json, con el fragmento corregido
+      Y en la revisión del borrador de «ficticio» en el móvil, I9 ya no tiene la marca «Cita no encontrada»
+
+    @MOVI-10.7 @extrapolacion
+    Escenario: Una corrección sin el formato del contenido no sale del móvil, como en MATE-4.8
+      Cuando la persona borra en el móvil el feedback de I7 y guarda la corrección
+      Entonces la app no guarda la corrección e indica que falta el feedback
+      Y la cola de la IA no tiene ninguna petición de revisar
+      Y la revisión del borrador de «ficticio» en el móvil tiene I7 sin cambios
+
+    @MOVI-10.8 @extrapolacion
+    Escenario: «Deshacer» en el móvil viaja también por la cola y deshace solo la última decisión
+      Dado que el servicio del PC está apagado
+      Y que la persona descartó I8 y después aprobó I7 en el móvil
+      Cuando la persona pulsa «Deshacer» en el móvil
+      Y el servicio del PC arranca
+      Entonces I7 está pendiente en contenido/borradores/ficticio.json
+      Y I8 sigue fuera de contenido/borradores/ficticio.json
+      Y contenido/ficticio.json no tiene I7
+      Y el material de la nube no tiene el ítem I7
+
+    @MOVI-10.9 @extrapolacion
+    Escenario: Una decisión sobre una pieza que ya se revisó en el PC no cambia nada y el resultado lo dice
+      Dado que el servicio del PC está apagado
+      Y que la persona aprobó I7 en el móvil
+      Y que después descartó I7 en la web del PC
+      Cuando el servicio del PC arranca
+      Entonces contenido/ficticio.json no tiene I7
+      Y la petición de revisar que aprueba I7 tiene un resultado que dice que I7 ya no está en el borrador del PC
+      Y la revisión del borrador de «ficticio» en el móvil ya no tiene I7
