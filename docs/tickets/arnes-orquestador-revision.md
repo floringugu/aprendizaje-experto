@@ -31,17 +31,17 @@ estado: hecho
 
 ## Dudas
 
-**¿Cuántas veces le pide el orquestador al hijo la revisión que falta antes de mandar el ticket a la cola?** Respuesta: pendiente.
+**¿Cuántas veces le pide el orquestador al hijo la revisión que falta antes de mandar el ticket a la cola?** Respuesta (dueño, 11-12-2026): dos veces antes de la cola, con `MAXIMO_DE_REVISIONES = 2` y su propia cuenta, aparte de la de los atascos, tal como propone el ticket.
 - **Hallazgo.** El ticket fija el tope de los atascos (CI en rojo, sesión sin PR ni cambios: 2 veces), pero no el de la revisión que falta (un revisor, un veredicto con hallazgos o las capturas).
 - **Propuesta (recomendada).** El mismo, 2 veces y a la cola a la tercera: `MAXIMO_DE_REVISIONES = 2` en `scripts/arnes/orquestador/reglas-de-parada.ts:15`, con su propia cuenta, aparte de la de los atascos. Es lo que hace el PR.
 - **Alternativa.** Un tope mayor (3 o 4), si un revisor con hallazgos suele necesitar más de dos vueltas; cambia solo la constante y su test.
 
-**¿De dónde lee el orquestador la revisión: del stream de la sesión o de sus transcripts?** Respuesta: pendiente.
+**¿De dónde lee el orquestador la revisión: del stream de la sesión o de sus transcripts?** Respuesta (dueño, 11-12-2026): la revisión se lee de los transcripts de `~/.claude/projects/`, con los de sus subagentes, tal como propone el ticket, y no del stream.
 - **Hallazgo.** El ticket dice «lee el stream de la sesión». Lo medido el 11-12-2026 son los transcripts de `~/.claude/projects/`: un revisor en segundo plano deja su informe en un mensaje posterior (`<agent-message>` o `<task-notification>`), y en tare-practica-pantallas (PR #310) las capturas las hizo un subagente, cuyo transcript está en `<sesión>/subagents/`. No está medido que el stream de `claude -p` traiga los informes en segundo plano ni las órdenes de los subagentes, y `~/.local/state/orquestador/` aún no existe, porque el orquestador no está instalado.
 - **Propuesta (recomendada).** Los transcripts, con los de sus subagentes (`revision.ts`, `transcriptsDelCarril`), como hace el PR; el plan §11 dice el riesgo: si Claude Code cambia dónde deja el informe, el orquestador no lo ve y le pide al hijo que espere, hasta la cola.
 - **Alternativa.** El stream, como dice el ticket: hace falta medir antes, con una sesión real del orquestador, que trae los informes en segundo plano y lo que hacen los subagentes.
 
-**¿Las capturas tienen que ser posteriores al último commit del PR o al último que toca las pantallas?** Respuesta: pendiente.
+**¿Las capturas tienen que ser posteriores al último commit del PR o al último que toca las pantallas?** Respuesta (dueño, 11-12-2026): posteriores al último commit que toca `src/interfaz/cliente/` o `src/interfaz/publico/`, tal como propone el ticket; las capturas se commitean aparte, fuera de `src/`.
 - **Hallazgo.** El ticket dice «posteriores al último commit». Pero las capturas se commitean después de hacerlas, así que nunca serían posteriores al último commit del PR, que es el suyo; y en los carriles de pantallas medidos, los hijos commitean las capturas junto con el código.
 - **Propuesta (recomendada).** Posteriores al último commit que toca `src/interfaz/cliente/` o `src/interfaz/publico/` (`revision.ts`, `faltasDeLasCapturas`), como hace el PR. El hijo commitea las pantallas, hace las capturas y las commitea aparte, fuera de `src/` (`CLAUDE.md`, «En una sesión del orquestador»; plan §17.2.1).
 - **Alternativa.** Aceptar las capturas del mismo commit que el código: un hijo que lo commitea todo junto no tendría que repetir nada, pero el orquestador no sabría si las capturas son de la última versión de las pantallas.
