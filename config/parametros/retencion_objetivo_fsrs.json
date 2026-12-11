@@ -4,5 +4,5 @@
   "seccion": ["2.5", "4"],
   "nivel_evidencia": "extrapolación del autor",
   "extrapolacion": true,
-  "nota": "El informe no trata este parámetro: solo propone «un SRS (FSRS o SM-2) para hechos» (sección 4) y no verificó ensayos de FSRS (sección 2.5). Por eso se clasifica como extrapolación del autor. El valor es el que trae por defecto la librería ts-fsrs."
+  "nota": "El informe no trata este parámetro: solo propone «un SRS (FSRS o SM-2) para hechos» (sección 4) y no verificó ensayos de FSRS (sección 2.5). Por eso se clasifica como extrapolación del autor. El valor es el que trae por defecto la librería ts-fsrs. Es también el valor de partida de la persona y el prior del ajuste (PLAN-5): se adapta a ella dentro de `rango_retencion_objetivo_fsrs`."
 }

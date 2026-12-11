@@ -31,16 +31,19 @@ Característica: Instrumentación y exportación CSV
       Entonces su cabecera es «<columnas>»
 
       Ejemplos:
-        | fichero                   | columnas                                                                                                                                      |
-        | respuestas.csv            | fecha,dominio,contexto,item,objetivo,correcta,latencia_ms,tras_ejemplo,pasos_retirados,confianza                                              |
-        | cambios_ayuda.csv         | fecha,dominio,objetivo,pasos_retirados_antes,pasos_retirados_despues,acierto_semana                                                           |
-        | objetivos_dominados.csv   | fecha,dominio,objetivo,dominado,acierto                                                                                                       |
-        | cambios_fase.csv          | fecha,dominio,fase_anterior,fase_nueva                                                                                                        |
-        | examenes_finales.csv      | fecha,dominio,examen,pregunta,objetivo,tipo,enunciado,respuesta,criterio,nota_1,nota_2,nota_3,mediana,dudosa,acertada,acierto_examen,aprobado |
-        | autoexplicaciones.csv     | fecha,dominio,objetivo,texto                                                                                                                  |
-        | experimentos.csv          | fecha,dominio,objetivo,item,mitad,estudio_ms                                                                                                  |
-        | pantallas_calibracion.csv | fecha,dominio,objetivo,pantalla,grupo,items,aciertos                                                                                          |
-        | tarjetas_abiertas.csv     | fecha,dominio,objetivo,item,estado                                                                                                            |
+        | fichero                     | columnas                                                                                                                                      |
+        | respuestas.csv              | fecha,dominio,contexto,item,objetivo,correcta,latencia_ms,tras_ejemplo,pasos_retirados,confianza                                              |
+        | cambios_ayuda.csv           | fecha,dominio,objetivo,pasos_retirados_antes,pasos_retirados_despues,acierto_semana                                                           |
+        | objetivos_dominados.csv     | fecha,dominio,objetivo,dominado,acierto                                                                                                       |
+        | cambios_fase.csv            | fecha,dominio,fase_anterior,fase_nueva                                                                                                        |
+        | examenes_finales.csv        | fecha,dominio,examen,pregunta,objetivo,tipo,enunciado,respuesta,criterio,nota_1,nota_2,nota_3,mediana,dudosa,acertada,acierto_examen,aprobado |
+        | autoexplicaciones.csv       | fecha,dominio,objetivo,texto                                                                                                                  |
+        | experimentos.csv            | fecha,dominio,objetivo,item,mitad,estudio_ms                                                                                                  |
+        | pantallas_calibracion.csv   | fecha,dominio,objetivo,pantalla,grupo,items,aciertos                                                                                          |
+        | tarjetas_abiertas.csv       | fecha,dominio,objetivo,item,estado                                                                                                            |
+        | asignaciones_parametros.csv | fecha,dominio,objetivo,parametro,valor,brazo                                                                                                  |
+        | cambios_parametros.csv      | fecha,parametro,valor_antes,valor_despues,pruebas_menos,acierto_menos,pruebas_actual,acierto_actual,pruebas_mas,acierto_mas                   |
+        | pesos_fsrs.csv              | fecha,repasos,pesos_antes,pesos_despues                                                                                                       |
 
     @INST-1.2 @evidencia-4
     Escenario: Cada respuesta registra acierto, latencia y confianza
@@ -202,9 +205,9 @@ Característica: Instrumentación y exportación CSV
       Y la segunda es la del 2026-03-03, del dominio «ficticio»
 
     @INST-2.3 @extrapolacion
-    Escenario: Se pueden exportar los nueve CSV
+    Escenario: Se pueden exportar los doce CSV
       Cuando la persona abre la exportación
-      Entonces puede descargar respuestas.csv, cambios_ayuda.csv, objetivos_dominados.csv, cambios_fase.csv, examenes_finales.csv, autoexplicaciones.csv, experimentos.csv, pantallas_calibracion.csv y tarjetas_abiertas.csv
+      Entonces puede descargar respuestas.csv, cambios_ayuda.csv, objetivos_dominados.csv, cambios_fase.csv, examenes_finales.csv, autoexplicaciones.csv, experimentos.csv, pantallas_calibracion.csv, tarjetas_abiertas.csv, asignaciones_parametros.csv, cambios_parametros.csv y pesos_fsrs.csv
 
   @INST-3 @evidencia-2.5 @extrapolacion
   Regla: La diferencia entre confianza y acierto se compara por semanas, antes y después de la primera pantalla
@@ -304,3 +307,35 @@ Característica: Instrumentación y exportación CSV
       Y las mismas fechas de repaso
       Y sus respuestas.csv, cambios_ayuda.csv, objetivos_dominados.csv y cambios_fase.csv tienen las mismas filas
       Pero pantallas_calibracion.csv y tarjetas_abiertas.csv tienen filas distintas
+
+  @INST-5 @evidencia-2.2 @extrapolacion
+  Regla: El ajuste de los parámetros deja tres registros para poder comparar los valores
+    Cada valor asignado a un objetivo (PLAN-6), cada movimiento de un valor (PLAN-7) y cada
+    optimización de los pesos de FSRS (PLAN-8) son una fila. El «brazo» de una asignación dice si el
+    valor es el actual, el actual menos un salto o el actual más un salto en el momento de asignarlo
+    («actual», «menos», «mas»). Los pesos van en una sola celda, separados por «;». El parámetro de cada fila es «retencion_objetivo_fsrs», «pasos_retirados_por_ajuste», «fraccion_1_semana» o «fraccion_1_ano». La forma de los
+    ficheros es decisión del autor. Solo se exportan: la aplicación no se los enseña a la persona.
+
+    @INST-5.1 @extrapolacion
+    Escenario: Cada asignación a un objetivo es una fila
+      Dado que la fracción de 1 semana actual de la persona es 0,30 y su salto, 0,05
+      Cuando la persona practica O1 por primera vez el 2026-03-02 a las 10:00:00 y le toca la fracción 0,35
+      Entonces asignaciones_parametros.csv tiene la fila «2026-03-02T10:00:00.000,ficticio,O1,fraccion_1_semana,0.35,mas»
+
+    @INST-5.2 @extrapolacion
+    Escenario: Cada movimiento de un valor es una fila con los datos que lo movieron
+      Dado que con la retención 0,88 hay 10 pruebas con un acierto de 0,6, con 0,90 hay 10 con 0,7 y con 0,92 hay 10 con 0,8
+      Cuando se ejecuta el bucle semanal el 2026-03-09 a las 10:00:00 y la retención objetivo pasa de 0,90 a 0,92
+      Entonces cambios_parametros.csv tiene la fila «2026-03-09T10:00:00.000,retencion_objetivo_fsrs,0.9,0.92,10,0.6,10,0.7,10,0.8»
+
+    @INST-5.3 @extrapolacion
+    Escenario: Cada optimización de los pesos de FSRS es una fila
+      Cuando el 2026-03-09 a las 10:00:00 se optimizan los pesos de FSRS con 450 repasos
+      Entonces pesos_fsrs.csv tiene una fila con la fecha «2026-03-09T10:00:00.000» y 450 repasos
+      Y sus columnas pesos_antes y pesos_despues tienen cada una 21 números separados por «;»
+
+    @INST-5.4 @extrapolacion
+    Escenario: El ajuste no cambia lo ya registrado en las demás exportaciones
+      Dado que la persona tiene filas en respuestas.csv y en cambios_ayuda.csv
+      Cuando se mueve un valor y se optimizan los pesos de FSRS
+      Entonces respuestas.csv y cambios_ayuda.csv conservan las mismas filas

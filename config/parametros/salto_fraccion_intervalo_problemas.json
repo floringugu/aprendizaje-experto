@@ -1,0 +1,8 @@
+{
+  "descripcion": "Cuánto se aparta de la fracción actual de un horizonte la variación al azar que se prueba con un objetivo, como parte de la anchura de su rango (`fraccion_maxima` menos `fraccion_minima` de `intervalo_repaso_por_horizonte`): con 0,25 son 0,05 para 1 semana y 0,0125 para 1 año.",
+  "valor": 0.25,
+  "seccion": ["2.2", "4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Decisión del dueño del 11-12-2026 (docs/tickets/specs-parametros-adaptativos.md). El rango es el que ya da Cepeda et al. (2008, sección 2.2): la fracción ajustada nunca sale de él. El salto de un cuarto de la anchura es extrapolación del autor."
+}

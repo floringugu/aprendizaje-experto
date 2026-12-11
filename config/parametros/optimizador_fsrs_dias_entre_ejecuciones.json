@@ -1,0 +1,8 @@
+{
+  "descripcion": "Días como máximo entre dos optimizaciones de los pesos de FSRS. Antes de ese plazo también se optimiza si los repasos registrados se han duplicado desde la última.",
+  "valor": 30,
+  "seccion": ["2.5", "4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Decisión del dueño del 11-12-2026 (docs/tickets/specs-parametros-adaptativos.md). Anki recomienda optimizar «una vez al mes» o cada vez que se duplican los repasos (docs.ankiweb.net, preguntas frecuentes de FSRS). Es práctica de una aplicación, no evidencia de ensayos: extrapolación del autor."
+}
