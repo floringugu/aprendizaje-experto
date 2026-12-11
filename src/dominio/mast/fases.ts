@@ -4,6 +4,11 @@ import { llegaAlUmbral } from './acierto.ts';
 
 export type Fase = 'diagnostico' | 'novato' | 'intermedio' | 'avanzado_experto';
 
+/** Si la persona está en la última fase, la de las tareas de práctica y el nivel experto. */
+export function esFaseAvanzada(fase: Fase): boolean {
+  return fase === 'avanzado_experto';
+}
+
 /**
  * Con todos los objetivos dominados, la persona pasa de novato a intermedio (@MAST-6.1). En otra fase
  * no cambia nada: perder después el dominio de un objetivo no la devuelve a novato (@MAST-6.3).

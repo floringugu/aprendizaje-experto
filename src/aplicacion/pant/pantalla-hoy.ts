@@ -1,4 +1,5 @@
 import type { Fase } from '../mast/dominio.ts';
+import { esFaseAvanzada } from '../../dominio/mast/fases.ts';
 import { CAUSA_SIN_NADA_APROBADO, type Entorno } from '../comun/estado.ts';
 import { abrirDominio } from '../diag/diagnostico.ts';
 import { leerDominios } from '../mate/indice-de-dominios.ts';
@@ -122,7 +123,7 @@ function tareasDe(
   dominio: string,
   fase: Fase,
 ): { readonly tareas?: { readonly practicadas: number; readonly total: number } } {
-  if (fase !== 'avanzado_experto') {
+  if (!esFaseAvanzada(fase)) {
     return {};
   }
   const lista = consultarTareas(entorno, { dominio });

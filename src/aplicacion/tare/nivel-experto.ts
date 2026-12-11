@@ -1,6 +1,7 @@
 // El nivel experto lo dan los exámenes finales aprobados (TARE-3), no el criterio de dominio: dominar todos los
 // objetivos, aun en la fase avanzado/experto, no lo da (@MAST-6.5). La regla es del dominio (`nivelSegunExamenes`);
 // aquí se le dan los exámenes entregados del dominio y las cifras de la configuración.
+import { enPorcentaje } from '../../dominio/comun/porcentaje.ts';
 import { aciertoDelExamen } from '../../dominio/tare/examen-final.ts';
 import { nivelSegunExamenes } from '../../dominio/tare/nivel-experto.ts';
 import type { Entorno } from '../comun/estado.ts';
@@ -11,7 +12,7 @@ import type { Resultado } from '../comun/resultado.ts';
 import { aceptar } from '../comun/resultado.ts';
 import { alDia } from './entregar-examen.ts';
 import type { ExamenEntregado } from './estado-examen.ts';
-import { enPorcentaje, soloElDia } from './formato-de-datos.ts';
+import { soloElDia } from './formato-de-datos.ts';
 import type { CodigoAviso, ExamenAprobado, NivelExperto, ReglaDelNivel } from './tareas.ts';
 
 /** Los tres avisos que acompañan siempre al nivel (TARE-3.1). */

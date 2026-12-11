@@ -1,3 +1,4 @@
+import { enPorcentaje } from '../../dominio/comun/porcentaje.ts';
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import type { CriterioCorregido } from '../../dominio/tare/correccion-abierta.ts';
 import {
@@ -10,7 +11,6 @@ import type { Entorno, Situacion } from '../comun/estado.ts';
 import { parametroNumerico } from '../comun/parametros.ts';
 import { aceptar, rechazar, type Resultado } from '../comun/resultado.ts';
 import type { ExamenEntregado, ExamenPorCorregir } from './estado-examen.ts';
-import { enPorcentaje } from './formato-de-datos.ts';
 
 // Lo último que entregó la persona y cómo se ve (TARE-2.10, TARE-4, TARE-5): el resultado del examen y la corrección
 // de cada pregunta. Un examen entregado por tiempo con abiertas respondidas espera a la IA y todavía no está entre

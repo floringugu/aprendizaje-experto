@@ -1,5 +1,5 @@
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
-import { objetivosPendientes } from '../../dominio/mast/ruta.ts';
+import { todosLosObjetivosDominados } from '../../dominio/mast/ruta.ts';
 import {
   origenDeLaDuracion,
   type CodigoDeFalta,
@@ -247,8 +247,7 @@ const RESPUESTA_SEMBRADA = '';
 /** Si la persona domina todos los objetivos del dominio: entonces se ofrece el examen (TARE-2.1, TARE-2.2). */
 export function todosDominados(situacion: Situacion): boolean {
   const ids = situacion.contenido.objetivos.map((objetivo) => objetivo.id);
-  // Es la misma cuenta con la que `criterio-dominio.ts` pasa a la fase avanzada.
-  return objetivosPendientes(ids, situacion.estado.avance.dominados).length === 0;
+  return todosLosObjetivosDominados(ids, situacion.estado.avance.dominados);
 }
 
 function consultarOferta(entorno: Entorno, peticion: PeticionDominio): Resultado<OfertaDeExamenFinal> {

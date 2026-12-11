@@ -11,7 +11,7 @@ import { evaluarDominio } from '../../dominio/mast/criterio-dominio.ts';
 import { intentosCuentanDesde } from '../../dominio/tare/examen-final.ts';
 import { problemasIntercalables } from '../../dominio/diag/diagnostico.ts';
 import { faseTrasDominio, faseTrasProblemas } from '../../dominio/mast/fases.ts';
-import { objetivosPendientes } from '../../dominio/mast/ruta.ts';
+import { todosLosObjetivosDominados } from '../../dominio/mast/ruta.ts';
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import { evaluarTransferencia, sinReservados } from '../../dominio/mast/transferencia.ts';
 import { itemsDelObjetivo } from '../comun/contenido.ts';
@@ -110,7 +110,7 @@ function reevaluarObjetivo(situacion: Situacion, objetivo: string, momento: Umbr
     });
   }
   const ids = contenido.objetivos.map((candidato) => candidato.id);
-  const todosDominados = objetivosPendientes(ids, estado.avance.dominados).length === 0;
+  const todosDominados = todosLosObjetivosDominados(ids, estado.avance.dominados);
   estado.avance.cambiarFase(momento.ahora, faseTrasDominio(estado.avance.fase, todosDominados));
   return evaluacion;
 }

@@ -1,4 +1,5 @@
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
+import { esFaseAvanzada } from '../../dominio/mast/fases.ts';
 import { siguienteTareaPorPracticar } from '../../dominio/tare/orden-de-practica.ts';
 import type { TareaContenido } from '../comun/contenido.ts';
 import { enDominio, type Entorno } from '../comun/estado.ts';
@@ -20,7 +21,7 @@ export const CAUSA_SIN_TAREAS_POR_PRACTICAR = 'sin_tareas_por_practicar';
  */
 export function pedirTarea(entorno: Entorno, peticion: PeticionDominio): Resultado<TareaPresentada> {
   return enDominio(entorno, peticion.dominio, ({ contenido, estado }) => {
-    if (estado.avance.fase !== 'avanzado_experto') {
+    if (!esFaseAvanzada(estado.avance.fase)) {
       return rechazarPorCausa(
         CAUSA_FASE_NO_AVANZADA,
         'Las tareas de práctica llegan en la fase avanzado_experto: primero domina los objetivos del dominio.',
