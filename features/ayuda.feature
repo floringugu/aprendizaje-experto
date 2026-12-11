@@ -75,7 +75,6 @@ Característica: Ayuda adaptativa con retirada progresiva
     Antecedentes:
       Dado que el umbral de retirada de ayuda configurado es del 85 %
       Y que cada ajuste configurado retira o devuelve 1 paso
-      Y que los objetivos usan el valor actual de la persona, sin variación asignada
 
     @AYUD-2.1 @evidencia-4 @extrapolacion
     Esquema del escenario: El bucle semanal retira o devuelve un paso

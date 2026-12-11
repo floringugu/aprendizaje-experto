@@ -15,9 +15,10 @@ Característica: Planificación de repasos espaciados
   Los parámetros de eficiencia se ajustan a cada persona con el tiempo (PLAN-5 a PLAN-9). El valor
   de `config/parametros/` es el valor de partida y hace de prior: unos vienen de un estudio y otros
   son extrapolación del autor, y cada fichero dice cuál. El valor actual de la persona empieza
-  siendo ese y solo se mueve con sus datos. Los escenarios de PLAN-1, PLAN-3 y AYUD-2 lo dicen en
-  su `Dado`: describen un objetivo que usa el valor actual de la persona, sin variación asignada;
-  mientras no se haya movido, es el de la configuración.
+  siendo ese y solo se mueve con sus datos. Los escenarios de PLAN-1, PLAN-3 y AYUD-2 se leen así:
+  describen un objetivo que usa el valor actual de la persona, sin variación asignada (PLAN-6), y
+  su implementación fija esa asignación; mientras no se haya movido, el valor es el de la
+  configuración.
 
   Antecedentes:
     Dado el dominio de prueba «ficticio» con los objetivos O1, O2 y O3, en ese orden
@@ -29,7 +30,6 @@ Característica: Planificación de repasos espaciados
     Antecedentes:
       Dado que el algoritmo de repetición espaciada configurado es FSRS
       Y que la retención objetivo de FSRS configurada es del 90 %
-      Y que los objetivos usan el valor actual de la persona, sin variación asignada
 
     @PLAN-1.1 @evidencia-4 @extrapolacion
     Esquema del escenario: La corrección decide la calificación que recibe FSRS
@@ -98,7 +98,6 @@ Característica: Planificación de repasos espaciados
     Antecedentes:
       Dado que la fracción configurada para el horizonte de 1 semana es del 30 %
       Y que la fracción configurada para el horizonte de 1 año es del 7,5 % con un horizonte de 365 días
-      Y que los objetivos usan el valor actual de la persona, sin variación asignada
 
     @PLAN-3.1 @evidencia-2.2 @extrapolacion
     Esquema del escenario: El intervalo de un problema depende del horizonte elegido

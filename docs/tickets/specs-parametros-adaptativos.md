@@ -41,6 +41,7 @@ Lo que el dueño no fijó y se escribió con la regla más simple. Las partes du
 - **CSV nuevos.** `asignaciones_parametros.csv`, `cambios_parametros.csv` y `pesos_fsrs.csv` (INST-5).
 - **Qué se hizo con la revisión de evidencia.** Las etiquetas `@evidencia-2.2`/`2.5` de las reglas de mecanismo pasaron a `@evidencia-4` o se quitaron; las secciones de los parámetros nuevos se alinearon con las de sus hermanos; «de la evidencia» pasó a «valor de partida». La diferencia se mide en puntos enteros (PLAN-7), el tope 0,95 de la retención no se alcanza desde 0,90 con salto 0,02 (los escenarios usan 0,94 como borde) y BUCL-2.3 recalcula con el valor actual (PLAN-7).
 - **No se hizo.** El nombre «eficiencia» sigue aunque la medida no incluya el coste (repasos, tiempo): el ticket ya lo llama así. Los parámetros `optimizador_fsrs_dias_entre_ejecuciones`, `salto_pasos_retirados_por_ajuste` y los rangos no tienen escenario propio de lectura de la configuración.
+- **Pendientes de áreas cerradas.** PLAN, AYUD e INST están cerradas: los 48 escenarios nuevos o cambiados (PLAN-5.1 a 9.5, AYUD-2.8, INST-1.1, INST-2.3 e INST-5.1 a 5.5) tienen su fichero en `config/en-rojo/` (plan §6, 02-11-2026), porque `make check` en la CI los da por indefinidos. Faltan los tickets de aceptación e impl de cada una de las tres áreas, que no se crearon aquí.
 - **Pendiente fuera del ticket.** La tabla de cobertura (`docs/cobertura-investigacion.md`) no cita PLAN-5 a PLAN-9; hace falta un ticket `specs-cobertura-adaptativos`.
 
 ## Dudas
