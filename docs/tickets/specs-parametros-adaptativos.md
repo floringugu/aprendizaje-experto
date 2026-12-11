@@ -86,7 +86,7 @@ Lo que el dueño no fijó y se escribió con la regla más simple. Las partes du
 
 **¿Con qué diferencia se mueve un valor?** Respuesta: pendiente. (Duda nueva, al escribir PLAN-7.)
 - **Hallazgo.** La respuesta fija 10 pruebas por brazo como mínimo y un salto por ciclo, pero no cuánto mejor tiene que ser el brazo para ganar. Con 10 pruebas por brazo, una sola respuesta de diferencia ya mueve el valor: es ruido.
-- **Propuesta (recomendada).** La spec dice hoy «mayor acierto, sin empate». Añadir un parámetro `diferencia_minima_para_mover` (propongo 0,10, extrapolación del autor): el brazo ganador tiene que superar al actual en 10 puntos o más de acierto. Si el dueño lo aprueba, se cambia PLAN-7.2 a 7.4 y se añade el parámetro.
+- **Propuesta (recomendada).** La spec dice hoy «mayor acierto, sin empate». Añadir un parámetro `diferencia_minima_para_mover` (propongo 0,10, extrapolación del autor): el brazo ganador tiene que superar al actual en 10 puntos o más de acierto. Si el dueño lo aprueba, se cambian PLAN-7.2 y PLAN-7.3 y se añade el parámetro (con su escenario de lectura de la configuración, como PLAN-7.11).
 - **Alternativa.** Dejarlo como está: la restricción 4 (prior fuerte) descansa solo en el mínimo de 10 pruebas.
 
 **¿La persona puede desactivar el ajuste o volver al valor de la evidencia?** Respuesta: pendiente. (Duda nueva.)

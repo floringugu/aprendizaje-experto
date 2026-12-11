@@ -1,0 +1,8 @@
+{
+  "descripcion": "Repasos de hechos registrados que hacen falta para optimizar los pesos de FSRS a la persona. Por debajo, valen los pesos por defecto de la librería.",
+  "valor": 400,
+  "seccion": ["2.5", "4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Decisión del dueño del 11-12-2026 (docs/tickets/specs-parametros-adaptativos.md). 400 era el mínimo del optimizador de Anki 24.04 (docs.ankiweb.net, preguntas frecuentes de FSRS); Anki 24.06.3 lo quitó y avisa de que con menos de unos cientos el ajuste es malo. Ningún ensayo del informe lo respalda (sección 2.5, sección 6): extrapolación del autor."
+}

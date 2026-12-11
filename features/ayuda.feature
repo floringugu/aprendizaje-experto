@@ -141,6 +141,20 @@ Característica: Ayuda adaptativa con retirada progresiva
         | 0,75   | 2     | 3       |
         | 0,80   | 1     | 0       |
 
+    @AYUD-2.8 @extrapolacion
+    Esquema del escenario: Cada objetivo usa el ritmo que le asignó el ajuste de parámetros
+      Dado que O1 tiene asignado un ritmo de <ritmo> pasos por ajuste (PLAN-6) y la configuración dice 1
+      Y que O1 tiene <antes> pasos retirados
+      Y que en la última semana la persona acertó <aciertos> de 20 problemas de O1
+      Cuando se ejecuta el bucle semanal
+      Entonces O1 tiene <después> pasos retirados
+
+      Ejemplos:
+        | ritmo | antes | aciertos | después |
+        | 2     | 0     | 20       | 2       |
+        | 2     | 3     | 12       | 1       |
+        | 1     | 0     | 20       | 1       |
+
   @AYUD-3 @evidencia-2.2 @evidencia-4 @extrapolacion
   Regla: Por defecto no se piden autoexplicaciones con los ejemplos resueltos
     Barbieri et al. (2023) observaron la interacción negativa en matemáticas. Aplicarla a otros

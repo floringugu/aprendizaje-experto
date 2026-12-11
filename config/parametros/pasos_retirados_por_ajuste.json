@@ -4,5 +4,5 @@
   "seccion": ["3", "2.3", "4"],
   "nivel_evidencia": "extrapolación del autor",
   "extrapolacion": true,
-  "nota": "La sección 3 dice «retirar pasos a medida que sube el rendimiento» y el bucle semanal de la sección 4 dice «si el acierto sin ayuda es alto, retirar ayuda; si cae, reintroducirla», sin dar ritmo. Retirar o devolver un paso por semana, empezando por los últimos, es decisión del autor."
+  "nota": "La sección 3 dice «retirar pasos a medida que sube el rendimiento» y el bucle semanal de la sección 4 dice «si el acierto sin ayuda es alto, retirar ayuda; si cae, reintroducirla», sin dar ritmo. Retirar o devolver un paso por semana, empezando por los últimos, es decisión del autor. Es también el valor de partida de la persona y el prior del ajuste (PLAN-5): se adapta a ella dentro de `rango_pasos_retirados_por_ajuste`."
 }

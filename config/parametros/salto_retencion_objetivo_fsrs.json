@@ -1,0 +1,8 @@
+{
+  "descripcion": "Cuánto se aparta de la retención objetivo actual de FSRS la variación al azar que se prueba con un objetivo, y lo máximo que se mueve el valor en un ciclo semanal.",
+  "valor": 0.02,
+  "seccion": ["2.2", "4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Decisión del dueño del 11-12-2026 (docs/tickets/specs-parametros-adaptativos.md). Extrapolación del autor: ningún estudio del informe fija el tamaño de la variación."
+}

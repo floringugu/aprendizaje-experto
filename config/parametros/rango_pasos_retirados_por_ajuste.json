@@ -1,0 +1,8 @@
+{
+  "descripcion": "Mínimo y máximo de pasos que puede retirar o devolver cada ajuste semanal de la ayuda al ajustarse a la persona.",
+  "valor": [1, 2],
+  "seccion": ["2.2", "4"],
+  "nivel_evidencia": "extrapolación del autor",
+  "extrapolacion": true,
+  "nota": "Decisión del dueño del 11-12-2026 (docs/tickets/specs-parametros-adaptativos.md). El informe no da ritmo de retirada de la ayuda (sección 3, sección 4); retirar o devolver un paso por semana ya era decisión del autor (`pasos_retirados_por_ajuste`) y dos es el doble."
+}
