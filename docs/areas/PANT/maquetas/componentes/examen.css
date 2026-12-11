@@ -75,6 +75,13 @@
     font-size: var(--texto-mini);
   }
 
+  /* El enlace de una fila de la lista de tareas, con la zona táctil mínima. */
+  .pregunta__nombre > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tactil);
+  }
+
   .marca--fallo {
     background: var(--fallo);
     color: var(--fallo-tinta);
@@ -102,7 +109,11 @@
     margin: 0;
   }
 
-  /* Barra sin valor: la IA está corrigiendo. */
+  /* Barra sin valor: la IA está corrigiendo. Dentro de un bloque (columna flex), sin `flex: none` el `flex-basis` de `.bucle__barra` la deja en 0 px de alto. */
+  .bloque > progress.bucle__barra {
+    flex: none;
+  }
+
   progress.bucle__barra:indeterminate {
     background: var(--linea-suave);
   }

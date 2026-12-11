@@ -3,7 +3,7 @@ fase: impl
 area: TARE
 depende: [tare-maqueta-practica]
 toca: [src/aplicacion/tare/practica.ts, src/aplicacion/tare/tareas.ts, src/aplicacion/tare/casos-de-tareas.ts, tests/unidad/aplicacion/tare/, src/interfaz/pantallas/tare-*.ts, src/interfaz/pantallas/tare/, src/aplicacion/pant/pantalla-hoy.ts, src/aplicacion/pant/pantallas.ts, src/interfaz/pantallas/pant-hoy.ts, src/interfaz/cliente/, src/interfaz/publico/estilo/componentes/, tests/unidad/interfaz/pantallas/tare-*.test.ts, tests/unidad/interfaz/pantallas/tare/, tests/unidad/interfaz/pantallas/pant-hoy.test.ts, tests/unidad/aplicacion/pant/, tests/unidad/interfaz/cliente/, docs/areas/TARE/maquetas/practica/, docs/tickets/tare-practica-pantallas.md, docs/tickets/tare-maqueta-practica.md, docs/deuda-diseno.md]
-estado: abierto
+estado: hecho
 ---
 # TARE: las pantallas de las tareas de práctica
 
