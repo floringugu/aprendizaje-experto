@@ -1,6 +1,7 @@
 import { aceptar, rechazar } from '../../aplicacion/comun/resultado.ts';
 import type { Resultado } from '../../aplicacion/comun/resultado.ts';
 import { CAUSA_SIN_TAREAS_POR_PRACTICAR } from '../../aplicacion/tare/practica.ts';
+import { estaEnBlanco } from '../../dominio/recu/abiertas.ts';
 import type { Pagina, PantallaWeb, PeticionDePantalla } from '../render/pantalla-web.ts';
 import { dominioYTarea, rutaDeLaTarea } from './tare/consulta.ts';
 import { empezarLaEntrega, entregaDe } from './tare/entregas.ts';
@@ -66,7 +67,7 @@ function entregarElTrabajo({ aplicacion, parametros }: PeticionDePantalla): stri
   }
   // «Entregar otra vez» no manda el campo: se usa el trabajo que el servidor recuerda de la entrega anterior.
   const trabajo = parametros.get('trabajo') ?? entregaDe(consulta.dominio, consulta.tarea)?.trabajo ?? '';
-  if (trabajo.trim() === '') {
+  if (estaEnBlanco(trabajo)) {
     return rutaDeLaTarea(RUTA_DE_LA_TAREA, consulta, { error: ERROR_EN_BLANCO });
   }
   empezarLaEntrega(aplicacion, { ...consulta, trabajo });

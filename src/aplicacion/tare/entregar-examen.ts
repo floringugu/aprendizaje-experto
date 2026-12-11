@@ -1,3 +1,4 @@
+import { proporcionDeAcierto } from '../../dominio/comun/porcentaje.ts';
 import type { AbiertaCorregida } from '../../dominio/tare/correccion-abierta.ts';
 import { aciertoDelExamen, corregirEntrega, finDelExamen } from '../../dominio/tare/examen-final.ts';
 import { enDominio, type Entorno, type Situacion } from '../comun/estado.ts';
@@ -128,13 +129,13 @@ export function devolverAPractica(entorno: Entorno, situacion: Situacion, entreg
   if (aprobado) return;
   for (const objetivo of objetivosFallados) {
     const delObjetivo = entregado.preguntas.filter((pregunta) => pregunta.objetivo === objetivo);
-    const { acertadas, cuentan } = aciertoDelExamen(delObjetivo, minimo).acierto;
+    const { acierto } = aciertoDelExamen(delObjetivo, minimo);
     situacion.estado.avance.cambiarDominado({
       fecha: entregado.entregadoEn,
       objetivo,
       dominado: false,
-      // Un objetivo fallado tiene preguntas que cuentan, así que `cuentan` no es 0.
-      acierto: acertadas / cuentan,
+      // Un objetivo fallado tiene preguntas que cuentan, así que no hay 0 / 0.
+      acierto: proporcionDeAcierto(acierto),
     });
   }
 }

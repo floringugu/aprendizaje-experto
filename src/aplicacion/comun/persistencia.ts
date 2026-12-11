@@ -1,3 +1,4 @@
+import { esRegistro } from '../../dominio/comun/guardas.ts';
 import { PASOS_DEL_BUCLE } from '../../dominio/bucl/pasos.ts';
 import type { ClavePaso } from '../../dominio/bucl/pasos.ts';
 import type { Fase } from '../../dominio/mast/fases.ts';
@@ -20,7 +21,6 @@ import {
   conFechaEnTexto,
   dentroDe,
   elementos,
-  esRegistro,
   falla,
   fecha,
   subregistro,

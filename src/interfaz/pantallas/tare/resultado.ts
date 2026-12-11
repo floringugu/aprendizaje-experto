@@ -5,6 +5,7 @@ import {
   type FilaDePregunta,
 } from '../../../aplicacion/pant/pantalla-examen.ts';
 import type { ResultadoDelExamen } from '../../../aplicacion/tare/examen-final.ts';
+import { porcentajeDeAcierto } from '../../../dominio/comun/porcentaje.ts';
 import { escapar } from '../../render/documento.ts';
 import { marcoDelExamen, rutaDelDominio } from './marco.ts';
 import { rutaDeLaCorreccion } from './correccion.ts';
@@ -17,7 +18,6 @@ const SALIDA_A_HOY = { href: '/', etiqueta: 'Volver al dominio' };
 const RUTA_DE_LA_PRACTICA = '/practica';
 const RUTA_DEL_NIVEL_EXPERTO = '/nivel-experto';
 const PRIMER_CRITERIO = 1;
-const CIEN = Number('100');
 // El espacio duro de la maqueta entre la cifra y el «%», para que no se parta en dos líneas.
 const ESPACIO_DURO = ' ';
 
@@ -30,8 +30,8 @@ export interface VistaDeResultado {
 
 /** «89 %», con espacio duro; el porcentaje entero de `acertadas` sobre `cuentan`, y 0 si no cuenta ninguna. */
 function textoDelPorcentaje(acertadas: number, cuentan: number): string {
-  // Sin preguntas que cuenten no hay división posible: 0 %.
-  const entero = cuentan === 0 ? 0 : Math.round((acertadas / cuentan) * CIEN);
+  // Sin preguntas que cuenten no hay división posible: `porcentajeDeAcierto` da 0 %.
+  const entero = porcentajeDeAcierto({ acertadas, cuentan });
   return `${String(entero)}${ESPACIO_DURO}%`;
 }
 

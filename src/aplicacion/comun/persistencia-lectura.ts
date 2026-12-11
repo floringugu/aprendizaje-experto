@@ -2,6 +2,8 @@
 // cargan y guardan una parte del progreso (`persistencia-autoexplicaciones.ts`). Cada lector lee `registro[propiedad]`,
 // que `prefijo` sitúa en el fichero; si falta o es de otro tipo, el fichero está mal.
 
+import { esRegistro } from '../../dominio/comun/guardas.ts';
+
 export const RUTA = 'progreso.json';
 
 /** Un objeto del JSON, ya sabido que es un objeto y no una lista, un texto o `null`. */
@@ -27,9 +29,6 @@ export function falla(prefijo: string, propiedad: string): never {
 
 /** El prefijo de lo que hay dentro de `propiedad`: el lugar de sus propiedades empieza por él. */
 export const dentroDe = (prefijo: string, propiedad: string): string => `${prefijo}${propiedad}.`;
-
-export const esRegistro = (valor: unknown): valor is Registro =>
-  typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 
 // Los lectores de una propiedad: `registro[propiedad]`, que `prefijo` sitúa en el fichero. Si falta o es de
 // otro tipo, el fichero está mal.

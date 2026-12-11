@@ -2,6 +2,7 @@
 // falta en las abiertas. Lo que depende del dominio (objetivos, proporción, enunciados vistos) lo mira
 // `comprobarExamen`, en `examen-final.ts`.
 
+import { esEnteroNoNegativo, esLista, esRegistro } from '../comun/guardas.ts';
 import { sinIndefinidos } from '../comun/sin-indefinidos.ts';
 import type {
   AbiertaDelExamen,
@@ -41,10 +42,6 @@ const ORDEN_DE_LAS_FALTAS: readonly CodigoDeFalta[] = [
   'criterio_sin_nivel_que_basta',
 ];
 
-// Una lista también es un `object` para JavaScript, pero el JSON de la IA no la admite donde va un objeto.
-const esRegistro = (valor: unknown): valor is Registro =>
-  typeof valor === 'object' && valor !== null && !Array.isArray(valor);
-const esLista = (valor: unknown): valor is readonly unknown[] => Array.isArray(valor);
 const esListaNoVacia = (valor: unknown): valor is readonly unknown[] => esLista(valor) && valor.length > 0;
 const esTexto = (valor: unknown): valor is string => typeof valor === 'string';
 // Un texto de solo espacios cuenta como vacío.
@@ -52,7 +49,6 @@ const esTextoNoVacio = (valor: unknown): valor is string => esTexto(valor) && va
 // `Number.isFinite` no convierte nada: un texto como «1» no es un número, y `Infinity` tampoco.
 const esNumero = (valor: unknown): valor is number => Number.isFinite(valor);
 const esPositivo = (valor: unknown): valor is number => esNumero(valor) && valor > 0;
-const esEnteroNoNegativo = (valor: unknown): valor is number => Number.isInteger(valor) && Number(valor) >= 0;
 
 export const falta = (codigo: CodigoDeFalta, pregunta?: string): Falta => sinIndefinidos({ codigo, pregunta });
 const faltasDe = (lectura: Leido<unknown>): readonly Falta[] => (lectura.ok ? [] : lectura.faltas);

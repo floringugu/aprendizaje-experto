@@ -1,4 +1,6 @@
 import type { CodigoDeFalta, ExamenPresentado, FaltaPresentada, ResultadoDelExamen } from '../tare/examen-final.ts';
+import { porcentajeDeAcierto } from '../../dominio/comun/porcentaje.ts';
+import { MS_POR_SEGUNDO, SEGUNDOS_POR_MINUTO } from '../../dominio/comun/unidades.ts';
 import { fechaEnEspanol } from './pantalla-examen-fechas.ts';
 
 // El modelo de las pantallas del examen final (TARE, ticket `tare-examen-pantallas`): lo que presentan los casos de
@@ -47,11 +49,8 @@ export interface ResumenDelExamen {
   readonly minutos: number;
 }
 
-// Constantes técnicas de tiempo y de porcentaje; como en `pantalla-bucle.ts`, los números sueltos no se escriben.
-const MS_POR_SEGUNDO = Number('1000');
-const SEGUNDOS_POR_MINUTO = Number('60');
+// Las unidades de tiempo y el porcentaje salen del dominio (`unidades.ts`, `porcentaje.ts`): aquí los números sueltos no se escriben.
 const SEGUNDOS_POR_HORA = SEGUNDOS_POR_MINUTO * SEGUNDOS_POR_MINUTO;
-const CIEN = Number('100');
 // Los minutos y los segundos del reloj llevan siempre dos cifras («0:48:05»).
 const CIFRAS_DEL_RELOJ = Number('2');
 const PREFIJO_DE_ETIQUETA = 'P';
@@ -103,8 +102,8 @@ function filaDelObjetivo(resultado: ResultadoDelExamen, objetivo: string): FilaD
     acertadas,
     cuentan,
     dudosas,
-    // Sin preguntas que cuenten no hay división posible: 0.
-    porcentaje: cuentan === 0 ? 0 : Math.round((acertadas / cuentan) * CIEN),
+    // Sin preguntas que cuenten no hay división posible: `porcentajeDeAcierto` da 0.
+    porcentaje: porcentajeDeAcierto({ acertadas, cuentan }),
     vuelveAPractica: resultado.objetivosFallados.includes(objetivo),
   };
 }
