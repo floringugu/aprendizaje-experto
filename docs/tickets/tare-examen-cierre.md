@@ -18,3 +18,9 @@ estado: abierto
 Sustituye a `tare-cierre` (descartado), que esperaba a `tare-evaluaciones` y `tare-pantallas`. Sigue esperando a `arnes-quitar-hora`, como `tare-cierre`, porque ese ticket escribe el paso de TARE-3.4.
 
 Espera también a `tare-practica-pantallas`: el dueño decidió el 08-12-2026 que las tareas de práctica tengan pantallas antes de cerrar TARE.
+
+## Decisiones del dueño (11-12-2026)
+
+1. **Se pagan las partidas pequeñas y locales** (repeticiones, código no obvio, nombres, tipos que admiten casos imposibles). **Se quedan anotadas, con su porqué, las que cambian el guardado o la arquitectura** (por ejemplo D-TARE-12, las faltas en un `Map` de la pantalla, y D-TARE-27, las correcciones de práctica solo en memoria). El PR dice cuáles se pagaron y cuáles se quedan.
+2. **Se corrigen los números repetidos de la tabla** de `docs/deuda-diseno.md` (D-TARE-3 y D-TARE-4 aparecen dos veces, líneas ~124-125 y ~135-136): se renumera o se une, sin perder ninguna partida.
+3. Las pantallas de la práctica (PR #310) ya están en `main`. Si este carril revisa o cambia pantallas, las comprueba con `agent-browser` (412 px, claro y oscuro) y pone las capturas en el PR: un PR de pantallas no se fusiona sin ellas.
