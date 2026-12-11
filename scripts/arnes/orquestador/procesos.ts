@@ -140,9 +140,12 @@ export async function prDelCarril(directorio: string): Promise<PrSegunGitHub | u
   return pr;
 }
 
-/** ¿Acaba «make juguete» con ✓ (código 0) en la carpeta principal? Tarda como make check. */
+/**
+ * ¿Acaba «make juguete» con ✓ (código 0) en la carpeta principal? Tarda como make check. Va por sh,
+ * como ejecutarObjetivo (comun/make.ts), pero sin bloquear la vuelta.
+ */
 export async function medirJuguete(principal: string): Promise<boolean> {
-  const proceso = spawn('make', ['juguete'], { cwd: principal, stdio: 'ignore' });
+  const proceso = spawn('sh', ['-c', 'make --no-print-directory juguete'], { cwd: principal, stdio: 'ignore' });
   const [codigo] = (await once(proceso, 'close')) as [number | null];
   return codigo === 0;
 }
