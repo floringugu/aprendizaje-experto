@@ -1,0 +1,18 @@
+---
+fase: aceptacion
+area: CALI
+depende: [specs-cali-siluetas, pant-pasos-iconos]
+toca: [tests/aceptacion/pasos/calibracion-tarjetas.ts, tests/aceptacion/soporte/calibracion.ts, config/en-rojo/CALI-6.4, docs/tickets/cali-acept-siluetas.md]
+estado: abierto
+---
+# CALI: el paso de CALI-6.4 con el nombre corto del objetivo
+
+**Qué:** escribe la definición del paso nuevo de CALI-6.4, «los textos de las siluetas empiezan por el nombre corto del objetivo y el grupo de ítems», en `tests/aceptacion/pasos/calibracion-tarjetas.ts`, donde está el de hoy (`:323`). Quita la definición antigua si ningún otro escenario la usa. El nombre del objetivo se fija con el paso común «que el objetivo {objetivo} se llama {texto}» de `tests/aceptacion/pasos/nombres-objetivos.ts` (`pant-pasos-iconos`), sin repetir sus ayudas (partida D-PANT-21). El escenario sigue en `config/en-rojo/CALI-6.4` y debe fallar en rojo hasta que `cali` le dé el nombre al título.
+
+**Hecho cuando:** CALI-6.4 tiene todos sus pasos y falla en rojo (`estado-aceptacion`), y la comprobación de la fase aceptacion da verde.
+
+**Leer primero:** el escenario CALI-6.4 tal como lo deja `specs-cali-siluetas` (`git grep -n "@CALI-6.4" -- features/calibracion.feature`); `tests/aceptacion/pasos/calibracion-tarjetas.ts:315-336`; `tests/aceptacion/pasos/nombres-objetivos.ts`; la partida D-PANT-21 de `docs/deuda-diseno.md`.
+
+## Por qué
+
+`specs-cali-siluetas` cambia el texto de CALI-6.4, y CALI está abierta con `cali-pasos` hecho, así que su paso queda sin casar hasta que un ticket de aceptación lo reescriba. Va aparte de `cali-acept-experimento-app`, que solo toca `experimento*.ts`: así los dos pueden tener carril a la vez (decisión del dueño, 12-12-2026, en `docs/tickets/cali.md`).
