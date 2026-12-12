@@ -53,10 +53,7 @@ export interface PlanificadorFsrs {
  * (INST-5). La fracción es la de un horizonte: cada horizonte tiene la suya.
  */
 export type ParametroAjustable =
-  | 'fraccion_1_semana'
-  | 'fraccion_1_ano'
-  | 'retencion_objetivo_fsrs'
-  | 'pasos_retirados_por_ajuste';
+  'fraccion_1_semana' | 'fraccion_1_ano' | 'retencion_objetivo_fsrs' | 'pasos_retirados_por_ajuste';
 
 /** Lo que se sortea la primera vez que la persona practica un objetivo, para uno de los parámetros que usa (PLAN-6). */
 export interface PeticionDeSorteo {
