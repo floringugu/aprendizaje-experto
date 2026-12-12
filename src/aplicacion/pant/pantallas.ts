@@ -210,8 +210,20 @@ export type ModeloDePantalla = ModeloDeHoy | ModeloDePractica | ModeloDeAjustes 
 
 export type NombreDePantalla = ModeloDePantalla['pantalla'];
 
+/**
+ * Desde dónde llega la petición (PANT-1.1, PANT-1.2): el servidor solo atiende al propio PC; un dispositivo que no lo es no ve
+ * ninguna pantalla. La decide el servidor por la dirección de quien pide.
+ */
+export type OrigenDeLaPeticion = 'propio_pc' | 'otro_dispositivo';
+
 interface PeticionPantalla {
-  /** El token que dio `emparejar`; sin él, o con uno que no está emparejado, se rechaza. */
+  /**
+   * Desde dónde llega: el propio PC ve las pantallas sin clave ni QR (PANT-1.1) y otro dispositivo se rechaza con la causa
+   * `otro_dispositivo` y sin nada del progreso (PANT-1.2). Provisional: mientras exista el emparejamiento, sin `desde` manda
+   * `dispositivo`; `pant-impl-sin-emparejamiento` lo quita, y con él `dispositivo`, y `desde` pasa a ser obligatorio.
+   */
+  readonly desde?: OrigenDeLaPeticion | undefined;
+  /** El token que dio `emparejar`; sin él, o con uno que no está emparejado, se rechaza. Se quita con el emparejamiento. */
   readonly dispositivo?: string | undefined;
   readonly pantalla: NombreDePantalla;
   /** El dominio de la pantalla que es de uno (`practica` y `progreso`); las demás no lo miran. */
@@ -231,7 +243,10 @@ export interface CasosDePantallas {
    * no (PANT-12.6), y sin darla por vista. Dice las semanas de las pruebas de retención que haya configuradas (MAST-7). Sin
    * dispositivo emparejado rechaza como `abrirPantalla`.
    */
-  tarjetaDeRangos(peticion: { readonly dispositivo?: string | undefined }): Resultado<string>;
+  tarjetaDeRangos(peticion: {
+    readonly desde?: OrigenDeLaPeticion | undefined;
+    readonly dispositivo?: string | undefined;
+  }): Resultado<string>;
   /**
    * Las fichas de las piezas pendientes del borrador del dominio, para la pantalla «Revisión del material»
    * (`fichasDelBorrador`, fichas-del-borrador.ts). No escribe nada. Rechaza con `campo` `dominio` el que no pasa

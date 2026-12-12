@@ -5,30 +5,17 @@ import type {
   NombreDePantalla,
 } from '../../../src/aplicacion/pant/pantallas.ts';
 import { presente } from './comprobar.ts';
+import { aTexto } from './externos.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 
-// Lo que comparten los pasos de PANT que abren una pantalla con el móvil emparejado: la clave del QR, el móvil y la pantalla.
+// Lo que comparten los pasos de PANT que abren una pantalla en el propio PC, sin QR ni clave (PANT-1.1): la pantalla y su dominio.
 
-/** La clave de un solo uso que lleva el texto del QR (`<dirección>/entrar?clave=<clave>`). */
-export function claveDelQr(texto: string): string {
-  return presente(new URL(texto).searchParams.get('clave') ?? undefined, 'la clave en el QR');
-}
-
-/** El móvil emparejado: si todavía no lo estaba, entra con la clave de un QR nuevo. */
-export function movilEmparejado(actual: Mundo): string {
-  if (actual.pantallas.movil === undefined) {
-    const app = actual.listo();
-    const qr = app.abrirEmparejamiento().texto;
-    actual.pantallas.movil = aceptado(app.emparejar({ clave: claveDelQr(qr) })).dispositivo;
-  }
-  return actual.pantallas.movil;
-}
-
-/** El modelo de una pantalla que pide el móvil emparejado; `dominio` es el de la que es de uno (`practica`). */
+/** El modelo de una pantalla que pide el propio PC; `dominio` es el de la que es de uno (`practica`). */
 export function modeloDePantalla(actual: Mundo, pantalla: NombrePantallaConDominio): ModeloDePantalla {
-  const dispositivo = movilEmparejado(actual);
-  return aceptado(actual.listo().abrirPantalla({ dispositivo, pantalla: pantalla.nombre, dominio: pantalla.dominio }));
+  return aceptado(
+    actual.listo().abrirPantalla({ desde: 'propio_pc', pantalla: pantalla.nombre, dominio: pantalla.dominio }),
+  );
 }
 
 /** Una pantalla y, si es de un dominio, cuál. */
@@ -50,19 +37,23 @@ export function aPantalla(nombre: string): NombreDePantalla {
 }
 
 /**
- * Pide una pantalla con el móvil emparejado y la guarda como lo último que se abrió. La Sesión de práctica y «Progreso» son de
+ * Pide una pantalla en el propio PC y la guarda como lo último que se abrió. La Sesión de práctica y «Progreso» son de
  * un dominio: el que diga el escenario y, si no dice ninguno, el del mundo. En los escenarios de MATE-10, abrir cualquier pantalla
  * del dominio hace además que la aplicación pida los nombres y los iconos que falten (provisional: lo decide `mate-iconos-datos`).
  */
 export function abrirPantalla(actual: Mundo, peticion: { nombre: string; dominio?: string }): void {
   const pantalla = peticion.nombre === 'Material' ? undefined : aPantalla(peticion.nombre);
-  const dispositivo = movilEmparejado(actual);
-  const dominio = pantalla === 'practica' || pantalla === 'progreso' ? (peticion.dominio ?? actual.dominio) : undefined;
+  const dominio = dominioDe(actual, pantalla, peticion.dominio);
   if (pantalla !== undefined) {
-    actual.pantallas.pantalla = actual.listo().abrirPantalla({ dispositivo, pantalla, dominio });
+    actual.pantallas.pantalla = actual.listo().abrirPantalla({ desde: 'propio_pc', pantalla, dominio });
     aceptado(actual.pantallas.pantalla);
   }
   pedirNombresAlAbrir(actual, peticion.dominio ?? actual.dominio);
+}
+
+/** El dominio de una pantalla que es de uno (`practica` y `progreso`): el que diga el escenario y, si no, el del mundo. */
+export function dominioDe(actual: Mundo, pantalla: NombreDePantalla | undefined, dominio?: string): string | undefined {
+  return pantalla === 'practica' || pantalla === 'progreso' ? (dominio ?? actual.dominio) : undefined;
 }
 
 /** Lanza la petición de nombres y de iconos sin esperarla: puede que la IA no conteste (MATE-10.8). */
@@ -91,4 +82,14 @@ export function progresoAbierto(actual: Mundo): ModeloDeProgreso {
     throw new Error(`La pantalla abierta es «${modelo.pantalla}», no la de «progreso»`);
   }
   return modelo;
+}
+
+/** Las causas con que el servidor rechaza lo que no atiende (PANT-1.2, PANT-1.3, PANT-1.5). */
+export const CAUSA_OTRO_DISPOSITIVO = 'otro_dispositivo';
+export const CAUSA_PRACTICA_EN_LA_APP = 'practica_en_la_app';
+
+/** El `progreso.json` del PC tal como está ahora, o `undefined` si todavía no hay ninguno. */
+export function progresoDelPc(actual: Mundo): string | undefined {
+  const bytes = actual.externos.ficheros.leer('progreso.json');
+  return bytes === undefined ? undefined : aTexto(bytes);
 }

@@ -2,19 +2,20 @@ import assert from 'node:assert/strict';
 import { Before, Given, Then, When } from '@cucumber/cucumber';
 import type { Preferencias, Tema } from '../../../src/aplicacion/pant/preferencias.ts';
 import { aFase, progresoCompleto, progresoDe, responder, siguienteRepaso } from '../soporte/acciones.ts';
-import { presente } from '../soporte/comprobar.ts';
+import { presente, rechazadoCon } from '../soporte/comprobar.ts';
 import { respuestaPara } from '../soporte/contenido.ts';
-import { filasDelDominio } from '../soporte/csv.ts';
+import { filasDelDominio, leerCsv } from '../soporte/csv.ts';
 import type { FilaCsv } from '../soporte/csv.ts';
-import { DIRECCION_DE_PRUEBA } from '../soporte/escenario-pantallas.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import { aPantalla, abrirPantalla, claveDelQr, movilEmparejado } from '../soporte/pantalla-abierta.ts';
+import { CAUSA_PRACTICA_EN_LA_APP, abrirPantalla, progresoDelPc } from '../soporte/pantalla-abierta.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { MS_POR_DIA, instanteUtc, soloFecha } from '../soporte/reloj.ts';
 
-// Pasos de «Servidor y pantallas» (PANT): el emparejamiento por QR, el progreso que sobrevive a un reinicio
-// del servidor y las preferencias. Todo pasa por los casos de uso de `Aplicacion` (docs/areas/PANT.md,
-// «Cómo se prueban las pantallas»).
+// Pasos de «Servidor y pantallas» (PANT): la web solo se abre en el propio PC y no deja practicar, la copia del progreso que
+// sube el móvil, que sobrevive a un reinicio del servidor, y las preferencias. Todo pasa por los casos de uso de
+// `Aplicacion` (docs/areas/PANT.md, «Cómo se prueban las pantallas»). Lo que el móvil practica lo preparan los pasos con los
+// casos de siempre, en la persona 0, y su copia es el `progreso.json` que deja (MOVI-5): la app del móvil todavía no existe
+// aquí, salvo `abrirAplicacionDelMovil` para PANT-2.2 y PANT-2.3.
 
 // La persona 0 de estos escenarios guarda su progreso en los ficheros de prueba; un reinicio es abrirla otra vez.
 Before({ tags: '@PANT' }, function (this: Mundo) {
@@ -23,140 +24,106 @@ Before({ tags: '@PANT' }, function (this: Mundo) {
 
 const TEMAS: Readonly<Record<string, Tema>> = { automático: 'automatico', claro: 'claro', oscuro: 'oscuro' };
 
-/** Una clave de 128 bits en base64url son 22 caracteres; en hexadecimal, 32. */
-const CLAVE_DE_UN_SOLO_USO = /^[A-Za-z0-9_-]{22,}$/;
-/** Con la forma de una clave de verdad, pero que no es la del QR. */
-const CLAVE_AJENA = 'A'.repeat('0123456789012345678901'.length);
 const HORA_DEL_REPASO = '09:00:00';
 
 function aTema(nombre: string): Tema {
   return presente(TEMAS[nombre], `ningún tema llamado «${nombre}»`);
 }
 
-function qrMostrado(actual: Mundo): string {
-  return presente(actual.pantallas.qr, 'ningún QR en el PC');
-}
-
 function abrirLaPantalla(nombre: string): void {
   abrirPantalla(mundo(), { nombre });
 }
 
-// --- PANT-1: sin emparejar no se entra -----------------------------------------------------------
+/** Lo que el móvil dejó practicado: la copia es el `progreso.json` entero (MOVI-5) y sube al servidor, que la guarda. */
+function subirLaCopia(actual: Mundo): void {
+  const copia = presente(progresoDelPc(actual), 'el progreso que practicó el móvil');
+  aceptado(actual.aplicacion().subirCopiaDelProgreso({ copia }));
+}
 
-Given('que el servidor está en marcha y el PC muestra un QR con una clave de un solo uso', () => {
-  const actual = mundo();
-  actual.preparar(() => {
-    actual.pantallas.qr = actual.aplicacion().abrirEmparejamiento().texto;
-  });
+function practicadoPorElMovil(actual: Mundo, cantidad: number, objetivo: string): void {
+  actual.contenido().asegurarItemsPorObjetivo(cantidad);
+  actual
+    .contenido()
+    .itemsDe(objetivo)
+    .slice(0, cantidad)
+    .forEach((item) => {
+      responder(actual, { item: item.id, correcta: true });
+    });
+}
+
+Given(
+  'que el móvil subió una copia del progreso con {int} intentos de {objetivo}',
+  (cantidad: number, objetivo: string) => {
+    const actual = mundo();
+    actual.preparar(() => {
+      practicadoPorElMovil(actual, cantidad, objetivo);
+      subirLaCopia(actual);
+    });
+  },
+);
+
+Given(
+  'que el móvil subió una copia del progreso con {int} intentos de {objetivo}, y {objetivo} dominado',
+  (cantidad: number, objetivo: string, dominado: string) => {
+    const actual = mundo();
+    actual.preparar(() => {
+      practicadoPorElMovil(actual, cantidad, objetivo);
+      dominarSinRepetir(actual, dominado);
+      subirLaCopia(actual);
+    });
+  },
+);
+
+When(
+  'la persona abre en el propio PC las pantallas {texto} y {texto} del dominio {texto}',
+  (primera: string, segunda: string, dominio: string) => {
+    const actual = mundo();
+    actual.listo();
+    [primera, segunda].forEach((nombre) => {
+      abrirPantalla(actual, { nombre, dominio });
+    });
+  },
+);
+
+When(
+  'llega al servidor la respuesta de {item} de {objetivo} con su confianza, sin que venga de una sincronización del móvil',
+  (item: string, objetivo: string) => {
+    const actual = mundo();
+    const app = actual.listo();
+    const delItem = actual.contenido().item(itemDelObjetivo(actual, item, objetivo));
+    actual.pantallas.rechazo = app.recibirRespuestaEnLaWeb({
+      dominio: actual.dominio,
+      item,
+      respuesta: respuestaPara(delItem, true),
+      confianza: actual.confianza,
+    });
+  },
+);
+
+Then('el servidor no la guarda', () => {
+  rechazadoCon(mundo().pantallas.rechazo, CAUSA_PRACTICA_EN_LA_APP);
 });
 
-When('se lee el texto del QR', () => {
-  const actual = mundo();
-  actual.listo();
-  qrMostrado(actual);
+Then('la copia del progreso sigue teniendo {int} intentos de {objetivo}', (cantidad: number, objetivo: string) => {
+  intentosDe(objetivo, cantidad);
 });
 
-Then('el texto es la dirección del servidor con la clave de un solo uso', () => {
-  const texto = qrMostrado(mundo());
-  assert.ok(texto.startsWith(`${DIRECCION_DE_PRUEBA}/entrar?clave=`), `El QR «${texto}» no lleva la dirección`);
-  assert.match(claveDelQr(texto), CLAVE_DE_UN_SOLO_USO);
-});
+Then(
+  'la copia del progreso sigue teniendo {int} intentos de {objetivo} y {objetivo} sigue dominado',
+  (cantidad: number, objetivo: string, dominado: string) => {
+    intentosDe(objetivo, cantidad);
+    assert.equal(progresoDe(mundo(), dominado).estado, 'dominado', `${dominado} ya no está dominado`);
+  },
+);
 
-When('un dispositivo sin emparejar pide la pantalla {texto}', (nombre: string) => {
-  const actual = mundo();
-  actual.pantallas.pantalla = actual.listo().abrirPantalla({ pantalla: aPantalla(nombre) });
-});
-
-Then('el servidor no se la muestra', () => {
-  const resultado = presente(mundo().pantallas.pantalla, 'ninguna respuesta a la pantalla pedida');
-  assert.equal(resultado.ok, false, 'El servidor mostró la pantalla a un dispositivo sin emparejar');
-});
-
-Then('la respuesta no contiene ningún dato del progreso', () => {
-  const actual = mundo();
-  const respuesta = JSON.stringify(actual.pantallas.pantalla);
-  const progreso = progresoCompleto(actual);
-  const datos = [actual.dominio, progreso.fase, ...progreso.objetivos.map((objetivo) => objetivo.objetivo)];
-  datos.forEach((dato) => {
-    assert.ok(!respuesta.includes(dato), `La respuesta lleva «${dato}»: ${respuesta}`);
-  });
-});
-
-When('un móvil entra con la clave del QR', () => {
-  const actual = mundo();
-  const app = actual.listo();
-  actual.pantallas.emparejamiento = app.emparejar({ clave: claveDelQr(qrMostrado(actual)) });
-});
-
-Then('el móvil queda emparejado', () => {
-  const actual = mundo();
-  const emparejamiento = presente(actual.pantallas.emparejamiento, 'ninguna respuesta al emparejar');
-  actual.pantallas.movil = aceptado(emparejamiento).dispositivo;
-});
-
-Then('puede pedir la pantalla {texto} sin repetir la clave', (nombre: string) => {
-  const actual = mundo();
-  const dispositivo = presente(actual.pantallas.movil, 'ningún móvil emparejado');
-  aceptado(actual.listo().abrirPantalla({ dispositivo, pantalla: aPantalla(nombre) }));
-});
-
-When('un móvil entra con una clave que no es la del QR', () => {
-  const actual = mundo();
-  const app = actual.listo();
-  assert.notEqual(claveDelQr(qrMostrado(actual)), CLAVE_AJENA);
-  actual.pantallas.emparejamiento = app.emparejar({ clave: CLAVE_AJENA });
-});
-
-Then('el móvil no queda emparejado', () => {
-  const resultado = presente(mundo().pantallas.emparejamiento, 'ninguna respuesta al emparejar');
-  assert.equal(resultado.ok, false, 'El servidor emparejó el móvil con una clave que no vale');
-});
-
-// El que no se emparejó no tiene token; si el servidor se lo hubiera dado, lo usaría.
-Then('no ve ninguna pantalla', () => {
-  const actual = mundo();
-  const emparejamiento = presente(actual.pantallas.emparejamiento, 'ninguna respuesta al emparejar');
-  const dispositivo = emparejamiento.ok ? emparejamiento.valor.dispositivo : undefined;
-  (['hoy', 'practica', 'ajustes', 'progreso'] as const).forEach((pantalla) => {
-    const resultado = actual.listo().abrirPantalla({ dispositivo, pantalla });
-    assert.equal(resultado.ok, false, `El servidor mostró la pantalla «${pantalla}»`);
-  });
-});
-
-Given('que un móvil se emparejó con la clave del QR', () => {
-  const actual = mundo();
-  actual.preparar(() => {
-    const clave = claveDelQr(qrMostrado(actual));
-    actual.pantallas.movil = aceptado(actual.aplicacion().emparejar({ clave })).dispositivo;
-  });
-});
-
-When('otro dispositivo entra con esa misma clave', () => {
-  const actual = mundo();
-  const app = actual.listo();
-  actual.pantallas.emparejamiento = app.emparejar({ clave: claveDelQr(qrMostrado(actual)) });
-});
-
-Then('el otro dispositivo no queda emparejado', () => {
-  const resultado = presente(mundo().pantallas.emparejamiento, 'ninguna respuesta al emparejar');
-  assert.equal(resultado.ok, false, 'El servidor emparejó un segundo dispositivo con la clave ya gastada');
-});
-
-// --- PANT-2: el progreso sobrevive a un reinicio del servidor -------------------------------------
+// --- PANT-2: la copia del progreso sobrevive a un reinicio del servidor ----------------------------
 
 Given(
   'que la persona respondió {int} ítems de {objetivo} y declaró su confianza en cada uno',
   (cantidad: number, objetivo: string) => {
     const actual = mundo();
     actual.preparar(() => {
-      actual.contenido().asegurarItemsPorObjetivo(cantidad);
-      actual
-        .contenido()
-        .itemsDe(objetivo)
-        .slice(0, cantidad)
-        .forEach((item) => {
-          responder(actual, { item: item.id, correcta: true });
-        });
+      practicadoPorElMovil(actual, cantidad, objetivo);
     });
   },
 );
@@ -172,7 +139,7 @@ function dominarSinRepetir(actual: Mundo, objetivo: string): void {
   aceptado(actual.aplicacion().evaluarObjetivo({ dominio: actual.dominio, objetivo }));
 }
 
-Given('que {ids} están dominados y la fase es {texto}', (objetivos: string[], fase: string) => {
+Given('que en la copia {ids} están dominados y la fase es {texto}', (objetivos: string[], fase: string) => {
   const actual = mundo();
   actual.preparar(() => {
     objetivos.forEach((objetivo) => {
@@ -180,6 +147,7 @@ Given('que {ids} están dominados y la fase es {texto}', (objetivos: string[], f
     });
     aceptado(actual.aplicacion().evaluarFase({ dominio: actual.dominio }));
     assert.equal(progresoCompleto(actual).fase, aFase(fase));
+    subirLaCopia(actual);
   });
 });
 
@@ -192,7 +160,7 @@ function itemDelObjetivo(actual: Mundo, item: string, objetivo: string): string 
 // Con SM-2 el primer acierto de un ítem de tipo «hecho» programa el repaso para el día siguiente (PLAN-2.1):
 // el reloj empieza el día anterior, antes que cualquier respuesta de la preparación.
 Given(
-  'que hay un repaso de {item} de {objetivo} programado para el {fecha}',
+  'que en la copia hay un repaso de {item} de {objetivo} programado para el {fecha}',
   (item: string, objetivo: string, fecha: string) => {
     const actual = mundo();
     const respuesta = new Date(instanteUtc(fecha, HORA_DEL_REPASO).getTime() - MS_POR_DIA);
@@ -204,13 +172,44 @@ Given(
   },
 );
 
-Given('que la persona responde {item} de {objetivo} y declara su confianza', (item: string, objetivo: string) => {
+/**
+ * La persona responde en la app del móvil, que abre en este momento; con la confianza declarada, el intento está completo
+ * (CALI-1.1) y se guarda antes de que vea el feedback. Presenta el ítem y recoge la respuesta, y la persona cierra la app
+ * antes de declarar la confianza si `conConfianza` es falso.
+ */
+function responderEnLaApp(item: string, objetivo: string, conConfianza: boolean): void {
   const actual = mundo();
   actual.preparar(() => {
     actual.contenido().asegurarItem(item, objetivo);
-    responder(actual, { item: itemDelObjetivo(actual, item, objetivo), correcta: true });
+    const app = actual.abrirLaApp();
+    actual.pantallas.app = app;
+    const dominio = actual.dominio;
+    if (actual.diagnosticoPrevio) {
+      aceptado(app.abrirDominio({ dominio }));
+      aceptado(app.terminarDiagnostico({ dominio }));
+    }
+    const peticion = { dominio, item: itemDelObjetivo(actual, item, objetivo), contexto: 'practica' } as const;
+    aceptado(app.presentarItem(peticion));
+    aceptado(app.responderItem({ ...peticion, respuesta: respuestaPara(actual.contenido().item(item), true) }));
+    if (conConfianza) {
+      aceptado(app.declararConfianza({ dominio, item, confianza: actual.confianza }));
+    }
   });
-});
+}
+
+Given(
+  'que la persona responde {item} de {objetivo} en la app y declara su confianza',
+  (item: string, objetivo: string) => {
+    responderEnLaApp(item, objetivo, true);
+  },
+);
+
+Given(
+  'que la persona responde {item} de {objetivo} en la app sin declarar su confianza',
+  (item: string, objetivo: string) => {
+    responderEnLaApp(item, objetivo, false);
+  },
+);
 
 // Presenta el ítem y recoge la respuesta, pero la persona cierra la aplicación antes de declarar la confianza.
 Given('que la persona responde {item} de {objetivo} sin declarar su confianza', (item: string, objetivo: string) => {
@@ -228,30 +227,47 @@ Given('que la persona responde {item} de {objetivo} sin declarar su confianza', 
   });
 });
 
-// El móvil ya estaba emparejado antes del reinicio, y por eso tiene que seguir emparejado después.
-function reiniciarElServidor(): void {
-  const actual = mundo();
-  movilEmparejado(actual);
-  actual.reiniciarServidor();
-}
-
-When('se reinicia el servidor', reiniciarElServidor);
-// El feedback lo muestra la app a quien responde, y el reinicio mata esa pantalla: solo hace falta que el ítem se respondiera.
-When('se reinicia el servidor sin que la persona haya visto el feedback de {item}', (item: string) => {
-  const actual = mundo();
-  actual.listo();
-  assert.ok(actual.intentos.has(item), `La persona no respondió ${item} antes del reinicio`);
-  reiniciarElServidor();
+When('se reinicia el servidor', () => {
+  mundo().reiniciarServidor();
 });
 When('la persona abre la pantalla {texto}', abrirLaPantalla);
 
+// El feedback lo muestra la app a quien responde, y cerrarla mata esa pantalla: solo hace falta que el ítem se respondiera.
+When('la app se cierra sin que la persona haya visto el feedback de {item}', (item: string) => {
+  const actual = mundo();
+  actual.listo();
+  assert.ok(actual.pantallas.app !== undefined, `La persona no respondió ${item} en la app`);
+  actual.pantallas.app = actual.abrirLaApp();
+});
+
+When('la app se cierra', () => {
+  const actual = mundo();
+  actual.listo();
+  actual.pantallas.app = actual.abrirLaApp();
+});
+
+/** Los intentos del dominio en `respuestas.csv`: los de la app del móvil si el escenario abrió una, y si no, los del PC. */
 function intentosRegistrados(): readonly FilaCsv[] {
-  return filasDelDominio(mundo(), 'respuestas.csv');
+  const actual = mundo();
+  const app = actual.pantallas.app;
+  if (app === undefined) {
+    return filasDelDominio(actual, 'respuestas.csv');
+  }
+  const csv = leerCsv(aceptado(app.exportarCsv({ fichero: 'respuestas.csv' })));
+  return csv.filas.filter((fila) => fila['dominio'] === actual.dominio);
 }
 
-Then('{objetivo} tiene {int} intento(s) registrado(s)', (objetivo: string, cantidad: number) => {
+function intentosDe(objetivo: string, cantidad: number): void {
   const delObjetivo = intentosRegistrados().filter((fila) => fila['objetivo'] === objetivo);
   assert.equal(delObjetivo.length, cantidad, `Intentos de ${objetivo}`);
+}
+
+Then('{objetivo} tiene {int} intento(s) registrado(s)', intentosDe);
+
+Then('{objetivo} tiene {int} intento(s) registrado(s) en la app', intentosDe);
+
+Then('{objetivo} no tiene ningún intento registrado en la app', (objetivo: string) => {
+  intentosDe(objetivo, 0);
 });
 
 Then('{ids} siguen dominados y la fase sigue siendo {texto}', (objetivos: string[], fase: string) => {
