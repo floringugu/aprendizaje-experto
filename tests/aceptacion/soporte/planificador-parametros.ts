@@ -10,12 +10,11 @@ import type {
 } from '../../../src/aplicacion/plan/parametros-adaptativos.ts';
 import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 import type { DiaOInstante } from './bucle-de-parametros.ts';
-import { ejecutarYTerminarElBucle, esperarAlSiguienteBucle, instanteDe } from './bucle-de-parametros.ts';
+import { ejecutarYTerminarElBucle, esperarAlSiguienteBucle } from './bucle-de-parametros.ts';
 import { esperarCasiIgual, presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 import { valoresComparados } from './parametros-ajustables.ts';
-import { MS_POR_DIA } from './reloj.ts';
 import { anotadoDe, anotarPruebas } from './pruebas-de-retencion.ts';
 import { actualDe } from './valores-de-la-persona.ts';
 
@@ -32,8 +31,6 @@ export type { DiaOInstante } from './bucle-de-parametros.ts';
 const MINIMO_DE_PRUEBAS = 'minimo_pruebas_por_brazo';
 const PRUEBAS_PARA_MOVER_DE_PRUEBA = 1;
 const TOLERANCIA = 1e-9;
-/** Lo que tarda una prueba de las que da `moverValorActual`: su práctica, la semana de espera y la prueba. */
-const DURACION_DE_UNA_PRUEBA_MS = 7 * MS_POR_DIA + 3 * 60 * 60 * 1000;
 
 /**
  * Lo que en una pantalla de estudio delata que hay valores ajustados: el nombre de un parámetro ajustable o de su ajuste
@@ -145,22 +142,16 @@ export function ejecutarElMovimiento(mundo: Mundo, peticion: PeticionDeMovimient
  * El valor actual de la persona se mueve a `hasta`, un salto por encima o por debajo del actual (el de partida mientras no se
  * haya movido): se da el dato que falte a los valores que se comparan (si el escenario ya anotó pruebas suficientes, no se toca)
  * y se ejecuta el bucle semanal. Si hubo que dar datos, el bucle corre con el mínimo de pruebas rebajado a una, porque esos datos
- * son una prueba por valor. Con `fecha`, ese bucle es el de ese día o instante; si hace falta dar datos, se hacen antes, con
- * el reloj atrasado lo que haga falta para que acaben antes de esa fecha.
+ * son una prueba por valor. Con `fecha`, ese bucle es el de ese día o instante: los datos se dan antes y el reloj solo avanza
+ * hasta esa fecha; si ya la pasó, falla.
  */
 export function moverValorActual(mundo: Mundo, peticion: PeticionDeMovimiento): void {
-  const { parametro, hasta, fecha } = peticion;
+  const { parametro, hasta } = peticion;
   const comparados = comparadosDe(mundo, parametro);
   if (esCasi(actualDe(mundo, parametro), hasta) || !comparados.some((valor) => esCasi(valor, hasta))) {
     throw new Error(
       `${parametro} no puede pasar de ${String(actualDe(mundo, parametro))} a ${String(hasta)}: solo salta a ${comparados.join(', ')}`,
     );
-  }
-  if (fecha !== undefined) {
-    const inicio = instanteDe(fecha).getTime() - (comparados.length + 1) * DURACION_DE_UNA_PRUEBA_MS;
-    if (mundo.reloj.ahora().getTime() > inicio) {
-      mundo.reloj.fijar(new Date(inicio));
-    }
   }
   const minimo = parametroNumerico(mundo.parametros, MINIMO_DE_PRUEBAS);
   const conMinimoRebajado = darLosDatosJustos(mundo, { parametro, hasta });

@@ -12,7 +12,6 @@ import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 
 const SEGUNDO_MS = 1000;
 /** Segundos de más antes de la optimización, para que ningún repaso caiga después de ella. */
-const MARGEN_EN_SEGUNDOS = 5;
 
 /** Las respuestas que la persona da a hechos: cuántas son primeros intentos y cuántos de ellos se reintentan en la sesión. */
 interface PeticionDeRepasos {
@@ -60,7 +59,6 @@ export function optimizarPesos(mundo: Mundo, peticion: { repasos: number; fecha:
   const ejecuciones = mundo.optimizadorFsrs.ejecuciones;
   const antes = ejecuciones.length;
   const nuevos = Math.max(0, repasos - mundo.planificadorFsrs.programaciones.length);
-  mundo.reloj.fijar(new Date(instante.getTime() - (nuevos + MARGEN_EN_SEGUNDOS) * SEGUNDO_MS));
   if (nuevos > 0) {
     registrarRepasos(mundo, { repasos: nuevos });
   }
