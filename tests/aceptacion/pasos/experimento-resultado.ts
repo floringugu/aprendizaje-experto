@@ -3,20 +3,20 @@ import { Given, Then, When } from '@cucumber/cucumber';
 import type { Mitad, ResultadoDelExperimento } from '../../../src/aplicacion/cali/experimento.ts';
 import type { ItemPresentado } from '../../../src/aplicacion/comun/sesiones.ts';
 import { ejecutarBucleSemanal, progresoDe } from '../soporte/acciones.ts';
-import { comoPalabra, repetirLaHistoria } from '../soporte/calibracion.ts';
+import { PERSONAS, comoPalabra, repetirLaHistoria } from '../soporte/calibracion.ts';
 import { presente } from '../soporte/comprobar.ts';
 import {
   OBJETIVO,
   avanzarHasta,
   confianzaEnLaPrueba,
   irAlDia,
+  pantallaDe,
   itemsPorExperimento,
   pedirEtapa,
   plan,
   seccion,
   seccionAbierta,
 } from '../soporte/experimento.ts';
-import type { Pantalla } from '../soporte/experimento.ts';
 import {
   comprobarTarjetaAbierta,
   cuentaDeTarjetas,
@@ -33,8 +33,6 @@ import type { AciertosDeTotal, CuentaDeEtiqueta } from '../soporte/tipos-de-tarj
 // cuentan para nada más). Los «Dado» anotan en el plan lo que ocurrió y los «Cuando» llevan el experimento hasta su
 // última etapa con `avanzarHasta`; los «Entonces» miran el resultado que devolvió la aplicación.
 
-const PANTALLAS: Readonly<Record<string, Pantalla>> = { Hoy: 'hoy', Ajustes: 'ajustes' };
-const PERSONAS = [0, 1];
 const CLAVES_DEL_ITEM_PRESENTADO = ['id', 'enunciado', 'opciones', 'entrada', 'objetivo', 'categoria', 'acciones'];
 const PUNTOS_DEL_AVISO = /(\d+(?:,\d+)?) puntos/;
 /** Lo que enseña el resultado y que no puede salir en ningún paso del bucle semanal (CALI-11.8). */
@@ -45,10 +43,6 @@ const presentadosEnLaPractica = new WeakMap<Mundo, readonly ItemPresentado[]>();
 
 function resultado(): ResultadoDelExperimento {
   return presente(plan(mundo()).resultado, 'el resultado del experimento');
-}
-
-function pantallaDe(nombre: string): Pantalla {
-  return presente(PANTALLAS[nombre], `la pantalla «${nombre}»`);
 }
 
 // --- CALI-11: lo que la persona hizo en el experimento -------------------------------------------------------
