@@ -53,6 +53,11 @@ export class FicherosDePrueba implements Ficheros {
     this.dominiosAprobados = dominiosAprobados;
   }
 
+  /** Deja el fichero como si nunca se hubiera escrito (el PC que arranca sin progreso, PANT-2.1). */
+  olvidar(ruta: string): void {
+    this.ficheros.delete(ruta);
+  }
+
   leer(ruta: string): Uint8Array | undefined {
     const guardado = this.ficheros.get(ruta);
     if (guardado !== undefined) {

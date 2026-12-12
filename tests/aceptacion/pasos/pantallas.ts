@@ -34,9 +34,14 @@ function abrirLaPantalla(nombre: string): void {
   abrirPantalla(mundo(), { nombre });
 }
 
-/** Lo que el móvil dejó practicado: la copia es el `progreso.json` entero y llega al servidor, que la guarda. */
+/**
+ * Lo que el móvil dejó practicado: la copia es el `progreso.json` entero y llega a un servidor que arranca sin progreso, así
+ * que lo que vea después solo puede venir de la copia.
+ */
 function subirLaCopia(actual: Mundo): void {
   const copia = presente(progresoDelPc(actual), 'el progreso que practicó el móvil');
+  actual.externos.ficheros.olvidar('progreso.json');
+  actual.reiniciarServidor();
   aceptado(actual.aplicacion().subirCopiaDelProgreso({ copia }));
 }
 
@@ -92,7 +97,7 @@ When(
     const actual = mundo();
     const app = actual.listo();
     const delItem = actual.contenido().item(itemDelObjetivo(actual, item, objetivo));
-    actual.pantallas.rechazo = app.recibirRespuestaEnLaWeb({
+    actual.ultimoResultado = app.recibirRespuestaEnLaWeb({
       dominio: actual.dominio,
       item,
       respuesta: respuestaPara(delItem, true),
@@ -102,7 +107,7 @@ When(
 );
 
 Then('el servidor no la guarda', () => {
-  rechazadoCon(mundo().pantallas.rechazo, CAUSA_PRACTICA_EN_LA_APP);
+  rechazadoCon(mundo().ultimoResultado, CAUSA_PRACTICA_EN_LA_APP);
 });
 
 Then('la copia del progreso sigue teniendo {int} intentos de {objetivo}', (cantidad: number, objetivo: string) => {
@@ -231,18 +236,20 @@ When('se reinicia el servidor', () => {
 When('la persona abre la pantalla {texto}( en el propio PC)', abrirLaPantalla);
 
 // El feedback lo muestra la app a quien responde, y cerrarla mata esa pantalla: solo hace falta que el ítem se respondiera.
-When('la app se cierra sin que la persona haya visto el feedback de {item}', (item: string) => {
+/** Cierra la app del móvil y la abre otra vez sobre los mismos ficheros. */
+function cerrarYAbrirLaApp(): Mundo {
   const actual = mundo();
   actual.listo();
-  assert.ok(actual.pantallas.app !== undefined, `La persona no respondió ${item} en la app`);
   actual.pantallas.app = actual.abrirLaApp();
+  return actual;
+}
+
+When('la app se cierra sin que la persona haya visto el feedback de {item}', (item: string) => {
+  assert.ok(mundo().pantallas.app !== undefined, `La persona no respondió ${item} en la app`);
+  cerrarYAbrirLaApp();
 });
 
-When('la app se cierra', () => {
-  const actual = mundo();
-  actual.listo();
-  actual.pantallas.app = actual.abrirLaApp();
-});
+When('la app se cierra', cerrarYAbrirLaApp);
 
 /** Los intentos del dominio en `respuestas.csv`: los de la app del móvil si el escenario abrió una, y si no, los del PC. */
 function intentosRegistrados(): readonly FilaCsv[] {
