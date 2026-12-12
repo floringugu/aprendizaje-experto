@@ -2,7 +2,7 @@
 fase: impl
 area: ARNES
 depende: []
-toca: [docs/plan.md, CLAUDE.md, package.json, package-lock.json, .claude/agents/implementador.md, .github/CODEOWNERS, .github/workflows/puerta.yml, .gitignore, Makefile, .dependency-cruiser.cjs, scripts/arnes/comun/guardia.ts, scripts/arnes/comun/worktrees.ts, scripts/arnes/comun/dependencias-npm.ts, scripts/arnes/comun/movil.ts, scripts/arnes/movil.ts, knip.json, tests/arnes/, docs/tickets/arnes-movil.md]
+toca: [docs/plan.md, CLAUDE.md, package.json, package-lock.json, .claude/agents/implementador.md, .github/CODEOWNERS, .github/workflows/puerta.yml, .gitignore, Makefile, .dependency-cruiser.cjs, scripts/arnes/comun/guardia.ts, scripts/arnes/comun/worktrees.ts, scripts/arnes/comun/dependencias-npm.ts, scripts/arnes/comun/movil.ts, scripts/arnes/movil.ts, scripts/arnes/area-juguete.ts, docs/deuda-diseno.md, knip.json, tests/arnes/, docs/tickets/arnes-movil.md]
 estado: hecho
 ---
 # ARNES: preparar el repositorio para la app del móvil en `movil/`

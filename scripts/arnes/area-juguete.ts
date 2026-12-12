@@ -8,6 +8,7 @@ import { ejecutarObjetivo } from './comun/make.ts';
 import { RAIZ } from './comun/raiz.ts';
 
 console.log('Añadiendo el área de juguete en un worktree temporal y pasando make check (tarda como make check)…');
-const medida = medirAreaDePrueba(RAIZ, AREA_DE_JUGUETE, (directorio) => ejecutarObjetivo(directorio, 'check'));
+// MOVIL= quita los pasos de movil/: el área de juguete no la toca, y el worktree no tiene su node_modules.
+const medida = medirAreaDePrueba(RAIZ, AREA_DE_JUGUETE, (directorio) => ejecutarObjetivo(directorio, 'check MOVIL='));
 console.log(medida.mensajes.join('\n'));
 process.exitCode = medida.ok ? 0 : 1;
