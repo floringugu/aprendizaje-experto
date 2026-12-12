@@ -62,7 +62,7 @@ Given('que la persona nunca ha empezado el experimento', () => {
 function mirarHoyPracticarYEjecutarElBucle(): void {
   const actual = mundo();
   const datos = plan(actual);
-  datos.pantalla = 'hoy';
+  abrirEnLaApp(actual, 'hoy');
   datos.vistas.push(seccion(actual, 'hoy'), iniciarSesionDePractica(actual));
   ejecutarBucleSemanal(actual);
   datos.vistas.push(actual.bucle.resultado);
