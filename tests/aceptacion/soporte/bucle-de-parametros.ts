@@ -34,13 +34,24 @@ export function esperarAlSiguienteBucle(mundo: Mundo): void {
   mundo.reloj.avanzarDias(DIAS_ENTRE_BUCLES);
 }
 
+/** El reloj de prueba solo avanza: si el instante ya pasó, el escenario pide algo que no puede darse. */
+function avanzarHasta(mundo: Mundo, instante: Date): void {
+  const ahora = mundo.reloj.ahora();
+  if (instante.getTime() < ahora.getTime()) {
+    throw new Error(
+      `El escenario pide el bucle semanal el ${instante.toISOString()}, pero el reloj ya va por ${ahora.toISOString()} y solo avanza`,
+    );
+  }
+  mundo.reloj.fijar(instante);
+}
+
 /**
- * Ejecuta el bucle semanal y lo termina. Con `fecha`, el reloj salta antes a ese día (a las 9:00) o a ese instante; sin ella, se
+ * Ejecuta el bucle semanal y lo termina. Con `fecha`, el reloj salta (hacia delante) antes a ese día (a las 9:00) o a ese instante; sin ella, se
  * ejecuta cuando está el reloj.
  */
 export function ejecutarYTerminarElBucle(mundo: Mundo, fecha?: DiaOInstante): void {
   if (fecha !== undefined) {
-    mundo.reloj.fijar(instanteDe(fecha));
+    avanzarHasta(mundo, instanteDe(fecha));
   }
   ejecutarBucleSemanal(mundo);
   terminarElBucle(mundo);
