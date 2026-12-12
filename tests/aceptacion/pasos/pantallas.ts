@@ -233,9 +233,9 @@ Given('que la persona responde {item} de {objetivo} sin declarar su confianza', 
 When('se reinicia el servidor', () => {
   mundo().reiniciarServidor();
 });
+
 When('la persona abre la pantalla {texto}( en el propio PC)', abrirLaPantalla);
 
-// El feedback lo muestra la app a quien responde, y cerrarla mata esa pantalla: solo hace falta que el ítem se respondiera.
 /** Cierra la app del móvil y la abre otra vez sobre los mismos ficheros. */
 function cerrarYAbrirLaApp(): Mundo {
   const actual = mundo();
@@ -244,6 +244,7 @@ function cerrarYAbrirLaApp(): Mundo {
   return actual;
 }
 
+// El feedback lo muestra la app a quien responde, y cerrarla mata esa pantalla: solo hace falta que el ítem se respondiera.
 When('la app se cierra sin que la persona haya visto el feedback de {item}', (item: string) => {
   assert.ok(mundo().pantallas.app !== undefined, `La persona no respondió ${item} en la app`);
   cerrarYAbrirLaApp();
