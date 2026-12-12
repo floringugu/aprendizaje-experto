@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { EstadoDeTarjeta } from '../../../src/aplicacion/bucl/bucle.ts';
-import { calibracionDelBucle, comoPalabra, siluetaConDibujo } from '../soporte/calibracion.ts';
+import { calibracionDelBucle, comoPalabra, inicioDelTitulo, siluetaConDibujo } from '../soporte/calibracion.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { filasDelDominio } from '../soporte/csv.ts';
 import { abrirLaTarjeta } from '../soporte/instrumentacion.ts';
@@ -320,9 +320,10 @@ Then('ningún texto de las pantallas contiene {textos} ni {texto}', (palabras: s
 });
 
 Then(
-  'las tarjetas se llaman {texto} y los textos de las siluetas empiezan por el objetivo y el grupo de ítems',
+  'las tarjetas se llaman {texto} y los textos de las siluetas empiezan por el nombre corto del objetivo y el grupo de ítems',
   (nombre: string) => {
-    const [conTarjetasVistas, conSiluetasVistas] = pantallasVistas(mundo());
+    const actual = mundo();
+    const [conTarjetasVistas, conSiluetasVistas] = pantallasVistas(actual);
     assert.ok(
       presente(conTarjetasVistas, 'la pantalla de las tarjetas').tarjetas.length > 0,
       `La primera pantalla no enseña ${nombre}`,
@@ -330,7 +331,12 @@ Then(
     const siluetas = presente(conSiluetasVistas, 'la pantalla de las siluetas').siluetas;
     assert.notEqual(siluetas.length, 0, 'La segunda pantalla no enseña siluetas');
     for (const silueta of siluetas) {
-      assert.match(silueta.titulo, new RegExp(`^${silueta.objetivo}, (?:ítems practicados|casos nuevos)`));
+      // El título es una parte aparte de la frase (decisión del dueño, 12-12-2026): no se exige la frase entera.
+      const inicios = inicioDelTitulo(actual, silueta);
+      assert.ok(
+        inicios.some((inicio) => silueta.titulo.startsWith(inicio)),
+        `El título «${silueta.titulo}» no empieza por ${inicios.map((inicio) => `«${inicio}»`).join(' ni ')}`,
+      );
     }
   },
 );

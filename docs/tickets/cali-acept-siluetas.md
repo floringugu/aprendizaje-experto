@@ -2,7 +2,7 @@
 fase: aceptacion
 area: CALI
 depende: [specs-cali-siluetas, pant-pasos-iconos]
-toca: [tests/aceptacion/pasos/calibracion-tarjetas.ts, tests/aceptacion/soporte/calibracion.ts, config/en-rojo/CALI-6.4, docs/tickets/cali-acept-siluetas.md]
+toca: [tests/aceptacion/pasos/calibracion-tarjetas.ts, tests/aceptacion/soporte/calibracion.ts, config/en-rojo/CALI-6.4, docs/tickets/cali-acept-siluetas.md, docs/tickets/specs-cali-siluetas.md]
 estado: abierto
 ---
 # CALI: el paso de CALI-6.4 con el nombre corto del objetivo
@@ -16,3 +16,7 @@ estado: abierto
 ## Por qué
 
 `specs-cali-siluetas` cambia el texto de CALI-6.4, y CALI está abierta con `cali-pasos` hecho, así que su paso queda sin casar hasta que un ticket de aceptación lo reescriba. Va aparte de `cali-acept-experimento-app`, que solo toca `experimento*.ts`: así los dos pueden tener carril a la vez (decisión del dueño, 12-12-2026, en `docs/tickets/cali.md`).
+
+## Decisiones del dueño (12-12-2026)
+
+- **El título de la silueta y la frase son partes aparte.** El paso de CALI-6.4 comprueba que el título empieza por el nombre corto del objetivo (O1, «Límites») y el grupo de ítems («Límites, ítems practicados»), sin exigir la frase entera; así no choca con CALI-6.2, que sigue comparando la frase. No cambia `features/`. Fuente: respuesta del dueño a la duda de `docs/tickets/specs-cali-siluetas.md` («¿El paso … dice el título o toda la frase de la silueta?»), que acepta su propuesta recomendada.
