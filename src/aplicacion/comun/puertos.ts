@@ -23,12 +23,16 @@ export interface EntradaFsrs {
   readonly calificacion: CalificacionFsrs;
   readonly retencionObjetivo: number;
   readonly ahora: Date;
+  /** Los pesos de la persona, si ya se optimizaron (PLAN-8); sin ellos, FSRS usa los de la librería. */
+  readonly pesos?: readonly number[];
 }
 
 export interface RecalculoFsrs {
   readonly tarjeta: unknown;
   readonly retencionObjetivo: number;
   readonly ahora: Date;
+  /** Como en `EntradaFsrs`. */
+  readonly pesos?: readonly number[];
 }
 
 export interface SalidaFsrs {
@@ -42,6 +46,51 @@ export interface PlanificadorFsrs {
   programar(entrada: EntradaFsrs): SalidaFsrs;
   /** Recalcula la fecha de un repaso pendiente con la configuración actual (paso 4 del bucle). */
   recalcular(entrada: RecalculoFsrs): SalidaFsrs;
+}
+
+/**
+ * Los cuatro parámetros de eficiencia que se ajustan a la persona (PLAN-5), con el nombre que llevan en las exportaciones
+ * (INST-5). La fracción es la de un horizonte: cada horizonte tiene la suya.
+ */
+export type ParametroAjustable =
+  | 'fraccion_1_semana'
+  | 'fraccion_1_ano'
+  | 'retencion_objetivo_fsrs'
+  | 'pasos_retirados_por_ajuste';
+
+/** Lo que se sortea la primera vez que la persona practica un objetivo, para uno de los parámetros que usa (PLAN-6). */
+export interface PeticionDeSorteo {
+  readonly parametro: ParametroAjustable;
+  readonly dominio: string;
+  readonly objetivo: string;
+  /** Los valores que caben en el rango, de menor a mayor: el actual y uno o dos de su alrededor (PLAN-6.3). */
+  readonly valores: readonly number[];
+}
+
+/**
+ * El azar del reparto de las variaciones (PLAN-6): la aplicación dice qué valores caben y el sorteo elige uno. Detrás de una
+ * interfaz para que los escenarios fijen el azar (PLAN-6.4) y sepan qué valor le tocó a cada objetivo.
+ */
+export interface SorteoDeValores {
+  /** Uno de `peticion.valores`, al azar y con la misma probabilidad para todos. */
+  elegir(peticion: PeticionDeSorteo): number;
+}
+
+/** Un repaso de un hecho tal como lo recibió FSRS: el primer intento de la sesión, con su calificación (PLAN-1). */
+export interface RepasoParaOptimizar {
+  readonly dominio: string;
+  readonly item: string;
+  readonly fecha: Date;
+  readonly calificacion: CalificacionFsrs;
+}
+
+/** El optimizador de los pesos de FSRS (PLAN-8): en producción, el de la librería de FSRS. */
+export interface OptimizadorFsrs {
+  /**
+   * Los pesos que mejor predicen esos repasos. Puede devolver algo que no sean 21 números válidos: lo comprueba la
+   * aplicación, que entonces conserva los anteriores (PLAN-8.6).
+   */
+  optimizar(repasos: readonly RepasoParaOptimizar[]): readonly number[];
 }
 
 /**

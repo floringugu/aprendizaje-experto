@@ -41,6 +41,8 @@ export function dependenciasDePrueba(ficheros: Ficheros, leer: () => ParametrosJ
     leerParametros: () => ({ ...PARAMETROS_DEL_PLANIFICADOR, ...leer() }),
     direccion: 'http://192.168.1.20:3000',
     planificadorFsrs: { programar: sinUso, recalcular: sinUso },
+    sorteo: { elegir: sinUso },
+    optimizadorFsrs: { optimizar: sinUso },
     leerIa: () => undefined,
     leerIaDeExamenes: () => undefined,
     libreOffice: { instalado: () => Promise.resolve(false), convertirAPdf: sinUso },
