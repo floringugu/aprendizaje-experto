@@ -59,7 +59,7 @@ Then('la respuesta no contiene ningún dato del progreso', () => {
 When('la persona pide en la web del PC {texto}', (practica: string) => {
   const actual = mundo();
   const app = actual.listo();
-  actual.pantallas.progresoAntes = huellaDelPc(actual);
+  actual.pantallas.huellaAntes = huellaDelPc(actual);
   actual.ultimoResultado = app.pedirPracticaEnLaWeb({
     practica: presente(PRACTICAS[practica], `ninguna práctica llamada «${practica}»`),
     dominio: actual.dominio,
@@ -72,5 +72,5 @@ Then('la web no se la ofrece', () => {
 
 Then('el progreso no cambia', () => {
   const actual = mundo();
-  assert.deepEqual(huellaDelPc(actual), actual.pantallas.progresoAntes);
+  assert.deepEqual(huellaDelPc(actual), actual.pantallas.huellaAntes);
 });

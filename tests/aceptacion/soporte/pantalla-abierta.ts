@@ -8,6 +8,7 @@ import { presente } from './comprobar.ts';
 import { aTexto } from './externos.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
+import type { HuellaDelPc } from './escenario-pantallas.ts';
 
 // Lo que comparten los pasos de PANT que abren una pantalla en el propio PC, sin QR ni clave (PANT-1.1): la pantalla y su dominio.
 
@@ -88,17 +89,15 @@ export function progresoAbierto(actual: Mundo): ModeloDeProgreso {
 export const CAUSA_OTRO_DISPOSITIVO = 'otro_dispositivo';
 export const CAUSA_PRACTICA_EN_LA_APP = 'practica_en_la_app';
 
-/** Todo lo que guarda el PC del progreso: `progreso.json` y `respuestas.csv`, tal como están ahora. */
-export function huellaDelPc(actual: Mundo): readonly (string | undefined)[] {
-  return [progresoDelPc(actual), textoDelPc(actual, 'respuestas.csv')];
-}
-
-function textoDelPc(actual: Mundo, ruta: string): string | undefined {
-  const bytes = actual.externos.ficheros.leer(ruta);
-  return bytes === undefined ? undefined : aTexto(bytes);
+export function huellaDelPc(actual: Mundo): HuellaDelPc {
+  return {
+    progreso: progresoDelPc(actual),
+    respuestas: aceptado(actual.listo().exportarCsv({ fichero: 'respuestas.csv' })),
+  };
 }
 
 /** El `progreso.json` del PC tal como está ahora, o `undefined` si todavía no hay ninguno. */
 export function progresoDelPc(actual: Mundo): string | undefined {
-  return textoDelPc(actual, 'progreso.json');
+  const bytes = actual.externos.ficheros.leer('progreso.json');
+  return bytes === undefined ? undefined : aTexto(bytes);
 }
