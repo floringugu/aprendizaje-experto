@@ -62,8 +62,7 @@ Given('que la persona nunca ha empezado el experimento', () => {
 function mirarHoyPracticarYEjecutarElBucle(): void {
   const actual = mundo();
   const datos = plan(actual);
-  abrirEnLaApp(actual, 'hoy');
-  datos.vistas.push(seccion(actual, 'hoy'), iniciarSesionDePractica(actual));
+  datos.vistas.push(abrirEnLaApp(actual, 'hoy'), iniciarSesionDePractica(actual));
   ejecutarBucleSemanal(actual);
   datos.vistas.push(actual.bucle.resultado);
 }
@@ -82,7 +81,6 @@ When(
 When('abre la pantalla {texto} de la app del móvil', (nombre: string) => {
   const actual = mundo();
   abrirEnLaApp(actual, pantallaDe(nombre));
-  seccionAbierta(actual);
 });
 
 Then('ni «Hoy», ni la sesión de práctica, ni ningún paso del bucle semanal mencionan el experimento', () => {
@@ -172,9 +170,8 @@ Given(
 );
 
 When('en la app del móvil la persona empieza el experimento', () => {
+  // Abrir «Ajustes» lee su sección y falla si no se puede abrir; los «Entonces» leen sus objetivos.
   abrirEnLaApp(mundo(), 'ajustes');
-  // Leer la sección hace fallar el paso si «Ajustes» no se puede abrir; los «Entonces» leen sus objetivos.
-  seccion(mundo(), 'ajustes');
 });
 
 Then('puede elegir entre {objetivo} y {objetivo}', (primero: string, segundo: string) => {
