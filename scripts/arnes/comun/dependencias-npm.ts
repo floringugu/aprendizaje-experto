@@ -1,24 +1,48 @@
 // Las órdenes de npm, pnpm y yarn que cambian dependencias o rehacen node_modules, para la guardia
 // (guardia.ts). Se niegan en todo el repositorio salvo para npm dentro de movil/, la app del móvil: tiene su
 // propio package.json y su propio node_modules en cada carril (docs/tickets/arnes-movil.md).
+// Se da por hecho que el directorio actual de Bash es la raíz del checkout.
 
-/** Las órdenes que cambian dependencias o rehacen node_modules (ci, prune, dedupe y rebuild también). */
-const SUBCOMANDOS = String.raw`install|i|add|uninstall|un|remove|rm|update|up|upgrade|link|ci|clean-install|install-clean|ic|cit|install-test|install-ci-test|prune|dedupe|ddp|rebuild|rb`;
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 
-/**
- * Lo que puede ir entre el gestor y la orden: --opción=valor, las opciones que llevan su valor aparte
- * (--prefix movil) y las que no llevan (--silent). Sin esto, «npm --prefix .. ci» se escaparía.
- */
-const OPCION_ANTES_DE_LA_ORDEN = String.raw`\s+(?:--?[\w-]+=\S+|--?(?:prefix|C|w|workspace|registry|loglevel|cache|userconfig)\s+\S+|--?[\w-]+)`;
-
-const ORDEN_DE_DEPENDENCIAS = new RegExp(
-  String.raw`\b(npm|pnpm|yarn)(?:${OPCION_ANTES_DE_LA_ORDEN})*\s+(?:${SUBCOMANDOS})\b`,
+/** Las órdenes que cambian dependencias o rehacen node_modules (ci, prune, dedupe y rebuild también), con sus alias. */
+const SUBCOMANDOS = new Set(
+  (
+    'install i in ins inst insta instal isnt isnta isntal isntall add uninstall un unlink ln remove rm r ' +
+    'update up upgrade udpate link ci clean-install install-clean ic cit sit install-test install-ci-test ' +
+    'prune dedupe ddp find-dupes rebuild rb import patch approve-builds'
+  ).split(' '),
 );
+
+/** Las órdenes que, aunque lleven detrás una palabra de SUBCOMANDOS, no cambian nada: es su argumento. */
+const ORDENES_QUE_NO_INSTALAN = new Set(
+  (
+    'run run-script rum urn exec dlx test tst start stop restart view info show ls list la ll config ' +
+    'help pack publish init create explain why outdated search whoami version'
+  ).split(' '),
+);
+
+/** Subórdenes que editan o arreglan dependencias: «audit fix», «pkg set». */
+const COMPUESTAS = /^(?:audit\s+fix|pkg\s+(?:set|delete))\b/;
+
+/** Cuántas palabras sin guion se miran tras el gestor: las opciones con valor (--omit dev) meten palabras de por medio. */
+const PALABRAS_MIRADAS = 4;
+
+const GESTOR = /\b(npm|pnpm|yarn)\b/g;
+
+const DIRECTORIO_MOVIL = String.raw`["']?(?:\.\/)?movil\/?["']?`;
+const CD_A_MOVIL = new RegExp(String.raw`^cd\s+${DIRECTORIO_MOVIL}$`);
+const ES_MOVIL = new RegExp(`^${DIRECTORIO_MOVIL}$`);
 
 /** El directorio de --prefix, --prefix=<dir> o -C <dir> de npm: dónde instala, sea cual sea el directorio actual. */
 const PREFIJO_DE_NPM = /(?:^|\s)(?:--prefix(?:=|\s+)|-C\s+)(\S+)/g;
 
-const CD_A_MOVIL = /^cd\s+["']?(?:\.\/)?movil\/?["']?$/;
+/**
+ * Subshells, llaves, sustituciones y variables de npm (npm_config_prefix=..) cambian dónde corre o instala una
+ * orden sin que se vea en ella: con cualquiera, no hay excepción.
+ */
+const ALTERA_EL_DIRECTORIO = /[(){}`]|\$\(|npm_config_/i;
 
 const MOTIVO =
   'Las dependencias las cambia el dueño: los carriles comparten el node_modules de la carpeta principal. ' +
@@ -28,31 +52,69 @@ const MOTIVO =
   'Solo dentro de movil/ se instala desde el carril, con npm (npm install --prefix movil <paquete> o ' +
   'cd movil && npm install <paquete>): cada carril tiene el node_modules de movil/ para él.';
 
-/** Por qué se niega el comando, o undefined si no cambia dependencias o solo lo hace dentro de movil/. */
-export function motivoDeLasDependencias(comando: string): string | undefined {
+/**
+ * Por qué se niega el comando, o undefined si no cambia dependencias o solo lo hace dentro de movil/.
+ * `checkout` es el del carril: «cd movil» solo vale si ya tiene su package.json (sin él, npm subiría al de la raíz).
+ */
+export function motivoDeLasDependencias(comando: string, checkout: string): string | undefined {
   // 2>&1 y >&2 no separan órdenes.
   const limpio = comando.replace(/\d*>&(\d+|-)/g, ' ');
-  // Con subshells, llaves o sustituciones no se sigue el directorio: solo vale --prefix.
-  const siguePorCd = !/[(){}`]/.test(limpio);
+  const hayExcepcion = !ALTERA_EL_DIRECTORIO.test(limpio);
+  const movilListo = existsSync(path.join(checkout, 'movil', 'package.json'));
+  // split con grupo de captura alterna orden y separador: los pares son órdenes, los impares, separadores.
   const partes = limpio.split(/(&&|\|\||[;|&\n])/);
   let enMovil = false;
   for (let indice = 0; indice < partes.length; indice += 2) {
-    const separador = partes[indice - 1];
     // El directorio solo pasa de una orden a la siguiente con &&: tras «cd movil; …» o «cd movil || …», si cd
     // falla, la orden siguiente corre en la raíz.
-    if (separador !== '&&') enMovil = false;
+    const heredado = partes[indice - 1] === '&&' && enMovil;
     const orden = (partes[indice] ?? '').trim();
-    if (CD_A_MOVIL.test(orden)) enMovil = siguePorCd;
-    else if (/^(cd|pushd|popd)\b/.test(orden)) enMovil = false;
-    const cambio = ORDEN_DE_DEPENDENCIAS.exec(orden);
-    if (cambio !== null && !(cambio[1] === 'npm' && instalaEnMovil(orden, enMovil))) return MOTIVO;
+    enMovil = directorioTrasLaOrden(orden, heredado, hayExcepcion && movilListo);
+    if (niegaLaOrden(orden, enMovil, hayExcepcion)) return MOTIVO;
   }
   return undefined;
 }
 
+/** Si la orden siguiente corre en movil/: «cd movil» entra, otro cd sale y el resto lo deja como estaba. */
+function directorioTrasLaOrden(orden: string, enMovil: boolean, puedeEntrar: boolean): boolean {
+  if (CD_A_MOVIL.test(orden)) return puedeEntrar;
+  return /^(cd|pushd|popd)\b/.test(orden) ? false : enMovil;
+}
+
+function niegaLaOrden(orden: string, enMovil: boolean, hayExcepcion: boolean): boolean {
+  return ordenesDeGestores(orden).some(
+    ({ gestor, resto }) =>
+      cambiaDependencias(gestor, resto) && !(gestor === 'npm' && hayExcepcion && instalaEnMovil(resto, enMovil)),
+  );
+}
+
+/** Cada gestor que aparece en la orden, con lo que va hasta el siguiente. */
+function ordenesDeGestores(orden: string): { gestor: string; resto: string }[] {
+  const encontrados = [...orden.matchAll(GESTOR)];
+  return encontrados.map((encontrado, indice) => ({
+    gestor: encontrado[1] ?? '',
+    resto: orden.slice(encontrado.index + encontrado[0].length, encontrados[indice + 1]?.index),
+  }));
+}
+
+function cambiaDependencias(gestor: string, resto: string): boolean {
+  if (gestor === 'yarn' && /^(?:\s+-.*)?$/.test(resto)) return true; // «yarn» a secas ya instala
+  const palabras = resto
+    .split(/\s+/)
+    .map((palabra) => palabra.replace(/^["'()`]+|["'()`]+$/g, ''))
+    .filter((palabra) => palabra !== '' && !palabra.startsWith('-') && !palabra.startsWith('@'))
+    .slice(0, PALABRAS_MIRADAS);
+  for (const [posicion, palabra] of palabras.entries()) {
+    if (ORDENES_QUE_NO_INSTALAN.has(palabra)) return false;
+    if (SUBCOMANDOS.has(palabra)) return true;
+    if (COMPUESTAS.test(palabras.slice(posicion).join(' '))) return true;
+  }
+  return false;
+}
+
 /** Con --prefix o -C manda el directorio que dice; sin ellos, el actual. */
-function instalaEnMovil(orden: string, enMovil: boolean): boolean {
-  const prefijos = [...orden.matchAll(PREFIJO_DE_NPM)].map(([, directorio]) => directorio);
+function instalaEnMovil(resto: string, enMovil: boolean): boolean {
+  const prefijos = [...resto.matchAll(PREFIJO_DE_NPM)].map(([, directorio]) => directorio ?? '');
   if (prefijos.length === 0) return enMovil;
-  return prefijos.every((directorio) => /^["']?(?:\.\/)?movil\/?["']?$/.test(directorio ?? ''));
+  return prefijos.every((directorio) => ES_MOVIL.test(directorio));
 }

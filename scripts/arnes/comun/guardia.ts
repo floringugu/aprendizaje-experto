@@ -164,7 +164,7 @@ function motivoFueraDelRepositorio(rutaReal: string, home: string): string | und
 export function motivoBloqueoBash(comando: string, contexto: ContextoGuardia): string | undefined {
   const prohibido = PATRONES_PROHIBIDOS.find(({ patron }) => patron.test(comando));
   if (prohibido !== undefined) return prohibido.motivo;
-  const dependencias = motivoDeLasDependencias(comando);
+  const dependencias = motivoDeLasDependencias(comando, contexto.checkout);
   if (dependencias !== undefined) return dependencias;
   if (mencionaHomeClaude(comando, contexto.home)) return MOTIVO_HOME_CLAUDE;
   const nombrado = carrilesAjenos(contexto).find((carril) =>

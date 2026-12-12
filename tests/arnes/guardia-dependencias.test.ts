@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { motivoBloqueoBash } from '../../scripts/arnes/comun/guardia.ts';
@@ -8,12 +9,18 @@ import { directorioTemporal } from './temporal.ts';
 // cada carril) y se niegan fuera. Las de la raíz las sigue cubriendo guardia.test.ts.
 const padre = directorioTemporal();
 const pasos = path.join(padre, 'principal-pasos');
+const sinMovil = path.join(padre, 'principal-sin-movil');
 const contexto: ContextoGuardia = {
   principal: path.join(padre, 'principal'),
-  carriles: [pasos],
+  carriles: [pasos, sinMovil],
   checkout: pasos,
   home: directorioTemporal(),
 };
+// Un carril con movil/ vacío, antes del primer package.json: «cd movil» no basta, npm subiría al de la raíz.
+const contextoSinMovil: ContextoGuardia = { ...contexto, checkout: sinMovil };
+mkdirSync(path.join(pasos, 'movil'), { recursive: true });
+writeFileSync(path.join(pasos, 'movil', 'package.json'), '{}');
+mkdirSync(path.join(sinMovil, 'movil'), { recursive: true });
 
 const SE_NIEGA = /comparten el node_modules/;
 
@@ -64,8 +71,41 @@ describe('motivoBloqueoBash: las dependencias de movil/', () => {
     'pnpm install --prefix movil',
     'cd movil && yarn add left-pad',
     'cd movil && pnpm dedupe',
+    // El prefijo o el directorio no se ven en la orden: sustituciones, variables y órdenes dentro de otras.
+    'echo --prefix movil $(npm ci)',
+    'npm run x --prefix movil $(npm install y)',
+    'npm exec --prefix movil -- npm ci',
+    'cd movil && npm_config_prefix=.. npm install left-pad',
+    'cd movil && export npm_config_prefix=.. && npm ci',
+    'cd movil && NPM_CONFIG_PREFIX=.. npm ci',
+    // Opciones con valor entre el gestor y la orden, alias y subórdenes que cambian dependencias.
+    'npm --omit dev ci',
+    'npm --tag x install left-pad',
+    'npm --otp 123 install',
+    'npm isntall left-pad',
+    'npm inst left-pad',
+    'npm r left-pad',
+    'npm audit fix',
+    'npm pkg set dependencies.x=1',
+    'npm find-dupes',
+    'pnpm import',
+    'yarn',
+    'yarn --frozen-lockfile',
+    'npx -y npm@10 ci',
+    '"npm" ci',
   ])('sigue negándolas fuera de movil/: %s', (comando) => {
     expect(motivoBloqueoBash(comando, contexto)).toMatch(SE_NIEGA);
+  });
+
+  it.each(['cd movil && npm install left-pad', 'cd movil && npm ci'])(
+    'niega «cd movil» mientras movil/ no tiene package.json: %s',
+    (comando) => {
+      expect(motivoBloqueoBash(comando, contextoSinMovil)).toMatch(SE_NIEGA);
+    },
+  );
+
+  it('con --prefix movil deja instalar aunque movil/ aún no tenga package.json', () => {
+    expect(motivoBloqueoBash('npm install --prefix movil left-pad', contextoSinMovil)).toBeUndefined();
   });
 
   it('al negarlas, dice que dentro de movil/ sí se instalan', () => {
@@ -77,6 +117,11 @@ describe('motivoBloqueoBash: las dependencias de movil/', () => {
     'npm --prefix movil run tipos',
     'cd movil && npm test',
     'npm run lint --prefix movil',
+    'npm view left-pad install',
+    'npm exec --prefix movil -- tsc',
+    'npm config set loglevel silent',
+    'pnpm dlx create-expo-app install',
+    'yarn run tipos',
   ])('deja pasar las órdenes que no tocan dependencias: %s', (comando) => {
     expect(motivoBloqueoBash(comando, contexto)).toBeUndefined();
   });
