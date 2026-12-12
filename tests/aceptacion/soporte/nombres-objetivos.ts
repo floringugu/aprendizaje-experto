@@ -8,7 +8,7 @@ import type { ObjetivoConNombre } from './nombres-iconos.ts';
 // icono en el contenido aprobado de prueba, que es donde los lee la aplicación (MATE-10), y quitarlos.
 
 /** El objetivo del contenido aprobado, con lo que MATE-10 le añade. */
-function objetivoAprobado(actual: Mundo, id: string): ObjetivoConNombre {
+export function objetivoAprobado(actual: Mundo, id: string): ObjetivoConNombre {
   return presente(
     actual.contenido().objetivos.find((objetivo) => objetivo.id === id),
     `el objetivo ${id} en contenido/${actual.dominio}.json`,

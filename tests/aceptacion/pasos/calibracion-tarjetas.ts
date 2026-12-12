@@ -332,11 +332,8 @@ Then(
     assert.notEqual(siluetas.length, 0, 'La segunda pantalla no enseña siluetas');
     for (const silueta of siluetas) {
       // El título es una parte aparte de la frase (decisión del dueño, 12-12-2026): no se exige la frase entera.
-      const inicios = inicioDelTitulo(actual, silueta);
-      assert.ok(
-        inicios.some((inicio) => silueta.titulo.startsWith(inicio)),
-        `El título «${silueta.titulo}» no empieza por ${inicios.map((inicio) => `«${inicio}»`).join(' ni ')}`,
-      );
+      const inicio = inicioDelTitulo(actual, silueta);
+      assert.ok(silueta.titulo.startsWith(inicio), `El título «${silueta.titulo}» no empieza por «${inicio}»`);
     }
   },
 );

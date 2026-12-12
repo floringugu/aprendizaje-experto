@@ -2,7 +2,7 @@
 fase: aceptacion
 area: CALI
 depende: [specs-cali-siluetas, pant-pasos-iconos]
-toca: [tests/aceptacion/pasos/calibracion-tarjetas.ts, tests/aceptacion/soporte/calibracion.ts, config/en-rojo/CALI-6.4, docs/tickets/cali-acept-siluetas.md, docs/tickets/specs-cali-siluetas.md]
+toca: [tests/aceptacion/pasos/calibracion-tarjetas.ts, tests/aceptacion/soporte/calibracion.ts, tests/aceptacion/soporte/nombres-objetivos.ts, config/en-rojo/CALI-6.4, docs/tickets/cali-acept-siluetas.md, docs/tickets/specs-cali-siluetas.md]
 estado: abierto
 ---
 # CALI: el paso de CALI-6.4 con el nombre corto del objetivo
