@@ -97,10 +97,14 @@ export function abrirAlmacen(carpeta: string, escribir: boolean): Almacen {
     },
     leerLaCola: () => leerCola(carpeta),
     rutaDelStream: (ticket) => {
-      const sello = new Date().toISOString().replaceAll(/[-:]|\.\d+Z$/g, '');
-      return path.join(carpeta, 'streams', `${ticket}-${sello}.tsv`);
+      return path.join(carpeta, 'streams', `${ticket}-${selloDeFecha(new Date())}.tsv`);
     },
   };
+}
+
+/** La fecha como sello para el nombre de un fichero: 20261212T001500. */
+export function selloDeFecha(fecha: Date): string {
+  return fecha.toISOString().replaceAll(/[-:]|\.\d+Z$/g, '');
 }
 
 function leerEstado(ruta: string, apartarSiEstaRoto: boolean): EstadoDelOrquestador {

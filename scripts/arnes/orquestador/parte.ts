@@ -110,12 +110,14 @@ export function streamsDesde(
   );
 }
 
-/** El último stream de cada cuenta en el diario, para su cuota. */
+/**
+ * El último stream de sesión de cada cuenta en el diario, para su cuota. Los de las preparaciones no
+ * cuentan: salen de «--output-format json», que no trae el «rate_limit_event» de la cuota.
+ */
 export function ultimoStreamDeCadaCuenta(diario: readonly Anotacion[]): Map<string, string> {
   const ultimos = new Map<string, string>();
   for (const anotacion of diario) {
-    if (anotacion.tipo === 'sesion' || anotacion.tipo === 'preparacion')
-      ultimos.set(anotacion.cuenta, anotacion.stream);
+    if (anotacion.tipo === 'sesion') ultimos.set(anotacion.cuenta, anotacion.stream);
   }
   return ultimos;
 }

@@ -18,7 +18,7 @@ export interface Opcion {
   readonly fuente: string;
 }
 
-/** La pregunta de una duda, preparada para entenderse sola, con 2 a 4 opciones. */
+/** La pregunta de una duda, preparada para entenderse sola, con sus opciones (OPCIONES, dudas.ts). */
 export interface Pregunta {
   readonly pregunta: string;
   readonly opciones: readonly Opcion[];
@@ -109,15 +109,21 @@ export function ticketsPorReanudar(cola: Cola): string[] {
   return [...cola.respondidas.keys()].filter((ticket) => !conPendientes.has(ticket));
 }
 
+/** Cada cuánto mira el servicio si el dueño ha respondido todo lo de un ticket (reanudacion.ts). */
+export const PASO_DE_LAS_RESPUESTAS_MS = 30 * 1000;
+
 /**
  * La frase con que el hijo se reanuda tras tus respuestas: cada entrada con la suya y, si alguna es
- * una duda, que la escriba en su ticket como «Respuesta (dueño, <fecha>): …». `fecha`, dd-mm-aaaa.
+ * una duda, que la escriba en su ticket como «Respuesta (dueño, <fecha>): …», con la fecha de `ahora`.
  */
-export function fraseDeLaRespuesta(respondidas: readonly Respondida[], fecha: string): string {
+export function fraseDeLaRespuesta(respondidas: readonly Respondida[], ahora: Date): string {
   const hayDudas = respondidas.some(({ entrada }) => entrada.clase === 'duda');
+  const fecha = fechaDelDia(ahora);
   return [
     'El dueño ha respondido a lo que esperaba en su cola:',
-    ...respondidas.map(({ entrada, respuesta }) => `- ${QUE[entrada.clase]} «${entrada.texto}»: ${respuesta}`),
+    ...respondidas.map(
+      ({ entrada, respuesta }) => `- ${ENTRADA_RESPONDIDA[entrada.clase]} «${entrada.texto}»: ${respuesta}`,
+    ),
     ...(hayDudas
       ? [
           `Escribe cada respuesta a una duda en las «## Dudas» de tu ticket, en su línea, como «Respuesta (dueño, ${fecha}): …», y commitea.`,
@@ -127,11 +133,18 @@ export function fraseDeLaRespuesta(respondidas: readonly Respondida[], fecha: st
   ].join('\n');
 }
 
-const QUE: Readonly<Record<Clase, string>> = {
+/** Cómo empieza, en la frase de la respuesta, cada clase de entrada antes de su texto. */
+const ENTRADA_RESPONDIDA: Readonly<Record<Clase, string>> = {
   duda: 'A tu duda',
   fallo: 'Al fallo',
-  'visto-bueno': 'Al visto bueno de tu PR,',
+  'visto-bueno': 'A la espera del visto bueno',
 };
+
+/** La fecha del día como la escriben los tickets: dd-mm-aaaa, con ceros. */
+export function fechaDelDia(ahora: Date): string {
+  const dos = (numero: number): string => String(numero).padStart(2, '0');
+  return `${dos(ahora.getDate())}-${dos(ahora.getMonth() + 1)}-${String(ahora.getFullYear())}`;
+}
 
 /** Cuánto lleva esperando: «3 min», «2 h», «1 d». */
 export function espera(desde: string, ahora: Date): string {
@@ -147,9 +160,18 @@ export function textoDeLaEntrada(entrada: EntradaDeLaCola, ahora: Date): string 
   if (entrada.pregunta === undefined) return `${cabecera}\n  ${entrada.texto}`;
   const opciones = entrada.pregunta.opciones.map(
     ({ texto, porque, fuente }, i) =>
-      `  ${String(i + 1)}. ${texto}${i === 0 ? ' (recomendada)' : ''}. Por qué: ${porque} Fuente: ${fuente}.`,
+      `  ${String(i + 1)}. ${texto}${i === 0 ? ' (recomendada)' : ''}. Por qué: ${sinPuntoFinal(porque)}. Fuente: ${fuente}.`,
   );
   return [cabecera, `  ${entrada.pregunta.pregunta}`, ...opciones].join('\n');
+}
+
+function sinPuntoFinal(texto: string): string {
+  return texto.trim().replace(/\.$/, '');
+}
+
+/** Las entradas que han entrado tras las `vistas` primeras líneas («vigilar», ordenes.ts). */
+export function entradasDesde(lineas: readonly LineaDeLaCola[], vistas: number): EntradaDeLaCola[] {
+  return lineas.slice(vistas).filter((linea): linea is EntradaDeLaCola => linea.tipo === 'entra');
 }
 
 // ---------------------------------------------------------------------------

@@ -53,6 +53,6 @@ export function instalarServicio(datos: DatosDelServicio): number {
     const resultado = spawnSync('systemctl', ['--user', ...argumentos], { stdio: 'inherit' });
     if (resultado.status !== 0) return 1;
   }
-  console.log(`En marcha: systemctl --user status ${NOMBRE_DEL_SERVICIO}; su diario, make manana.`);
+  console.log(`En marcha: systemctl --user status ${NOMBRE_DEL_SERVICIO}; el parte, make parte.`);
   return 0;
 }

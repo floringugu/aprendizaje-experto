@@ -9,8 +9,16 @@ import { leerDiario } from '../comun/diario-noche.ts';
 import { estadoDeLosTickets, prsAbiertos, situacionDelRepositorio } from '../comun/estado-tickets.ts';
 import type { Situacion } from '../comun/estado-tickets.ts';
 import { traerOrigen } from '../comun/ramas.ts';
-import { anotarEnLaCola, colaDe, entradaQueSeResponde, leerCola, textoDeLaEntrada } from './cola.ts';
-import { abrirAlmacen } from './estado.ts';
+import {
+  anotarEnLaCola,
+  colaDe,
+  entradasDesde,
+  entradaQueSeResponde,
+  leerCola,
+  PASO_DE_LAS_RESPUESTAS_MS,
+  textoDeLaEntrada,
+} from './cola.ts';
+import { abrirAlmacen, selloDeFecha } from './estado.ts';
 import type { EstadoDelOrquestador } from './estado.ts';
 import {
   cuotaDelStream,
@@ -22,7 +30,7 @@ import {
   ultimoStreamDeCadaCuenta,
 } from './parte.ts';
 import type { CarrilDelParte, CuotaDeCuenta } from './parte.ts';
-import { carpetaDeTokens, prsFusionadosDesde, servicioActivo, tokensDeLosHijos } from './procesos.ts';
+import { carpetaDeTokens, prsFusionadosDesde, servicioActivo, tokenDeGitHub, tokensDeLosHijos } from './procesos.ts';
 
 /** Cada cuánto mira «vigilar» si ha entrado algo en la cola. */
 const SONDEO_DE_LA_COLA_MS = 5000;
@@ -81,6 +89,21 @@ function cuotas(carpeta: string, estado: EstadoDelOrquestador): CuotaDeCuenta[] 
   });
 }
 
+/**
+ * gh con la cuenta de Claude, nunca con la del dueño que tenga por defecto: la de GH_TOKEN, que es la
+ * suya (CLAUDE.md), o, si no está, la del llavero, como el servicio.
+ */
+function ghConLaCuentaDeClaude(): boolean {
+  if ((process.env['GH_TOKEN'] ?? '') !== '') return true;
+  const token = tokenDeGitHub();
+  if (token === undefined) {
+    console.error('gh no tiene el token de floringugu757-lgtm: gh auth login con esa cuenta.');
+    return false;
+  }
+  process.env['GH_TOKEN'] = token;
+  return true;
+}
+
 /** «parte [--en-seco]»: calcula el parte, lo imprime y, salvo en seco, lo guarda en partes/. */
 export function ordenParte({
   principal,
@@ -91,6 +114,7 @@ export function ordenParte({
   carpeta: string;
   enSeco: boolean;
 }): number {
+  if (!ghConLaCuentaDeClaude()) return 1;
   const ahora = new Date();
   const anterior = ultimoParte(carpeta);
   const desde = desdeCuando(anterior?.fecha, ahora);
@@ -124,8 +148,10 @@ export function ordenParte({
 function guardarElParte(carpeta: string, parte: ParteGuardado): void {
   const partes = carpetaDePartes(carpeta);
   mkdirSync(partes, { recursive: true });
-  const sello = parte.fecha.replaceAll(/[-:]|\.\d+Z$/g, '');
-  writeFileSync(path.join(partes, `${sello}.json`), `${JSON.stringify(parte, undefined, 2)}\n`);
+  writeFileSync(
+    path.join(partes, `${selloDeFecha(new Date(parte.fecha))}.json`),
+    `${JSON.stringify(parte, undefined, 2)}\n`,
+  );
 }
 
 /**
@@ -144,7 +170,7 @@ export function ordenResponder({ carpeta, ticket, texto }: { carpeta: string; ti
   console.log(
     quedan > 0
       ? `Respuesta anotada a ${entrada.id}. A ${ticket} le quedan ${String(quedan)} por responder; el hijo sigue cuando las respondas todas.`
-      : `Respuesta anotada a ${entrada.id}. El orquestador reanuda a ${ticket} en menos de un minuto.`,
+      : `Respuesta anotada a ${entrada.id}. El orquestador reanuda a ${ticket} en ${String(PASO_DE_LAS_RESPUESTAS_MS / 1000)} segundos como mucho.`,
   );
   if (!servicioActivo())
     console.log('Aviso: el servicio del orquestador no está en marcha; el hijo seguirá cuando arranque.');
@@ -157,9 +183,7 @@ export async function ordenVigilar(carpeta: string): Promise<number> {
   for (;;) {
     await esperar(SONDEO_DE_LA_COLA_MS);
     const lineas = leerCola(carpeta);
-    for (const linea of lineas.slice(vistas)) {
-      if (linea.tipo === 'entra') console.log(textoDeLaEntrada(linea, new Date()));
-    }
+    for (const entrada of entradasDesde(lineas, vistas)) console.log(textoDeLaEntrada(entrada, new Date()));
     vistas = lineas.length;
   }
 }
