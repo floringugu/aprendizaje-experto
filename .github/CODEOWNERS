@@ -2,6 +2,8 @@
 # fusione. Gana la última línea que coincide. Las rutas sin dueño son la lista blanca de las fases impl y
 # aceptacion: un PR que solo toca esas se fusiona solo cuando pasa la CI. La configuración vuelve a tener dueño
 # dentro de ellas. config/en-rojo/ no tiene dueño y config/cerradas/ sí: cerrar un área espera su visto bueno.
+# movil/ (la app del móvil) es de la lista blanca, salvo sus package.json, sus package-lock.json y sus *.config.*;
+# las reglas de seguridad de Firestore (firebase/) tienen dueño.
 * @floringugu
 /src/
 /tests/unidad/
@@ -10,8 +12,11 @@
 /docs/tickets/
 /docs/deuda-diseno.md
 /config/en-rojo/
+/movil/
 **/package.json @floringugu
 **/tsconfig*.json @floringugu
 **/.prettierrc* @floringugu
 **/*.config.* @floringugu
 **/.npmrc @floringugu
+**/package-lock.json @floringugu
+/firebase/ @floringugu

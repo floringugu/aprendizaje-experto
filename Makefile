@@ -1,8 +1,9 @@
 # Comprobaciones del proyecto. El hook PreToolUse .claude/hooks/exigir-check-push.ts ejecuta la de la
 # fase antes de git push y gh pr create:
 #   make check             fase impl (por defecto): los pasos estáticos, la unidad con su cobertura de src/,
-#                          features/ y parámetros válidos, la aceptación de las áreas cerradas (regresión; no la
-#                          del área en curso) y la cobertura de los IDs
+#                          los tipos y los tests de movil/ si existe, features/ y parámetros válidos, la
+#                          aceptación de las áreas cerradas (regresión; no la del área en curso) y la cobertura
+#                          de los IDs
 #   make check-specs       fase specs (etapa 2): features/ y parámetros válidos
 #   make check-aceptacion  fase aceptacion (etapa 3): el área en curso falla en rojo y las cerradas, en verde
 #   make check-aceptacion-resto  lo que check-aceptacion añade a make check; la CI ejecuta make check y esto,
@@ -32,6 +33,10 @@
 # nuevas, antes de abrir varios carriles de la misma fase.
 
 ESTATICOS := tipos lint formato duplicacion codigo-muerto capas unidad tickets
+# Los tipos y los tests de movil/, la app del móvil: solo con movil/package.json (scripts/arnes/comun/movil.ts). Los pasa
+# make check, y con él la CI de cualquier fase y make cerrar-area; check-specs y check-aceptacion no, porque un carril
+# que no toca movil/ no tiene por qué instalar su node_modules.
+MOVIL := movil-tipos movil-unidad
 # Lo que check-aceptacion pasa y make check no.
 SOLO_ACEPTACION := estado-aceptacion
 
@@ -47,7 +52,7 @@ endef
 .PHONY: check check-specs check-aceptacion check-aceptacion-resto cerrar-area check-implementador mutacion fase abrir retirar rama orquestador orquestador-instalar parte bloqueos tickets tablero juguete instalar formatear
 
 check:
-	$(call ejecutar_pasos,$(ESTATICOS) specs aceptacion cobertura-ids)
+	$(call ejecutar_pasos,$(ESTATICOS) $(MOVIL) specs aceptacion cobertura-ids)
 
 check-specs:
 	$(call ejecutar_pasos,$(ESTATICOS) specs)
@@ -63,7 +68,7 @@ check-aceptacion-resto:
 # Es lo último antes de crear config/cerradas/<A> en el PR del cierre, que espera el visto bueno del dueño.
 cerrar-area:
 	@node scripts/arnes/comprobar-area.ts $(A)
-	$(call ejecutar_pasos,$(ESTATICOS) aceptacion-area cobertura-ids-area)
+	$(call ejecutar_pasos,$(ESTATICOS) $(MOVIL) aceptacion-area cobertura-ids-area)
 	@printf 'El PR del cierre crea config/cerradas/%s y no deja ningún %s-* en config/en-rojo/ (docs/plan.md §16).\n' "$(A)" "$(A)"
 
 # Sin codigo-muerto: cuando el implementador devuelve su encargo, la aplicación aún no usa las

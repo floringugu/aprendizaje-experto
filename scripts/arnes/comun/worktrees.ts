@@ -80,7 +80,8 @@ export function abrirWorktree(raiz: string, peticion: PeticionDeCarril): Resulta
   const rama = nombreDeRama({ fase, area, carril: nombre, numero: 1 });
   const crear = git(raiz, ['worktree', 'add', '--quiet', '--no-track', '-b', rama, directorio, RAMA_DE_ORIGEN]);
   if (crear.codigo !== 0) return falla(`git worktree add ha fallado:\n${crear.errores}`);
-  // node_modules está en .gitignore: cada carril usa el del directorio principal.
+  // node_modules está en .gitignore: cada carril usa el del directorio principal. El de movil/ no se enlaza:
+  // la app del móvil tiene su propio package.json, y cada carril instala el suyo (guardia.ts, dependencias-npm.ts).
   if (existsSync(path.join(raiz, 'node_modules'))) {
     symlinkSync(path.join(raiz, 'node_modules'), path.join(directorio, 'node_modules'));
   }

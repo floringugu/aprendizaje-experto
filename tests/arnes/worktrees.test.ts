@@ -62,6 +62,14 @@ describe('abrirWorktree', () => {
     expect(ajustes).toEqual({ model: modelo, effortLevel: esfuerzo });
   });
 
+  it('no enlaza el node_modules de movil/: cada carril instala el suyo', () => {
+    const raiz = principal();
+    mkdirSync(path.join(raiz, 'movil/node_modules'), { recursive: true });
+    const carril = abierto(raiz);
+    expect(existsSync(path.join(carril, 'movil/node_modules'))).toBe(false);
+    expect(lstatSync(path.join(carril, 'node_modules')).isSymbolicLink()).toBe(true);
+  });
+
   it('se niega sin área, con un nombre que no vale o con un área cerrada, y no crea nada', () => {
     const raiz = principal();
     expect(negativa(abrirWorktree(raiz, { ...PASOS, area: undefined }))).toMatch(/necesita área/);

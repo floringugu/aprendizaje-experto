@@ -15,6 +15,8 @@
     "codigo-muerto": "knip",
     "capas": "depcruise --config .dependency-cruiser.cjs .",
     "unidad": "vitest run --coverage",
+    "movil-tipos": "node scripts/arnes/movil.ts tipos",
+    "movil-unidad": "node scripts/arnes/movil.ts test",
     "aceptacion": "cucumber-js",
     "aceptacion-area": "cucumber-js --profile area",
     "cobertura-ids": "node scripts/arnes/cobertura-ids.ts",

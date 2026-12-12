@@ -5,7 +5,8 @@
 #              así que conserva el nombre: falla si cualquiera de los dos no acaba en success, también si se salta o
 #              se cancela (un check exigido «skipped» cuenta como aprobado en GitHub).
 #   comprobar  make check con la fase y el área de la rama y, en un PR, lo que el objetivo de su fase añade a make
-#              check (ci.ts resto), sin repetir los pasos de make check
+#              check (ci.ts resto), sin repetir los pasos de make check. Si hay movil/, instala su node_modules
+#              aparte y make check pasa sus tipos y sus tests
 #   mutacion   make mutacion (docs/plan.md §9), incremental desde el fichero que guardó el último push a main
 # Cada job instala lo que necesita. node_modules va en la caché de Actions con una clave que lleva el hash de
 # package-lock.json, la versión de Node y el sistema: si la encuentra, no hay instalación. Ningún script de instalación
@@ -92,6 +93,17 @@ jobs:
           key: modulos-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
       - if: steps.modulos.outputs.cache-hit != 'true'
         run: npm ci
+      # La app del móvil (movil/) tiene su propio package.json y su propio node_modules, con su caché: make check pasa
+      # sus tipos y sus tests (scripts/arnes/comun/movil.ts) si existe. Sin movil/package-lock.json no hay nada que
+      # instalar.
+      - id: modulos-movil
+        if: hashFiles('movil/package-lock.json') != ''
+        uses: actions/cache@v6
+        with:
+          path: movil/node_modules
+          key: modulos-movil-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('movil/package-lock.json') }}
+      - if: hashFiles('movil/package-lock.json') != '' && steps.modulos-movil.outputs.cache-hit != 'true'
+        run: npm ci --prefix movil
       # src/aplicacion/mate/texto-pdf.ts llama al pdftotext de Poppler, un programa del sistema (plan §0, «Texto
       # de un PDF»): sin él fallan los tests y los escenarios que leen un PDF.
       - run: sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
