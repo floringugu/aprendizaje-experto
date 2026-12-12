@@ -9,7 +9,7 @@ import { leerCsv } from './csv.ts';
 import type { FilaCsv } from './csv.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
-import { objetivoAprobado } from './nombres-objetivos.ts';
+import { objetivoDelContenidoDePrueba } from './nombres-objetivos.ts';
 import { instanteUtc } from './reloj.ts';
 import { iniciarSesionDePractica } from './sesion.ts';
 
@@ -107,7 +107,10 @@ const GRUPO_EN_EL_TITULO: Readonly<Record<GrupoDeItems, string>> = {
 
 /** Así empieza el título de una silueta: el nombre corto de su objetivo, una coma y su grupo de ítems (CALI-6.4). */
 export function inicioDelTitulo(mundo: Mundo, silueta: Pick<Silueta, 'objetivo' | 'grupo'>): string {
-  const nombre = presente(objetivoAprobado(mundo, silueta.objetivo).nombre, `el nombre corto de ${silueta.objetivo}`);
+  const nombre = presente(
+    objetivoDelContenidoDePrueba(mundo, silueta.objetivo).nombre,
+    `el nombre corto de ${silueta.objetivo}`,
+  );
   return `${nombre}, ${GRUPO_EN_EL_TITULO[silueta.grupo]}`;
 }
 
