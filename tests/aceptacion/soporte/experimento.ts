@@ -34,7 +34,7 @@ export type Etapa = 'preparado' | 'empezado' | 'estudiado' | 'terminado';
 const ORDEN: readonly Etapa[] = ['preparado', 'empezado', 'estudiado', 'terminado'];
 export type Pantalla = 'hoy' | 'ajustes';
 
-/** La pantalla del experimento que la persona nombra en el feature; falla si no es «Hoy» ni «Ajustes». */
+/** Estrecha `aPantalla` a las dos pantallas de la app que llevan el experimento; falla con cualquier otra. */
 export function pantallaDe(nombre: string): Pantalla {
   const pantalla = aPantalla(nombre);
   assert.ok(pantalla === 'hoy' || pantalla === 'ajustes', `La pantalla «${nombre}» no tiene experimento`);
@@ -148,9 +148,10 @@ export function pantallaAbierta(mundo: Mundo): Pantalla {
   return abierta?.ok === true && abierta.valor.pantalla === 'hoy' ? 'hoy' : 'ajustes';
 }
 
-/** La persona abre esa pantalla de la app del móvil: los pasos siguientes leen su sección. */
-export function abrirEnLaApp(mundo: Mundo, pantalla: Pantalla): void {
+/** La persona abre esa pantalla de la app del móvil y lee su sección: el paso falla si la pantalla no se abre. */
+export function abrirEnLaApp(mundo: Mundo, pantalla: Pantalla): SeccionDeExperimento {
   plan(mundo).pantalla = pantalla;
+  return seccion(mundo, pantalla);
 }
 
 /** La sección de la pantalla que la persona tiene abierta. */

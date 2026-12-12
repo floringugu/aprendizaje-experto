@@ -255,8 +255,8 @@ export function comoPalabra(palabra: string): RegExp {
   return new RegExp(`(?<![\\p{L}])${palabra}(?![\\p{L}])`, 'iu');
 }
 
-/** Las dos personas de los escenarios que comparan una con otra (CALI-3, INST-4.1). */
-export const PERSONAS = [0, 1];
+/** Las dos personas de los escenarios que comparan una con otra (CALI-3, CALI-12, INST-4.1). */
+export const PERSONAS: readonly number[] = [0, 1];
 
 /** La confianza con la que las dos personas responden su historia, alta para que haya tarjetas por abrir. */
 const CONFIANZA_DE_LA_HISTORIA = 90;

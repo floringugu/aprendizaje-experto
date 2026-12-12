@@ -4,7 +4,7 @@ import { presente } from './comprobar.ts';
 import type { Mundo } from './mundo.ts';
 import type { ObjetivoConNombre } from './nombres-iconos.ts';
 
-// Lo que comparten los escenarios que nombran un objetivo (PANT-11 y PANT-14, BUCL-4, CALI-8.3 y 11.10): dejar el nombre y el
+// Lo que comparten los escenarios que nombran un objetivo (PANT-11 y PANT-14, BUCL-4, CALI-6.4, 8.3 y 11.10): dejar el nombre y el
 // icono en el contenido aprobado de prueba, que es donde los lee la aplicación (MATE-10), y quitarlos.
 
 /** El objetivo del contenido aprobado de prueba (en memoria, no el de disco), con lo que MATE-10 le añade. */
@@ -17,7 +17,7 @@ export function objetivoDelContenidoDePrueba(actual: Mundo, id: string): Objetiv
 
 /** Deja `cambios` en el objetivo aprobado y apunta qué id lleva cada nombre. */
 function cambiarAprobado(actual: Mundo, id: string, cambios: { nombre?: string; icono?: string }): void {
-  objetivoDelContenidoDePrueba(actual, id);
+  objetivoDelContenidoDePrueba(actual, id); // falla si el objetivo no existe
   const cambiosAlObjetivo: Partial<ObjetivoConNombre> = cambios;
   actual.contenido().cambiarObjetivo(id, cambiosAlObjetivo);
   if (cambios.nombre !== undefined) {
