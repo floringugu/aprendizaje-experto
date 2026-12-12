@@ -453,9 +453,10 @@ Característica: Calibración de la confianza
     @CALI-6.4 @evidencia-2.5 @extrapolacion
     Escenario: Los textos de las pantallas hablan de los ítems, no de la persona
       Dado que la persona tiene siluetas y tarjetas por enseñar
+      Y que el objetivo O1 se llama «Límites»
       Cuando ve las dos pantallas de calibración, una en cada bucle
       Entonces ningún texto de las pantallas contiene «fallas», «fallaste», «eres», «sabes», «te equivocas» ni «fracaso»
-      Y las tarjetas se llaman «tarjetas» y los textos de las siluetas empiezan por el objetivo y el grupo de ítems
+      Y las tarjetas se llaman «tarjetas» y los textos de las siluetas empiezan por el nombre corto del objetivo y el grupo de ítems
 
   @CALI-7 @evidencia-2.5 @extrapolacion
   Regla: El experimento es opcional: solo se ofrece en «Ajustes» de la app del móvil y la aplicación nunca lo propone

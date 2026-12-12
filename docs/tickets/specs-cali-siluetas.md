@@ -3,7 +3,7 @@ fase: specs
 area: CALI
 depende: []
 toca: [features/calibracion.feature, config/en-rojo/CALI-6.4, docs/tickets/specs-cali-siluetas.md]
-estado: abierto
+estado: hecho
 ---
 # CALI: las siluetas de la calibración empiezan por el nombre corto del objetivo (CALI-6.4)
 
