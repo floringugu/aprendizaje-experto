@@ -4,7 +4,8 @@
 // «responder» anota la respuesta a la entrada más antigua del ticket; cuando el ticket ya no tiene
 // ninguna sin responder, el orquestador le pasa las respuestas al hijo con «--resume» y lo apunta.
 // Al retirar el carril, sus entradas salen de la cola. Escriben el servicio y la orden «responder»,
-// cada uno su clase de línea: con líneas cortas añadidas, no se pisan.
+// cada uno su clase de línea: con líneas cortas añadidas, no se pisan. Lo que lee el dueño y la frase
+// del hijo están en textos-de-la-cola.ts.
 import path from 'node:path';
 import { anotarLinea, leerLineas } from '../comun/jsonl.ts';
 
@@ -18,7 +19,7 @@ export interface Opcion {
   readonly fuente: string;
 }
 
-/** La pregunta de una duda, preparada para entenderse sola, con sus opciones (OPCIONES, dudas.ts). */
+/** La pregunta de una duda, preparada para entenderse sola, con sus opciones (NUMERO_DE_OPCIONES, dudas.ts). */
 export interface Pregunta {
   readonly pregunta: string;
   readonly opciones: readonly Opcion[];
@@ -107,66 +108,6 @@ export function entradaQueSeResponde(cola: Cola, ticket: string): EntradaDeLaCol
 export function ticketsPorReanudar(cola: Cola): string[] {
   const conPendientes = new Set(cola.pendientes.map(({ ticket }) => ticket));
   return [...cola.respondidas.keys()].filter((ticket) => !conPendientes.has(ticket));
-}
-
-/** Cada cuánto mira el servicio si el dueño ha respondido todo lo de un ticket (reanudacion.ts). */
-export const PASO_DE_LAS_RESPUESTAS_MS = 30 * 1000;
-
-/**
- * La frase con que el hijo se reanuda tras tus respuestas: cada entrada con la suya y, si alguna es
- * una duda, que la escriba en su ticket como «Respuesta (dueño, <fecha>): …», con la fecha de `ahora`.
- */
-export function fraseDeLaRespuesta(respondidas: readonly Respondida[], ahora: Date): string {
-  const hayDudas = respondidas.some(({ entrada }) => entrada.clase === 'duda');
-  const fecha = fechaDelDia(ahora);
-  return [
-    'El dueño ha respondido a lo que esperaba en su cola:',
-    ...respondidas.map(
-      ({ entrada, respuesta }) => `- ${ENTRADA_RESPONDIDA[entrada.clase]} «${entrada.texto}»: ${respuesta}`,
-    ),
-    ...(hayDudas
-      ? [
-          `Escribe cada respuesta a una duda en las «## Dudas» de tu ticket, en su línea, como «Respuesta (dueño, ${fecha}): …», y commitea.`,
-        ]
-      : []),
-    'Sigue con el ticket hasta abrir su PR, sin activar su fusión automática: la activa el orquestador.',
-  ].join('\n');
-}
-
-/** Cómo empieza, en la frase de la respuesta, cada clase de entrada antes de su texto. */
-const ENTRADA_RESPONDIDA: Readonly<Record<Clase, string>> = {
-  duda: 'A tu duda',
-  fallo: 'Al fallo',
-  'visto-bueno': 'A la espera del visto bueno',
-};
-
-/** La fecha del día como la escriben los tickets: dd-mm-aaaa, con ceros. */
-export function fechaDelDia(ahora: Date): string {
-  const dos = (numero: number): string => String(numero).padStart(2, '0');
-  return `${dos(ahora.getDate())}-${dos(ahora.getMonth() + 1)}-${String(ahora.getFullYear())}`;
-}
-
-/** Cuánto lleva esperando: «3 min», «2 h», «1 d». */
-export function espera(desde: string, ahora: Date): string {
-  const minutos = Math.max(0, Math.floor((ahora.getTime() - new Date(desde).getTime()) / 60_000));
-  if (minutos < 60) return `${String(minutos)} min`;
-  if (minutos < 48 * 60) return `${String(Math.floor(minutos / 60))} h`;
-  return `${String(Math.floor(minutos / (24 * 60)))} d`;
-}
-
-/** La entrada en unas líneas: id, clase, ticket y espera; después, la pregunta con sus opciones o el texto. */
-export function textoDeLaEntrada(entrada: EntradaDeLaCola, ahora: Date): string {
-  const cabecera = `${entrada.id} · ${entrada.clase} · ${entrada.ticket} · espera desde hace ${espera(entrada.fecha, ahora)}`;
-  if (entrada.pregunta === undefined) return `${cabecera}\n  ${entrada.texto}`;
-  const opciones = entrada.pregunta.opciones.map(
-    ({ texto, porque, fuente }, i) =>
-      `  ${String(i + 1)}. ${texto}${i === 0 ? ' (recomendada)' : ''}. Por qué: ${sinPuntoFinal(porque)}. Fuente: ${fuente}.`,
-  );
-  return [cabecera, `  ${entrada.pregunta.pregunta}`, ...opciones].join('\n');
-}
-
-function sinPuntoFinal(texto: string): string {
-  return texto.trim().replace(/\.$/, '');
 }
 
 /** Las entradas que han entrado tras las `vistas` primeras líneas («vigilar», ordenes.ts). */

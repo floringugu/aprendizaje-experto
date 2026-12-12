@@ -2,23 +2,14 @@
 // .claude/skills/orquestador/): «parte», «responder» y «vigilar». Ninguna escribe estado.json, que solo
 // escribe el servicio: «responder» anota la respuesta en cola.jsonl, y el servicio reanuda al hijo
 // cuando el ticket tiene todas sus entradas respondidas (orquestador.ts, pasarRespuestas).
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { leerDiario } from '../comun/diario-noche.ts';
 import { estadoDeLosTickets, prsAbiertos, situacionDelRepositorio } from '../comun/estado-tickets.ts';
 import type { Situacion } from '../comun/estado-tickets.ts';
-import { traerOrigen } from '../comun/ramas.ts';
-import {
-  anotarEnLaCola,
-  colaDe,
-  entradasDesde,
-  entradaQueSeResponde,
-  leerCola,
-  PASO_DE_LAS_RESPUESTAS_MS,
-  textoDeLaEntrada,
-} from './cola.ts';
-import { abrirAlmacen, selloDeFecha } from './estado.ts';
+import { traerOrigenAvisando } from '../comun/ramas.ts';
+import { anotarEnLaCola, colaDe, entradasDesde, entradaQueSeResponde, leerCola } from './cola.ts';
+import { abrirAlmacen, ticketPropio } from './estado.ts';
 import type { EstadoDelOrquestador } from './estado.ts';
 import {
   cuotaDelStream,
@@ -30,38 +21,19 @@ import {
   ultimoStreamDeCadaCuenta,
 } from './parte.ts';
 import type { CarrilDelParte, CuotaDeCuenta } from './parte.ts';
-import { carpetaDeTokens, prsFusionadosDesde, servicioActivo, tokenDeGitHub, tokensDeLosHijos } from './procesos.ts';
+import { guardarElParte, ultimoParte } from './partes-guardados.ts';
+import { PASO_DE_LAS_RESPUESTAS_MS } from './reanudacion.ts';
+import { textoDeLaEntrada } from './textos-de-la-cola.ts';
+import {
+  carpetaDeTokens,
+  prsFusionadosDesde,
+  servicioActivo,
+  tokensDeLosHijos,
+  usarLaCuentaDeGitHubDeClaude,
+} from './procesos.ts';
 
 /** Cada cuánto mira «vigilar» si ha entrado algo en la cola. */
 const SONDEO_DE_LA_COLA_MS = 5000;
-
-/** Un parte guardado en partes/<sello>.json. */
-interface ParteGuardado {
-  readonly fecha: string;
-  /** Los tickets listos cuando se hizo, para saber cuáles han quedado listos después. */
-  readonly listos: readonly string[];
-  readonly texto: string;
-}
-
-function carpetaDePartes(carpeta: string): string {
-  return path.join(carpeta, 'partes');
-}
-
-/** El último parte guardado; undefined si no hay ninguno o no se lee. */
-function ultimoParte(carpeta: string): ParteGuardado | undefined {
-  const partes = carpetaDePartes(carpeta);
-  if (!existsSync(partes)) return undefined;
-  const [ultimo] = readdirSync(partes)
-    .filter((nombre) => nombre.endsWith('.json'))
-    .toSorted()
-    .toReversed();
-  if (ultimo === undefined) return undefined;
-  try {
-    return JSON.parse(readFileSync(path.join(partes, ultimo), 'utf8')) as ParteGuardado;
-  } catch {
-    return undefined;
-  }
-}
 
 function leerSiExiste(ruta: string): string {
   return existsSync(ruta) ? readFileSync(ruta, 'utf8') : '';
@@ -72,7 +44,7 @@ function carrilesDelParte(situacion: Situacion, estado: EstadoDelOrquestador): C
     nombre,
     pr,
     commiteados: commiteados.length,
-    propio: estado.tickets.find(({ id }) => id === nombre),
+    propio: ticketPropio(estado, nombre),
   }));
 }
 
@@ -89,21 +61,6 @@ function cuotas(carpeta: string, estado: EstadoDelOrquestador): CuotaDeCuenta[] 
   });
 }
 
-/**
- * gh con la cuenta de Claude, nunca con la del dueño que tenga por defecto: la de GH_TOKEN, que es la
- * suya (CLAUDE.md), o, si no está, la del llavero, como el servicio.
- */
-function ghConLaCuentaDeClaude(): boolean {
-  if ((process.env['GH_TOKEN'] ?? '') !== '') return true;
-  const token = tokenDeGitHub();
-  if (token === undefined) {
-    console.error('gh no tiene el token de floringugu757-lgtm: gh auth login con esa cuenta.');
-    return false;
-  }
-  process.env['GH_TOKEN'] = token;
-  return true;
-}
-
 /** «parte [--en-seco]»: calcula el parte, lo imprime y, salvo en seco, lo guarda en partes/. */
 export function ordenParte({
   principal,
@@ -114,12 +71,13 @@ export function ordenParte({
   carpeta: string;
   enSeco: boolean;
 }): number {
-  if (!ghConLaCuentaDeClaude()) return 1;
+  if (!usarLaCuentaDeGitHubDeClaude()) return 1;
   const ahora = new Date();
   const anterior = ultimoParte(carpeta);
   const desde = desdeCuando(anterior?.fecha, ahora);
-  const problema = traerOrigen(principal);
-  if (problema !== undefined) console.log(`Sigo con lo último que se trajo de origin. ${problema}`);
+  traerOrigenAvisando(principal, (texto) => {
+    console.log(texto);
+  });
   const situacion = situacionDelRepositorio(principal, prsAbiertos(principal));
   const estado = abrirAlmacen(carpeta, false).leer();
   const listos = estadoDeLosTickets(situacion).flatMap(({ ticket, estado: { tipo } }) =>
@@ -145,14 +103,8 @@ export function ordenParte({
   return 0;
 }
 
-function guardarElParte(carpeta: string, parte: ParteGuardado): void {
-  const partes = carpetaDePartes(carpeta);
-  mkdirSync(partes, { recursive: true });
-  writeFileSync(
-    path.join(partes, `${selloDeFecha(new Date(parte.fecha))}.json`),
-    `${JSON.stringify(parte, undefined, 2)}\n`,
-  );
-}
+/** Cómo empieza lo que dice «responder» al anotar; el skill lo mira para comprobar el id (SKILL.md). */
+export const RESPUESTA_ANOTADA = 'Respuesta anotada a';
 
 /**
  * «responder <ticket> <texto>»: anota la respuesta a la entrada más antigua del ticket sin responder.
@@ -169,8 +121,8 @@ export function ordenResponder({ carpeta, ticket, texto }: { carpeta: string; ti
   const quedan = cola.pendientes.filter((otra) => otra.ticket === ticket && otra !== entrada).length;
   console.log(
     quedan > 0
-      ? `Respuesta anotada a ${entrada.id}. A ${ticket} le quedan ${String(quedan)} por responder; el hijo sigue cuando las respondas todas.`
-      : `Respuesta anotada a ${entrada.id}. El orquestador reanuda a ${ticket} en ${String(PASO_DE_LAS_RESPUESTAS_MS / 1000)} segundos como mucho.`,
+      ? `${RESPUESTA_ANOTADA} ${entrada.id}. A ${ticket} le quedan ${String(quedan)} por responder; el hijo sigue cuando las respondas todas.`
+      : `${RESPUESTA_ANOTADA} ${entrada.id}. El orquestador reanuda a ${ticket} en ${String(PASO_DE_LAS_RESPUESTAS_MS / 1000)} segundos como mucho.`,
   );
   if (!servicioActivo())
     console.log('Aviso: el servicio del orquestador no está en marcha; el hijo seguirá cuando arranque.');

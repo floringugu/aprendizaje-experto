@@ -16,21 +16,21 @@
 import type { ChildProcess } from 'node:child_process';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { carpetaPrincipal, leerNombreDeRama } from './comun/checkout.ts';
-import { anotarEnElDiario, carpetaDelOrquestador } from './comun/diario-noche.ts';
+import { carpetaDelOrquestador } from './comun/diario-noche.ts';
 import { prsAbiertos, situacionDelRepositorio } from './comun/estado-tickets.ts';
 import type { Situacion } from './comun/estado-tickets.ts';
-import { RAMA_DE_ORIGEN, traerOrigen } from './comun/ramas.ts';
+import { RAMA_DE_ORIGEN, traerOrigenAvisando } from './comun/ramas.ts';
 import { RAIZ } from './comun/raiz.ts';
 import type { Ticket } from './comun/tickets.ts';
 import { abrirWorktree, directorioDeWorktree } from './comun/worktrees.ts';
 import { dudasDelCarril } from './orquestador/carril.ts';
-import { PASO_DE_LAS_RESPUESTAS_MS } from './orquestador/cola.ts';
-import { abrirAlmacen } from './orquestador/estado.ts';
+import { abrirAlmacen, ticketPropio } from './orquestador/estado.ts';
 import { aLaCola, llevarTicket, reanudar, retirar } from './orquestador/marcha.ts';
+import { anotar } from './orquestador/contexto.ts';
 import type { Contexto } from './orquestador/contexto.ts';
 import type { Siguiente } from './orquestador/marcha.ts';
 import { ordenParte, ordenResponder, ordenVigilar } from './orquestador/ordenes.ts';
-import { pasarRespuestas } from './orquestador/reanudacion.ts';
+import { PASO_DE_LAS_RESPUESTAS_MS, pasarRespuestas } from './orquestador/reanudacion.ts';
 import type { Marchas } from './orquestador/reanudacion.ts';
 import {
   cabezaDelPr,
@@ -42,7 +42,7 @@ import {
   medirJuguete,
   prActual,
   prPorNumero,
-  tokenDeGitHub,
+  usarLaCuentaDeGitHubDeClaude,
   transcriptsDelCarril,
   tokensDeLosHijos,
 } from './orquestador/procesos.ts';
@@ -65,8 +65,7 @@ function decir(texto: string): void {
 }
 
 function situacionDeAhora(): Situacion {
-  const problema = traerOrigen(PRINCIPAL);
-  if (problema !== undefined) decir(`Sigo con lo último que se trajo de origin. ${problema}`);
+  traerOrigenAvisando(PRINCIPAL, decir);
   return situacionDelRepositorio(PRINCIPAL, prsAbiertos(PRINCIPAL));
 }
 
@@ -74,7 +73,7 @@ function situacionDeAhora(): Situacion {
 interface Marcha {
   readonly contexto: Contexto;
   /** Los tickets cuya marcha corre en este proceso. */
-  readonly enMarcha: Set<string>;
+  readonly corriendo: Set<string>;
   bateria: ReturnType<typeof politicaDeBateria>;
   midiendoJuguete: boolean;
 }
@@ -88,13 +87,13 @@ function arrancar(
   id: string,
   { ticket, primera }: { ticket: Ticket | undefined; primera?: Siguiente },
 ): void {
-  if (marcha.enMarcha.has(id)) return;
-  marcha.enMarcha.add(id);
+  if (marcha.corriendo.has(id)) return;
+  marcha.corriendo.add(id);
   llevarTicket(marcha.contexto, id, { delTicket: ticket?.modelo, ...(primera === undefined ? {} : { primera }) })
     .catch((error: unknown) => {
       aLaCola(marcha.contexto, id, { motivo: `la marcha del orquestador falló: ${String(error)}` });
     })
-    .finally(() => marcha.enMarcha.delete(id));
+    .finally(() => marcha.corriendo.delete(id));
 }
 
 /** Abre el carril del ticket y lo lanza. Si no se abre, no se reintenta hasta que origin/main cambie. */
@@ -104,7 +103,7 @@ function abrirYLanzar(marcha: Marcha, ticket: Ticket, commit: string): void {
   if (!abierto.ok) {
     const texto = `No se ha podido abrir su carril: ${abierto.mensajes.join(' ')}`;
     almacen.cambiar((estado) => ({ ...estado, vetados: { ...estado.vetados, [ticket.id]: commit } }));
-    anotarEnElDiario(almacen.carpeta, { tipo: 'aviso', ticket: ticket.id, texto });
+    anotar(marcha.contexto, { tipo: 'aviso', ticket: ticket.id, texto });
     decir(`${ticket.id}: ${texto}`);
     return;
   }
@@ -115,7 +114,7 @@ function abrirYLanzar(marcha: Marcha, ticket: Ticket, commit: string): void {
 /** Las marchas de este proceso, para que reanudacion.ts reanude a los hijos con las respuestas del dueño. */
 function marchasDe(marcha: Marcha): Marchas {
   return {
-    corre: (id) => marcha.enMarcha.has(id),
+    corre: (id) => marcha.corriendo.has(id),
     reanudar: (id, { ticket, frase }) => {
       arrancar(marcha, id, { ticket, primera: reanudar(frase) });
     },
@@ -166,10 +165,10 @@ function vuelta(marcha: Marcha): void {
 function alArrancar(marcha: Marcha): void {
   const { almacen, tokens } = marcha.contexto;
   process.on('SIGTERM', () => {
-    anotarEnElDiario(almacen.carpeta, { tipo: 'fin', motivo: 'systemd lo ha parado' });
+    anotar(marcha.contexto, { tipo: 'fin', motivo: 'systemd lo ha parado' });
     process.exit(0);
   });
-  anotarEnElDiario(almacen.carpeta, { tipo: 'inicio' });
+  anotar(marcha.contexto, { tipo: 'inicio' });
   decir(`Orquestador en marcha, con las cuentas ${[...tokens.keys()].join(', ') || '(ninguna)'}.`);
   const { tickets } = situacionDeAhora();
   for (const { id } of propiosEnMarcha(almacen.leer())) {
@@ -177,13 +176,8 @@ function alArrancar(marcha: Marcha): void {
   }
 }
 
-async function enMarcha(): Promise<number> {
-  const token = tokenDeGitHub();
-  if (token === undefined) {
-    console.error('gh no tiene el token de floringugu757-lgtm: gh auth login con esa cuenta.');
-    return 1;
-  }
-  process.env['GH_TOKEN'] = token;
+async function servir(): Promise<number> {
+  if (!usarLaCuentaDeGitHubDeClaude()) return 1;
   const almacen = abrirAlmacen(carpetaDelOrquestador(), true);
   const procesos = new Set<ChildProcess>();
   const marcha: Marcha = {
@@ -195,7 +189,7 @@ async function enMarcha(): Promise<number> {
       hayQueParar: () => marcha.bateria === 'parar',
       decir,
     },
-    enMarcha: new Set(),
+    corriendo: new Set(),
     bateria: 'normal',
     midiendoJuguete: false,
   };
@@ -230,9 +224,7 @@ function enSeco(): number {
 
 /** Los relevos, reanudaciones y revisiones que lleva el ticket según el estado del orquestador; 0 si no es suyo. */
 function contadoresDe(carril: string): { relevos: number; reanudaciones: number; revisiones: number } {
-  const propio = abrirAlmacen(carpetaDelOrquestador(), false)
-    .leer()
-    .tickets.find(({ id }) => id === carril);
+  const propio = ticketPropio(abrirAlmacen(carpetaDelOrquestador(), false).leer(), carril);
   return {
     relevos: propio?.relevos ?? 0,
     reanudaciones: propio?.reanudaciones ?? 0,
@@ -245,8 +237,9 @@ function contadoresDe(carril: string): { relevos: number; reanudaciones: number;
  * en GitHub (también los de uno ya fusionado) y los transcripts del carril, sin tocar el PR ni el estado.
  */
 function enSecoConPr(numero: number): number {
-  const problema = traerOrigen(PRINCIPAL);
-  if (problema !== undefined) console.log(`Sigo con lo último que se trajo de origin. ${problema}`);
+  traerOrigenAvisando(PRINCIPAL, (texto) => {
+    console.log(texto);
+  });
   const leido = prPorNumero(PRINCIPAL, numero);
   if (leido === undefined) {
     console.error(`gh no encuentra el PR #${String(numero)}.`);
@@ -305,7 +298,7 @@ async function principal(): Promise<number> {
     );
     return 1;
   }
-  return enMarcha();
+  return servir();
 }
 
 process.exitCode = await principal();

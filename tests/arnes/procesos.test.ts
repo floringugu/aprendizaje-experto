@@ -1,5 +1,5 @@
 import type { ChildProcess } from 'node:child_process';
-import { chmodSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { entornoDelHijo } from '../../scripts/arnes/orquestador/cuentas.ts';
@@ -9,17 +9,61 @@ import {
   leerBateria,
   sondear,
   tokensDeLosHijos,
+  usarLaCuentaDeGitHubDeClaude,
 } from '../../scripts/arnes/orquestador/procesos.ts';
 import { directorioTemporal, escribirFicheros } from './temporal.ts';
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe('CUENTA_DE_GITHUB', () => {
   it('es la cuenta de los hijos, sin permisos de administrador, y nunca la del dueño (CLAUDE.md, «Prohibido»)', () => {
     expect(CUENTA_DE_GITHUB).toBe('floringugu757-lgtm');
     expect(CUENTA_DE_GITHUB).not.toBe('floringugu');
+  });
+});
+
+describe('usarLaCuentaDeGitHubDeClaude', () => {
+  // Un «gh» falso en el PATH: anota sus argumentos y contesta con el token y el código que se le den.
+  function ghFalso(token: string, codigo: number): string {
+    const raiz = directorioTemporal();
+    const gh = `#!/bin/sh\nprintf '%s\\n' "$@" > "${raiz}/argumentos"\necho "${token}"\nexit ${String(codigo)}\n`;
+    escribirFicheros(raiz, { 'bin/gh': gh });
+    chmodSync(path.join(raiz, 'bin', 'gh'), 0o755);
+    vi.stubEnv('PATH', `${path.join(raiz, 'bin')}:/usr/bin:/bin`);
+    return raiz;
+  }
+
+  it('con GH_TOKEN puesto, lo respeta y no pregunta a gh', () => {
+    const raiz = ghFalso('del-llavero', 0);
+    vi.stubEnv('GH_TOKEN', 'de-claude');
+    expect(usarLaCuentaDeGitHubDeClaude()).toBe(true);
+    expect(process.env['GH_TOKEN']).toBe('de-claude');
+    expect(existsSync(path.join(raiz, 'argumentos'))).toBe(false);
+  });
+
+  it.each(['', undefined])('sin GH_TOKEN (%j), pone el token de la cuenta de Claude del llavero de gh', (valor) => {
+    const raiz = ghFalso('del-llavero', 0);
+    vi.stubEnv('GH_TOKEN', valor);
+    expect(usarLaCuentaDeGitHubDeClaude()).toBe(true);
+    expect(process.env['GH_TOKEN']).toBe('del-llavero');
+    expect(readFileSync(path.join(raiz, 'argumentos'), 'utf8').trimEnd().split('\n')).toEqual([
+      'auth',
+      'token',
+      '--user',
+      CUENTA_DE_GITHUB,
+    ]);
+  });
+
+  it('si gh no tiene el token, devuelve false y dice cómo dárselo', () => {
+    ghFalso('', 1);
+    vi.stubEnv('GH_TOKEN', '');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(usarLaCuentaDeGitHubDeClaude()).toBe(false);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('gh auth login'));
+    expect(process.env['GH_TOKEN']).toBe('');
   });
 });
 
@@ -117,7 +161,8 @@ describe('lanzarClaude', () => {
     const { directorio, stream, entorno } = lanzamiento(falso);
     await lanzarClaude(
       { directorio, argumentos: ['-p', 'haz esto', '--model', 'sonnet'], entorno, stream },
-      { alVerSesion: () => undefined, alLanzar: () => undefined },
+      () => undefined,
+      new Set(),
     );
     expect(visto(falso, 'argumentos')).toEqual([
       '-p',
@@ -138,10 +183,7 @@ describe('lanzarClaude', () => {
   it('guarda el stream con la hora de cada evento delante, y lo que dice claude por stderr, en «.err»', async () => {
     const falso = claudeFalso(BIEN);
     const { directorio, stream, entorno } = lanzamiento(falso);
-    await lanzarClaude(
-      { directorio, argumentos: [], entorno, stream },
-      { alVerSesion: () => undefined, alLanzar: () => undefined },
-    );
+    await lanzarClaude({ directorio, argumentos: [], entorno, stream }, () => undefined, new Set());
     const guardadas = readFileSync(stream, 'utf8').trimEnd().split('\n');
     expect(guardadas).toHaveLength(BIEN.length);
     guardadas.forEach((guardada, indice) => {
@@ -152,29 +194,46 @@ describe('lanzarClaude', () => {
     expect(readFileSync(`${stream}.err`, 'utf8')).toBe('ruido de stderr\n');
   });
 
-  it('avisa del session_id una sola vez, en cuanto llega, y del proceso que lanza', async () => {
+  it('avisa del session_id una sola vez, en cuanto llega, con el proceso en `procesos` mientras corre', async () => {
     const falso = claudeFalso(BIEN);
     const { directorio, stream, entorno } = lanzamiento(falso);
     const sesiones: string[] = [];
-    const procesos: ChildProcess[] = [];
+    const procesos = new Set<ChildProcess>();
+    const corriendo: ChildProcess[] = [];
     await lanzarClaude(
       { directorio, argumentos: [], entorno, stream },
-      { alVerSesion: (sesion) => sesiones.push(sesion), alLanzar: (proceso) => procesos.push(proceso) },
+      (sesion) => {
+        sesiones.push(sesion);
+        corriendo.push(...procesos);
+      },
+      procesos,
     );
     expect(sesiones).toEqual(['sesion-1']);
-    expect(procesos).toHaveLength(1);
-    expect(procesos[0]?.pid).toBeTypeOf('number');
+    expect(corriendo).toHaveLength(1);
+    expect(corriendo[0]?.pid).toBeTypeOf('number');
+    expect(procesos.size).toBe(0);
+  });
+
+  it('si algo falla mientras corre, el proceso sale de `procesos` igualmente', async () => {
+    const { directorio, stream, entorno } = lanzamiento(claudeFalso(BIEN));
+    const procesos = new Set<ChildProcess>();
+    const fallar = (): void => {
+      throw new Error('falla al ver la sesión');
+    };
+    await expect(lanzarClaude({ directorio, argumentos: [], entorno, stream }, fallar, procesos)).rejects.toThrow(
+      'falla al ver la sesión',
+    );
+    expect(procesos.size).toBe(0);
   });
 
   it('devuelve lo que dice el stream: la sesión y, si la hay, la causa del corte', async () => {
-    const aviso = { alVerSesion: () => undefined, alLanzar: () => undefined };
     const bien = lanzamiento(claudeFalso(BIEN));
-    expect(await lanzarClaude({ ...bien, argumentos: [] }, aviso)).toEqual({
+    expect(await lanzarClaude({ ...bien, argumentos: [] }, () => undefined, new Set())).toEqual({
       sesion: 'sesion-1',
       fallo: undefined,
     });
     const cortada = lanzamiento(claudeFalso(LIMITE));
-    expect(await lanzarClaude({ ...cortada, argumentos: [] }, aviso)).toEqual({
+    expect(await lanzarClaude({ ...cortada, argumentos: [] }, () => undefined, new Set())).toEqual({
       sesion: 'sesion-1',
       fallo: { tipo: 'limite', reinicio: undefined },
     });
