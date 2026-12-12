@@ -25,7 +25,7 @@ La partida D-PANT-47 (`docs/deuda-diseno.md`) dejaba al ticket de CALI decidir c
 
 ## Dudas
 
-**¿El paso «las siluetas… empiezan por el nombre corto» dice el título o toda la frase de la silueta?** Respuesta: pendiente.
+**¿El paso «las siluetas… empiezan por el nombre corto» dice el título o toda la frase de la silueta?** Respuesta (dueño, 12-12-2026): se acepta la propuesta recomendada; lo escribe cali-acept-siluetas.
 - **Hallazgo.** CALI-6.2 (`features/calibracion.feature:429-430`) dice que la silueta «dice «La confianza supera al acierto en 30 puntos»», y el caso sin silueta de `features/calibracion.feature:227` dice solo «Aún no hay datos suficientes: 4 de 5 ítems», sin título. Con una igualdad exacta, el paso de CALI-6.4 chocaría con 6.2. Además, el Dado de CALI-6.4 (`features/calibracion.feature:455`) no dice de qué objetivo son las siluetas: el paso del nombre solo se puede comprobar si son de O1. Lo encontró `revisor-evidencia` sobre el commit 3a07b6f8; ninguno de los dos casos lo cambia este ticket.
 - **Propuesta (recomendada).** Lo decide `cali-acept-siluetas` al escribir el paso: el título es una parte aparte de la frase, y el paso comprueba que el título empieza por el nombre corto de O1 (o del objetivo de la silueta) sin exigir la frase entera. Si el dueño prefiere, se añade una nota en CALI-6.4 que lo diga.
 - **Alternativa.** Nombrar O1 en el Dado («siluetas de O1») y reescribir CALI-6.2 para que diga «el título» y la frase por separado. Cambia dos escenarios de la spec, así que pasa por este ticket y no por el de aceptación.
