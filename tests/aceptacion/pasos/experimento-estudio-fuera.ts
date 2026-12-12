@@ -194,7 +194,7 @@ Given('que {item} está en la mitad releída de un experimento cuya prueba se ha
   pedirEtapa(mundo(), 'estudiado');
 });
 
-When('la persona cancela el experimento', () => {
+When('en la app del móvil la persona cancela el experimento', () => {
   const actual = mundo();
   avanzarHasta(actual, 'empezado');
   aceptado(actual.aplicacion().cancelarExperimento({ dominio: actual.dominio }));

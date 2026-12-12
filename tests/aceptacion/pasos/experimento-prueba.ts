@@ -66,13 +66,18 @@ Then('la prueba del experimento queda programada para el {fecha}', (fecha: strin
 
 // --- CALI-10.3 y CALI-10.4: la prueba se puede hacer desde la fecha ---------------------------------------------
 
-When('el {fecha} la persona abre la pantalla {texto}', (fecha: string, nombre: string) => {
+function abrirElDia(fecha: string, nombre: string): void {
   const actual = mundo();
   // Primero se prepara el estudio, que va en su día; después la persona llega al de la fecha.
   actual.listo();
   irAlDia(actual, fecha);
   plan(actual).pantalla = presente(PANTALLAS[nombre], `la pantalla «${nombre}»`);
-});
+}
+
+When('el {fecha} la persona abre la pantalla {texto}', abrirElDia);
+
+// CALI-10.4: la prueba se hace en la app del móvil, y 10.3 sigue leyendo la pantalla sin decir dónde.
+When('el {fecha} la persona abre la pantalla {texto} de la app del móvil', abrirElDia);
 
 Then('no tiene ninguna opción para hacer la prueba', () => {
   const actual = mundo();
