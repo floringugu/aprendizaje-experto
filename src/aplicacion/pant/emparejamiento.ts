@@ -13,7 +13,7 @@ interface Emparejamiento {
 }
 
 /** Un dispositivo emparejado: con su token entra sin repetir la clave (PANT-1.3). */
-export interface DispositivoEmparejado {
+interface DispositivoEmparejado {
   readonly dispositivo: string;
 }
 

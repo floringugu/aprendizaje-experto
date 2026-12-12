@@ -7,6 +7,7 @@ import { crearCasosDeDominio } from '../mast/casos-de-dominio.ts';
 import { crearCasosDeEmparejamiento } from '../pant/casos-de-emparejamiento.ts';
 import { crearCasosDeExperimento } from '../cali/casos-de-experimento.ts';
 import { crearCasosDeExportacion } from '../inst/casos-de-exportacion.ts';
+import { crearCasosDeLaWeb } from '../pant/casos-de-la-web.ts';
 import { crearCasosDeMaterial } from '../mate/casos-de-material.ts';
 import { crearCasosDePantallas } from '../pant/casos-de-pantallas.ts';
 import { crearCasosDePreferencias } from '../pant/casos-de-preferencias.ts';
@@ -22,6 +23,7 @@ import type { Entorno } from './estado.ts';
 import { EstadoPersona } from './estado.ts';
 import type { CasosDeExperimento } from '../cali/experimento.ts';
 import type { CasosDeExportacion } from '../inst/exportacion.ts';
+import type { CasosDeLaWeb } from '../pant/la-web.ts';
 import { crearInicioSesion } from '../mate/inicio-sesion.ts';
 import type { CasosDeMaterial } from '../mate/material.ts';
 import { crearCasosDeNombresEIconos } from '../mate/nombres-e-iconos.ts';
@@ -31,6 +33,7 @@ import type { CasosDePreferencias } from '../pant/preferencias.ts';
 import type { CasosDePreguntasAbiertas } from '../recu/preguntas-abiertas.ts';
 import { cargarProgreso, guardandoProgreso } from './persistencia.ts';
 import { aceptar } from './resultado.ts';
+import { sinImplementar } from './sin-implementar.ts';
 import type { Resultado } from './resultado.ts';
 import type { CasosDeSesiones } from './sesiones.ts';
 import type { CasosDeTareas } from '../tare/tareas.ts';
@@ -57,6 +60,7 @@ type GruposDeCasos = [
   CasosDeEmparejamiento,
   CasosDeExperimento,
   CasosDeExportacion,
+  CasosDeLaWeb,
   CasosDeMaterial,
   CasosDeNombresEIconos,
   CasosDePantallas,
@@ -97,6 +101,17 @@ export function abrirAplicacion(dependencias: Dependencias): Resultado<Aplicacio
 }
 
 /**
+ * La aplicación del móvil: el mismo núcleo que el servidor del PC, con el progreso en el almacenamiento del móvil. Ahí sí se
+ * responde, y la persona practica sin conexión (PANT-1, MOVI-4); en el servidor del PC no (PANT-1.5). Lo que se practica en la
+ * app se guarda con las reglas de siempre: al declarar la confianza, antes del feedback, y un reintento al responderlo (PANT-2.2,
+ * PANT-2.3). Abrirla otra vez, tras cerrarla, es otra llamada sobre los mismos ficheros. Rechaza, sin pisar nada, si
+ * `progreso.json` existe y no cumple el formato.
+ */
+export function abrirAplicacionDelMovil(dependencias: Dependencias): Resultado<Aplicacion> {
+  return sinImplementar(dependencias);
+}
+
+/**
  * Reúne los grupos de casos de uso, en el orden de `GruposDeCasos`. Cada grupo sale de `crearCasosDe<Grupo>`,
  * en `casos-de-<grupo>.ts`, que solo importa este fichero: implementar un caso cambia su línea allí, y un
  * grupo nuevo es aquí una línea y su `import`. Los casos que aún faltan lanzan «Sin implementar» desde su
@@ -114,6 +129,7 @@ function reunirCasos(entorno: Entorno): Aplicacion {
     ...crearCasosDeEmparejamiento(entorno),
     ...crearCasosDeExperimento(entorno),
     ...crearCasosDeExportacion(entorno),
+    ...crearCasosDeLaWeb(entorno),
     ...crearCasosDeMaterial(entorno),
     ...crearCasosDeNombresEIconos(dependencias),
     ...crearCasosDePantallas(entorno),

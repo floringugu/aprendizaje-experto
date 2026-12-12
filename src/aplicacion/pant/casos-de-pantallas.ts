@@ -10,7 +10,7 @@ import { diagramaDeLaPieza, fichasDelBorrador, type FichaDePieza } from './ficha
 import { modeloDeHoy } from './pantalla-hoy.ts';
 import { modeloDePractica } from './pantalla-practica.ts';
 import { modeloDeProgreso } from './pantalla-progreso.ts';
-import type { CasosDePantallas, ModeloDeProgreso } from './pantallas.ts';
+import type { CasosDePantallas, ModeloDeProgreso, OrigenDeLaPeticion } from './pantallas.ts';
 import { leerPreferencias } from './preferencias.ts';
 import { selectorDeTema, temaElegido } from './selector-de-tema.ts';
 import { tarjetaDeRangos } from './tarjeta-de-rangos.ts';
@@ -72,6 +72,18 @@ function piezaDeUnDominio(ficheros: Ficheros, dominio: string, pieza: string): R
     : aceptar(encontrada);
 }
 
+/**
+ * Si la petición puede ver las pantallas. Provisional (`pant-impl-sin-emparejamiento` lo quita): el propio PC entra sin
+ * clave (PANT-1.1); lo demás sigue como hasta ahora, con un dispositivo emparejado. Un dispositivo que no es el propio PC
+ * (`desde` `otro_dispositivo`) aún no tiene su rechazo propio (PANT-1.2): se rechaza como el que no está emparejado.
+ */
+function puedeVerLasPantallas(
+  ficheros: Ficheros,
+  peticion: { readonly desde?: OrigenDeLaPeticion | undefined; readonly dispositivo?: string | undefined },
+): boolean {
+  return peticion.desde === 'propio_pc' || dispositivoEmparejado(ficheros, peticion.dispositivo);
+}
+
 /** El rechazo de quien no tiene un dispositivo emparejado (PANT-1.2): la pantalla lo reconoce por su `causa`. */
 function rechazoSinEmparejar() {
   return rechazarPorCausa('sin_emparejar', 'Este dispositivo no está emparejado: abre el QR en el PC');
@@ -94,8 +106,8 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
   const { ficheros } = entorno.dependencias;
 
   return {
-    abrirPantalla: ({ dispositivo, pantalla, dominio }) => {
-      if (!dispositivoEmparejado(ficheros, dispositivo)) {
+    abrirPantalla: ({ desde, dispositivo, pantalla, dominio }) => {
+      if (!puedeVerLasPantallas(ficheros, { desde, dispositivo })) {
         return rechazoSinEmparejar();
       }
       if (pantalla === 'hoy') {
@@ -122,8 +134,8 @@ export const crearCasosDePantallas: (entorno: Entorno) => CasosDePantallas = (en
         : modeloDePractica(entorno, dominio);
     },
     // El «?» de «Progreso» (PANT-12.6): el texto de ahora, haya visto ya la tarjeta la persona o no. No la da por vista.
-    tarjetaDeRangos: ({ dispositivo }) =>
-      dispositivoEmparejado(ficheros, dispositivo) ? aceptar(tarjetaDeRangos(entorno)) : rechazoSinEmparejar(),
+    tarjetaDeRangos: (peticion) =>
+      puedeVerLasPantallas(ficheros, peticion) ? aceptar(tarjetaDeRangos(entorno)) : rechazoSinEmparejar(),
     fichasDelBorrador: ({ dominio }) => fichasDeUnDominio(ficheros, dominio),
     diagramaDeLaPieza: ({ dominio, pieza }) => diagramaDeUnaPieza(ficheros, dominio, pieza),
     piezaDelBorrador: ({ dominio, pieza }) => piezaDeUnDominio(ficheros, dominio, pieza),

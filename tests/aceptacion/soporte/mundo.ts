@@ -1,5 +1,5 @@
 import { Before, BeforeStep, setWorldConstructor } from '@cucumber/cucumber';
-import { abrirAplicacion, crearAplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
+import { abrirAplicacion, abrirAplicacionDelMovil, crearAplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
 import type { Aplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
 import type { Dependencias } from '../../../src/aplicacion/comun/dependencias.ts';
 import type { ParametrosJson } from '../../../src/aplicacion/comun/puertos.ts';
@@ -142,6 +142,15 @@ export class Mundo {
   reiniciarServidor(): void {
     this.listo();
     this.aplicaciones[0] = aceptado(abrirAplicacion(this.dependencias()));
+  }
+
+  /**
+   * La app del móvil, abierta sobre los ficheros de siempre (el doble de ficheros hace de almacenamiento del móvil): llamarla
+   * otra vez es cerrar la app y abrirla de nuevo (PANT-2.2, PANT-2.3). No toca la cola de preparación: el que la llama la
+   * ejecuta antes con `listo()`.
+   */
+  abrirLaApp(): Aplicacion {
+    return aceptado(abrirAplicacionDelMovil(this.dependencias()));
   }
 
   /** Lo externo que se le da a la aplicación. El contenido aprobado lo lee de `externos.ficheros`. */

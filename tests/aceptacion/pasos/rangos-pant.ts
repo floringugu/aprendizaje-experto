@@ -6,7 +6,7 @@ import { distancia, contraste } from '../soporte/color.ts';
 import { VISIONES } from '../soporte/comprobacion-de-tema.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import { abrirPantalla, hoyAbierto, movilEmparejado, progresoAbierto } from '../soporte/pantalla-abierta.ts';
+import { abrirPantalla, hoyAbierto, progresoAbierto } from '../soporte/pantalla-abierta.ts';
 import {
   COLORES_DE_FASE,
   COLORES_DE_RANGO,
@@ -249,8 +249,7 @@ When('la persona, sin hacer nada con la tarjeta, abre la pantalla {texto}', (nom
 
 function tocarElInterrogante(): void {
   const actual = mundo();
-  const dispositivo = movilEmparejado(actual);
-  actual.pantallas.tarjeta = aceptado(actual.listo().tarjetaDeRangos({ dispositivo }));
+  actual.pantallas.tarjeta = aceptado(actual.listo().tarjetaDeRangos({ desde: 'propio_pc' }));
 }
 
 When('la persona ve la tarjeta de los rangos', tocarElInterrogante);
