@@ -18,6 +18,7 @@ import {
 } from '../soporte/experimento.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
+import { textosDeLosParametros } from '../soporte/planificador-parametros.ts';
 import { iniciarSesionDePractica } from '../soporte/sesion.ts';
 
 // Pasos de CALI-7 (el experimento es opcional y se ofrece solo en «Ajustes» de la app del móvil) y de CALI-8 (qué
@@ -113,7 +114,14 @@ Given('que hay un experimento en curso en O2 cuyo estudio terminó', () => {
 });
 
 Then('ve {texto}', (aviso: string) => {
-  const enCurso = presente(seccionAbierta(mundo()).enCurso, 'el experimento en curso');
+  const actual = mundo();
+  // Un escenario de PLAN-9 mira la sección de parámetros de «Ajustes», no la del experimento.
+  if (actual.planificador.viendoParametros) {
+    const enAjustes = textosDeLosParametros(actual);
+    assert.ok(enAjustes.includes(aviso), `«Ajustes» no enseña «${aviso}», sino: ${enAjustes.join(' | ')}`);
+    return;
+  }
+  const enCurso = presente(seccionAbierta(actual).enCurso, 'el experimento en curso');
   assert.equal(enCurso.aviso, aviso);
 });
 

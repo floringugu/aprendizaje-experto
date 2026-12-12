@@ -56,6 +56,8 @@ const DESPLAZAMIENTO_1 = 15;
 const DESPLAZAMIENTO_2 = 7;
 const DESPLAZAMIENTO_3 = 14;
 const MODULO = 2 ** 32;
+/** Lo que se aparta un valor forzado del que ofrece la aplicación sin dejar de ser el mismo. */
+const TOLERANCIA = 1e-9;
 
 /**
  * Sorteo de prueba: elige con un azar de semilla fija y anota cada petición con lo que eligió. Un escenario puede forzar el
@@ -77,12 +79,15 @@ export class SorteoDePrueba implements SorteoDeValores {
 
   elegir(peticion: PeticionDeSorteo): number {
     const forzado = this.forzados.get(claveDeSorteo(peticion));
-    if (forzado !== undefined && !peticion.valores.includes(forzado)) {
+    // El valor forzado se busca con tolerancia (0,9 + 0,02 no es exactamente 0,92) y se devuelve el que ofrece la aplicación.
+    const ofrecido =
+      forzado === undefined ? undefined : peticion.valores.find((valor) => Math.abs(valor - forzado) < TOLERANCIA);
+    if (forzado !== undefined && ofrecido === undefined) {
       throw new Error(
         `El sorteo de ${peticion.parametro} para ${peticion.objetivo} no ofrece ${String(forzado)}: ${peticion.valores.join(', ')}`,
       );
     }
-    const elegido = forzado ?? peticion.valores[Math.floor(this.siguiente() * peticion.valores.length)];
+    const elegido = ofrecido ?? peticion.valores[Math.floor(this.siguiente() * peticion.valores.length)];
     if (elegido === undefined) {
       throw new Error(`El sorteo de ${peticion.parametro} para ${peticion.objetivo} no tiene ningún valor`);
     }

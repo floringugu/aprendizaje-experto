@@ -65,9 +65,12 @@ export function exportar(mundo: Mundo, fichero: string): CsvLeido {
   return leerCsv(exportarTexto(mundo, fichero));
 }
 
-/** Filas del CSV que son del dominio del escenario, en el orden de exportación. */
+/**
+ * Filas del CSV que son del dominio del escenario, en el orden de exportación. Un fichero sin columna `dominio` es de la
+ * persona, no de un dominio (cambios_parametros.csv y pesos_fsrs.csv, PLAN-5.4): todas sus filas cuentan.
+ */
 export function filasDelDominio(mundo: Mundo, fichero: string): readonly FilaCsv[] {
-  return exportar(mundo, fichero).filas.filter((fila) => fila['dominio'] === mundo.dominio);
+  return exportar(mundo, fichero).filas.filter((fila) => !('dominio' in fila) || fila['dominio'] === mundo.dominio);
 }
 
 /** Última fila del CSV para el dominio del escenario; falla el paso si no hay ninguna. */
