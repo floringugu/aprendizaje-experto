@@ -9,8 +9,10 @@ import type { MockInstance } from 'vitest';
 import {
   anotarEnLaCola,
   colaDe,
+  fechaDelDia,
   fraseDeLaRespuesta,
   leerCola,
+  PASO_DE_LAS_RESPUESTAS_MS,
   ticketsPorReanudar,
 } from '../../scripts/arnes/orquestador/cola.ts';
 import type { Clase, Respondida } from '../../scripts/arnes/orquestador/cola.ts';
@@ -123,10 +125,13 @@ describe('ordenResponder: lo que dice al dueño', () => {
     );
   });
 
-  it('si era la última, dice que el orquestador reanuda al ticket en menos de un minuto', () => {
+  it('si era la última, dice que el orquestador reanuda al ticket en el paso de las respuestas como mucho', () => {
     const carpeta = colaCon(DUDA_A);
     responder(carpeta, 'uno', 'la primera');
-    expect(dicho).toHaveBeenCalledWith('Respuesta anotada a c1. El orquestador reanuda a uno en menos de un minuto.');
+    expect(PASO_DE_LAS_RESPUESTAS_MS).toBe(30_000);
+    expect(dicho).toHaveBeenCalledWith(
+      'Respuesta anotada a c1. El orquestador reanuda a uno en 30 segundos como mucho.',
+    );
   });
 
   it('las entradas de otros tickets no cuentan en lo que le queda al ticket', () => {
@@ -159,7 +164,8 @@ describe('ordenResponder: lo que dice al dueño', () => {
 });
 
 describe('la reanudación del hijo tras responder', () => {
-  const FECHA = '12-12-2026';
+  // La fecha local, no la UTC: fechaDelDia escribe el día del dueño.
+  const AHORA = new Date(2026, 11, 12, 10, 30);
 
   function respondidasDe(carpeta: string, ticket: string): readonly Respondida[] {
     return colaDe(leerCola(carpeta)).respondidas.get(ticket) ?? [];
@@ -185,7 +191,7 @@ describe('la reanudación del hijo tras responder', () => {
     const carpeta = colaCon(DUDA_A, DUDA_B);
     responder(carpeta, 'uno', 'la primera');
     responder(carpeta, 'uno', 'la segunda');
-    const lineas = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), FECHA).split('\n');
+    const lineas = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), AHORA).split('\n');
     expect(lineas[0]).toBe('El dueño ha respondido a lo que esperaba en su cola:');
     expect(lineas[1]).toBe('- A tu duda «¿Cuál de las dos?»: la primera');
     expect(lineas[2]).toBe('- A tu duda «¿Y la otra?»: la segunda');
@@ -194,16 +200,26 @@ describe('la reanudación del hijo tras responder', () => {
   it('la frase pide escribir cada respuesta a una duda en el ticket como «Respuesta (dueño, <fecha>): …»', () => {
     const carpeta = colaCon(DUDA_A);
     responder(carpeta, 'uno', 'la primera');
-    const frase = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), FECHA);
+    const frase = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), AHORA);
     expect(frase).toContain('«## Dudas» de tu ticket');
     expect(frase).toContain('«Respuesta (dueño, 12-12-2026): …»');
     expect(frase).toContain('commitea');
   });
 
+  it('la fecha de la frase es el día de hoy como dd-mm-aaaa, con ceros en el día y el mes', () => {
+    expect(fechaDelDia(new Date(2027, 0, 5, 9, 30))).toBe('05-01-2027');
+    expect(fechaDelDia(new Date(2026, 11, 12, 23, 59))).toBe('12-12-2026');
+    expect(fechaDelDia(new Date(2026, 8, 30))).toBe('30-09-2026');
+    const carpeta = colaCon(DUDA_A);
+    responder(carpeta, 'uno', 'la primera');
+    const frase = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), new Date(2027, 0, 5, 9, 30));
+    expect(frase).toContain('«Respuesta (dueño, 05-01-2027): …»');
+  });
+
   it('la frase termina pidiendo seguir hasta abrir el PR sin activar su fusión automática', () => {
     const carpeta = colaCon(DUDA_A);
     responder(carpeta, 'uno', 'la primera');
-    const lineas = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), FECHA).split('\n');
+    const lineas = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), AHORA).split('\n');
     expect(lineas.at(-1)).toBe(
       'Sigue con el ticket hasta abrir su PR, sin activar su fusión automática: la activa el orquestador.',
     );
@@ -213,16 +229,16 @@ describe('la reanudación del hijo tras responder', () => {
     const carpeta = colaCon(['c1', 'uno', 'fallo', 'la CI está en rojo'], ['c2', 'uno', 'visto-bueno', 'el PR #5']);
     responder(carpeta, 'uno', 'arréglalo');
     responder(carpeta, 'uno', 'aprobado');
-    const frase = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), FECHA);
+    const frase = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), AHORA);
     expect(frase).toContain('- Al fallo «la CI está en rojo»: arréglalo');
-    expect(frase).toContain('- Al visto bueno de tu PR, «el PR #5»: aprobado');
+    expect(frase).toContain('- A la espera del visto bueno «el PR #5»: aprobado');
     expect(frase).not.toContain('Respuesta (dueño');
   });
 
   it('la sesión se reanuda con «--resume <sesión>» y la frase, en lugar de la petición', () => {
     const carpeta = colaCon(DUDA_A);
     responder(carpeta, 'uno', 'la primera');
-    const frase = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), FECHA);
+    const frase = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), AHORA);
     const argumentos = argumentosDeLaSesion(reanudar(frase), 'sesion-1', 'sonnet');
     expect(argumentos.slice(0, 4)).toEqual(['-p', frase, '--resume', 'sesion-1']);
     expect(argumentos).not.toContain(PETICION);
@@ -231,7 +247,7 @@ describe('la reanudación del hijo tras responder', () => {
   it('sin sesión que reanudar, la frase va tras la petición y no se pierde la respuesta del dueño', () => {
     const carpeta = colaCon(DUDA_A);
     responder(carpeta, 'uno', 'la primera');
-    const frase = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), FECHA);
+    const frase = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), AHORA);
     const argumentos = argumentosDeLaSesion(reanudar(frase), undefined, 'opus');
     expect(argumentos).not.toContain('--resume');
     expect(argumentos[1]).toBe(`${PETICION}\n\n${frase}`);

@@ -8,6 +8,7 @@ import {
   colaDe,
   dudasNuevas,
   entradaQueSeResponde,
+  entradasDesde,
   espera,
   leerCola,
   siguienteId,
@@ -237,9 +238,20 @@ describe('textoDeLaEntrada', () => {
     expect(textoDeLaEntrada(entrada, ahora).split('\n')).toEqual([
       'c7 · duda · mi-ticket · espera desde hace 3 h',
       '  ¿Se guarda en el ticket o en el plan?',
-      '  1. En el ticket (recomendada). Por qué: el plan solo lo escribe ARNES Fuente: CLAUDE.md:30.',
-      '  2. En el plan. Por qué: queda a la vista Fuente: docs/plan.md:12.',
+      '  1. En el ticket (recomendada). Por qué: el plan solo lo escribe ARNES. Fuente: CLAUDE.md:30.',
+      '  2. En el plan. Por qué: queda a la vista. Fuente: docs/plan.md:12.',
     ]);
+  });
+
+  it('el porqué lleva un punto antes de la fuente, sin duplicarlo si ya traía el suyo', () => {
+    const opciones = [
+      { texto: 'Una', porque: 'sin punto', fuente: 'a.md:1' },
+      { texto: 'Otra', porque: 'con punto.', fuente: 'b.md:2' },
+    ];
+    const entrada: EntradaDeLaCola = { ...entra('c1', 'uno'), pregunta: { pregunta: '¿A?', opciones } };
+    const lineas = textoDeLaEntrada(entrada, new Date(FECHA)).split('\n');
+    expect(lineas[2]).toBe('  1. Una (recomendada). Por qué: sin punto. Fuente: a.md:1.');
+    expect(lineas[3]).toBe('  2. Otra. Por qué: con punto. Fuente: b.md:2.');
   });
 
   it('solo la primera opción va marcada como recomendada', () => {
@@ -258,6 +270,32 @@ describe('textoDeLaEntrada', () => {
     expect(textoDeLaEntrada(entrada, ahora)).toBe(
       'c2 · visto-bueno · uno · espera desde hace 3 min\n  el PR #5 espera tu aprobación',
     );
+  });
+});
+
+describe('entradasDesde: lo que imprime «vigilar»', () => {
+  const lineas = [
+    entra('c1', 'uno'),
+    respuesta('c1', 'uno'),
+    entra('c2', 'uno'),
+    pasada('uno'),
+    entra('c3', 'dos', { clase: 'fallo' }),
+  ];
+
+  it('solo las entradas que han llegado tras las líneas ya vistas', () => {
+    expect(entradasDesde(lineas, 2).map(({ id }) => id)).toEqual(['c2', 'c3']);
+    expect(entradasDesde(lineas, 3)).toEqual([lineas[4]]);
+  });
+
+  it('sin líneas nuevas, o con solo respuestas y pasadas, no hay entradas', () => {
+    expect(entradasDesde(lineas, lineas.length)).toEqual([]);
+    expect(entradasDesde(lineas.slice(0, 2), 1)).toEqual([]);
+    expect(entradasDesde(lineas.slice(0, 4), 3)).toEqual([]);
+  });
+
+  it('con 0 vistas, todas las entradas de la cola', () => {
+    expect(entradasDesde(lineas, 0).map(({ id }) => id)).toEqual(['c1', 'c2', 'c3']);
+    expect(entradasDesde([], 0)).toEqual([]);
   });
 });
 

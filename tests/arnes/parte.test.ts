@@ -163,14 +163,21 @@ describe('streamsDesde y ultimoStreamDeCadaCuenta', () => {
     expect(streamsDesde([], new Date(0))).toEqual([]);
   });
 
-  it('ultimoStreamDeCadaCuenta: el stream más reciente de cada cuenta, sea de una sesión o de una preparación', () => {
-    expect([...ultimoStreamDeCadaCuenta(DIARIO)]).toEqual([
-      ['oauth-token', '/streams/dos-2026-12-11.tsv'],
-      ['oauth-token-2', '/streams/uno-duda.tsv'],
-    ]);
+  it('ultimoStreamDeCadaCuenta: el stream de sesión más reciente de cada cuenta; el de una preparación no cuenta', () => {
+    // La preparación de «oauth-token-2» sale de «--output-format json»: sin «rate_limit_event», sin cuota.
+    expect([...ultimoStreamDeCadaCuenta(DIARIO)]).toEqual([['oauth-token', '/streams/dos-2026-12-11.tsv']]);
   });
 
-  it('ultimoStreamDeCadaCuenta: sin sesiones ni preparaciones no hay ninguna cuenta', () => {
+  it('ultimoStreamDeCadaCuenta: una preparación posterior a la sesión de la misma cuenta no la sustituye', () => {
+    const diario = [
+      sesion('2026-12-11T12:00:00.000Z', 'uno', 'oauth-token'),
+      preparacion('2026-12-11T14:00:00.000Z', 'uno', 'oauth-token'),
+    ];
+    expect([...ultimoStreamDeCadaCuenta(diario)]).toEqual([['oauth-token', '/streams/uno-2026-12-11.tsv']]);
+  });
+
+  it('ultimoStreamDeCadaCuenta: sin sesiones no hay ninguna cuenta, aunque haya preparaciones', () => {
+    expect(ultimoStreamDeCadaCuenta([preparacion('2026-12-11T14:00:00.000Z', 'uno', 'oauth-token')]).size).toBe(0);
     expect(ultimoStreamDeCadaCuenta([{ fecha: '2026-12-10T08:00:00.000Z', tipo: 'inicio' }]).size).toBe(0);
   });
 });
@@ -287,8 +294,8 @@ describe('textoDelParte: la cola y el gasto', () => {
     const pregunta = { pregunta: '¿Dónde se apunta?', opciones };
     const texto = parte({ pendientes: [entrada({ pregunta })] }).join('\n');
     expect(texto).toContain('¿Dónde se apunta?');
-    expect(texto).toContain('1. En el ticket (recomendada). Por qué: es lo de CLAUDE.md Fuente: CLAUDE.md:30.');
-    expect(texto).toContain('2. En el plan. Por qué: queda a la vista Fuente: docs/plan.md:12.');
+    expect(texto).toContain('1. En el ticket (recomendada). Por qué: es lo de CLAUDE.md. Fuente: CLAUDE.md:30.');
+    expect(texto).toContain('2. En el plan. Por qué: queda a la vista. Fuente: docs/plan.md:12.');
   });
 
   it('Gasto: suma por ticket los gastos de cada sesión, del mayor al menor, con el total', () => {
