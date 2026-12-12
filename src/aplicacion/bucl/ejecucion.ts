@@ -218,7 +218,7 @@ function presentar(
  * `estado.repasos.programar` conservando lo demás; con otro algoritmo no se recalcula nada. El resultado:
  * - `pasos` en orden y `pasoActual` el del bucle en curso;
  * - paso 1: `aciertoSinAyudaPorObjetivo` de los intentos de la semana cuyo contexto es un intento del ítem
- *   (`QUE_HACE_CADA_CONTEXTO[...].intentoDelItem`), `cambiosDeRangoPorObjetivo` (`cambiosDeRango`, desde el `anterior`
+ *   (`QUE_HACE_CADA_CONTEXTO[...].origenEnElBucle === 'intento'`), `cambiosDeRangoPorObjetivo` (`cambiosDeRango`, desde el `anterior`
  *   del bucle o, en el primero, desde el fin del diagnóstico; sin ninguno, vacío), `nombresPorObjetivo` (el nombre con que
  *   se enseña cada objetivo del contenido, `nombreEIconoDeCadaObjetivo`) y `pideAutoevaluacion: false`;
  * - paso 2: `calibracionDelBucle` (`calibracion.ts`): confianza media, acierto y diferencia de la semana, y las

@@ -10,7 +10,12 @@ import type { ContextoRespuesta } from '../comun/sesiones.ts';
 import type { RespuestaPendiente } from '../diag/estado-respuestas.ts';
 import { cifrasDeLaCorreccion, corregirPregunta, type AbiertaACorregir } from '../tare/corregir-examen.ts';
 import { criteriosMostrados, type CorreccionDeCriterios } from '../tare/resultado-examen.ts';
-import { buscarItem, itemQueSePuedeResponder, registrarIntento } from './respuestas.ts';
+import {
+  buscarItem,
+  itemQueSePuedeResponder,
+  rechazoDeConfianzaFueraDeEscala,
+  registrarIntento,
+} from './respuestas.ts';
 import { sesionTrasNoContar } from './sesion-en-curso.ts';
 
 // Las preguntas abiertas de la práctica (RECU-7): la persona las responde con texto y las corrige la IA con el
@@ -114,7 +119,9 @@ export async function declararConfianzaEnPreguntaAbierta(
   entorno: Entorno,
   peticion: Peticion<'declararConfianzaEnPreguntaAbierta'>,
 ): Promise<Resultado<ResultadoDeCorregir>> {
-  const pendiente = enDominio(entorno, peticion.dominio, (situacion) => respuestaConConfianza(situacion, peticion));
+  const pendiente = enDominio(entorno, peticion.dominio, (situacion) =>
+    respuestaConConfianza(entorno, situacion, peticion),
+  );
   if (!pendiente.ok) {
     return pendiente;
   }
@@ -200,8 +207,9 @@ function recogerRespuesta(
   return aceptar({ esperandoConfianza: true });
 }
 
-/** La fase 1 de `declararConfianzaEnPreguntaAbierta`: la respuesta pendiente de una pregunta abierta, con la confianza. */
+/** La fase 1 de `declararConfianzaEnPreguntaAbierta`: la respuesta pendiente de una pregunta abierta, con la confianza, si cabe en la escala (@CALI-1.2). */
 function respuestaConConfianza(
+  entorno: Entorno,
   situacion: Situacion,
   peticion: Peticion<'declararConfianzaEnPreguntaAbierta'>,
 ): Resultado<AbiertaRespondida> {
@@ -214,7 +222,10 @@ function respuestaConConfianza(
   if (item === undefined || !esAbierto(item)) {
     return rechazar(NO_ES_ABIERTA(peticion.item));
   }
-  return aceptar({ ...pendiente, item, confianza: peticion.confianza });
+  return (
+    rechazoDeConfianzaFueraDeEscala(entorno, peticion.confianza) ??
+    aceptar({ ...pendiente, item, confianza: peticion.confianza })
+  );
 }
 
 /**

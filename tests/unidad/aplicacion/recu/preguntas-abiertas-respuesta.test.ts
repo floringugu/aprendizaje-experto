@@ -69,6 +69,25 @@ describe('la confianza antes de la corrección', () => {
     expect(consultar(entorno)).toMatchObject({ ok: false });
   });
 
+  it('@CALI-1.2 una confianza fuera de la escala se rechaza: no corrige, no registra y la respuesta sigue pendiente', async () => {
+    const ia = iaQueDa(2, 2, 2);
+    const entorno = entornoConIa(ia);
+    aceptado(await responder(entorno, 'Mi respuesta'));
+
+    for (const confianza of [-1, 101]) {
+      expect(
+        await declararConfianzaEnPreguntaAbierta(entorno, { ...PETICION, item: ABIERTA, confianza }),
+      ).toStrictEqual({
+        ok: false,
+        motivo: 'La confianza va de 0 a 100 %.',
+      });
+    }
+
+    expect(ia.peticiones).toHaveLength(0);
+    expect(intentos(entorno)).toStrictEqual([]);
+    expect(estadoDe(entorno).respuestas.respuestaPendiente(ABIERTA)).toBeDefined();
+  });
+
   it('@RECU-7.4 tras una respuesta nueva, la corrección anterior ya no se puede consultar', async () => {
     const entorno = entornoConIa(iaQueDa(2, 2, 2));
     await responderYDeclarar(entorno);
