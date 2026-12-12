@@ -1,18 +1,46 @@
 ---
 fase: impl
 area: CALI
-depende: [PANT, BUCL, RECU, cali-pasos, mate-iconos-datos, pant-pasos-iconos]
-toca: [src/aplicacion/recu/respuestas.ts, src/aplicacion/cali/calibracion.ts, src/dominio/cali/calibracion.ts, src/interfaz/pantallas/cali-*.ts, tests/unidad/interfaz/pantallas/cali-*.test.ts, tests/unidad/aplicacion/cali/calibracion*.test.ts, tests/unidad/dominio/cali/calibracion*.test.ts, config/cerradas/CALI, config/en-rojo/CALI-*, docs/areas/CALI.md, docs/deuda-diseno.md]
+depende: [BUCL, RECU, cali-pasos, mate-iconos-datos, pant-pasos-iconos, cali-acept-siluetas]
+toca: [src/aplicacion/recu/respuestas.ts, src/aplicacion/bucl/, src/aplicacion/comun/sesiones.ts, src/dominio/cali/, tests/unidad/aplicacion/bucl/, tests/unidad/aplicacion/recu/, tests/unidad/dominio/cali/, config/en-rojo/CALI-[1-6].*, docs/deuda-diseno.md, docs/tickets/cali.md]
 estado: abierto
 ---
-# CALI: calibración
+# CALI: la calibración de la confianza (CALI-1 a CALI-6) y sus dos deudas
 
-**Qué:** grueso: la primera conversación lo divide en tickets (plan §6, «Tickets») y este se estrecha o pasa a `descartado`. La calibración de la confianza, y sus pantallas sobre las de PANT. Depende también de BUCL, que la tabla de partida no ponía: la regla CALI-2, «El bucle semanal compara la confianza con el acierto» (`features/calibracion.feature:40`), ejecuta el bucle semanal con `ejecutarBucle` (`tests/aceptacion/soporte/acciones.ts:196-197`), que es `sinImplementar` (`src/aplicacion/bucl/casos-de-bucle.ts:8`) y de BUCL, y `tests/aceptacion/pasos/calibracion.ts:19-21` lee su resultado. La alternativa es que CALI implemente esa parte de `ejecutarBucle` (`src/aplicacion/bucl/bucle.ts`): entonces se quita BUCL de `depende`, `bucl` pasa a depender de CALI y los dos tickets añaden `src/aplicacion/bucl/bucle.ts` y `aplicacion.ts` a `toca`. Lo decide el dueño al abrir este ticket. En los dos casos, al dividir el ticket, la regla CALI-2 va en un ticket aparte, que es el único que depende de BUCL: el resto de CALI no espera a BUCL. Antes va `cali-pasos`, que deja con pasos los escenarios que specs añadió al área después de su etapa 3.
+**Qué:** estrechado el 12-12-2026 (tabla «Cómo se dividió» abajo). Pone en verde las reglas CALI-1 a CALI-6, la calibración sin el experimento. De sus 32 escenarios en `config/en-rojo/`, 23 ya pasan en `origin/main` y fallan 9: CALI-1.2 (se aceptan las confianzas -1 y 101), CALI-3.2 (después de ver las pantallas y abrir las tarjetas cambian las fechas de repaso, `tests/aceptacion/pasos/calibracion.ts:211`), CALI-5.1 y 6.3 (el paso de calibración no muestra «Siguen en pie N de 12», `calibracion-tarjetas.ts:186`), CALI-5.4 (la tarjeta sale para I1 y no para I2: cuenta la confianza del último intento antes de la prueba), CALI-5.5 y 5.10 (el bucle rechaza «Solo se mide la retención de un objetivo dominado.», `tests/aceptacion/soporte/tarjetas.ts:289`) y CALI-5.6 («La aplicación no deja abrir la tarjeta», `soporte/experimento-resultado.ts:84`). Además, CALI-6.4 con el nombre corto (`specs-cali-siluetas`). Paga dos partidas de `docs/deuda-diseno.md`. D-PANT-47: el título de la silueta lleva el nombre corto que da `nombresPorObjetivo` (`ResultadoBucle.resultados`), no el id. D-BUCL-9: con su propuesta, un campo `origenEnElBucle` en `QUE_HACE_CADA_CONTEXTO` (`src/aplicacion/comun/sesiones.ts`) que leen los tres sitios, y fuera la lista paralela de `src/aplicacion/bucl/calibracion.ts`, para que los intentos del experimento no cuenten en los pasos 1 y 3 cuando existan. No toca pantallas: todas las de CALI son de la app del móvil (`features/calibracion.feature:9`) y las hace `movil-calibracion`. Si un fallo resulta ser del paso y no del código, no se arregla aquí (impl no toca `tests/aceptacion/`): va a «## Dudas».
 
-**Hecho cuando:** `make cerrar-area A=CALI` da verde y el área está cerrada (plan §16), con `make check` en verde.
+**Hecho cuando:** pasan los escenarios de CALI-1 a CALI-6 (`npx cucumber-js --profile area --tags '@CALI-1 or @CALI-2 or @CALI-3 or @CALI-4 or @CALI-5 or @CALI-6'`), sus ficheros `config/en-rojo/CALI-[1-6].*` están borrados, D-PANT-47 y D-BUCL-9 quedan pagadas en `docs/deuda-diseno.md`, y `make check` da verde.
 
-**Leer primero:** `features/calibracion.feature`; `tests/aceptacion/pasos/calibracion.ts`; `tests/aceptacion/soporte/acciones.ts` (`ejecutarBucleSemanal`); `src/aplicacion/bucl/bucle.ts`; `docs/areas/PANT.md`.
+**Leer primero:** `features/calibracion.feature`, reglas CALI-1 a CALI-6 (`git grep -n "Regla:" -- features/calibracion.feature`); `tests/aceptacion/pasos/calibracion.ts`, `calibracion-tarjetas.ts` y `calibracion-siluetas.ts`; `tests/aceptacion/soporte/tarjetas.ts`; `src/aplicacion/bucl/calibracion.ts`; `src/dominio/cali/`; las partidas D-BUCL-9 y D-PANT-47 (`git grep -n -E "D-BUCL-9|D-PANT-47" -- docs/deuda-diseno.md`).
+
+## Por qué
+
+El ticket `cali` entero tocaba 11 rutas y 78 escenarios en rojo, y con más de 15 entradas en «toca» 7 de cada 10 tickets han necesitado relevo. Medido el 12-12-2026 en `origin/main` (62a9f823), con cucumber y las etiquetas de cada regla: de CALI-1 a CALI-6 fallan 9 de 49 ejecuciones (los esquemas cuentan cada ejemplo). De CALI-7 a CALI-13 fallan 45 con «Sin implementar», porque los 8 casos de uso de `src/aplicacion/cali/casos-de-experimento.ts:7-14` son `sinImplementar`, y 12 no tienen pasos (los escribe `cali-acept-experimento-app`). La calibración y el experimento no comparten casos de uso, así que se dividen por ahí.
+
+## Cómo se dividió (12-12-2026)
+
+| Ticket | Qué hace | Espera además a |
+|---|---|---|
+| `specs-cali-siluetas` | CALI-6.4: las siluetas empiezan por el nombre corto del objetivo (D-PANT-47) | nada |
+| `cali-acept-siluetas` | El paso nuevo de CALI-6.4 | `specs-cali-siluetas` |
+| `cali` (este) | La calibración, CALI-1 a CALI-6: los 9 escenarios que fallan, CALI-6.4, y D-BUCL-9 y D-PANT-47 | `cali-acept-siluetas` |
+| `cali-acept-experimento-app` | Ya existía: los pasos del experimento «en la app del móvil» | — |
+| `cali-experimento-estudio` | Empezar, el reparto, las dos mitades, releer y cancelar (CALI-7, 8, 9 y 13) | `cali` y `cali-acept-experimento-app` |
+| `cali-experimento-prueba` | La prueba, el resultado y los intentos que no cuentan (CALI-10, 11 y 12); `docs/areas/CALI.md` y el cierre del área | `cali-experimento-estudio` |
+| `movil-calibracion-maquetas` | Las maquetas de las pantallas de calibración y del experimento en la app | `movil-maquetas` |
+| `movil-calibracion` | Esas pantallas, conectadas con la lógica de CALI | `movil-practica`, `movil-calibracion-maquetas` y `cali-experimento-prueba` |
+
+`specs-cali-siluetas` y `cali-acept-experimento-app` pueden tener carril a la vez, y también `cali-acept-siluetas` con `cali-acept-experimento-app`. Después van `cali`, `cali-experimento-estudio` y `cali-experimento-prueba`, uno detrás de otro. `movil-calibracion-maquetas` va cuando esté `movil-maquetas`; `movil-calibracion`, la última.
+
+## Decisiones del dueño (12-12-2026)
+
+1. **Tres tickets de lógica: la calibración, el estudio del experimento y su prueba.** Cada uno, con unas 8 a 10 entradas en «toca». Las alternativas eran dos tickets, con un experimento entero de más de 15 rutas, o cuatro, con un `cali-cierre` aparte como `bucl-cierre`.
+2. **Sin PANT en `depende`.** Los tickets de CALI solo tocan la lógica (`src/dominio/cali/`, `src/aplicacion/`) y PANT no se cierra hasta `movil-practica`. La regla CALI-2 ya pasa con BUCL cerrada, así que tampoco necesita ticket propio.
+3. **Las pantallas del móvil, en dos tickets MOVI nuevos:** la maqueta, que el dueño aprueba en su PR, y las pantallas conectadas. Ningún ticket del móvil las dibujaba (`git grep -n -i -E "silueta|tarjeta|experimento" -- docs/tickets/movil-*.md` no daba nada).
+4. **Las siluetas llevan el nombre corto del objetivo** (D-PANT-47), con `specs-cali-siluetas` y `cali-acept-siluetas` antes de este.
+5. **Este ticket se estrecha a la calibración y mantiene el id `cali`**, como `bucl` y `pant`.
+6. **Modelos:** Opus para `cali-experimento-estudio`, que diseña el módulo del experimento; Haiku para `specs-cali-siluetas`; Sonnet para los demás.
 
 ## Nombres de los objetivos (dueño, 07-12-2026)
 
-CALI-8.3 y CALI-11.10 nombran el objetivo por su nombre corto. Los pone en verde este ticket, con la respuesta única de `mate-iconos-datos` («con qué nombre y con qué icono se enseña un objetivo») y con los pasos comunes de `tests/aceptacion/pasos/nombres-objetivos.ts` (`pant-pasos-iconos`); por eso depende también de esos dos. El ticket de los nombres en las pantallas, `pant-iconos-nombres`, no toca CALI («El ticket cali (recomendado)», en la entrevista de los tickets de iconos).
+CALI-8.3 y CALI-11.10 nombran el objetivo por su nombre corto. Los pone en verde este ticket, con la respuesta única de `mate-iconos-datos` («con qué nombre y con qué icono se enseña un objetivo») y con los pasos comunes de `tests/aceptacion/pasos/nombres-objetivos.ts` (`pant-pasos-iconos`); por eso depende también de esos dos. El ticket de los nombres en las pantallas, `pant-iconos-nombres`, no toca CALI («El ticket cali (recomendado)», en la entrevista de los tickets de iconos). Desde la división del 12-12-2026, CALI-8.3 lo pone en verde `cali-experimento-estudio` y CALI-11.10, `cali-experimento-prueba`.
