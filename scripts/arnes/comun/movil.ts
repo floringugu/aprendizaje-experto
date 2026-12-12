@@ -2,6 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
+/** Los scripts del package.json de movil/ que pasa make check. */
+export type ScriptDeMovil = 'tipos' | 'test';
+
 export interface ResultadoEnMovil {
   /** 0 si el paso pasa o se salta; si no, el código con que acabó. */
   readonly codigo: number;
@@ -15,7 +18,7 @@ export interface ResultadoEnMovil {
  * no tiene package.json (aún no hay app) y falla, diciendo cómo, si tiene package.json pero no node_modules. Si
  * el package.json no tiene el script, también se salta.
  */
-export function ejecutarEnMovil(raiz: string, script: string): ResultadoEnMovil {
+export function ejecutarEnMovil(raiz: string, script: ScriptDeMovil): ResultadoEnMovil {
   const movil = path.join(raiz, 'movil');
   if (!existsSync(path.join(movil, 'package.json'))) return { codigo: 0, mensaje: 'Sin movil/package.json: se salta.' };
   if (!existsSync(path.join(movil, 'node_modules'))) {

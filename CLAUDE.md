@@ -7,7 +7,7 @@
 Cuando el dueño tenga que hacer algo que Claude no puede hacer, dale los comandos exactos en un único bloque `sh`. Esto incluye elegir la fase y el área, abrir y retirar un carril, instalar el orquestador, fusionar con bypass un PR que espera su visto bueno, actualizar la carpeta principal y revertir un hook roto en `main`.
 
 - El bloque se copia y se pega tal cual: empieza con `cd <ruta absoluta>`, lleva las rutas y los números de PR ya rellenos y sigue el orden en que se ejecuta.
-- Tras cada fusión, el bloque actualiza la carpeta principal: `cd /home/florin/aprendizaje-experto && git pull --ff-only`, y `npm ci` si el PR cambió `package-lock.json`.
+- Tras cada fusión, el bloque actualiza la carpeta principal: `cd /home/florin/aprendizaje-experto && git pull --ff-only`, y `npm ci` si el PR cambió `package-lock.json`, y `npm ci --prefix movil` si cambió `movil/package-lock.json`.
 - Nunca le pidas que edite un fichero a mano ni le describas un cambio para que lo escriba él.
 
 ## Carriles, commits y PR

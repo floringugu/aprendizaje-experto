@@ -5,7 +5,7 @@ import { ejecutarEnMovil } from './comun/movil.ts';
 import { RAIZ } from './comun/raiz.ts';
 
 const script = process.argv[2];
-if (script === undefined) {
+if (script !== 'tipos' && script !== 'test') {
   console.error('Uso: node scripts/arnes/movil.ts <tipos|test>');
   process.exitCode = 1;
 } else {
