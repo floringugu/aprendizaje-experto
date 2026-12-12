@@ -42,7 +42,7 @@ Las seis de `docs/tickets/specs-movil.md`, «Decisiones del dueño (11-12-2026)�
 
 ## Dudas
 
-**¿Ejecutas este bloque antes de fusionar el PR, para instalar `firebase-admin`, `firebase-tools` y `@firebase/rules-unit-testing` en la raíz?** Respuesta: pendiente.
+**¿Ejecutas este bloque antes de fusionar el PR, para instalar `firebase-admin`, `firebase-tools` y `@firebase/rules-unit-testing` en la raíz?** Respuesta (dueño, 12-12-2026): sí. Instalo yo las tres dependencias de Firebase desde este carril, con el bloque `sh` de abajo, antes de fusionar el PR #336. El carril no instala nada.
 - **Hallazgo.** El punto 7 de «Qué» pide que el carril dé el bloque al dueño y commitee `package.json` y el lock. La guardia niega la instalación en la raíz, los carriles comparten el `node_modules` de la carpeta principal y esta sesión no tiene a nadie delante.
 - **Propuesta (recomendada).** El dueño ejecuta el bloque; deja instaladas las tres dependencias con `--save-exact` y sube el commit a la rama del PR, que espera su visto bueno de todas formas:
 
