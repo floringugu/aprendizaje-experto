@@ -2,6 +2,7 @@
 // argumentos del Opus que prepara la pregunta, cómo se lee su salida, qué dudas tiene un carril y cómo
 // entran en la cola. «claude» no se lanza: prepararConClaude se sustituye por un doble.
 // (tests/arnes/dudas.test.ts es de otra cosa: las dudas de «make tickets».)
+import type { ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { leerDiario } from '../../scripts/arnes/comun/diario-noche.ts';
@@ -9,29 +10,23 @@ import type { Pregunta } from '../../scripts/arnes/orquestador/cola.ts';
 import { colaDe, leerCola } from '../../scripts/arnes/orquestador/cola.ts';
 import {
   argumentosDeLaPreparacion,
-  dudasDelCarril,
   ESQUEMA_DE_LA_PREGUNTA,
   leerPregunta,
   meterLasDudas,
   peticionDeLaDuda,
   preguntaDeLaSalida,
-  ticketDelCarril,
   TOPE_DE_LA_PREPARACION_USD,
 } from '../../scripts/arnes/orquestador/dudas.ts';
 import { conCuenta, abrirAlmacen } from '../../scripts/arnes/orquestador/estado.ts';
 import type { Contexto } from '../../scripts/arnes/orquestador/contexto.ts';
+import type { Lanzamiento } from '../../scripts/arnes/orquestador/procesos.ts';
 import { directorioTemporal, escribirFicheros } from './temporal.ts';
-import { conDudas, texto } from './tickets-de-prueba.ts';
-
-interface Preparacion {
-  readonly directorio: string;
-  readonly argumentos: readonly string[];
-  readonly entorno: NodeJS.ProcessEnv;
-  readonly salida: string;
-}
+import { texto } from './tickets-de-prueba.ts';
 
 // El doble de prepararConClaude: lo que devuelva cada test es lo que «claude» habría escrito.
-const prepararConClaude = vi.hoisted(() => vi.fn<(preparacion: Preparacion) => Promise<string>>());
+const prepararConClaude = vi.hoisted(() =>
+  vi.fn<(lanzamiento: Lanzamiento, procesos: Set<ChildProcess>) => Promise<string>>(),
+);
 vi.mock('../../scripts/arnes/orquestador/procesos.ts', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   prepararConClaude,
@@ -72,6 +67,13 @@ describe('peticionDeLaDuda', () => {
     expect(peticion).toContain('docs/areas/MATE.md');
     expect(peticion).toContain('docs/tickets/');
     expect(peticion).toContain('docs/plan.md');
+  });
+
+  it('sin área (su ticket no se lee), no nombra docs/areas/ y sigue nombrando el resto de las fuentes', () => {
+    const sinArea = peticionDeLaDuda({ ...DUDA, area: undefined });
+    expect(sinArea).not.toContain('docs/areas/');
+    expect(sinArea).toContain('docs/tickets/mi-ticket.md');
+    expect(sinArea).toContain('docs/plan.md');
   });
 
   it('pide solo leer y dice la forma de la pregunta: de 2 a 4 opciones, la recomendada primero, con su porqué y su fuente', () => {
@@ -193,47 +195,6 @@ describe('leerPregunta', () => {
   });
 });
 
-describe('ticketDelCarril y dudasDelCarril', () => {
-  function carrilCon(cuerpo: string | undefined): string {
-    const carril = directorioTemporal();
-    if (cuerpo !== undefined) escribirFicheros(carril, { 'docs/tickets/mi-ticket.md': cuerpo });
-    return carril;
-  }
-
-  it('lee el ticket de docs/tickets/<id>.md del árbol de trabajo del carril', () => {
-    const carril = carrilCon(texto({ area: 'MATE' }));
-    expect(ticketDelCarril(carril, 'mi-ticket')).toMatchObject({ id: 'mi-ticket', area: 'MATE', fase: 'impl' });
-  });
-
-  it('sin ticket, o con uno que no se lee, no hay ticket ni dudas', () => {
-    expect(ticketDelCarril(carrilCon(undefined), 'mi-ticket')).toBeUndefined();
-    expect(dudasDelCarril(carrilCon(undefined), 'mi-ticket')).toEqual([]);
-    expect(ticketDelCarril(carrilCon('sin frontmatter\n'), 'mi-ticket')).toBeUndefined();
-    expect(dudasDelCarril(carrilCon('sin frontmatter\n'), 'mi-ticket')).toEqual([]);
-  });
-
-  it('devuelve las dudas con «Respuesta: pendiente.» y no las respondidas', () => {
-    const cuerpo = conDudas(
-      '**¿A o B?** Respuesta: pendiente.',
-      '**¿C o D?** Respuesta (dueño, 10-12-2026): C.',
-      '**¿E o F?** Respuesta: pendiente.',
-    );
-    const carril = carrilCon(texto({}, cuerpo));
-    expect(dudasDelCarril(carril, 'mi-ticket')).toEqual(['¿A o B?', '¿E o F?']);
-  });
-
-  it('con todas respondidas, o sin la sección «## Dudas», no queda ninguna', () => {
-    const respondidas = conDudas('**¿A o B?** Respuesta (dueño, 10-12-2026): A.');
-    expect(dudasDelCarril(carrilCon(texto({}, respondidas)), 'mi-ticket')).toEqual([]);
-    expect(dudasDelCarril(carrilCon(texto()), 'mi-ticket')).toEqual([]);
-  });
-
-  it('una duda con la respuesta vacía cuenta como sin responder', () => {
-    const carril = carrilCon(texto({}, conDudas('**¿A o B?** Respuesta:')));
-    expect(dudasDelCarril(carril, 'mi-ticket')).toEqual(['¿A o B?']);
-  });
-});
-
 describe('meterLasDudas: las dudas del carril entran en la cola', () => {
   const CUENTA = 'oauth-token';
   const DUDA_A = '¿A o B?';
@@ -284,18 +245,27 @@ describe('meterLasDudas: las dudas del carril entran en la cola', () => {
   it('prepara la duda en el carril, con la petición de su duda y el área de su ticket, y con el token de la cuenta', async () => {
     const { contexto, carril } = contextoCon(UNA_CUENTA, texto({ area: 'TARE' }));
     await meterLasDudas(contexto, { id: 'mi-ticket', preguntas: [DUDA_A] });
-    const [preparacion] = prepararConClaude.mock.calls[0] ?? [];
-    expect(preparacion?.directorio).toBe(carril);
-    expect(preparacion?.argumentos).toEqual(
+    const [lanzamiento] = prepararConClaude.mock.calls[0] ?? [];
+    expect(lanzamiento?.directorio).toBe(carril);
+    expect(lanzamiento?.argumentos).toEqual(
       argumentosDeLaPreparacion({ ticket: 'mi-ticket', area: 'TARE', texto: DUDA_A }),
     );
-    expect(preparacion?.entorno['CLAUDE_CODE_OAUTH_TOKEN']).toBe('token-1');
+    expect(lanzamiento?.entorno['CLAUDE_CODE_OAUTH_TOKEN']).toBe('token-1');
   });
 
-  it('sin ticket legible en el carril, la petición usa el área ARNES', async () => {
-    const { contexto } = contextoCon(UNA_CUENTA, null);
+  it('entrega a prepararConClaude el conjunto de procesos del contexto, para que la batería pueda pararlos', async () => {
+    const { contexto } = contextoCon(UNA_CUENTA);
     await meterLasDudas(contexto, { id: 'mi-ticket', preguntas: [DUDA_A] });
-    expect(prepararConClaude.mock.calls[0]?.[0].argumentos[1]).toContain('docs/areas/ARNES.md');
+    expect(prepararConClaude.mock.calls[0]?.[1]).toBe(contexto.procesos);
+  });
+
+  it('sin ticket legible en el carril no se inventa un área: la petición omite «docs/areas/<área>.md»', async () => {
+    const { contexto, carpeta } = contextoCon(UNA_CUENTA, null);
+    await meterLasDudas(contexto, { id: 'mi-ticket', preguntas: [DUDA_A] });
+    const peticion = prepararConClaude.mock.calls[0]?.[0].argumentos[1] ?? '';
+    expect(peticion).toContain('docs/tickets/mi-ticket.md');
+    expect(peticion).not.toContain('docs/areas/');
+    expect(pendientesDe(carpeta)).toMatchObject([{ clase: 'duda', texto: DUDA_A, pregunta: PREGUNTA }]);
   });
 
   it('anota la preparación en el diario, con el ticket, la cuenta y el stream que recibe claude', async () => {
@@ -304,16 +274,22 @@ describe('meterLasDudas: las dudas del carril entran en la cola', () => {
     const [anotacion, ...resto] = leerDiario(carpeta);
     expect(resto).toEqual([]);
     expect(anotacion).toMatchObject({ tipo: 'preparacion', ticket: 'mi-ticket', cuenta: CUENTA });
-    expect(anotacion).toMatchObject({ stream: prepararConClaude.mock.calls[0]?.[0].salida });
-    expect(path.basename(prepararConClaude.mock.calls[0]?.[0].salida ?? '')).toMatch(/^mi-ticket-duda-.+\.tsv$/);
+    const { stream } = prepararConClaude.mock.calls[0]?.[0] ?? {};
+    expect(anotacion).toMatchObject({ stream });
+    expect(path.basename(stream ?? '')).toMatch(/^mi-ticket-duda-.+\.tsv$/);
   });
 
-  it('sin ninguna cuenta de los hijos, la duda entra tal cual, sin pregunta, y no se lanza nada', async () => {
+  it('sin ninguna cuenta de los hijos, la duda entra tal cual, sin pregunta, con un aviso en el diario y sin lanzar nada', async () => {
     const { contexto, carpeta } = contextoCon(new Map());
     await meterLasDudas(contexto, { id: 'mi-ticket', preguntas: [DUDA_A] });
     expect(pendientesDe(carpeta)).toMatchObject([{ clase: 'duda', texto: DUDA_A }]);
     expect(pendientesDe(carpeta)[0]).not.toHaveProperty('pregunta');
     expect(prepararConClaude).not.toHaveBeenCalled();
+    const [aviso, ...resto] = leerDiario(carpeta);
+    expect(resto).toEqual([]);
+    expect(aviso).toMatchObject({ tipo: 'aviso', ticket: 'mi-ticket' });
+    expect(aviso).toHaveProperty('texto', expect.stringContaining('La duda entra sin preparar'));
+    expect(aviso).toHaveProperty('texto', expect.stringContaining('no hay ninguna cuenta de los hijos disponible'));
   });
 
   it('salta la cuenta agotada y prepara con la siguiente', async () => {
@@ -328,12 +304,28 @@ describe('meterLasDudas: las dudas del carril entran en la cola', () => {
     expect(prepararConClaude.mock.calls[0]?.[0].entorno['CLAUDE_CODE_OAUTH_TOKEN']).toBe('token-2');
   });
 
-  it('si la salida de claude no vale, la duda entra tal cual, sin pregunta', async () => {
+  it('si la salida de claude no vale, la duda entra tal cual, sin pregunta, con un aviso que dice dónde está la salida', async () => {
     prepararConClaude.mockResolvedValue(salidaCon(conOpciones(1)));
     const { contexto, carpeta } = contextoCon(UNA_CUENTA);
     await meterLasDudas(contexto, { id: 'mi-ticket', preguntas: [DUDA_A] });
     expect(pendientesDe(carpeta)).toMatchObject([{ clase: 'duda', texto: DUDA_A }]);
     expect(pendientesDe(carpeta)[0]).not.toHaveProperty('pregunta');
+    const [preparacion, aviso, ...resto] = leerDiario(carpeta);
+    expect(resto).toEqual([]);
+    expect(preparacion).toMatchObject({ tipo: 'preparacion', ticket: 'mi-ticket' });
+    const { stream } = prepararConClaude.mock.calls[0]?.[0] ?? {};
+    expect(aviso).toMatchObject({ tipo: 'aviso', ticket: 'mi-ticket' });
+    expect(aviso).toHaveProperty('texto', expect.stringContaining('La duda entra sin preparar'));
+    expect(aviso).toHaveProperty(
+      'texto',
+      expect.stringContaining(`su salida (${stream ?? ''}) no tiene la forma del esquema`),
+    );
+  });
+
+  it('con la salida buena no anota ningún aviso', async () => {
+    const { contexto, carpeta } = contextoCon(UNA_CUENTA);
+    await meterLasDudas(contexto, { id: 'mi-ticket', preguntas: [DUDA_A] });
+    expect(leerDiario(carpeta).filter(({ tipo }) => tipo === 'aviso')).toEqual([]);
   });
 
   it('las dudas que ya pasaron por la cola no vuelven a entrar ni a prepararse: solo la nueva', async () => {

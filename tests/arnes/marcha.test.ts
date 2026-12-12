@@ -6,7 +6,13 @@ import { abrirWorktree, directorioDeWorktree } from '../../scripts/arnes/comun/w
 import { colaDe } from '../../scripts/arnes/orquestador/cola.ts';
 import { abrirAlmacen } from '../../scripts/arnes/orquestador/estado.ts';
 import type { TicketPropio } from '../../scripts/arnes/orquestador/estado.ts';
-import { argumentosDeLaSesion, PETICION, retirar, TRAS_EL_LIMITE } from '../../scripts/arnes/orquestador/marcha.ts';
+import {
+  aplicar,
+  argumentosDeLaSesion,
+  PETICION,
+  retirar,
+  TRAS_EL_LIMITE,
+} from '../../scripts/arnes/orquestador/marcha.ts';
 import type { Contexto } from '../../scripts/arnes/orquestador/contexto.ts';
 import { PASOS, principal } from './carriles-de-prueba.ts';
 import { propio } from './orquestador-de-prueba.ts';
@@ -174,5 +180,96 @@ describe('retirar', () => {
       motivo: undefined,
     });
     expect(restante?.motivo).toMatch(/sin commitear/);
+  });
+});
+
+describe('aplicar: lo que deja en la cola del dueño cada acción que termina la marcha', () => {
+  /** Un contexto con el ticket «pasos» en marcha, sin cuentas de los hijos y con un carril que no existe. */
+  function contextoDeAplicar(): Contexto {
+    return contextoCon(directorioTemporal(), [propio('pasos', { sesion: 'abc' })], []);
+  }
+
+  function aplicarA(contexto: Contexto, accion: Parameters<typeof aplicar>[1]['accion']): ReturnType<typeof aplicar> {
+    return aplicar(contexto, { id: 'pasos', cuenta: 'oauth-token', accion, avanzo: true });
+  }
+
+  function pendientes(contexto: Contexto): { clase: string; texto: string; ticket: string }[] {
+    return colaDe(contexto.almacen.leerLaCola()).pendientes.map(({ clase, texto, ticket }) => ({
+      clase,
+      texto,
+      ticket,
+    }));
+  }
+
+  it('«cola»: entra un fallo con el motivo y el ticket queda en la situación «cola», sin sesión siguiente', async () => {
+    const contexto = contextoDeAplicar();
+    const siguiente = await aplicarA(contexto, { tipo: 'cola', motivo: 'la CI sigue en rojo' });
+    expect(siguiente).toBeUndefined();
+    expect(pendientes(contexto)).toEqual([{ clase: 'fallo', texto: 'la CI sigue en rojo', ticket: 'pasos' }]);
+    expect(contexto.almacen.leer().tickets).toEqual([
+      propio('pasos', { sesion: 'abc', situacion: 'cola', motivo: 'la CI sigue en rojo' }),
+    ]);
+  });
+
+  it('«visto-bueno»: entra una entrada de visto bueno que dice que el PR espera la aprobación, y el ticket queda en la cola', async () => {
+    const contexto = contextoDeAplicar();
+    const siguiente = await aplicarA(contexto, { tipo: 'visto-bueno', pr: 7 });
+    expect(siguiente).toBeUndefined();
+    expect(pendientes(contexto)).toEqual([
+      { clase: 'visto-bueno', texto: 'el PR #7 espera tu aprobación', ticket: 'pasos' },
+    ]);
+    expect(contexto.almacen.leer().tickets[0]).toMatchObject({
+      situacion: 'cola',
+      motivo: 'el PR #7 espera tu aprobación',
+    });
+  });
+
+  it('«dudas»: cada duda entra como duda (sin cuentas, tal cual y con su aviso) y el ticket queda en la cola', async () => {
+    const contexto = contextoDeAplicar();
+    const siguiente = await aplicarA(contexto, { tipo: 'dudas', preguntas: ['¿A o B?', '¿C o D?'] });
+    expect(siguiente).toBeUndefined();
+    expect(pendientes(contexto)).toEqual([
+      { clase: 'duda', texto: '¿A o B?', ticket: 'pasos' },
+      { clase: 'duda', texto: '¿C o D?', ticket: 'pasos' },
+    ]);
+    expect(contexto.almacen.leer().tickets[0]).toMatchObject({
+      situacion: 'cola',
+      motivo: 'espera tus respuestas a sus dudas (2)',
+    });
+    const avisos = leerDiario(contexto.almacen.carpeta).filter(({ tipo }) => tipo === 'aviso');
+    expect(avisos).toHaveLength(2);
+    expect(avisos[0]).toHaveProperty('texto', expect.stringContaining('La duda entra sin preparar'));
+  });
+
+  it('«dudas»: el ticket pasa a la cola después de meter las dudas, no antes: si el servicio cae a mitad, sigue en marcha', async () => {
+    const contexto = contextoDeAplicar();
+    const { almacen } = contexto;
+    const situaciones: (string | undefined)[] = [];
+    const espiado: Contexto = {
+      ...contexto,
+      almacen: {
+        ...almacen,
+        entrar: (entrada) => {
+          situaciones.push(almacen.leer().tickets[0]?.situacion);
+          almacen.entrar(entrada);
+        },
+      },
+    };
+    await aplicarA(espiado, { tipo: 'dudas', preguntas: ['¿A o B?', '¿C o D?'] });
+    expect(situaciones).toEqual(['en-marcha', 'en-marcha']);
+    expect(almacen.leer().tickets[0]?.situacion).toBe('cola');
+  });
+
+  it('«dudas» con todas ya en la cola: entra un fallo, no otra duda, y el ticket queda en la cola', async () => {
+    const contexto = contextoDeAplicar();
+    contexto.almacen.entrar({ ticket: 'pasos', clase: 'duda', texto: '¿A o B?' });
+    contexto.almacen.anotarEnLaCola({ tipo: 'respuesta', id: 'c1', ticket: 'pasos', texto: 'A' });
+    await aplicarA(contexto, { tipo: 'dudas', preguntas: ['¿A o B?'] });
+    const [fallo, ...resto] = pendientes(contexto);
+    expect(resto).toEqual([]);
+    expect(fallo).toMatchObject({ clase: 'fallo', ticket: 'pasos' });
+    expect(fallo?.texto).toContain('dudas sin responder');
+    expect(fallo?.texto).toContain('¿A o B?');
+    expect(contexto.almacen.leer().tickets[0]?.situacion).toBe('cola');
   });
 });
