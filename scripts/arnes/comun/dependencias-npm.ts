@@ -47,7 +47,15 @@ const PREFIJO_DE_NPM = /(?:^|\s)(?:--prefix(?:=|\s+)|-C\s+)(\S+)/g;
  * «git commit -m "npm install guard"» también se niega (ya pasaba con la regla anterior); los mensajes y
  * cuerpos de PR que lo mencionen se escriben con Write.
  */
-const ALTERA_EL_DIRECTORIO = /[(){}`]|\$\(|npm_config_|\s#|(?:^|\s)(?:-g|--global|--location)\b/i;
+const ALTERA_EL_DIRECTORIO = /[(){}`]|\$\(|npm_config_|\s#|(?:^|\s)(?:-[a-z]*g[a-z]*|--global|--location)\b/i;
+
+/** Las órdenes que, tras «cd movil &&», siguen en movil/: la lista es cerrada, y cualquier otra la pierde. */
+const ORDEN_QUE_NO_CAMBIA_DE_DIRECTORIO = /^(?:git|echo|ls|cat|pwd|true|make|npm|npx|node)\b/;
+
+/** Una comilla sin cerrar delata que el separador cortó dentro de un texto (bash -c 'cd .. && …'). */
+function comillasDesbalanceadas(comando: string): boolean {
+  return (comando.split("'").length - 1) % 2 === 1 || (comando.split('"').length - 1) % 2 === 1;
+}
 
 const MOTIVO =
   'Las dependencias las cambia el dueño: los carriles comparten el node_modules de la carpeta principal. ' +
@@ -64,7 +72,7 @@ const MOTIVO =
 export function motivoDeLasDependencias(comando: string, checkout: string): string | undefined {
   // 2>&1 y >&2 no separan órdenes.
   const limpio = comando.replace(/\d*>&(\d+|-)/g, ' ');
-  const hayExcepcion = !ALTERA_EL_DIRECTORIO.test(limpio);
+  const hayExcepcion = !ALTERA_EL_DIRECTORIO.test(limpio) && !comillasDesbalanceadas(limpio);
   const movilListo = existsSync(path.join(checkout, 'movil', 'package.json'));
   // split con grupo de captura alterna orden y separador: los pares son órdenes, los impares, separadores.
   const partes = limpio.split(/(&&|\|\||[;|&\n])/);
@@ -72,18 +80,24 @@ export function motivoDeLasDependencias(comando: string, checkout: string): stri
   for (let indice = 0; indice < partes.length; indice += 2) {
     // El directorio solo pasa de una orden a la siguiente con &&: tras «cd movil; …» o «cd movil || …», si cd
     // falla, la orden siguiente corre en la raíz.
-    const heredado = partes[indice - 1] === '&&' && enMovil;
+    const separador = partes[indice - 1];
+    const heredado = separador === '&&' && enMovil;
     const orden = (partes[indice] ?? '').trim();
-    enMovil = directorioTrasLaOrden(orden, heredado, hayExcepcion && movilListo);
+    // Un cd que no va el primero de un pipeline corre en un subshell: no cambia el directorio.
+    const puedeEntrar = hayExcepcion && movilListo && separador !== '|';
+    enMovil = directorioTrasLaOrden(orden, heredado, puedeEntrar);
     if (niegaLaOrden(orden, enMovil, hayExcepcion)) return MOTIVO;
   }
   return undefined;
 }
 
-/** Si la orden siguiente corre en movil/: «cd movil» entra, otro cd sale y el resto lo deja como estaba. */
+/**
+ * Si la orden siguiente corre en movil/: «cd movil» entra y solo una orden conocida, que no cambia de directorio,
+ * lo deja como estaba. Con cualquier otra (cd, builtin cd, eval, env -C, bash -c…), se da por perdido.
+ */
 function directorioTrasLaOrden(orden: string, enMovil: boolean, puedeEntrar: boolean): boolean {
   if (CD_A_MOVIL.test(orden)) return puedeEntrar;
-  return /^(cd|pushd|popd)\b/.test(orden) ? false : enMovil;
+  return enMovil && ORDEN_QUE_NO_CAMBIA_DE_DIRECTORIO.test(orden);
 }
 
 function niegaLaOrden(orden: string, enMovil: boolean, hayExcepcion: boolean): boolean {
