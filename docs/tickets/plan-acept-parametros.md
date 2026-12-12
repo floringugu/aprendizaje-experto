@@ -2,7 +2,7 @@
 fase: aceptacion
 area: PLAN
 depende: [specs-parametros-adaptativos]
-toca: [tests/aceptacion/pasos/planificador.ts, tests/aceptacion/pasos/planificador-parametros.ts, tests/aceptacion/soporte/planificador.ts, tests/aceptacion/soporte/escenario-planificador.ts, tests/aceptacion/soporte/planificador-parametros.ts, src/aplicacion/plan/, src/aplicacion/comun/aplicacion.ts, config/en-rojo/PLAN-*, docs/tickets/plan-acept-parametros.md]
+toca: [tests/aceptacion/pasos/planificador.ts, tests/aceptacion/pasos/planificador-parametros.ts, tests/aceptacion/soporte/planificador.ts, tests/aceptacion/soporte/escenario-planificador.ts, tests/aceptacion/soporte/planificador-parametros.ts, src/aplicacion/plan/, src/aplicacion/comun/aplicacion.ts, src/aplicacion/comun/puertos.ts, src/aplicacion/comun/dependencias.ts, src/infraestructura/plan/, src/interfaz/servidor.ts, tests/aceptacion/soporte/mundo.ts, tests/aceptacion/soporte/csv.ts, tests/aceptacion/pasos/experimento.ts, tests/unidad/aplicacion/comun/dependencias-de-prueba.ts, tests/unidad/aplicacion/diag/ver-fuente.test.ts, config/en-rojo/PLAN-*, docs/tickets/plan-acept-parametros.md]
 modelo: opus
 estado: abierto
 ---

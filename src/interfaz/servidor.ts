@@ -9,6 +9,7 @@ import { crearClaudeCodeEnPc } from '../infraestructura/mate/claude-code-en-pc.t
 import { crearLibreOfficeEnPc } from '../infraestructura/mate/libreoffice-en-pc.ts';
 import { crearTemporizadorDelSistema } from '../infraestructura/mate/temporizador-del-sistema.ts';
 import { crearWebConFetch } from '../infraestructura/mate/web-con-fetch.ts';
+import { crearOptimizadorFsrs, crearSorteoAlAzar } from '../infraestructura/plan/ajuste-de-parametros.ts';
 import { crearPlanificadorFsrs } from '../infraestructura/plan/planificador-fsrs.ts';
 import { crearIaDeExamenesEnPc } from '../infraestructura/tare/ia-de-examenes-en-pc.ts';
 import { direccionParaElMovil, nombresDelServidor, origenIndicado } from './filtro.ts';
@@ -58,6 +59,8 @@ const dependencias: Dependencias = {
   leerParametros: crearLectorDeParametros(path.join(RAIZ, 'config', 'parametros')),
   direccion: direccionParaElMovil(origen, nombre, puerto),
   planificadorFsrs: crearPlanificadorFsrs(),
+  sorteo: crearSorteoAlAzar(),
+  optimizadorFsrs: crearOptimizadorFsrs(),
   ficheros,
   leerIa: () => (claudeCode.haySesion() ? claudeCode.redactor : undefined),
   leerIaDeExamenes: () => (claudeCode.haySesion() ? iaDeExamenes : undefined),

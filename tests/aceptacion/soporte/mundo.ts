@@ -21,7 +21,7 @@ import { EscenarioRecuperacion } from './escenario-recuperacion.ts';
 import { EscenarioTareas } from './escenario-tareas.ts';
 import { EscenarioTemas } from './escenario-temas.ts';
 import { Externos } from './externos.ts';
-import { PlanificadorFsrsDePrueba } from './planificador.ts';
+import { OptimizadorFsrsDePrueba, PlanificadorFsrsDePrueba, SorteoDePrueba } from './planificador.ts';
 import { RelojDePrueba, instanteUtc } from './reloj.ts';
 
 const DOMINIO_POR_DEFECTO = 'ficticio';
@@ -55,6 +55,8 @@ export function aceptado<T>(resultado: Resultado<T>): T {
 export class Mundo {
   readonly reloj = new RelojDePrueba(INICIO_POR_DEFECTO);
   readonly planificadorFsrs = new PlanificadorFsrsDePrueba();
+  readonly sorteo = new SorteoDePrueba();
+  readonly optimizadorFsrs = new OptimizadorFsrsDePrueba();
   readonly contenidos = new Map<string, BorradorContenido>();
   dominio = DOMINIO_POR_DEFECTO;
   parametros: ParametrosJson = leerParametrosDelRepositorio();
@@ -160,6 +162,8 @@ export class Mundo {
       leerParametros: () => this.parametros,
       direccion: DIRECCION_DE_PRUEBA,
       planificadorFsrs: this.planificadorFsrs,
+      sorteo: this.sorteo,
+      optimizadorFsrs: this.optimizadorFsrs,
       ficheros: this.externos.ficheros,
       leerIa: () => this.externos.leerIa(),
       leerIaDeExamenes: () => this.externos.leerIaDeExamenes(),

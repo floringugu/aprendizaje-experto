@@ -66,6 +66,8 @@ function dependenciasDe(ficheros: Ficheros): Dependencias {
     leerParametros: () => ({ ...PARAMETROS_DEL_PLANIFICADOR, umbral_dominio: { valor: UMBRAL } }),
     direccion: 'http://192.168.1.20:3000',
     planificadorFsrs: { programar: noSeUsa, recalcular: noSeUsa },
+    sorteo: { elegir: noSeUsa },
+    optimizadorFsrs: { optimizar: noSeUsa },
     ficheros,
     leerIa: () => undefined,
     leerIaDeExamenes: () => undefined,

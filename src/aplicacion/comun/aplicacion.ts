@@ -10,6 +10,7 @@ import { crearCasosDeExportacion } from '../inst/casos-de-exportacion.ts';
 import { crearCasosDeLaWeb } from '../pant/casos-de-la-web.ts';
 import { crearCasosDeMaterial } from '../mate/casos-de-material.ts';
 import { crearCasosDePantallas } from '../pant/casos-de-pantallas.ts';
+import { crearCasosDeParametros } from '../plan/casos-de-parametros.ts';
 import { crearCasosDePreferencias } from '../pant/casos-de-preferencias.ts';
 import { crearCasosDeSesiones } from '../recu/casos-de-sesiones.ts';
 import { crearCasosDeTareas } from '../tare/casos-de-tareas.ts';
@@ -29,6 +30,7 @@ import type { CasosDeMaterial } from '../mate/material.ts';
 import { crearCasosDeNombresEIconos } from '../mate/nombres-e-iconos.ts';
 import type { CasosDeNombresEIconos } from '../mate/nombres-e-iconos-tipos.ts';
 import type { CasosDePantallas } from '../pant/pantallas.ts';
+import type { CasosDeParametros } from '../plan/parametros-adaptativos.ts';
 import type { CasosDePreferencias } from '../pant/preferencias.ts';
 import type { CasosDePreguntasAbiertas } from '../recu/preguntas-abiertas.ts';
 import { cargarProgreso, guardandoProgreso } from './persistencia.ts';
@@ -64,6 +66,7 @@ type GruposDeCasos = [
   CasosDeMaterial,
   CasosDeNombresEIconos,
   CasosDePantallas,
+  CasosDeParametros,
   CasosDePreferencias,
   CasosDePreguntasAbiertas,
   CasosDeSesiones,
@@ -133,6 +136,7 @@ function reunirCasos(entorno: Entorno): Aplicacion {
     ...crearCasosDeMaterial(entorno),
     ...crearCasosDeNombresEIconos(dependencias),
     ...crearCasosDePantallas(entorno),
+    ...crearCasosDeParametros(entorno),
     ...crearCasosDePreferencias(entorno),
     ...crearCasosDeSesiones(entorno),
     ...crearCasosDeTareas(entorno),

@@ -3,10 +3,12 @@ import type {
   Ficheros,
   IaDeExamenes,
   LibreOffice,
+  OptimizadorFsrs,
   ParametrosJson,
   PlanificadorFsrs,
   RedactorIa,
   Reloj,
+  SorteoDeValores,
   Temporizador,
   Web,
 } from './puertos.ts';
@@ -26,6 +28,10 @@ export interface Dependencias {
    */
   readonly direccion: string;
   readonly planificadorFsrs: PlanificadorFsrs;
+  /** El que asigna al azar a cada objetivo nuevo sus variaciones de los parámetros (PLAN-6). */
+  readonly sorteo: SorteoDeValores;
+  /** El que calcula los pesos de FSRS de la persona con sus repasos (PLAN-8). */
+  readonly optimizadorFsrs: OptimizadorFsrs;
   readonly ficheros: Ficheros;
   /** La IA configurada en Ajustes, o `undefined` si no hay ninguna (MATE-2.4). Se lee en cada uso. */
   readonly leerIa: () => RedactorIa | undefined;
