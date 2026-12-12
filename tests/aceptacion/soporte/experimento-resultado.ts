@@ -67,7 +67,7 @@ export function textosDelResultado(resultado: ResultadoDelExperimento): Readonly
   return new Set([...resultado.textos, ...textosPermitidosDelResultado(resultado)]);
 }
 
-const CLAVES_DEL_ITEM_PRESENTADO = ['id', 'enunciado', 'opciones', 'objetivo', 'categoria', 'acciones'];
+const CLAVES_DEL_ITEM_PRESENTADO = ['id', 'enunciado', 'opciones', 'entrada', 'objetivo', 'categoria', 'acciones'];
 
 /** El ítem presentado solo trae lo que ve la persona: ninguna clave de más que delate la respuesta o el feedback. */
 export function comprobarSinDatosDeMas(visto: object): void {

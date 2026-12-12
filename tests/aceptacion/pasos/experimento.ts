@@ -6,6 +6,7 @@ import { presente } from '../soporte/comprobar.ts';
 import { filasDelDominio } from '../soporte/csv.ts';
 import {
   OBJETIVO,
+  abrirEnLaApp,
   avanzarHasta,
   diaDeLaPrueba,
   irAlDia,
@@ -80,7 +81,7 @@ When(
 
 When('abre la pantalla {texto} de la app del móvil', (nombre: string) => {
   const actual = mundo();
-  plan(actual).pantalla = pantallaDe(nombre);
+  abrirEnLaApp(actual, pantallaDe(nombre));
   seccionAbierta(actual);
 });
 
@@ -125,7 +126,7 @@ Then('no ve ninguna opción para empezar otro experimento', () => {
 When('la persona lo cancela desde «Ajustes» de la app del móvil', () => {
   const actual = mundo();
   actual.listo();
-  plan(actual).pantalla = 'ajustes';
+  abrirEnLaApp(actual, 'ajustes');
   plan(actual).filasAntes = Object.fromEntries(
     CSV_CONSERVADOS.map((fichero) => [fichero, filasDelDominio(actual, fichero).length]),
   );
@@ -171,7 +172,7 @@ Given(
 );
 
 When('en la app del móvil la persona empieza el experimento', () => {
-  plan(mundo()).pantalla = 'ajustes';
+  abrirEnLaApp(mundo(), 'ajustes');
   // Leer la sección hace fallar el paso si «Ajustes» no se puede abrir; los «Entonces» leen sus objetivos.
   seccion(mundo(), 'ajustes');
 });

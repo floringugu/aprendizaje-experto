@@ -4,6 +4,7 @@ import type { Mitad, PruebaDelExperimento } from '../../../src/aplicacion/cali/e
 import { respuestaPara } from '../soporte/contenido.ts';
 import { presente } from '../soporte/comprobar.ts';
 import {
+  abrirEnLaApp,
   avanzarHasta,
   diaDeLaPrueba,
   irAlDia,
@@ -70,7 +71,7 @@ function abrirElDia(fecha: string, nombre: string): void {
   // Primero se prepara el estudio, que va en su día; después la persona llega al de la fecha.
   actual.listo();
   irAlDia(actual, fecha);
-  plan(actual).pantalla = pantallaDe(nombre);
+  abrirEnLaApp(actual, pantallaDe(nombre));
 }
 
 When('el {fecha} la persona abre la pantalla {texto}', abrirElDia);

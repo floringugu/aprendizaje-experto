@@ -320,6 +320,8 @@ Then('ningún texto de las pantallas contiene {textos} ni {texto}', (palabras: s
 Then(
   'las tarjetas se llaman {texto} y los textos de las siluetas empiezan por el nombre corto del objetivo y el grupo de ítems',
   (nombre: string) => {
+    // El nombre de «tarjetas» viene del feature y no se contrasta con nada: ninguna pantalla guarda aún cómo se llaman.
+    // Lo que se comprueba de verdad es que hay tarjetas y que los títulos de las siluetas empiezan bien (CALI-6.4).
     const actual = mundo();
     const [conTarjetasVistas, conSiluetasVistas] = pantallasVistas(actual);
     assert.ok(
