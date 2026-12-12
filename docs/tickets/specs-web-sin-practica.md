@@ -2,7 +2,7 @@
 fase: specs
 area: PANT
 depende: []
-toca: [features/pantallas.feature, features/ayuda.feature, features/bucle.feature, features/calibracion.feature, features/diagnostico.feature, features/dominio.feature, features/instrumentacion.feature, features/intercalado.feature, features/planificador.feature, features/recuperacion.feature, features/tareas.feature, config/en-rojo/, config/parametros/bloqueo_emparejar_minutos.json, config/parametros/intentos_maximos_emparejar.json, docs/tickets/inst.md, docs/tickets/specs-web-sin-practica.md, docs/tickets/arnes-plan-sin-qr.md, docs/tickets/pant-acept-web-sin-practica.md, docs/tickets/pant-impl-web-sin-practica.md, docs/tickets/inst-acept-exportacion-app.md, docs/tickets/cali-acept-experimento-app.md]
+toca: [features/pantallas.feature, features/ayuda.feature, features/bucle.feature, features/calibracion.feature, features/diagnostico.feature, features/dominio.feature, features/instrumentacion.feature, features/intercalado.feature, features/planificador.feature, features/recuperacion.feature, features/tareas.feature, config/en-rojo/, config/parametros/bloqueo_emparejar_minutos.json, config/parametros/intentos_maximos_emparejar.json, docs/tickets/inst.md, docs/tickets/specs-web-sin-practica.md, docs/tickets/arnes-plan-sin-qr.md, docs/tickets/pant-acept-web-sin-practica.md, docs/tickets/pant-impl-web-sin-practica.md, docs/tickets/pant-impl-sin-emparejamiento.md, docs/tickets/inst-acept-exportacion-app.md, docs/tickets/cali-acept-experimento-app.md]
 estado: hecho
 ---
 # PANT: la web del PC deja de dejar practicar y queda para añadir y revisar material
