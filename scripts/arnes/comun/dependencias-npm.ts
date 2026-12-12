@@ -25,14 +25,14 @@ const ORDENES_QUE_NO_INSTALAN = new Set(
 );
 
 /** Subórdenes que editan o arreglan dependencias: «audit fix», «pkg set», «config set» (que puede cambiar el prefijo). */
-const COMPUESTAS = /^(?:audit\s+fix|pkg\s+(?:set|delete)|config\s+(?:set|edit|delete))\b/;
+const COMPUESTAS = /^(?:audit\s+(?:--)?fix|pkg\s+(?:set|delete)|config\s+(?:set|edit|delete))\b/;
 
 /** Cuántas palabras sin guion se miran tras el gestor: las opciones con valor (--omit dev) meten palabras de por medio. */
 const PALABRAS_MIRADAS = 8;
 
 /** Opciones de npm cuyo valor va en la palabra siguiente: se quitan, para que el valor no pase por una orden (--loglevel info ci). */
 const OPCION_CON_VALOR_SUELTO =
-  /(?:^|\s)(?:-w|--(?:loglevel|tag|otp|omit|include|cache|registry|userconfig|globalconfig|workspace|before|install-strategy|fund|audit|save-prefix|min-release-age|scope|auth-type|access|logs-dir))\s+\S+/g;
+  /(?:^|\s)(?:-w|--(?:loglevel|tag|otp|omit|include|cache|registry|userconfig|globalconfig|workspace|before|install-strategy|save-prefix|min-release-age|scope|auth-type|access|logs-dir))\s+\S+/g;
 
 const GESTOR = /\b(npm|pnpm|yarn)\b/g;
 
@@ -138,7 +138,9 @@ function cambiaDependencias(gestor: string, resto: string): boolean {
     .replace(OPCION_CON_VALOR_SUELTO, ' ')
     .split(/\s+/)
     .map((palabra) => palabra.replace(/^["'()`]+|["'()`]+$/g, ''))
-    .filter((palabra) => palabra !== '' && !palabra.startsWith('-') && !palabra.startsWith('@'))
+    .filter(
+      (palabra) => palabra !== '' && (!palabra.startsWith('-') || palabra === '--fix') && !palabra.startsWith('@'),
+    )
     .slice(0, PALABRAS_MIRADAS);
   for (const [posicion, palabra] of palabras.entries()) {
     if (COMPUESTAS.test(palabras.slice(posicion).join(' '))) return true;
