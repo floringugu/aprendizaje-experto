@@ -58,6 +58,11 @@ const ALTERA_EL_DIRECTORIO =
 /** Las órdenes que, tras «cd movil &&», siguen en movil/: la lista es cerrada, y cualquier otra la pierde. */
 const ORDEN_QUE_NO_CAMBIA_DE_DIRECTORIO = /^(?:git|echo|ls|cat|pwd|true|make|npm|npx|node)\b/;
 
+/** Sin el contenido de los textos entre comillas, salvo lo que ejecutan ($( y comillas invertidas en las dobles). */
+function sinTextos(comando: string): string {
+  return comando.replace(/'[^']*'/g, "''").replace(/"(?:[^"$`\\]|\\.)*"/g, '""');
+}
+
 /** Una comilla sin cerrar delata que el separador cortó dentro de un texto (bash -c 'cd .. && …'). */
 function comillasDesbalanceadas(comando: string): boolean {
   return (comando.split("'").length - 1) % 2 === 1 || (comando.split('"').length - 1) % 2 === 1;
@@ -78,7 +83,7 @@ const MOTIVO =
 export function motivoDeLasDependencias(comando: string, checkout: string): string | undefined {
   // 2>&1 y >&2 no separan órdenes.
   const limpio = comando.replace(/\d*>&(\d+|-)/g, ' ');
-  const hayExcepcion = !ALTERA_EL_DIRECTORIO.test(limpio) && !comillasDesbalanceadas(limpio);
+  const hayExcepcion = !ALTERA_EL_DIRECTORIO.test(sinTextos(limpio)) && !comillasDesbalanceadas(limpio);
   const movilListo = existsSync(path.join(checkout, 'movil', 'package.json'));
   // split con grupo de captura alterna orden y separador: los pares son órdenes, los impares, separadores.
   const partes = limpio.split(/(&&|\|\||[;|&\n])/);
@@ -107,7 +112,11 @@ function directorioTrasLaOrden(orden: string, enMovil: boolean, puedeEntrar: boo
   return enMovil && ORDEN_QUE_NO_CAMBIA_DE_DIRECTORIO.test(orden);
 }
 
+/** «make instalar» rehace el node_modules de la raíz sin que el comando lo diga. */
+const MAKE_INSTALAR = /\bmake\b[^;&|\n]*\binstalar\b/;
+
 function niegaLaOrden(orden: string, enMovil: boolean, hayExcepcion: boolean): boolean {
+  if (MAKE_INSTALAR.test(orden)) return true;
   return ordenesDeGestores(orden).some(
     ({ gestor, resto }) =>
       cambiaDependencias(gestor, resto) && !(gestor === 'npm' && hayExcepcion && instalaEnMovil(resto, enMovil)),
