@@ -2,7 +2,7 @@
 fase: aceptacion
 area: PANT
 depende: [specs-web-sin-practica]
-toca: [tests/aceptacion/pasos/pantallas.ts, tests/aceptacion/soporte/pantalla-abierta.ts, tests/aceptacion/soporte/escenario-pantallas.ts, tests/aceptacion/soporte/acciones-de-temas.ts, src/aplicacion/pant/casos-de-pantallas.ts, src/aplicacion/pant/casos-de-la-web.ts, src/aplicacion/pant/la-web.ts, src/aplicacion/pant/pantallas.ts, src/aplicacion/pant/emparejamiento.ts, src/aplicacion/comun/aplicacion.ts, tests/aceptacion/pasos/pantallas-web.ts, tests/aceptacion/pasos/rangos-pant.ts, tests/aceptacion/soporte/mundo.ts, tests/aceptacion/soporte/comprobar.ts, docs/tickets/pant-acept-web-sin-practica.md]
+toca: [tests/aceptacion/pasos/pantallas.ts, tests/aceptacion/soporte/pantalla-abierta.ts, tests/aceptacion/soporte/escenario-pantallas.ts, tests/aceptacion/soporte/acciones-de-temas.ts, src/aplicacion/pant/casos-de-pantallas.ts, src/aplicacion/pant/casos-de-la-web.ts, src/aplicacion/pant/la-web.ts, src/aplicacion/pant/pantallas.ts, src/aplicacion/pant/emparejamiento.ts, src/aplicacion/comun/aplicacion.ts, tests/aceptacion/pasos/pantallas-web.ts, tests/aceptacion/pasos/rangos-pant.ts, tests/aceptacion/soporte/mundo.ts, tests/aceptacion/soporte/comprobar.ts, tests/aceptacion/soporte/externos.ts, tests/aceptacion/pasos/pantallas-aviso.ts, docs/tickets/pant-acept-web-sin-practica.md]
 estado: hecho
 ---
 # PANT: pasos de «la web del PC no deja practicar» (PANT-1.1 a 1.5 y PANT-2.1 a 2.3)
