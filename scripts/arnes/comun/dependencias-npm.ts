@@ -24,15 +24,20 @@ const ORDENES_QUE_NO_INSTALAN = new Set(
   ).split(' '),
 );
 
-/** Subórdenes que editan o arreglan dependencias: «audit fix», «pkg set». */
-const COMPUESTAS = /^(?:audit\s+fix|pkg\s+(?:set|delete))\b/;
+/** Subórdenes que editan o arreglan dependencias: «audit fix», «pkg set», «config set» (que puede cambiar el prefijo). */
+const COMPUESTAS = /^(?:audit\s+fix|pkg\s+(?:set|delete)|config\s+(?:set|edit|delete))\b/;
 
 /** Cuántas palabras sin guion se miran tras el gestor: las opciones con valor (--omit dev) meten palabras de por medio. */
-const PALABRAS_MIRADAS = 4;
+const PALABRAS_MIRADAS = 8;
+
+/** Opciones de npm cuyo valor va en la palabra siguiente: se quitan, para que el valor no pase por una orden (--loglevel info ci). */
+const OPCION_CON_VALOR_SUELTO =
+  /(?:^|\s)(?:-w|--(?:loglevel|tag|otp|omit|include|cache|registry|userconfig|globalconfig|workspace|before|install-strategy|fund|audit|save-prefix|min-release-age|scope|auth-type|access|logs-dir))\s+\S+/g;
 
 const GESTOR = /\b(npm|pnpm|yarn)\b/g;
 
-const DIRECTORIO_MOVIL = String.raw`["']?(?:\.\/)?movil\/?["']?`;
+/** movil, ./movil o movil/, sin comillas o con un par de ellas: una comilla suelta no vale. */
+const DIRECTORIO_MOVIL = String.raw`(?:"(?:\.\/)?movil\/?"|'(?:\.\/)?movil\/?'|(?:\.\/)?movil\/?)`;
 const CD_A_MOVIL = new RegExp(String.raw`^cd\s+${DIRECTORIO_MOVIL}$`);
 const ES_MOVIL = new RegExp(`^${DIRECTORIO_MOVIL}$`);
 
@@ -41,13 +46,14 @@ const PREFIJO_DE_NPM = /(?:^|\s)(?:--prefix(?:=|\s+)|-C\s+)(\S+)/g;
 
 /**
  * Subshells, llaves, sustituciones, variables de npm (npm_config_prefix=..), comentarios (# --prefix movil) e
- * instalaciones globales cambian dónde corre o instala una orden sin que se vea en ella: con cualquiera, no hay
+ * «npm config set» e instalaciones globales cambian dónde corre o instala una orden sin que se vea en ella: con cualquiera, no hay
  * excepción.
  * Límite conocido: el gestor se busca en todo el comando, no solo en posición de orden, así que un texto como
  * «git commit -m "npm install guard"» también se niega (ya pasaba con la regla anterior); los mensajes y
  * cuerpos de PR que lo mencionen se escriben con Write.
  */
-const ALTERA_EL_DIRECTORIO = /[(){}`]|\$\(|npm_config_|\s#|(?:^|\s)(?:-[a-z]*g[a-z]*|--global|--location)\b/i;
+const ALTERA_EL_DIRECTORIO =
+  /[(){}`]|\$\(|npm_config_|\s#|config\s+(?:set|edit|delete)\b|(?:^|\s)(?:-[a-z]*g[a-z]*\b|--(?:glo|glob|globa|global|loc|loca|locat|locati|locatio|location|pre|pref|prefi)(?=[\s=]|$))/i;
 
 /** Las órdenes que, tras «cd movil &&», siguen en movil/: la lista es cerrada, y cualquier otra la pierde. */
 const ORDEN_QUE_NO_CAMBIA_DE_DIRECTORIO = /^(?:git|echo|ls|cat|pwd|true|make|npm|npx|node)\b/;
@@ -84,7 +90,8 @@ export function motivoDeLasDependencias(comando: string, checkout: string): stri
     const heredado = separador === '&&' && enMovil;
     const orden = (partes[indice] ?? '').trim();
     // Un cd que no va el primero de un pipeline corre en un subshell: no cambia el directorio.
-    const puedeEntrar = hayExcepcion && movilListo && separador !== '|';
+    // Una comilla suelta en la orden delata que el separador cortó dentro de un texto: «echo "; cd movil" && …».
+    const puedeEntrar = hayExcepcion && movilListo && separador !== '|' && !comillasDesbalanceadas(orden);
     enMovil = directorioTrasLaOrden(orden, heredado, puedeEntrar);
     if (niegaLaOrden(orden, enMovil, hayExcepcion)) return MOTIVO;
   }
@@ -119,14 +126,15 @@ function ordenesDeGestores(orden: string): { gestor: string; resto: string }[] {
 function cambiaDependencias(gestor: string, resto: string): boolean {
   if (gestor === 'yarn' && /^(?:\s+-.*)?$/.test(resto)) return true; // «yarn» a secas ya instala
   const palabras = resto
+    .replace(OPCION_CON_VALOR_SUELTO, ' ')
     .split(/\s+/)
     .map((palabra) => palabra.replace(/^["'()`]+|["'()`]+$/g, ''))
     .filter((palabra) => palabra !== '' && !palabra.startsWith('-') && !palabra.startsWith('@'))
     .slice(0, PALABRAS_MIRADAS);
   for (const [posicion, palabra] of palabras.entries()) {
+    if (COMPUESTAS.test(palabras.slice(posicion).join(' '))) return true;
     if (ORDENES_QUE_NO_INSTALAN.has(palabra)) return false;
     if (SUBCOMANDOS.has(palabra)) return true;
-    if (COMPUESTAS.test(palabras.slice(posicion).join(' '))) return true;
   }
   return false;
 }
