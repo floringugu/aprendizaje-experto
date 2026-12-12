@@ -35,7 +35,8 @@
 ESTATICOS := tipos lint formato duplicacion codigo-muerto capas unidad tickets
 # Los tipos y los tests de movil/, la app del móvil: solo con movil/package.json (scripts/arnes/comun/movil.ts). Los pasa
 # make check, y con él la CI de cualquier fase y make cerrar-area; check-specs y check-aceptacion no, porque un carril
-# que no toca movil/ no tiene por qué instalar su node_modules.
+# que no toca movil/ no tiene por qué instalar su node_modules. make juguete la vacía (check MOVIL=, scripts/arnes/area-juguete.ts):
+# si renombras la variable, cámbialo allí.
 MOVIL := movil-tipos movil-unidad
 # Lo que check-aceptacion pasa y make check no.
 SOLO_ACEPTACION := estado-aceptacion

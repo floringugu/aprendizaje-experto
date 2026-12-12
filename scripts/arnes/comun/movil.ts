@@ -3,7 +3,8 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 /** Los scripts del package.json de movil/ que pasa make check. */
-export type ScriptDeMovil = 'tipos' | 'test';
+export const SCRIPTS_DE_MOVIL = ['tipos', 'test'] as const;
+export type ScriptDeMovil = (typeof SCRIPTS_DE_MOVIL)[number];
 
 export interface ResultadoEnMovil {
   /** 0 si el paso pasa o se salta; si no, el código con que acabó. */
