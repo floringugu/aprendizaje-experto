@@ -14,7 +14,7 @@ Convenciones usadas en las tablas:
 
 1. **Corrector con rúbrica (nivel de evidencia: bajo-moderado, muy dependiente del dominio).** Con ejemplos por nivel, la respuesta de referencia y la rúbrica en el prompt, el acuerdo con humanos llega a QWK 0,81 (escritura de L2, Yancey 2023) o κ 0,70 frente a 0,75 entre humanos (respuesta corta en K-12, Henkel 2024). Sin ese contexto baja a correlación 0,28 (pruebas matemáticas, Caraeni) o a QWK 0,22-0,26 (Chamieh 2024). En tareas abiertas de educación superior el acuerdo con humanos fue bajo y no significativo, y la consistencia entre réplicas, mala (Kendall's W < 0,30; Gaggioli 2025). El sesgo hacia la indulgencia aparece en casi todos los estudios.
 2. **Tutor (nivel: moderado para estudiantes escolares con tutores acotados, muy bajo para adultos con pericia).** Los ECA con aprendizaje medido sin IA van de daño (−17 % en el examen con GPT sin restricciones, Bastani 2025) a efectos de 0,3-0,6 DE con tutores que llevan en el prompt la solución del profesor (Kestin, Nigeria). El mayor ensayo con Khanmigo (Oreopoulos y Low, 2026, preprint) dio 0,06-0,08 DE por curso, como Khan Academy sin IA. No hay ECA con retención a más de una semana ni con expertos.
-3. **Feedback generado (nivel: bajo, descriptivo).** Hay comparaciones de calidad, no de efecto sobre el aprendizaje. En estadística universitaria, un 7 % de 2.389 feedbacks tenía errores; en ayuda a programadores novatos, un 40 % de falsos positivos y soluciones entregadas aun pidiendo lo contrario. Los humanos fueron mejores en 4 de 5 criterios en redacción secundaria, con diferencias prácticas pequeñas (Steiss 2024, solo resumen).
+3. **Feedback generado (nivel: bajo, descriptivo).** Hay comparaciones de calidad, no de efecto sobre el aprendizaje. En estadística universitaria, un 7 % de 2.389 feedbacks tenía errores; en ayuda a programadores novatos, un 40 % de falsos positivos y soluciones entregadas aun pidiendo lo contrario. Los humanos fueron mejores en 4 de 5 criterios en redacción secundaria, (Steiss 2024: el resumen habla de diferencias prácticas pequeñas, pero las cifras por criterio, leídas después en el manuscrito, van de d = 0,32 a 0,82 según el criterio; §2.6.2).
 4. **Análisis de errores y práctica dirigida (nivel: muy bajo).** Los LLM detectan mal el primer paso erróneo del alumno, sobreidentifican errores o fallan justo en "evaluar el error" (Daheim, Kakarla, DrawEduMath). No encontré ningún ECA que compare práctica dirigida a puntos débiles generada por LLM con práctica genérica. Lo más cercano (Taipei, 770 escolares, +0,15 DE) es secuenciación adaptativa por dificultad, no por error. La idea de práctica dirigida a debilidades viene de Ericsson et al. (1993) como definición teórica, no como contraste empírico.
 5. **Fiabilidad.** Lo que mejor funciona según la evidencia: respuesta de referencia y criterios en el prompt, tutor con solución del profesor, ejemplos por nivel, varias muestras o varios modelos distintos, y persona en el circuito. La autocorrección sin señal externa no ayuda (Huang 2023) y la confianza verbalizada tiende a la sobreconfianza (Xiong 2023). El error residual documentado sigue siendo no nulo: 7 % (feedback con soluciones del profesor), 13 % (pistas de estadística tras mitigación), 51 % de aciertos del GPT sin restricciones en problemas de matemáticas.
 6. **Contradicciones y resultados nulos relevantes:** Kestin (+0,63 DE) frente a Bastani (−17 % o nulo); Lehmann (sin efecto global en laboratorio, descenso a largo plazo en campo); Fan (mejor ensayo, sin diferencia en conocimiento ni transferencia); Kazemitabaar (retención a una semana, diferencia no significativa).
@@ -131,7 +131,7 @@ Marcos de referencia: Hattie y Timperley (2007: niveles de tarea, proceso, autor
 - *Alucinación y errores:* no nulos aun con la solución del profesor en el prompt (7 %, Herklotz).
 - *Adulación:* hay evidencia general (Sharma, SycEval) y una observación educativa débil (Herklotz). No hay estudio que mida si un LLM valida respuestas erróneas de alumnos. No lo encontré.
 - *Sobreconfianza:* ver 2.5 (Xiong).
-- *Frente a humanos:* resultados mezclados. Humanos algo mejores en escritura (Steiss, resumen); LLM mejor que ayudantes en un estudio de programación (Binglin Chen 2026) y que instructores en cobertura de componentes (Dai); en ambos, el criterio lo juzga a veces un LLM con autopreferencia.
+- *Frente a humanos:* resultados mezclados. Humanos mejores en 4 de 5 criterios de feedback sobre escritura, d de 0,32 a 0,82 (Steiss; §2.6.2); LLM mejor que ayudantes en un estudio de programación (Binglin Chen 2026) y que instructores en cobertura de componentes (Dai); en ambos, el criterio lo juzga a veces un LLM con autopreferencia.
 - *"Kaufman/Nilsson":* de la referencia "Kaufman/Nilsson" solo identifiqué a **Nilsson y Tuvstedt (2023)**, una tesis de grado (ver 2.1). No encontré ningún "Kaufman" en este tema; no lo cito.
 - *Programación y medicina:* ver Hellas, Koutcheme y Holderried.
 
@@ -168,6 +168,82 @@ Marcos de referencia: Hattie y Timperley (2007: niveles de tarea, proceso, autor
 | Señales de incertidumbre | Xiong et al. 2023 (arXiv 2306.13063, R): la confianza verbalizada tiende a la sobreconfianza; mejora con prompts inspirados en humanos, consistencia entre respuestas y mejor agregación; la calibración mejora con la capacidad del modelo. Yang et al. 2024 (arXiv 2412.14737, R): depende de cómo se pregunta, puede salir bien calibrada con ciertos métodos. Jung et al. 2024 (R): confianza por anotadores simulados y cascada con garantía de acuerdo | Sobre preguntas de conocimiento y preferencias, no sobre rúbricas por criterio de trabajos de aprendices | R |
 | Persona en el circuito | Wang 2023 (R), Tutor CoPilot (T), LearnLM/Eedi (R: 76,4 % de borradores aprobados con ediciones mínimas) | Reduce el riesgo, cuesta tiempo humano | T y R |
 | Error residual documentado | Herklotz: 7 % de feedbacks con errores (R); Pardos: 13 % en estadística tras mitigación (T); Hellas: 40 % de falsos positivos (R); Bastani: GPT Base acierta el 51 % (T); Nilsson: 75 % de exactitud (T) | Cada cifra depende de dominio y tarea; no se puede promediar | T y R |
+
+### 2.6 Q6. Fiabilidad del modelo al corregir un texto largo, una explicación oral transcrita y una crítica de diseño
+
+Fecha de esta sección: 12-12-2026. Mismas convenciones que arriba, más `WF` = leído solo a través de un resumen de una página web, sin releer el original (más débil que `R`). Los nombres de modelo van tal como los imprime cada artículo; no los verifiqué fuera de él. Casi todo lo de esta sección mide **acuerdo con personas correctoras** o la **calidad percibida del feedback**. **Ningún estudio de este bloque mide el aprendizaje de quien recibe la corrección**; eso queda cubierto por §2.1 a §2.3. Varios resultados de 2026 son preprints sin revisión por pares conocida. Se marca la población: ESCOLAR o ADULTO.
+
+#### 2.6.1 Jueces de modelo en tareas abiertas (marco general)
+
+| Estudio | Diseño y muestra | Resultado | Límites | Lectura |
+|---|---|---|---|---|
+| Zheng et al. 2023 (arXiv 2306.05685) | 80 preguntas de MT-Bench, 6 modelos, unos 3.000 votos de 58 personas expertas (ADULTO); GPT-4 como juez | Acuerdo GPT-4 con persona: 66 % (con empates) y 85 % (sin empates); entre personas: 63 % y 81 %. Fallos al corregir matemáticas: 14/20 por defecto, 6/20 con cadena de pensamiento, 3/20 con respuesta de referencia. Autopreferencia: GPT-4 un 10 % más de victorias propias; Claude-v1, un 25 % | Respuestas de chatbots, no trabajos de aprendices. El techo es bajo: dos personas coinciden solo en un 63 a 81 % | T |
+| Haldar y Hockenmaier 2025 (arXiv 2510.27106) | Resúmenes (SummEval) y MT-Bench; 3 ejecuciones del mismo juez | Alfa de Krippendorff intra-juez en MT-Bench: Llama 3.1 0,265; DeepSeek-R1 0,507; Qwen3 0,563. Temperatura 0 no lo mejora. Mejor acuerdo experto-modelo 0,726 frente a 0,478 entre personas en SummEval | No son ensayos; sirve como indicio de repetibilidad | T parcial |
+| Li et al. 2026 (arXiv 2601.03444) | 6 bancos de pruebas, escalas 0-5, 0-10 y 0-100 | La escala elegida cambia el acuerdo humano-modelo; 0-5 es la mejor de media; en bancos subjetivos los juicios no son consistentes entre escalas. No extraje cifras | Sin cifras | R |
+| Szymanski et al. 2024 (arXiv 2410.20266) | 25 instrucciones por dominio, 10 dietistas y 10 psicólogos clínicos como personas expertas (ADULTO); GPT-4 como juez | Acuerdo de preferencia global con las personas expertas: 64 % (dietética) y 60 % (salud mental); con «persona experta» en el prompt, 68 % y 64 %; entre personas expertas, 75 % y 72 %. Acuerdo por aspecto, de 40 a 80 % | Mide un juez sobre salidas de modelos, no sobre trabajos de aprendices; es lo más parecido a una tarea abierta que exige pericia | T parcial |
+
+#### 2.6.2 Texto largo (ensayo, informe, explicación argumentada)
+
+| Estudio | Diseño y muestra | Resultado | Límites | Lectura |
+|---|---|---|---|---|
+| Mathew et al. 2026 (arXiv 2603.23714; preprint) | ASAP tareas 1 y 7 (ESCOLAR) y DREsS (ADULTO, inglés como lengua extranjera), 1.569 a 1.917 ensayos; cero y pocos ejemplos | QWK entre personas en ASAP 0,72. QWK modelo-persona por debajo de 0,30 en todos los modelos y tareas de ASAP; máximo 0,34 en DREsS. Pearson máximo 0,57 y 0,46. GPT-3.5, QWK 0,01 en ASAP 1. Pocos ejemplos mejora poco y sin regularidad. Los modelos puntúan más alto los ensayos cortos o poco desarrollados y más bajo los largos con errores menores | Preprint; modelos de 2023 a 2026 | T |
+| Rangel y Davalos 2026 (arXiv 2611.39949; preprint) | 1.000 ensayos argumentativos de ASAP 2.0 (ESCOLAR), 18 modelos abiertos a temperatura 0; 4 propietarios con 50 ensayos | QWK cero ejemplos de 0,268 a 0,604 (mediana 0,481); ninguno llega a 0,70; entre personas 0,745 (dato citado por los autores). Compresión hacia el centro: el quintil más corto se sobrepuntúa (0,52) y el más largo se infrapuntúa (0,78). Con 100 ensayos humanos para calibrar, tres modelos más la longitud dan QWK 0,758 | Un conjunto de ensayos escolares; los propietarios con n = 50 y los intervalos se solapan con los abiertos; sensibilidad al enunciado (QWK 0,382 a 0,575) | T |
+| Corsi et al. 2026 (arXiv 2610.18019; preprint) | 761 trabajos de grado de psicología de 3 universidades del Reino Unido (ADULTO); tres modelos y 27 prompts | Mejor método: QWK 0,616 (Cambridge), 0,420 (Nottingham), 0,345 (Manchester Met). Entre personas correctoras, correlaciones de 0,47 a 0,93 según la literatura. Ningún modelo es el mejor en todas partes; todos comprimen las notas y el error es compartido, de modo que un conjunto de modelos no lo elimina | El acuerdo es específico del modelo, el prompt y la institución | T parcial |
+| Yoshida 2025 (arXiv 2505.01035) | 12.100 ensayos TOEFL11 (ADULTO), cuatro modelos | Rúbrica completa frente a simplificada: menos de 0,01 de QWK en 3 modelos; con rúbrica frente a sin ella, mejora significativa en 3 modelos. QWK en torno a 0,6 frente a 0,8 a 0,9 entre personas expertas (cifra del autor) | Escritura de L2, no contenido técnico | T parcial |
+| Gaggioli et al. 2025 (arXiv 2508.02442) | Ensayos universitarios, 3 repeticiones del mismo prompt | QWK entre −0,04 y 0,02 en todos los modelos. W de Kendall entre repeticiones de 0,00 a 0,42, casi ninguno significativo | Ya en §2.1 como `R`; aquí confirmo las cifras en el texto | T |
+| Steiss et al. 2024 (Learning and Instruction 91:101894) | 200 ensayos de historia, cursos 6 a 12 (ESCOLAR); feedback de personas evaluadoras entrenadas frente a ChatGPT-3.5; 5 criterios de 1 a 5 | Calidad del feedback, medias persona / modelo (d): basado en criterios 3,40 / 3,64 (−0,22, gana el modelo); instrucciones claras 3,65 / 3,27 (0,41); preciso 4,55 / 4,0 (0,61); priorización 3,92 / 3,09 (0,82); tono de apoyo 4,28 / 4,02 (0,32) | **Mide la calidad del feedback, no el aprendizaje.** Modelo de 2023-2024. Ahora lo leí en el manuscrito aceptado (§5 lo tenía como `R`) | T |
+| Jacobsen y Weber 2025 (AI 6(2):35) | ChatGPT-4, análisis con n = 30; 30 docentes en formación (novatos) y 11 expertos como autores del feedback (ADULTO) | Calidad del feedback: el modelo superó a los novatos y a los expertos en criterios, explicación, preguntas y especificidad, y quedó parecido en sugerencias y errores; hubo alucinaciones en algunas salidas. Sin tamaños del efecto | Resultados preliminares; calidad percibida del feedback, no aprendizaje | WF |
+
+**Lectura de la tabla.**
+- *No hay un único número.* En texto largo el acuerdo modelo-persona va de casi nulo (Gaggioli) y bajo (Mathew) a comparable al de las personas (Rangel con calibración, 0,758; Corsi en una universidad, 0,616). La diferencia viene del modelo, el prompt, el conjunto de datos y de si hay calibración con notas humanas.
+- *Lo que ayuda:* rúbrica frente a ninguna rúbrica (Yoshida; ya en §2.1, Caraeni y Yancey) y calibrar con unos 100 ensayos humanos (Rangel). El detalle de la rúbrica apenas importa (Yoshida).
+- *Lo que no se arregla con más modelos:* las notas se comprimen hacia el centro y el error es compartido entre modelos (Corsi, Rangel). Que varios modelos coincidan entre sí (Rangel: QWK entre modelos 0,529, mayor que el de modelo-persona, 0,481) no es validez.
+- *El sesgo de longitud no tiene signo estable:* Mathew y Rangel hallan que los ensayos largos se infrapuntúan, lo contrario del sesgo de verbosidad que describen otros trabajos sobre jueces generales (Zheng y §2.1).
+- *Repetibilidad:* baja (Gaggioli W de 0,00 a 0,42; Haldar, que no usa ensayos). Fijar la temperatura en 0 no la arregla en Haldar.
+- *Feedback:* un modelo iguala o supera a la persona en ceñirse a criterios y pierde en precisión y, sobre todo, en priorizar qué corregir primero (Steiss, escolares). Eso es calidad del feedback, no que quien lo recibe aprenda lo mismo.
+
+#### 2.6.3 Explicación oral transcrita
+
+No encontré ningún estudio que mida a un modelo puntuando la explicación oral técnica de una persona adulta contra personas correctoras y analizando a la vez el error del reconocimiento de voz (ASR). Hay piezas separadas.
+
+| Estudio | Diseño y muestra | Resultado | Límites | Lectura |
+|---|---|---|---|---|
+| Radford et al. 2023 (Whisper) y Graham y Roll 2024 | Reconocimiento de voz; ya reunidos en `docs/investigacion.md`, §2.8 | WER de 3,0 % en español leído (FLEURS, large-v2); de 11 % a 18 % en habla leída con acento, que sube cuando baja la competencia y en habla conversacional | Habla leída o de examen, no terminología técnica | T |
+| Klering et al. 2026 (LREC 2026) | Whisper medium, large-v3 y large-v3-turbo en conjuntos con vocabulario especializado | Whisper large-v3 en habla real, sin indicación de vocabulario (WER / B-WER / U-WER): CHiME-6 0,362 / 0,785 / 0,402; Earnings-22 0,267 / 0,750 / 0,248; FLEURS 0,107 / 0,587 / 0,078. En los conjuntos sintéticos más duros, B-WER de 0,88 a 0,90 frente a U-WER de 0,06 a 0,19. Dar al modelo la jerga correcta baja el B-WER de 0,50 a 0,70, pero exige saber el contenido de antemano | Audio sintético y un subconjunto pequeño de CHiME-6 (límites de los autores). Mide el error de reconocimiento, no la nota | T parcial |
+| Knill et al. 2018 (Interspeech) | 226 hablantes L2 de inglés de negocios (ADULTO); un puntuador automático **sin modelo de lenguaje grande**, con rasgos de audio, fluidez y ASR | Con ASR de WER 47,5 % y con otro de 30,4 %, la correlación con examinadores expertos fue 0,854 en ambos; los examinadores estándar, 0,848 | Puntúa fluidez y pronunciación, no contenido técnico. Los rasgos de contenido sufren más con el error de ASR | T parcial |
+| Voskoboinik et al. 2025 (ACL, taller) | Habla espontánea L2 en finés (ADULTO), Llama-3.1-8B con pocos ejemplos sobre transcripciones de ASR | QWK 0,67 del modelo frente a 0,73 entre personas | Puntúa competencia lingüística L2, no contenido; los propios humanos coinciden poco en parte de los datos; un modelo pequeño | T parcial |
+| Ipeirotis y Rizakos 2026 (arXiv 2603.18221; preprint) | Examen oral con voz y un consejo de 3 modelos que puntúan la transcripción; 36 y 37 estudiantes de grado (ADULTO) | Tras deliberar, acuerdo perfecto a tres de un 29 % a un 74 % (otoño) y de un 49 % a un 86 % (primavera); alfa de Krippendorff en la nota total 0,83 y 0,95. Uno de los modelos puntúa más alto que los otros de forma sistemática | **Mide acuerdo entre modelos, no con personas.** Los propios autores dicen que no midieron WER ni habla con acento frente a una referencia | T parcial |
+| Balaji et al. 2025 (SLaTE 2025) | 184 grabaciones de niños en una tarea narrativa (ESCOLAR) | La mejor combinación dio WER de 11,0 % tras corregir el ASR; el WER varía por dialecto y por trastorno. No extraje las cifras de acuerdo | Niños; solo resumen y parte del texto | R |
+
+**Lectura de la tabla.**
+- *El error del ASR se concentra donde más pesa:* los términos técnicos (Klering; §2.8 de `docs/investigacion.md` recoge más cifras, entre ellas la de Jin et al. 2026 con habla de investigadores no nativos).
+- *Un puntuador de competencia lingüística tolera un WER alto* (Knill) y un modelo pequeño puede igualar el acuerdo humano al puntuar competencia L2 (Voskoboinik). Eso no prueba nada sobre la corrección del **contenido** de una explicación técnica: nadie ha medido cuánto error de ASR cambia una nota de contenido.
+- *Un acuerdo alto entre modelos no demuestra validez* (Ipeirotis): pueden converger en el mismo error.
+
+#### 2.6.4 Crítica de diseño
+
+| Estudio | Diseño y muestra | Resultado | Límites | Lectura |
+|---|---|---|---|---|
+| Duan et al. 2024, UICrit (arXiv 2407.08850) | 3.059 críticas de 983 interfaces móviles; 7 diseñadores con experiencia (ADULTO); Gemini Pro Vision | Solo 776 de 5.927 comentarios de Gemini se validaron (13,1 %). Con pocos ejemplos e indicación visual, +0,17 de calidad (+55 %) sobre cero ejemplos. Kappa de Fleiss entre diseñadores: 0,29 a 0,31 | El acuerdo entre personas ya es bajo, así que el techo de la medida es bajo | T parcial |
+| Duan et al. 2024 (CHI; arXiv 2403.13139) | 51 interfaces, 3 diseñadores valoran el feedback de GPT-4; 12 personas expertas sobre 12 interfaces con 100 violaciones de heurísticas como referencia | Exactitud: 52 % exacto, 19 % parcial, 29 % no exacto; 49 % útil o muy útil y 36 % poco o nada. Kappa de Fleiss entre valoradoras: 0,112 y 0,100. Detección de violaciones: precisión 0,603, recall 0,380 (GPT-4); precisión 0,829, recall 0,336 (persona). 62 violaciones solo las hallaron personas, 9 solo GPT-4 y 29 ambos | Entrada de texto o JSON, no la imagen. Más falsos positivos y problemas distintos a los de las personas | T parcial |
+| Cerqueira et al. 2026 (SBCARS/CBSoft 2026) | 6 sistemas reales, diagramas de microservicios, 16 ingenieros auditores (ADULTO); GPT-5 y Claude Sonnet 4.6 | F1 global 0,761; kappa ordinal 0,308 («justo»). Mejor acuerdo en completitud, peor en claridad | Solo leí el resumen y la introducción | R |
+| Capilla et al. 2026 (arXiv 2603.28914) | 9 equipos de estudiantes de grado haciendo una evaluación ATAM (ADULTO); MS Copilot | Según el resumen, el modelo dio «en la mayoría de los casos» resultados mejores y más precisos que los equipos, con menos esfuerzo; los autores avisan de que aún no juzga como arquitectos expertos y de que hay riesgo de alucinación | Cualitativo, sin estadístico de acuerdo; la referencia fue la de los propios autores | T parcial |
+| Jansen op de Haar et al. 2026 (arXiv 2603.16357; preprint) | 92 diagramas de clases UML, rúbrica de 40 puntos, 6 modelos abiertos; un ayudante de referencia (ADULTO) | Exactitud por criterio de hasta 88,56 %; nota total con Pearson de hasta 0,78. Fallos: entidades introducidas tarde (55 a 60 %), relaciones de 3 saltos (81 a 82 %), multiplicidad (65,6 %). Los modelos puntúan más duro que los ayudantes | Un solo corrector de referencia. **Los criterios de la rúbrica son comprobables**, lo que favorece al modelo frente a una crítica abierta | T parcial |
+| Luera et al. 2025 (arXiv 2510.08783) | 15.000 respuestas de 500 participantes de MTurk, **no expertos** (ADULTO), 30 interfaces; GPT-4o, Claude 3.5 Sonnet, Llama-3.2-11B-Vision | Exactitud con tolerancia de ±1 por encima del 75 %; correlaciones moderadas; funciona cuando las diferencias entre personas son grandes | Mide preferencia de usuarios, no crítica experta | R |
+
+**Lectura de la tabla.** La mejor cifra (UML, Pearson 0,78) viene de criterios comprobables, no de crítica abierta. En crítica de interfaz, el acuerdo entre diseñadores ya es bajo (kappa de 0,10 a 0,31), así que «acuerdo con personas expertas» tiene un techo bajo. El modelo encuentra un número parecido de problemas reales que una persona, con más falsos positivos y otros distintos (Duan).
+
+#### 2.6.5 Adulación y sesgo de elogio
+
+Sharma et al. 2023 (arXiv 2310.13548, ya en §4 y en la bibliografía; aquí leído en parte): en el feedback sobre soluciones de matemáticas, argumentos y poemas, si la persona dice que le gusta o que es autora, el feedback sale más positivo que la línea base; si dice que no le gusta, más negativo. Solo cito la dirección: las cifras están en una figura y no las extraje. Son modelos de 2023; no sé cuánto persiste en los de 2026.
+
+#### 2.6.6 Conclusiones de Q6
+
+Se llama «primera lectura» a un borrador de señales que no decide nada, y «nota» a una decisión con consecuencias. Para una nota hace falta acuerdo con personas comparable al acuerdo entre personas, repetibilidad y ausencia de sesgo sistemático por subgrupo. **Ninguna de las tres tareas lo cumple sin calibración local.**
+- *Texto largo (evidencia: baja-moderada, muy dependiente de modelo, prompt e institución).* Defendible como primera lectura con rúbrica; como nota única, no, salvo con calibración con unos 100 ensayos humanos (Rangel, un solo conjunto de escolares, preprint), auditoría humana de una muestra y varias ejecuciones. El feedback del modelo se juzga igual o mejor en ceñirse a criterios y peor en priorizar (Steiss, escolares); no hay medida de aprendizaje.
+- *Explicación oral transcrita (evidencia: muy baja, sin estudio directo).* Solo como primera lectura con la transcripción visible para la persona y una forma de corregirla. Una nota no está respaldada: faltan el error del ASR sobre términos técnicos propios, el acento y el español.
+- *Crítica de diseño (evidencia: la más débil).* Solo como lista de puntos **comprobables** contra criterios escritos (UML, Pearson 0,78). La crítica abierta tiene acuerdo bajo incluso entre personas (kappa de 0,10 a 0,31) y el modelo validó una minoría de sus comentarios (13,1 %, Duan). Y la adulación está sin medir en modelos recientes.
+- *Qué haría falta medir en este caso:* el acuerdo de un modelo con dos correctores humanos sobre trabajos reales de la población, con el contenido propio, por criterio y por dominio, y repetido tras cada cambio de versión del modelo.
 
 ---
 
@@ -218,7 +294,7 @@ Marcos de referencia: Hattie y Timperley (2007: niveles de tarea, proceso, autor
 4. **Estudios de diagnóstico de errores con estudiantes reales** son de escolares y matemáticas; no los encontré en dominios técnicos de adultos.
 5. **Adulación educativa**: no hay medición de cuánto valida un LLM respuestas erróneas de alumnos.
 6. **Documentos no verificados en su texto original**:
-   - Steiss et al. 2024: solo el resumen (OpenAlex); las cifras detalladas no las verifiqué (par.nsf.gov agotó el tiempo de espera y ScienceDirect devolvió 403).
+   - Steiss et al. 2024: solo el resumen (OpenAlex); las cifras detalladas no las verifiqué (par.nsf.gov agotó el tiempo de espera y ScienceDirect devolvió 403). Las cifras por criterio sí se leyeron después en el manuscrito aceptado (§2.6.2).
    - Dai et al. 2024: solo el resumen.
    - Kumar et al. 2023: solo la página de Microsoft Research.
    - Mizumoto y Eguchi 2023: solo el resumen.
@@ -232,6 +308,13 @@ Marcos de referencia: Hattie y Timperley (2007: niveles de tarea, proceso, autor
 9. **Efectos entre versiones de modelos**: casi todos los estudios usan modelos de 2023 a 2025; no hay estudios longitudinales sobre cómo cambia el acuerdo con la versión.
 10. **Temperatura 0 y determinismo**: no obtuve evidencia directa de si elimina la variabilidad en corrección con rúbrica.
 11. Expertise reversal (menor utilidad de la ayuda con mayor pericia): no lo busqué ni lo verifiqué en esta investigación; solo aparece como hipótesis en la sección 3.
+12. **Texto largo, oral y diseño (§2.6)**:
+    - No hay una medida del efecto sobre el aprendizaje de la corrección de un modelo en ninguna de las tres tareas.
+    - Texto largo: el acuerdo con personas va de casi nulo a comparable al humano según modelo, prompt e institución. Casi todo son preprints de 2026 y conjuntos escolares o de inglés como lengua extranjera; no encontré trabajos técnicos de adultos en español.
+    - Oral: ningún estudio de un modelo puntuando el contenido técnico de una explicación oral frente a personas con el error del reconocimiento de voz medido. Las cifras de B-WER de Klering mezclan audio sintético y habla real, y no comprobé en qué lenguas.
+    - Diseño: el acuerdo entre personas diseñadoras ya es bajo (kappa de 0,10 a 0,31); no hay un estándar con el que medir al modelo. Cerqueira y Luera, solo resumen; Capilla, sin estadístico de acuerdo.
+    - No abrí: arXiv 2410.01579, 2510.07437, 2511.14255, 2412.11985, 2509.14187 y 2404.18557 (sin leer sus cifras); PerceptUI (arXiv 2606.05697); Bouali (CSEDU 2025); arXiv 2412.17200; Dai et al. 2023; los DOI 10.1007/s44163-026-01002-y, 10.1177/02655322251351648 y 10.1177/02655322251348685. No uso ninguna de sus cifras.
+    - Adulación: la evidencia es de 2023.
 
 ---
 
@@ -252,7 +335,7 @@ Acceso a las fuentes: (T) texto completo leído; (R) solo resumen; (S) fuente se
 - Mahinpei, R. et al. (2026). When LLMs help and hurt teaching assistants in proof-based courses. https://arxiv.org/abs/2602.23635 (R)
 - Nilsson, F. y Tuvstedt, J. (2023). GPT-4 as an automatic grader. Tesis de grado, KTH. https://kth.diva-portal.org/smash/get/diva2:1779778/FULLTEXT01.pdf (T)
 - Jukiewicz, M. (2025). https://arxiv.org/abs/2509.26483 (R)
-- Gaggioli, A. et al. (2025). https://arxiv.org/abs/2508.02442 (R)
+- Gaggioli, A. et al. (2025). https://arxiv.org/abs/2508.02442 (R en §2.1; T en §2.6)
 - Song, D. et al. (2025). https://arxiv.org/abs/2507.19980 (R)
 - Mizumoto, A. y Eguchi, M. (2023). Exploring the potential of using an AI language model for automated essay scoring. Research Methods in Applied Linguistics. https://doi.org/10.1016/j.rmal.2023.100050 (R)
 - Gandolfi, A. (?) (2024). GPT-4 in education: evaluating aptness, reliability, and loss of coherence in solving calculus problems and grading submissions. IJAIED. https://doi.org/10.1007/s40593-024-00403-3 (R; autoría no confirmada)
@@ -294,7 +377,7 @@ Acceso a las fuentes: (T) texto completo leído; (R) solo resumen; (S) fuente se
 - Chung, A. T.-H. et al. (2026). Effective personalized AI tutors via LLM-guided reinforcement learning. https://arxiv.org/abs/2608.16907 (T)
 
 **Feedback (Q3)**
-- Steiss, J. et al. (2024). Comparing the quality of human and ChatGPT feedback of students' writing. Learning and Instruction 91:101894. https://doi.org/10.1016/j.learninstruc.2024.101894 (R)
+- Steiss, J. et al. (2024). Comparing the quality of human and ChatGPT feedback of students' writing. Learning and Instruction 91:101894. https://doi.org/10.1016/j.learninstruc.2024.101894 (T)
 - Dai, W. et al. (2024). Assessing the proficiency of large language models in automatic feedback generation. Computers and Education: AI 7:100299. https://doi.org/10.1016/j.caeai.2024.100299 (R)
 - Herklotz, M. et al. (2025). Can we trust LLMs as a tutor for our students? https://arxiv.org/abs/2511.04213 (R)
 - Hellas, A. et al. (2023). Exploring the responses of LLMs to beginner programmers' help requests. https://arxiv.org/abs/2306.05715 (R)
@@ -314,3 +397,25 @@ Acceso a las fuentes: (T) texto completo leído; (R) solo resumen; (S) fuente se
 - Zengaffinen, Y. et al. (2026). https://arxiv.org/abs/2603.15547 (R)
 - Do, H. et al. (2026). https://arxiv.org/abs/2605.12748 (R)
 - Ericsson, K. A., Krampe, R. T. y Tesch-Römer, C. (1993). The role of deliberate practice in the acquisition of expert performance. Psychological Review 100(3):363-406. https://doi.org/10.1037/0033-295X.100.3.363 (copia escaneada leída: https://gwern.net/doc/psychology/writing/1993-ericsson.pdf) (T)
+
+**Texto largo, oral y diseño (§2.6)**
+- Haldar, R. y Hockenmaier, J. (2025). Rating Roulette: self-inconsistency in LLM-as-a-judge frameworks. https://arxiv.org/abs/2510.27106 (T parcial)
+- Li et al. (2026). Grading scale impact on LLM-as-a-judge: human-LLM alignment is highest on 0-5. https://arxiv.org/abs/2601.03444 (R)
+- Szymanski, A. et al. (2024). Limitations of the LLM-as-a-judge approach for evaluating LLM outputs in expert knowledge tasks. https://arxiv.org/abs/2410.20266 (T parcial)
+- Mathew, Taher, Kundu y Barbosa (2026). LLMs do not grade essays like humans. https://arxiv.org/abs/2603.23714 (T; preprint)
+- Rangel y Davalos (2026). Close in order, off in scale: calibrating zero-shot LLM essay scores with human ratings. https://arxiv.org/abs/2611.39949 (T; preprint)
+- Corsi et al. (2026). Machine-human agreement in marking undergraduate assignments is specific to model, prompt and institution. https://arxiv.org/abs/2610.18019 (T parcial; preprint)
+- Yoshida, L. (2025). Do we need a detailed rubric for automated essay scoring using large language models? https://arxiv.org/abs/2505.01035 (T parcial)
+- Jacobsen, L. J. y Weber, K. E. (2025). The promises and pitfalls of large language models as feedback providers. AI 6(2):35. https://www.mdpi.com/2673-2688/6/2/35 (WF)
+- Klering et al. (2026). A dataset for evaluating ASR on specialized vocabulary. LREC 2026. https://aclanthology.org/2026.lrec-main.32 (T parcial)
+- Knill, K. M. et al. (2018). Impact of ASR performance on free speaking language assessment. Interspeech 2018. https://doi.org/10.21437/Interspeech.2018-1312 (T parcial)
+- Voskoboinik et al. (2025). Leveraging uncertainty for Finnish L2 speech scoring with LLMs. https://aclanthology.org/2025.aaas-1.2 (T parcial)
+- Ipeirotis, P. y Rizakos, K. (2026). Scalable and personalized oral assessments using voice AI. https://arxiv.org/abs/2603.18221 (T parcial; preprint)
+- Balaji et al. (2025). Leveraging ASR and LLMs for automated scoring and feedback in children's spoken language assessments. SLaTE 2025. https://www.seas.ucla.edu/spapl/paper/balaji_slate2025_llm.pdf (R)
+- Duan, P. et al. (2024). UICrit: enhancing automated design evaluation with a UI critique dataset. UIST 2024. https://arxiv.org/abs/2407.08850 (T parcial)
+- Duan, P., Warner, J., Li, Y. y Hartmann, B. (2024). Generating automatic feedback on UI mockups with large language models. CHI 2024. https://arxiv.org/abs/2403.13139 (T parcial)
+- Cerqueira et al. (2026). How reliable are LLM evaluations of microservice architecture diagrams? SBCARS/CBSoft 2026. Sin enlace verificado. (R)
+- Capilla et al. (2026). Towards supporting quality architecture evaluation with LLM tools. https://arxiv.org/abs/2603.28914 (T parcial)
+- Jansen op de Haar, Bouali y Ahmed (2026). Beyond grading accuracy: exploring alignment of TAs and LLMs. https://arxiv.org/abs/2603.16357 (T parcial; preprint)
+- Luera et al. (2025). MLLM as a UI judge. https://arxiv.org/abs/2510.08783 (R)
+- Radford, A. et al. (2023) y Graham, C. y Roll, N. (2024): referencias completas en `docs/investigacion.md`, §7.
