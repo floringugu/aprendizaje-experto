@@ -17,7 +17,7 @@ import { mundo } from './mundo.ts';
 import { modeloDePantalla } from './pantalla-abierta.ts';
 import { BLOQUES, borradorDeFabrica, coloresDeFabrica, esTemaBase } from './temas-de-fabrica.ts';
 
-// Lo que hacen y miran los pasos de los temas (PANT-4 a PANT-8), por los casos de uso de `Aplicacion` y con el móvil emparejado.
+// Lo que hacen y miran los pasos de los temas (PANT-4 a PANT-8), por los casos de uso de `Aplicacion`, pidiendo las pantallas desde el propio PC.
 
 /**
  * Un paso «Dado» deja la acción en la cola de la preparación; uno «Cuando» la ejecuta al momento, tras la preparación. Los pasos
@@ -33,7 +33,7 @@ export function ahora(accion: () => void): void {
   accion();
 }
 
-/** El modelo de Ajustes que ve el móvil emparejado. */
+/** El modelo de Ajustes que ve la persona en el propio PC. */
 export function ajustes(): ModeloDeAjustes {
   const modelo = modeloDePantalla(mundo(), { nombre: 'ajustes' });
   if (modelo.pantalla !== 'ajustes') {

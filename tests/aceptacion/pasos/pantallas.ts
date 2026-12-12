@@ -51,6 +51,7 @@ function practicadoPorElMovil(actual: Mundo, cantidad: number, objetivo: string)
     });
 }
 
+// --- PANT-1.4 y PANT-1.5: abrir las pantallas no cambia el progreso y el servidor no guarda lo que llega a la web ---
 Given(
   'que el móvil subió una copia del progreso con {int} intentos de {objetivo}',
   (cantidad: number, objetivo: string) => {
@@ -116,7 +117,7 @@ Then(
   },
 );
 
-// --- PANT-2: la copia del progreso sobrevive a un reinicio del servidor ----------------------------
+// --- PANT-2.1 a 2.3: la copia del progreso sobrevive a un reinicio del servidor ----------------------------
 
 Given(
   'que la persona respondió {int} ítems de {objetivo} y declaró su confianza en cada uno',
@@ -181,13 +182,10 @@ function responderEnLaApp(item: string, objetivo: string, conConfianza: boolean)
   const actual = mundo();
   actual.preparar(() => {
     actual.contenido().asegurarItem(item, objetivo);
+    // El diagnóstico previo ya lo terminó la preparación con la persona 0; la app lo hereda del `progreso.json`.
     const app = actual.abrirLaApp();
     actual.pantallas.app = app;
     const dominio = actual.dominio;
-    if (actual.diagnosticoPrevio) {
-      aceptado(app.abrirDominio({ dominio }));
-      aceptado(app.terminarDiagnostico({ dominio }));
-    }
     const peticion = { dominio, item: itemDelObjetivo(actual, item, objetivo), contexto: 'practica' } as const;
     aceptado(app.presentarItem(peticion));
     aceptado(app.responderItem({ ...peticion, respuesta: respuestaPara(actual.contenido().item(item), true) }));
@@ -230,7 +228,7 @@ Given('que la persona responde {item} de {objetivo} sin declarar su confianza', 
 When('se reinicia el servidor', () => {
   mundo().reiniciarServidor();
 });
-When('la persona abre la pantalla {texto}', abrirLaPantalla);
+When('la persona abre la pantalla {texto}( en el propio PC)', abrirLaPantalla);
 
 // El feedback lo muestra la app a quien responde, y cerrarla mata esa pantalla: solo hace falta que el ítem se respondiera.
 When('la app se cierra sin que la persona haya visto el feedback de {item}', (item: string) => {
