@@ -217,6 +217,16 @@ function escalaDeConfianza(entorno: Entorno): EscalaDeConfianza {
 }
 
 /**
+ * El rechazo de una confianza fuera de la escala configurada (@CALI-1.2), o `undefined` si cabe. Lo comparten
+ * `declararConfianza` y `declararConfianzaEnPreguntaAbierta`: la regla vive en un solo sitio.
+ */
+export function rechazoDeConfianzaFueraDeEscala(entorno: Entorno, confianza: number): Resultado<never> | undefined {
+  const escala = escalaDeConfianza(entorno);
+  if (confianzaEnLaEscala(confianza, escala)) return undefined;
+  return rechazar(`La confianza va de ${String(escala.minimo)} a ${String(escala.maximo)} %.`);
+}
+
+/**
  * Corrige la respuesta pendiente y registra el intento con la confianza declarada. La confianza no
  * cambia la corrección (@DIAG-1.2) ni cuenta para el dominio: solo se guarda (@MAST-3.1). Una fuera de la
  * escala configurada se rechaza y la respuesta sigue pendiente (@CALI-1.2). Un reservado se gasta al declarar
@@ -232,10 +242,8 @@ export function declararConfianza(entorno: Entorno, peticion: PeticionConfianza)
     if (esAbierto(item)) {
       return rechazar(SE_RESPONDE_COMO_ABIERTA(item.id));
     }
-    const escala = escalaDeConfianza(entorno);
-    if (!confianzaEnLaEscala(peticion.confianza, escala)) {
-      return rechazar(`La confianza va de ${String(escala.minimo)} a ${String(escala.maximo)} %.`);
-    }
+    const fueraDeEscala = rechazoDeConfianzaFueraDeEscala(entorno, peticion.confianza);
+    if (fueraDeEscala !== undefined) return fueraDeEscala;
     return aceptar(corregirYRegistrar(entorno, situacion, { ...pendiente, item, confianza: peticion.confianza }));
   });
 }

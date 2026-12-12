@@ -22,13 +22,14 @@ const DOMINIO = 'ficticio';
 export const ABIERTA = 'A1';
 export const PETICION = { dominio: DOMINIO } as const;
 
-/** Los valores de config/parametros/ que usan estos tests: 3 pasadas, 1 nivel de diferencia y los de la sesión. */
+/** Los valores de config/parametros/ que usan estos tests: 3 pasadas, 1 nivel de diferencia, la escala de la confianza y los de la sesión. */
 const PARAMETROS: ParametrosJson = {
   umbral_dominio: { valor: 0.85 },
   items_entre_intento_y_reintento: { valor: 3 },
   aciertos_para_cerrar_item_en_sesion: { valor: 1 },
   correcciones_por_pregunta_abierta: { valor: 3 },
   diferencia_maxima_nota_dudosa: { valor: 1 },
+  escala_confianza: { valor: { minimo: 0, maximo: 100, unidad: '%' } },
 };
 
 /** Los descriptores de «Argumento», del nivel 0 al 2. */
