@@ -41,7 +41,7 @@ export function nombrarObjetivos(
   });
 }
 
-/** El objetivo se llama como dice el nombre; su icono, si lo tenía, no cambia (CALI-8.3 y 11.10). */
+/** El objetivo se llama como dice el nombre; su icono, si lo tenía, no cambia (CALI-6.4, 8.3 y 11.10). */
 export function nombrarObjetivo(actual: Mundo, peticion: { id: string; nombre: string }): void {
   cambiarAprobado(actual, peticion.id, { nombre: peticion.nombre });
 }
