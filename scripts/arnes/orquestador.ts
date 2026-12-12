@@ -23,13 +23,15 @@ import { RAMA_DE_ORIGEN, traerOrigen } from './comun/ramas.ts';
 import { RAIZ } from './comun/raiz.ts';
 import type { Ticket } from './comun/tickets.ts';
 import { abrirWorktree, directorioDeWorktree } from './comun/worktrees.ts';
-import { colaDe, fraseDeLaRespuesta, ticketsPorReanudar } from './orquestador/cola.ts';
-import { dudasDelCarril, ticketDelCarril } from './orquestador/dudas.ts';
-import { abrirAlmacen, conTicket } from './orquestador/estado.ts';
-import { llevarTicket, reanudar, retirar } from './orquestador/marcha.ts';
+import { dudasDelCarril } from './orquestador/carril.ts';
+import { PASO_DE_LAS_RESPUESTAS_MS } from './orquestador/cola.ts';
+import { abrirAlmacen } from './orquestador/estado.ts';
+import { aLaCola, llevarTicket, reanudar, retirar } from './orquestador/marcha.ts';
 import type { Contexto } from './orquestador/contexto.ts';
 import type { Siguiente } from './orquestador/marcha.ts';
 import { ordenParte, ordenResponder, ordenVigilar } from './orquestador/ordenes.ts';
+import { pasarRespuestas } from './orquestador/reanudacion.ts';
+import type { Marchas } from './orquestador/reanudacion.ts';
 import {
   cabezaDelPr,
   cambiosDelPr,
@@ -58,9 +60,6 @@ import {
 
 const PRINCIPAL = carpetaPrincipal(RAIZ);
 const VUELTA = 5 * 60 * 1000;
-/** Cada cuánto se mira si el dueño ha respondido todo lo de un ticket en la cola. */
-const PASO_DE_LAS_RESPUESTAS = 30 * 1000;
-
 function decir(texto: string): void {
   console.log(`${new Date().toLocaleTimeString('es-ES')} ${texto}`);
 }
@@ -91,13 +90,9 @@ function arrancar(
 ): void {
   if (marcha.enMarcha.has(id)) return;
   marcha.enMarcha.add(id);
-  const { almacen } = marcha.contexto;
   llevarTicket(marcha.contexto, id, { delTicket: ticket?.modelo, ...(primera === undefined ? {} : { primera }) })
     .catch((error: unknown) => {
-      const motivo = `la marcha del orquestador falló: ${String(error)}`;
-      almacen.cambiar((estado) => conTicket(estado, id, (propio) => ({ ...propio, situacion: 'cola', motivo })));
-      almacen.entrar({ ticket: id, clase: 'fallo', texto: motivo });
-      decir(`${id}: ${motivo}`);
+      aLaCola(marcha.contexto, id, { motivo: `la marcha del orquestador falló: ${String(error)}` });
     })
     .finally(() => marcha.enMarcha.delete(id));
 }
@@ -117,26 +112,14 @@ function abrirYLanzar(marcha: Marcha, ticket: Ticket, commit: string): void {
   arrancar(marcha, ticket.id, { ticket });
 }
 
-/**
- * Pasa al hijo las respuestas del dueño: cada ticket propio con todas sus entradas de la cola
- * respondidas vuelve a la marcha, con sus contadores a cero, reanudando su sesión con las respuestas.
- * Solo el servicio escribe el estado; la orden «responder» solo anota en la cola.
- */
-function pasarRespuestas(marcha: Marcha): void {
-  const { almacen } = marcha.contexto;
-  const cola = colaDe(almacen.leerLaCola());
-  for (const id of ticketsPorReanudar(cola)) {
-    if (marcha.enMarcha.has(id)) continue;
-    const frase = fraseDeLaRespuesta(cola.respondidas.get(id) ?? [], new Date().toLocaleDateString('es-ES'));
-    almacen.anotarEnLaCola({ tipo: 'pasada', ticket: id });
-    if (!almacen.leer().tickets.some((propio) => propio.id === id)) continue;
-    almacen.cambiar((estado) =>
-      conTicket(estado, id, (propio) => ({ ...propio, situacion: 'en-marcha', reanudaciones: 0, revisiones: 0 })),
-    );
-    decir(`${id}: el dueño ha respondido; lo reanudo con sus respuestas.`);
-    const ticket = ticketDelCarril(directorioDeWorktree(PRINCIPAL, id), id);
-    arrancar(marcha, id, { ticket, primera: reanudar(frase) });
-  }
+/** Las marchas de este proceso, para que reanudacion.ts reanude a los hijos con las respuestas del dueño. */
+function marchasDe(marcha: Marcha): Marchas {
+  return {
+    corre: (id) => marcha.enMarcha.has(id),
+    reanudar: (id, { ticket, frase }) => {
+      arrancar(marcha, id, { ticket, primera: reanudar(frase) });
+    },
+  };
 }
 
 /** Retira el carril de los tickets propios de la cola cuyo PR ha fusionado GitHub (el dueño, por ejemplo). */
@@ -220,7 +203,7 @@ async function enMarcha(): Promise<number> {
   let ultima = 0;
   for (;;) {
     try {
-      pasarRespuestas(marcha);
+      pasarRespuestas(marcha.contexto, marchasDe(marcha), new Date());
       if (Date.now() - ultima >= VUELTA) {
         ultima = Date.now();
         vuelta(marcha);
@@ -228,7 +211,7 @@ async function enMarcha(): Promise<number> {
     } catch (error) {
       decir(`La vuelta ha fallado: ${String(error)}`);
     }
-    await esperar(PASO_DE_LAS_RESPUESTAS);
+    await esperar(PASO_DE_LAS_RESPUESTAS_MS);
   }
 }
 
@@ -292,8 +275,10 @@ function enSecoConPr(numero: number): number {
 const ORDENES: Readonly<Record<string, ((argumentos: readonly string[]) => number | Promise<number>) | undefined>> = {
   '--en-seco': () => enSeco(),
   instalar: () => instalarServicio({ principal: PRINCIPAL, node: process.execPath, path: process.env['PATH'] ?? '' }),
-  parte: ([opcion]) =>
-    ordenParte({ principal: PRINCIPAL, carpeta: carpetaDelOrquestador(), enSeco: opcion === '--en-seco' }),
+  parte: (opciones) => {
+    if (opciones.length > 1 || (opciones.length === 1 && opciones[0] !== '--en-seco')) return uso();
+    return ordenParte({ principal: PRINCIPAL, carpeta: carpetaDelOrquestador(), enSeco: opciones.length === 1 });
+  },
   responder: ([ticket, ...palabras]) => {
     if (ticket === undefined || palabras.length === 0) return uso();
     return ordenResponder({ carpeta: carpetaDelOrquestador(), ticket, texto: palabras.join(' ') });

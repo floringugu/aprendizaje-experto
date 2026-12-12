@@ -28,7 +28,8 @@ import {
 import { esParadaDeSesion, hayQueQuitarLaFusion, queHacer } from './reglas-de-parada.ts';
 import type { AccionFinal, PrDelCarril } from './reglas-de-parada.ts';
 import type { Clase } from './cola.ts';
-import { dudasDelCarril, meterLasDudas } from './dudas.ts';
+import { dudasDelCarril } from './carril.ts';
+import { meterLasDudas } from './dudas.ts';
 import { faltasDeLaRevision, leerLaSesion } from './revision.ts';
 import { modeloDeLaMarcha } from './seleccion.ts';
 import type { Fallo, LecturaDelStream } from './stream.ts';
@@ -290,7 +291,7 @@ function quitarLaFusionSiHaceFalta(contexto: Contexto, al: AlVolver): void {
 // Lo que deciden las reglas
 // ---------------------------------------------------------------------------
 
-interface Decidido {
+export interface Decidido {
   readonly id: string;
   readonly cuenta: string;
   readonly accion: AccionFinal;
@@ -299,7 +300,10 @@ interface Decidido {
 }
 
 /** Aplica la acción y devuelve la sesión siguiente; undefined si el ticket queda hecho o en la cola. */
-async function aplicar(contexto: Contexto, { id, cuenta, accion, avanzo }: Decidido): Promise<Siguiente | undefined> {
+export async function aplicar(
+  contexto: Contexto,
+  { id, cuenta, accion, avanzo }: Decidido,
+): Promise<Siguiente | undefined> {
   const cambiar = (cambio: (ticket: TicketPropio) => TicketPropio): void => {
     contexto.almacen.cambiar((estado) => conTicket(estado, id, cambio));
   };
@@ -314,8 +318,9 @@ async function aplicar(contexto: Contexto, { id, cuenta, accion, avanzo }: Decid
       aLaCola(contexto, id, { motivo: `el PR #${String(accion.pr)} espera tu aprobación`, clase: 'visto-bueno' });
       return undefined;
     case 'dudas':
-      ponerEnLaCola(contexto, id, `espera tus respuestas a ${String(accion.preguntas.length)} dudas`);
+      // Primero las entradas: si el servicio se reinicia a mitad, el ticket sigue en marcha y vuelve a las dudas.
       await meterLasDudas(contexto, { id, preguntas: accion.preguntas });
+      marcarEnLaCola(contexto, id, `espera tus respuestas a sus dudas (${String(accion.preguntas.length)})`);
       return undefined;
     case 'sesion-nueva':
       cambiar((t) => ({ ...t, relevos: t.relevos + 1, sinAvanzar: avanzo ? 0 : t.sinAvanzar + 1 }));
@@ -336,12 +341,17 @@ async function aplicar(contexto: Contexto, { id, cuenta, accion, avanzo }: Decid
 }
 
 /** El ticket espera al dueño, con su carril abierto, y entra en su cola como `clase`. */
-function aLaCola(contexto: Contexto, id: string, { motivo, clase = 'fallo' }: { motivo: string; clase?: Clase }): void {
-  ponerEnLaCola(contexto, id, motivo);
+export function aLaCola(
+  contexto: Contexto,
+  id: string,
+  { motivo, clase = 'fallo' }: { motivo: string; clase?: Clase },
+): void {
+  marcarEnLaCola(contexto, id, motivo);
   contexto.almacen.entrar({ ticket: id, clase, texto: motivo });
 }
 
-function ponerEnLaCola(contexto: Contexto, id: string, motivo: string): void {
+/** Pone el ticket en la situación «cola», con su motivo, sin entrada nueva en la cola del dueño. */
+function marcarEnLaCola(contexto: Contexto, id: string, motivo: string): void {
   contexto.almacen.cambiar((estado) => conTicket(estado, id, (ticket) => ({ ...ticket, situacion: 'cola', motivo })));
   contexto.decir(`${id}: a la cola; ${motivo}.`);
 }
