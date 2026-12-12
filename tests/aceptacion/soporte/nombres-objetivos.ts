@@ -7,8 +7,8 @@ import type { ObjetivoConNombre } from './nombres-iconos.ts';
 // Lo que comparten los escenarios que nombran un objetivo (PANT-11 y PANT-14, BUCL-4, CALI-8.3 y 11.10): dejar el nombre y el
 // icono en el contenido aprobado de prueba, que es donde los lee la aplicación (MATE-10), y quitarlos.
 
-/** El objetivo del contenido aprobado, con lo que MATE-10 le añade. */
-export function objetivoAprobado(actual: Mundo, id: string): ObjetivoConNombre {
+/** El objetivo del contenido aprobado de prueba (en memoria, no el de disco), con lo que MATE-10 le añade. */
+export function objetivoDelContenidoDePrueba(actual: Mundo, id: string): ObjetivoConNombre {
   return presente(
     actual.contenido().objetivos.find((objetivo) => objetivo.id === id),
     `el objetivo ${id} en contenido/${actual.dominio}.json`,
@@ -17,7 +17,7 @@ export function objetivoAprobado(actual: Mundo, id: string): ObjetivoConNombre {
 
 /** Deja `cambios` en el objetivo aprobado y apunta qué id lleva cada nombre. */
 function cambiarAprobado(actual: Mundo, id: string, cambios: { nombre?: string; icono?: string }): void {
-  objetivoAprobado(actual, id);
+  objetivoDelContenidoDePrueba(actual, id);
   const cambiosAlObjetivo: Partial<ObjetivoConNombre> = cambios;
   actual.contenido().cambiarObjetivo(id, cambiosAlObjetivo);
   if (cambios.nombre !== undefined) {
@@ -49,7 +49,9 @@ export function nombrarObjetivo(actual: Mundo, peticion: { id: string; nombre: s
 /** El objetivo no tiene ni nombre ni icono en el contenido aprobado (PANT-14.2 y 14.3). */
 export function quitarNombreEIcono(actual: Mundo, id: string): void {
   const sin = Object.fromEntries(
-    Object.entries(objetivoAprobado(actual, id)).filter(([clave]) => clave !== 'nombre' && clave !== 'icono'),
+    Object.entries(objetivoDelContenidoDePrueba(actual, id)).filter(
+      ([clave]) => clave !== 'nombre' && clave !== 'icono',
+    ),
   ) as ObjetivoContenido;
   const contenido = actual.contenido();
   contenido.objetivos = contenido.objetivos.map((objetivo) => (objetivo.id === id ? sin : objetivo));
