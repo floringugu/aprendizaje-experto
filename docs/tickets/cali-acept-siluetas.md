@@ -3,7 +3,7 @@ fase: aceptacion
 area: CALI
 depende: [specs-cali-siluetas, pant-pasos-iconos]
 toca: [tests/aceptacion/pasos/calibracion-tarjetas.ts, tests/aceptacion/soporte/calibracion.ts, tests/aceptacion/soporte/nombres-objetivos.ts, config/en-rojo/CALI-6.4, config/en-rojo/CALI-2.*, config/en-rojo/CALI-4.*, config/en-rojo/CALI-5.2, config/en-rojo/CALI-5.3, config/en-rojo/CALI-5.7, config/en-rojo/CALI-5.8, config/en-rojo/CALI-5.9, config/en-rojo/CALI-6.1, config/en-rojo/CALI-6.2, config/en-rojo/CALI-12.2, config/en-rojo/CALI-12.3, docs/tickets/cali-acept-siluetas.md, docs/deuda-diseno.md, docs/tickets/specs-cali-siluetas.md]
-estado: abierto
+estado: hecho
 ---
 # CALI: el paso de CALI-6.4 con el nombre corto del objetivo
 
@@ -24,7 +24,7 @@ estado: abierto
 
 ## Dudas
 
-**¿Cómo se sube este PR si `make check-aceptacion` aún no puede dar verde por diez escenarios de `cali-acept-experimento-app`?** Respuesta: pendiente.
+**¿Cómo se sube este PR si `make check-aceptacion` aún no puede dar verde por diez escenarios de `cali-acept-experimento-app`?** Respuesta (dueño, 12-12-2026): los dos carriles se juntan; `cali-acept-experimento-app` se rebasa sobre esta rama y sube los dos tickets en un solo PR.
 - **Hallazgo.** El paso de CALI-6.4 está escrito y el escenario falla en rojo por la razón buena (`El título «O1, ítems practicados» no empieza por «Límites, ítems practicados»`, con `npx cucumber-js --profile area --tags '@CALI-6.4'`). Con los 25 escenarios fuera del rojo, `estado-aceptacion` solo falla en CALI-7.1, 7.2, 7.4, 8.1, 8.2, 8.3, 8.5, 8.7, 10.4 y 13.5: «tienen pasos sin definir» (los pasos «en la app del móvil» son de `cali-acept-experimento-app`, que este carril no puede tocar) y por eso «no fallan». El hook del push niega `git push` y `gh pr create` mientras falle, y `cali-acept-experimento-app` espera a este PR para ponerse al día, así que ninguno de los dos puede dar verde antes que el otro. `revisor-codigo` acabó sin hallazgos nuevos (D-CALI-1 anotada); `revisor-evidencia` no aplica (no cambia `features/`, `src/` ni parámetros).
 - **Propuesta (recomendada).** El dueño sube la rama y abre el PR desde su terminal, sin el hook, comprueba que solo toca `tests/aceptacion/`, `docs/` y `config/en-rojo/` y lo fusiona. Cuando se fusione, `cali-acept-experimento-app` solo tiene que dejar con pasos esos diez escenarios para que la comprobación dé verde.
 - **Alternativa.** Que `cali-acept-experimento-app` vaya antes: tampoco da verde sin este, porque la lista de 25 escenarios que ya pasan seguiría en el rojo. Un orden no arregla nada sin que el dueño suba uno de los dos.
