@@ -14,7 +14,7 @@ import { MS_POR_DIA, instanteUtc, soloFecha } from '../soporte/reloj.ts';
 // Pasos de «Servidor y pantallas» (PANT): la web solo se abre en el propio PC y no deja practicar, la copia del progreso que
 // sube el móvil, que sobrevive a un reinicio del servidor, y las preferencias. Todo pasa por los casos de uso de
 // `Aplicacion` (docs/areas/PANT.md, «Cómo se prueban las pantallas»). Lo que el móvil practica lo preparan los pasos con los
-// casos de siempre, en la persona 0, y su copia es el `progreso.json` que deja (MOVI-5): la app del móvil todavía no existe
+// casos de siempre, en la persona 0, y su copia es el `progreso.json` que deja: la app del móvil todavía no existe
 // aquí, salvo `abrirAplicacionDelMovil` para PANT-2.2 y PANT-2.3.
 
 // La persona 0 de estos escenarios guarda su progreso en los ficheros de prueba; un reinicio es abrirla otra vez.
@@ -34,7 +34,7 @@ function abrirLaPantalla(nombre: string): void {
   abrirPantalla(mundo(), { nombre });
 }
 
-/** Lo que el móvil dejó practicado: la copia es el `progreso.json` entero (MOVI-5) y sube al servidor, que la guarda. */
+/** Lo que el móvil dejó practicado: la copia es el `progreso.json` entero y llega al servidor, que la guarda. */
 function subirLaCopia(actual: Mundo): void {
   const copia = presente(progresoDelPc(actual), 'el progreso que practicó el móvil');
   aceptado(actual.aplicacion().subirCopiaDelProgreso({ copia }));
