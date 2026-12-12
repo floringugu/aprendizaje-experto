@@ -37,7 +37,7 @@ Cada aviso de Monitor es una entrada: `<id> · <clase> · <ticket> · espera des
    - **duda** sin opciones (no se pudo preparar): el texto tal cual, y que el dueño conteste libremente.
    - **fallo**: el motivo, con opciones como «Que lo reintente», «Que lo deje y explique» y la respuesta libre del dueño.
    - **visto-bueno**: dile que el PR espera su aprobación en GitHub. Si lo aprueba allí, no hagas nada más: al fusionarse, el orquestador retira el carril y la entrada sale de la cola. Solo si pide cambios, pásalos con `responder`.
-3. Pasa la respuesta: `node /home/florin/aprendizaje-experto/scripts/arnes/orquestador.ts responder <ticket> "<la respuesta, con la opción elegida y lo que añada el dueño>"`. El hijo sigue cuando su ticket tiene todas sus entradas respondidas; si la orden avisa de que el servicio no está en marcha, díselo al dueño.
+3. Pasa la respuesta: `node /home/florin/aprendizaje-experto/scripts/arnes/orquestador.ts responder <ticket> "<la respuesta, con la opción elegida y lo que añada el dueño>"`. `responder` contesta a la entrada **más antigua sin responder de ese ticket**: pregunta las entradas de un mismo ticket en ese orden, de la más antigua a la más nueva (la del id menor primero), y no pases a la siguiente sin responder la anterior. Comprueba en su salida («Respuesta anotada a <id>») que el id es el de la entrada que preguntaste; si no lo es, díselo al dueño y no respondas más de ese ticket. El hijo sigue cuando su ticket tiene todas sus entradas respondidas; si la orden avisa de que el servicio no está en marcha, díselo al dueño.
 
 ## Entrevistas y diseño
 
