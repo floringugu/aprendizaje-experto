@@ -8,12 +8,12 @@ import {
   diaDeLaPrueba,
   irAlDia,
   itemsPorExperimento,
+  pantallaDe,
   pedirEtapa,
   plan,
   seccion,
   seccionAbierta,
 } from '../soporte/experimento.ts';
-import type { Pantalla } from '../soporte/experimento.ts';
 import { comprobarSinDatosDeMas } from '../soporte/experimento-resultado.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
@@ -26,7 +26,6 @@ const ACCION_DE_RESPONDER = 'responder';
 const ACCION_DE_HACER_LA_PRUEBA = 'hacer_la_prueba';
 /** Lo que delataría de qué mitad es un ítem de la prueba. */
 const DELATA_LA_MITAD = /mitad|releíd|releid|recuperad/i;
-const PANTALLAS: Readonly<Record<string, Pantalla>> = { Hoy: 'hoy', Ajustes: 'ajustes' };
 const MITADES: readonly Mitad[] = ['releida', 'recuperada'];
 
 /** La persona llega al día de la prueba y la empieza; queda anotada en el plan. */
@@ -71,7 +70,7 @@ function abrirElDia(fecha: string, nombre: string): void {
   // Primero se prepara el estudio, que va en su día; después la persona llega al de la fecha.
   actual.listo();
   irAlDia(actual, fecha);
-  plan(actual).pantalla = presente(PANTALLAS[nombre], `la pantalla «${nombre}»`);
+  plan(actual).pantalla = pantallaDe(nombre);
 }
 
 When('el {fecha} la persona abre la pantalla {texto}', abrirElDia);

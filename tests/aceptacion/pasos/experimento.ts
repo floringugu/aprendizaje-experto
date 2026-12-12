@@ -9,6 +9,7 @@ import {
   avanzarHasta,
   diaDeLaPrueba,
   irAlDia,
+  pantallaDe,
   pedirEtapa,
   plan,
   seccion,
@@ -16,7 +17,6 @@ import {
 } from '../soporte/experimento.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
-import { abrirPantalla } from '../soporte/pantalla-abierta.ts';
 import { iniciarSesionDePractica } from '../soporte/sesion.ts';
 
 // Pasos de CALI-7 (el experimento es opcional y se ofrece solo en «Ajustes» de la app del móvil) y de CALI-8 (qué
@@ -79,7 +79,9 @@ When(
 );
 
 When('abre la pantalla {texto} de la app del móvil', (nombre: string) => {
-  abrirPantalla(mundo(), { nombre });
+  const actual = mundo();
+  plan(actual).pantalla = pantallaDe(nombre);
+  seccionAbierta(actual);
 });
 
 Then('ni «Hoy», ni la sesión de práctica, ni ningún paso del bucle semanal mencionan el experimento', () => {

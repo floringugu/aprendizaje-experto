@@ -10,6 +10,7 @@ import type {
 } from '../../../src/aplicacion/cali/experimento.ts';
 import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 import { responder } from './acciones.ts';
+import { presente } from './comprobar.ts';
 import { respuestaPara } from './contenido.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
@@ -32,6 +33,12 @@ const SEGUNDOS_POR_DEFECTO = 200;
 export type Etapa = 'preparado' | 'empezado' | 'estudiado' | 'terminado';
 const ORDEN: readonly Etapa[] = ['preparado', 'empezado', 'estudiado', 'terminado'];
 export type Pantalla = 'hoy' | 'ajustes';
+const PANTALLAS: Readonly<Record<string, Pantalla>> = { Hoy: 'hoy', Ajustes: 'ajustes' };
+
+/** La pantalla del experimento que la persona nombra en el feature; falla si no es «Hoy» ni «Ajustes». */
+export function pantallaDe(nombre: string): Pantalla {
+  return presente(PANTALLAS[nombre], `la pantalla «${nombre}»`);
+}
 /** Dónde tiene que estar un ítem: en una mitad concreta o en el experimento, sin importar en cuál. */
 type Lugar = Mitad | 'cualquiera';
 

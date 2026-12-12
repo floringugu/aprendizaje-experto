@@ -2,7 +2,7 @@
 fase: aceptacion
 area: CALI
 depende: [specs-web-sin-practica]
-toca: [tests/aceptacion/pasos/experimento.ts, tests/aceptacion/pasos/experimento-estudio-fuera.ts, tests/aceptacion/pasos/experimento-prueba.ts, tests/aceptacion/soporte/experimento*.ts, docs/tickets/cali-acept-experimento-app.md, docs/tickets/cali-acept-siluetas.md, docs/tickets/cali.md]
+toca: [tests/aceptacion/pasos/experimento.ts, tests/aceptacion/pasos/experimento-estudio-fuera.ts, tests/aceptacion/pasos/experimento-prueba.ts, tests/aceptacion/pasos/experimento-resultado.ts, tests/aceptacion/pasos/calibracion-tarjetas.ts, tests/aceptacion/soporte/experimento*.ts, tests/aceptacion/soporte/calibracion.ts, docs/tickets/cali-acept-experimento-app.md, docs/tickets/cali-acept-siluetas.md, docs/tickets/cali.md]
 estado: hecho
 ---
 # CALI: pasos del experimento de releer «en la app del móvil» (CALI-7, 8, 10.4 y 13.5)

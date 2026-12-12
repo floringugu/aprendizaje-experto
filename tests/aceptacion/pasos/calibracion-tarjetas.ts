@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { EstadoDeTarjeta } from '../../../src/aplicacion/bucl/bucle.ts';
+import type { EstadoDeTarjeta, GrupoDeItems } from '../../../src/aplicacion/bucl/bucle.ts';
 import { calibracionDelBucle, comoPalabra, inicioDelTitulo, siluetaConDibujo } from '../soporte/calibracion.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { filasDelDominio } from '../soporte/csv.ts';
 import { abrirLaTarjeta } from '../soporte/instrumentacion.ts';
 import { plan } from '../soporte/experimento.ts';
-import { comprobarTarjetaAbierta } from '../soporte/experimento-resultado.ts';
-import { textosPermitidosDelResultado } from '../soporte/experimento-resultado.ts';
+import { comprobarTarjetaAbierta, textosPermitidosDelResultado } from '../soporte/experimento-resultado.ts';
 import { mundo } from '../soporte/mundo.ts';
 import {
   filasAntesDeAbrir,
@@ -34,7 +33,6 @@ import {
 } from '../soporte/tarjetas.ts';
 import { enPuntos } from '../soporte/tipos-de-tarjetas.ts';
 import type { AciertosDeTotal, CuentaDeEtiqueta, ItemConConfianza } from '../soporte/tipos-de-tarjetas.ts';
-import type { GrupoDeItems } from '../../../src/aplicacion/bucl/bucle.ts';
 
 // Pasos de las tarjetas de la prueba de retención (CALI-5) y de la pantalla única de cada bucle (CALI-6).
 
