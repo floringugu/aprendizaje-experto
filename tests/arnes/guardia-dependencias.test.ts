@@ -92,6 +92,14 @@ describe('motivoBloqueoBash: las dependencias de movil/', () => {
     'yarn',
     'yarn --frozen-lockfile',
     'npx -y npm@10 ci',
+    'npm install left-pad # --prefix movil',
+    'cd movil && npm install -g left-pad',
+    'npm install --prefix movil --location=global left-pad',
+    'npm it',
+    'npm clean-install-test',
+    'npm isntall-clean',
+    'pnpm dislink',
+    'yarn unplug left-pad',
     '"npm" ci',
   ])('sigue negándolas fuera de movil/: %s', (comando) => {
     expect(motivoBloqueoBash(comando, contexto)).toMatch(SE_NIEGA);
