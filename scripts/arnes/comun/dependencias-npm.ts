@@ -10,8 +10,9 @@ import path from 'node:path';
 const SUBCOMANDOS = new Set(
   (
     'install i in ins inst insta instal isnt isnta isntal isntall add uninstall un unlink ln remove rm r ' +
-    'update up upgrade udpate link ci clean-install install-clean ic cit sit install-test install-ci-test ' +
-    'prune dedupe ddp find-dupes rebuild rb import patch approve-builds'
+    'update up upgrade udpate link ci clean-install install-clean isntall-clean ic cit sit it install-test ' +
+    'install-ci-test clean-install-test prune dedupe ddp find-dupes rebuild rb import patch patch-commit ' +
+    'patch-remove approve-builds dislink upgrade-interactive unplug'
   ).split(' '),
 );
 
@@ -39,10 +40,14 @@ const ES_MOVIL = new RegExp(`^${DIRECTORIO_MOVIL}$`);
 const PREFIJO_DE_NPM = /(?:^|\s)(?:--prefix(?:=|\s+)|-C\s+)(\S+)/g;
 
 /**
- * Subshells, llaves, sustituciones y variables de npm (npm_config_prefix=..) cambian dónde corre o instala una
- * orden sin que se vea en ella: con cualquiera, no hay excepción.
+ * Subshells, llaves, sustituciones, variables de npm (npm_config_prefix=..), comentarios (# --prefix movil) e
+ * instalaciones globales cambian dónde corre o instala una orden sin que se vea en ella: con cualquiera, no hay
+ * excepción.
+ * Límite conocido: el gestor se busca en todo el comando, no solo en posición de orden, así que un texto como
+ * «git commit -m "npm install guard"» también se niega (ya pasaba con la regla anterior); los mensajes y
+ * cuerpos de PR que lo mencionen se escriben con Write.
  */
-const ALTERA_EL_DIRECTORIO = /[(){}`]|\$\(|npm_config_/i;
+const ALTERA_EL_DIRECTORIO = /[(){}`]|\$\(|npm_config_|\s#|(?:^|\s)(?:-g|--global|--location)\b/i;
 
 const MOTIVO =
   'Las dependencias las cambia el dueño: los carriles comparten el node_modules de la carpeta principal. ' +
