@@ -34,8 +34,9 @@ export function cuenta(intento: IntentoDeCalibracion): intento is IntentoQueCuen
 
 /**
  * El último intento de cada ítem entre los que cuentan: el más reciente por `fecha`, que es el primero de
- * la última sesión en que se respondió el ítem, porque el reintento no cuenta (CALI-4). Con la misma fecha
- * gana el primero de la lista. Los ítems salen en el orden en que aparecen por primera vez en `intentos`.
+ * la última sesión en que se respondió el ítem, porque el reintento no cuenta (CALI-4). `intentos` llega en el
+ * orden en que se hicieron: con la misma fecha gana el último de la lista, el más reciente. Los ítems salen en el
+ * orden en que aparecen por primera vez en `intentos`.
  */
 export function ultimoIntentoDeCadaItem(intentos: readonly IntentoDeCalibracion[]): IntentoQueCuenta[] {
   // Un `Map` conserva el orden en que se inserta cada clave por primera vez: al sustituir el valor de un
@@ -43,10 +44,21 @@ export function ultimoIntentoDeCadaItem(intentos: readonly IntentoDeCalibracion[
   const ultimos = new Map<string, IntentoQueCuenta>();
   for (const intento of intentos.filter(cuenta)) {
     const anterior = ultimos.get(intento.item);
-    // Estrictamente posterior: con la misma fecha se queda el que vino antes en la lista.
-    if (anterior === undefined || intento.fecha.getTime() > anterior.fecha.getTime()) {
+    // Con la misma fecha manda el que viene después en la lista, que es el hecho más tarde.
+    if (anterior === undefined || intento.fecha.getTime() >= anterior.fecha.getTime()) {
       ultimos.set(intento.item, intento);
     }
   }
   return [...ultimos.values()];
+}
+
+/** Los extremos de la escala en que la persona declara su confianza (`escala_confianza`), los dos incluidos. */
+export interface EscalaDeConfianza {
+  readonly minimo: number;
+  readonly maximo: number;
+}
+
+/** Si la confianza es un número de la escala, los extremos incluidos (CALI-1.2). */
+export function confianzaEnLaEscala(confianza: number, escala: EscalaDeConfianza): boolean {
+  return confianza >= escala.minimo && confianza <= escala.maximo;
 }

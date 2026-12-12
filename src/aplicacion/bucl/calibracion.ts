@@ -1,6 +1,6 @@
 import { diferenciaDeLaSemana } from '../../dominio/cali/diferencia.ts';
 import type { DiferenciaDeLaSemana } from '../../dominio/cali/diferencia.ts';
-import type { IntentoDeCalibracion, OrigenDelIntento } from '../../dominio/cali/intentos.ts';
+import type { IntentoDeCalibracion } from '../../dominio/cali/intentos.ts';
 import { pantallaDeCalibracion } from '../../dominio/cali/pantalla.ts';
 import { siluetasDeCalibracion } from '../../dominio/cali/siluetas.ts';
 import { tarjetasDeRetencion } from '../../dominio/cali/tarjetas.ts';
@@ -14,7 +14,7 @@ import type { Entorno, Situacion } from '../comun/estado.ts';
 import { enDominio } from '../comun/estado.ts';
 import { parametroListaNumerica, parametroNumerico } from '../comun/parametros.ts';
 import { aceptar, rechazar } from '../comun/resultado.ts';
-import type { ContextoRespuesta } from '../comun/sesiones.ts';
+import { QUE_HACE_CADA_CONTEXTO } from '../comun/sesiones.ts';
 import type { Intento } from '../diag/estado-respuestas.ts';
 import type { Calibracion, CasosDeBucle, Tarjeta } from './bucle.ts';
 import type { BucleEnCurso } from './estado-bucle.ts';
@@ -36,16 +36,6 @@ export function intentosDeCalibracion(situacion: Situacion): readonly IntentoDeC
   return aIntentosDeCalibracion(situacion, situacion.estado.respuestas.intentos);
 }
 
-/** Los dos contextos de los experimentos: sus intentos no entran en la calibración (CALI-12, CALI-13). */
-const CONTEXTOS_DE_EXPERIMENTO: readonly ContextoRespuesta[] = ['experimento_estudio', 'experimento_prueba'];
-
-/** El origen de un intento por su contexto; `undefined` si no se pasa (experimento). */
-function origenDelContexto(contexto: ContextoRespuesta): OrigenDelIntento | undefined {
-  if (CONTEXTOS_DE_EXPERIMENTO.includes(contexto)) return undefined;
-  if (contexto === 'exploracion' || contexto === 'prepregunta' || contexto === 'reintento') return contexto;
-  return 'intento';
-}
-
 /** Lo mismo que `intentosDeCalibracion`, para los `intentos` que se pasen (un tramo de la semana, por ejemplo). */
 function aIntentosDeCalibracion(
   { contenido }: Situacion,
@@ -54,7 +44,7 @@ function aIntentosDeCalibracion(
   // Un ítem que ya no está en el contenido no es reservado: no hay de dónde sacar que lo sea.
   const reservados = new Set(contenido.items.filter(esReservado).map((item) => item.id));
   return intentos.flatMap((intento): IntentoDeCalibracion[] => {
-    const origen = origenDelContexto(intento.contexto);
+    const origen = QUE_HACE_CADA_CONTEXTO[intento.contexto].origenEnElBucle;
     if (origen === undefined) return [];
     const comunes = {
       item: intento.item,
@@ -99,20 +89,40 @@ function datosDeCalibracion(entorno: Entorno, situacion: Situacion): DatosDeCali
 }
 
 /**
+ * Desde cuándo estaba dominado el objetivo cuando se respondió el intento: la fecha del último cambio de
+ * `cambiosDominado` anterior al intento, si fue a «dominado». Del mismo instante solo cuenta un cambio a
+ * «dominado»: uno a «no dominado» es lo que causó este intento, porque una prueba con fallos quita el dominio en
+ * el mismo instante y no por eso deja de ser la prueba. `undefined` si no estaba dominado entonces.
+ */
+function dominadoDesdeEntonces(objetivo: string, fecha: Date, { situacion }: DatosDeCalibracion): Date | undefined {
+  const ultimo = situacion.estado.avance.cambiosDominado
+    .filter(
+      (cambio) =>
+        cambio.objetivo === objetivo &&
+        (cambio.fecha.getTime() < fecha.getTime() || (cambio.dominado && cambio.fecha.getTime() === fecha.getTime())),
+    )
+    .at(-1);
+  return ultimo?.dominado === true ? ultimo.fecha : undefined;
+}
+
+/**
  * La prueba de retención de la última semana configurada: el primer intento de cada ítem entre los de contexto
  * `retencion` del objetivo cuya semana (la de `retencion_diferida_semanas` en la posición que da
- * `pruebaDeRetencionEnCurso`) es la mayor. Vacía si el objetivo no está dominado ahora, que es de donde cuentan
- * las semanas.
+ * `pruebaDeRetencionEnCurso`) es la mayor, contando las semanas desde que estaba dominado cuando se respondió
+ * (`dominadoDesdeEntonces`): la prueba sigue ahí aunque fallarla haya quitado el dominio.
  */
-function pruebaDeLaUltimaSemana(objetivo: string, { situacion, reglas }: DatosDeCalibracion): IntentoDePrueba[] {
-  const dominadoDesde = situacion.estado.avance.dominadoDesde(objetivo);
-  if (dominadoDesde === undefined) return [];
-  const fechas = fechasDeRetencion(dominadoDesde, reglas.semanasDeRetencion);
+function pruebaDeLaUltimaSemana(objetivo: string, lectura: DatosDeCalibracion): IntentoDePrueba[] {
+  const { situacion, reglas } = lectura;
   const ultimaSemana = Math.max(...reglas.semanasDeRetencion);
   const primeros = new Map<string, IntentoDePrueba>();
   for (const intento of situacion.estado.respuestas.intentos) {
     if (intento.objetivo !== objetivo || intento.contexto !== 'retencion') continue;
-    const posicion = pruebaDeRetencionEnCurso(fechas, intento.fecha);
+    const dominadoDesde = dominadoDesdeEntonces(objetivo, intento.fecha, lectura);
+    if (dominadoDesde === undefined) continue;
+    const posicion = pruebaDeRetencionEnCurso(
+      fechasDeRetencion(dominadoDesde, reglas.semanasDeRetencion),
+      intento.fecha,
+    );
     // Solo el primer intento de cada ítem es el de la prueba: un segundo no cambia lo que se dio por seguro.
     if (posicion === undefined || reglas.semanasDeRetencion[posicion] !== ultimaSemana || primeros.has(intento.item)) {
       continue;
@@ -144,7 +154,8 @@ function tarjetasDelObjetivo(objetivo: string, lectura: DatosDeCalibracion): Tar
  * `estado.bucle.ultimo.tarjetasEnsenadas` (CALI-5.9); `undefined` si no hay ninguno.
  * Las tarjetas de un objetivo salen de su prueba de retención de la última semana configurada: se mira, en
  * todo el historial, el contexto `retencion` del objetivo; la semana de cada intento es la posición en
- * `retencion_diferida_semanas` que da `pruebaDeRetencionEnCurso(fechasDeRetencion(dominadoDesde, semanas), fecha)`;
+ * `retencion_diferida_semanas` que da `pruebaDeRetencionEnCurso(fechasDeRetencion(dominadoDesde, semanas), fecha)`, con el
+ * `dominadoDesde` de cuando se respondió;
  * la prueba son los intentos de la semana mayor, el primero de cada ítem, y se pasa a `tarjetasDeRetencion`
  * con `confianza_alta_minima` y `minimo_items_calibracion_visual`. Un objetivo cuya prueba da `undefined`
  * (otra semana, o menos tarjetas que el mínimo) no tiene tarjetas.
@@ -168,17 +179,22 @@ export function objetivoDeLasTarjetas(entorno: Entorno, situacion: Situacion): s
  *   `false` (CALI-2.2, CALI-2.3): `hayRespuestas === (confianzaMedia !== undefined)`.
  * - Si `bucle.tarjetas` es un objetivo, la pantalla son sus tarjetas (recalculadas con `tarjetasDeRetencion`); si
  *   no, las siluetas de `siluetasDeCalibracion` sobre todos los intentos con `minimo_items_calibracion_visual`.
- *   La elección la hace `pantallaDeCalibracion`.
+ *   La elección la hace `pantallaDeCalibracion`. El tercer argumento es el bucle y `nombreDe`; el título de cada silueta lleva `nombreDe(objetivo)`, el nombre con
+ *   que se enseña el objetivo (D-PANT-47).
  * - `tarjetas` (con su objetivo), `recuento` (solo con tarjetas), `siluetas` y `textos` salen de esa pantalla.
  */
-export function calibracionDelBucle(entorno: Entorno, situacion: Situacion, bucle: BucleEnCurso): Calibracion {
+export function calibracionDelBucle(
+  entorno: Entorno,
+  situacion: Situacion,
+  { bucle, nombreDe }: { readonly bucle: BucleEnCurso; readonly nombreDe: (objetivo: string) => string },
+): Calibracion {
   const lectura = datosDeCalibracion(entorno, situacion);
   const diferencia = diferenciaDeLaSemanaDelBucle(situacion, bucle);
   const tarjetas = bucle.tarjetas === undefined ? undefined : tarjetasDelObjetivo(bucle.tarjetas, lectura);
   const pantalla = pantallaDeCalibracion({
     tarjetasPendientes: tarjetas === undefined ? [] : [tarjetas],
     // Las siluetas son de todos los intentos, no solo de la semana (CALI-4).
-    siluetas: siluetasDeCalibracion(lectura.intentos, lectura.reglas.minimoItems),
+    siluetas: siluetasDeCalibracion(lectura.intentos, lectura.reglas.minimoItems, nombreDe),
   });
   return {
     hayRespuestas: diferencia !== undefined,

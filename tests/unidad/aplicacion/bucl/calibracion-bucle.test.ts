@@ -15,7 +15,7 @@ function calibracionDe(
   semana: { readonly desde: number; readonly hasta: number; readonly tarjetas?: string },
 ): Calibracion {
   const bucle = preparado.estado.bucle.empezar({ inicio: INICIO, ajustes: [], ...semana });
-  return calibracionDelBucle(preparado.entorno, situacionDe(preparado), bucle);
+  return calibracionDelBucle(preparado.entorno, situacionDe(preparado), { bucle, nombreDe: (objetivo) => objetivo });
 }
 
 /** Tres ítems de O1 con intentos con confianza, dos acertados: confianza media 80, acierto 66,67. */
@@ -182,6 +182,25 @@ describe('calibracionDelBucle: tarjetas', () => {
     registrarEn(preparado.estado, { item: 'H4', confianza: 100, fecha: new Date('2027-01-01T00:00:00Z') });
     const { tarjetas } = calibracionDe(preparado, { desde: 0, hasta: 9, tarjetas: 'O1' });
     expect(tarjetas.map((tarjeta) => tarjeta.item)).toStrictEqual(['H1', 'H2', 'H3']);
+  });
+
+  it('@CALI-5.1 @CALI-6.3 si fallar la prueba quita el dominio, las tarjetas siguen saliendo', () => {
+    const preparado = conPrueba();
+    // La prueba de retención con fallos deja de dar el objetivo por dominado, en la fecha de sus intentos.
+    const fechaDeLaPrueba = preparado.estado.respuestas.intentos.findLast(
+      (intento) => intento.contexto === 'retencion',
+    )?.fecha;
+    expect(fechaDeLaPrueba).toBeDefined();
+    preparado.estado.avance.cambiarDominado({
+      fecha: fechaDeLaPrueba ?? INICIO,
+      objetivo: 'O1',
+      dominado: false,
+      acierto: 0.75,
+    });
+    expect(preparado.estado.avance.dominadoDesde('O1')).toBeUndefined();
+    const calibracion = calibracionDe(preparado, { desde: 0, hasta: 8, tarjetas: 'O1' });
+    expect(calibracion.recuento).toBe('Siguen en pie 2 de 3');
+    expect(calibracion.tarjetas).toHaveLength(3);
   });
 
   it('@CALI-5.9 con otro objetivo que no tiene prueba, la pantalla vuelve a las siluetas', () => {

@@ -25,7 +25,7 @@ export interface SiluetaDeCalibracion {
   readonly objetivo: string;
   readonly grupo: GrupoDeSilueta;
   readonly dibujo?: DibujoDeSilueta;
-  /** «O1, ítems practicados» u «O1, casos nuevos» (los reservados): empieza por el objetivo y el grupo (CALI-6.4). */
+  /** «Sumas, ítems practicados» o «Sumas, casos nuevos» (los reservados): el nombre del objetivo y el grupo (CALI-6.4, D-PANT-47). */
   readonly titulo: string;
   /** Con dibujo, su frase; sin él, «Aún no hay datos suficientes: 4 de 5 ítems» y nada más (CALI-4.5). */
   readonly texto: string;
@@ -36,11 +36,13 @@ export interface SiluetaDeCalibracion {
  * orden en que aparecen en `intentos`, practicados antes que reservados. Se calculan sobre el último intento de
  * cada ítem (`ultimoIntentoDeCadaItem`): contorno = su confianza media, relleno = el porcentaje con
  * `correcta && sinAyuda`, ambos enteros (`Math.round`); la frase usa los enteros mostrados. Un grupo con menos
- * de `minimoItems` ítems solo lleva el aviso de datos insuficientes (CALI-4.5, CALI-4.6).
+ * de `minimoItems` ítems solo lleva el aviso de datos insuficientes (CALI-4.5, CALI-4.6). El título empieza por
+ * `nombreDe(objetivo)`, el nombre con que se enseña el objetivo, no por su id (CALI-6.4).
  */
 export function siluetasDeCalibracion(
   intentos: readonly IntentoDeCalibracion[],
   minimoItems: number,
+  nombreDe: (objetivo: string) => string,
 ): SiluetaDeCalibracion[] {
   const ultimos = ultimoIntentoDeCadaItem(intentos);
   // El orden de los objetivos es el de `intentos`, no el de `ultimos`: un objetivo cuyo primer intento fue de
@@ -54,7 +56,7 @@ export function siluetasDeCalibracion(
       );
       // Un grupo sin ningún ítem respondido no sale (CALI-4.1: «ninguna silueta de O3»).
       if (items.length === 0) return [];
-      const titulo = `${objetivo}, ${NOMBRES_DE_GRUPO[grupo]}`;
+      const titulo = `${nombreDe(objetivo)}, ${NOMBRES_DE_GRUPO[grupo]}`;
       return [siluetaDelGrupo({ objetivo, grupo, titulo }, items, minimoItems)];
     }),
   );

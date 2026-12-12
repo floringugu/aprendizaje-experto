@@ -10,6 +10,8 @@ import {
 
 /** El mínimo de ítems de los antecedentes del feature. */
 const MINIMO = 5;
+/** El nombre que se enseña de un objetivo: aquí, su id. */
+const ID = (objetivo: string): string => objetivo;
 const FECHA_PREVIA = new Date('2026-03-02T10:00:00Z');
 const FECHA_PRUEBA = new Date('2026-03-30T10:00:00Z');
 
@@ -64,12 +66,12 @@ function siluetasDeO1(practicados: [number, number], reservados: [number, number
     ...intentosDeO1({ total: 10, confianza: practicados[0], aciertos: practicados[1] }),
     ...intentosDeO1({ total: 6, confianza: reservados[0], aciertos: reservados[1] }, true),
   ];
-  return siluetasDeCalibracion(intentos, MINIMO);
+  return siluetasDeCalibracion(intentos, MINIMO, ID);
 }
 
 describe('pantallaDeCalibracion', () => {
   it('@CALI-5.7 sin tarjetas por enseñar la pantalla enseña las siluetas', () => {
-    const siluetas = siluetasDeCalibracion(intentosDeO1({ total: 10, confianza: 80, aciertos: 5 }), MINIMO);
+    const siluetas = siluetasDeCalibracion(intentosDeO1({ total: 10, confianza: 80, aciertos: 5 }), MINIMO, ID);
     const pantalla = pantallaDeCalibracion({ tarjetasPendientes: [], siluetas });
     expect(pantalla.tarjetas).toBeUndefined();
     expect(pantalla.siluetas).toEqual(siluetas);
@@ -90,7 +92,7 @@ describe('pantallaDeCalibracion', () => {
   });
 
   it('@CALI-6.1 con tarjetas y siluetas solo salen las tarjetas y las siluetas esperan al bucle siguiente', () => {
-    const siluetas = siluetasDeCalibracion(intentosDeO1({ total: 10, confianza: 80, aciertos: 5 }), MINIMO);
+    const siluetas = siluetasDeCalibracion(intentosDeO1({ total: 10, confianza: 80, aciertos: 5 }), MINIMO, ID);
     const deO1 = tarjetasDe('O1', 3);
     const primera = pantallaDeCalibracion({ tarjetasPendientes: [deO1], siluetas });
     expect(primera.tarjetas?.tarjetas).toHaveLength(6);
@@ -147,7 +149,7 @@ describe('pantallaDeCalibracion', () => {
   );
 
   it('@CALI-6.2 una silueta sin dibujo enseña su título y el aviso, y nada más', () => {
-    const siluetas = siluetasDeCalibracion(intentosDeO1({ total: 4, confianza: 80, aciertos: 2 }), MINIMO);
+    const siluetas = siluetasDeCalibracion(intentosDeO1({ total: 4, confianza: 80, aciertos: 2 }), MINIMO, ID);
     const pantalla = pantallaDeCalibracion({ tarjetasPendientes: [], siluetas });
     expect(pantalla.textos).toEqual(['O1, ítems practicados', 'Aún no hay datos suficientes: 4 de 5 ítems']);
   });

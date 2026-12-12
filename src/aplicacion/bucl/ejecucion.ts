@@ -47,8 +47,9 @@ function primerIntentoTrasElDiagnostico(intentos: readonly Intento[]): number {
  * ítem, solo si el ítem es un problema (@AYUD-2.1, @AYUD-5.6, @AYUD-8.12). Los hechos y los reintentos no entran.
  */
 function origenDeLaRespuesta(contexto: ContextoRespuesta, esProblema: boolean): OrigenDeRespuesta | undefined {
-  if (contexto === 'exploracion' || contexto === 'prepregunta') return contexto;
-  return QUE_HACE_CADA_CONTEXTO[contexto].intentoDelItem && esProblema ? 'problema' : undefined;
+  const origen = QUE_HACE_CADA_CONTEXTO[contexto].origenEnElBucle;
+  if (origen === 'exploracion' || origen === 'prepregunta') return origen;
+  return origen === 'intento' && esProblema ? 'problema' : undefined;
 }
 
 /** Todas las respuestas de la semana a los ítems del objetivo, cada una con su origen. */
@@ -193,7 +194,7 @@ function presentar(
   const { estado } = situacion;
   const semana = estado.respuestas.intentos.slice(bucle.desde, bucle.hasta);
   // El acierto del paso 1 solo cuenta intentos del ítem: ni exploración, ni prepreguntas, ni reintentos (BUCL-2.4, 2.7).
-  const delItem = semana.filter((intento) => QUE_HACE_CADA_CONTEXTO[intento.contexto].intentoDelItem);
+  const delItem = semana.filter((intento) => QUE_HACE_CADA_CONTEXTO[intento.contexto].origenEnElBucle === 'intento');
   return {
     pasos: PASOS_DEL_BUCLE,
     pasoActual: bucle.paso,
@@ -236,15 +237,15 @@ export function ejecutarBucle(entorno: Entorno, peticion: PeticionDominio): Resu
     recalcularRepasos(entorno, situacion);
     const repasos = repasosDeLaVentana(entorno, peticion);
     if (!repasos.ok) return repasos;
-    const calibracion = calibracionDelBucle(entorno, situacion, bucle);
+    const { objetivos } = situacion.contenido;
+    const nombreDe = nombreEIconoDeCadaObjetivo(entorno.dependencias, peticion.dominio, objetivos);
+    const calibracion = calibracionDelBucle(entorno, situacion, { bucle, nombreDe: (id) => nombreDe(id).nombre });
     const entonces = diaDeEntonces(situacion, bucle);
     const cambios =
       entonces === undefined
         ? aceptar({})
         : cambiosDeRango(entorno, situacion, { dominio: peticion.dominio, entonces });
     if (!cambios.ok) return cambios;
-    const { objetivos } = situacion.contenido;
-    const nombreDe = nombreEIconoDeCadaObjetivo(entorno.dependencias, peticion.dominio, objetivos);
     const nombres = Object.fromEntries(objetivos.map(({ id }) => [id, nombreDe(id).nombre]));
     return aceptar(
       presentar(situacion, bucle, { calibracion, repasos: repasos.valor, cambiosDeRango: cambios.valor, nombres }),

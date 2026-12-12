@@ -1,3 +1,4 @@
+import type { OrigenDelIntento } from '../../dominio/cali/intentos.ts';
 import type { FalloNumerico } from '../../dominio/recu/correccion.ts';
 import type { ClaseDeRespuesta } from '../../dominio/recu/reintentos.ts';
 import type { Fuente } from './contenido.ts';
@@ -44,6 +45,13 @@ interface QueHaceElContexto {
    * reservado, que nunca se repasa (@MAST-8.1), ni los experimentos.
    */
   readonly programaRepaso: boolean;
+  /**
+   * Cómo entra una respuesta en el bucle semanal (D-BUCL-9): `intento` cuenta en el acierto del paso 1, en la
+   * calibración del paso 2 y en el ajuste del paso 3; `exploracion`, `prepregunta` y `reintento` los leen la
+   * calibración (CALI-2.3) y, los dos primeros, el ajuste (AYUD-5.6, AYUD-8.12); `undefined` si no entra en
+   * ninguno: los intentos de los experimentos no cuentan en ninguna otra pantalla (CALI-12, CALI-13).
+   */
+  readonly origenEnElBucle: OrigenDelIntento | undefined;
 }
 
 /**
@@ -53,17 +61,17 @@ interface QueHaceElContexto {
  * si CALI-12 o CALI-13 deciden otra cosa, se cambia aquí.
  */
 export const QUE_HACE_CADA_CONTEXTO: Readonly<Record<ContextoRespuesta, QueHaceElContexto>> = {
-  diagnostico: { intentoDelItem: true, clase: 'mide', programaRepaso: true },
-  practica: { intentoDelItem: true, clase: 'ensena', programaRepaso: true },
-  repaso: { intentoDelItem: true, clase: 'ensena', programaRepaso: true },
-  intercalado: { intentoDelItem: true, clase: 'ensena', programaRepaso: true },
-  retencion: { intentoDelItem: true, clase: 'mide', programaRepaso: true },
-  transferencia: { intentoDelItem: true, clase: 'mide', programaRepaso: false },
-  exploracion: { intentoDelItem: false, clase: 'previa', programaRepaso: false },
-  prepregunta: { intentoDelItem: false, clase: 'previa', programaRepaso: false },
-  reintento: { intentoDelItem: false, clase: 'reintento', programaRepaso: false },
-  experimento_estudio: { intentoDelItem: true, clase: undefined, programaRepaso: false },
-  experimento_prueba: { intentoDelItem: true, clase: undefined, programaRepaso: false },
+  diagnostico: { intentoDelItem: true, clase: 'mide', programaRepaso: true, origenEnElBucle: 'intento' },
+  practica: { intentoDelItem: true, clase: 'ensena', programaRepaso: true, origenEnElBucle: 'intento' },
+  repaso: { intentoDelItem: true, clase: 'ensena', programaRepaso: true, origenEnElBucle: 'intento' },
+  intercalado: { intentoDelItem: true, clase: 'ensena', programaRepaso: true, origenEnElBucle: 'intento' },
+  retencion: { intentoDelItem: true, clase: 'mide', programaRepaso: true, origenEnElBucle: 'intento' },
+  transferencia: { intentoDelItem: true, clase: 'mide', programaRepaso: false, origenEnElBucle: 'intento' },
+  exploracion: { intentoDelItem: false, clase: 'previa', programaRepaso: false, origenEnElBucle: 'exploracion' },
+  prepregunta: { intentoDelItem: false, clase: 'previa', programaRepaso: false, origenEnElBucle: 'prepregunta' },
+  reintento: { intentoDelItem: false, clase: 'reintento', programaRepaso: false, origenEnElBucle: 'reintento' },
+  experimento_estudio: { intentoDelItem: true, clase: undefined, programaRepaso: false, origenEnElBucle: undefined },
+  experimento_prueba: { intentoDelItem: true, clase: undefined, programaRepaso: false, origenEnElBucle: undefined },
 };
 
 type TipoSesion = 'diagnostico' | 'practica' | 'repaso' | 'retencion';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ContextoRespuesta } from '../../../../src/aplicacion/comun/sesiones.ts';
 import { PASOS_DEL_BUCLE } from '../../../../src/dominio/bucl/pasos.ts';
+import { registrarEn } from './preparacion-calibracion.ts';
 import { INICIO, despues, ejecutar, prepararBucle, registrar, registrarVarios } from './preparacion-bucle.ts';
 
 describe('ejecutarBucle: empezar o retomar', () => {
@@ -83,7 +84,9 @@ describe('ejecutarBucle: paso 1, resultados', () => {
     ['la exploración', 'exploracion'],
     ['las prepreguntas', 'prepregunta'],
     ['los reintentos', 'reintento'],
-  ])('@BUCL-2.4 @BUCL-2.7 el paso 1 no cuenta %s', (_nombre, contexto) => {
+    ['los experimentos de estudio (D-BUCL-9)', 'experimento_estudio'],
+    ['los experimentos de prueba (D-BUCL-9)', 'experimento_prueba'],
+  ])('@BUCL-2.4 @BUCL-2.7 @CALI-12 @CALI-13 el paso 1 no cuenta %s', (_nombre, contexto) => {
     const preparado = prepararBucle();
     registrarVarios(preparado.estado, { item: 'P1', objetivo: 'O1' }, { total: 4, aciertos: 3 });
     registrar(preparado.estado, { item: 'P2', objetivo: 'O1', contexto, correcta: false });
@@ -162,5 +165,16 @@ describe('ejecutarBucle: paso 5, revisión del plan', () => {
       puedeConfirmarAnterior: true,
       recordatorioSueno: true,
     });
+  });
+});
+
+describe('ejecutarBucle: paso 2, el título de las siluetas', () => {
+  it('@CALI-6.4 lleva el nombre con que se enseña el objetivo, no su id (D-PANT-47)', () => {
+    const preparado = prepararBucle();
+    for (const item of ['H1', 'H2', 'H3']) registrarEn(preparado.estado, { item, confianza: 80 });
+    const { siluetas } = ejecutar(preparado).calibracion;
+    expect(siluetas.map((silueta) => [silueta.objetivo, silueta.titulo])).toStrictEqual([
+      ['O1', 'Límites, ítems practicados'],
+    ]);
   });
 });
