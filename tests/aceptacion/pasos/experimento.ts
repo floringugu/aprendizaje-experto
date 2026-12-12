@@ -16,10 +16,11 @@ import {
 } from '../soporte/experimento.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
+import { abrirPantalla } from '../soporte/pantalla-abierta.ts';
 import { iniciarSesionDePractica } from '../soporte/sesion.ts';
 
-// Pasos de CALI-7 (el experimento es opcional y se ofrece solo en «Ajustes») y de CALI-8 (qué ítems entran en
-// él); el reparto entre las dos mitades está en `experimento-reparto.ts`. Lo que devuelve `empezarExperimento`
+// Pasos de CALI-7 (el experimento es opcional y se ofrece solo en «Ajustes» de la app del móvil) y de CALI-8 (qué
+// ítems entran en él); el reparto entre las dos mitades está en `experimento-reparto.ts`. Lo que devuelve `empezarExperimento`
 // se guarda en `plan.repartos`, y los «Entonces» leen el último. El soporte solo prepara el experimento de O2.
 
 const ITEMS_POR_OBJETIVO = 3;
@@ -57,13 +58,28 @@ Given('que la persona nunca ha empezado el experimento', () => {
   mundo().contenido().asegurarItemsPorObjetivo(ITEMS_PARA_LA_SESION);
 });
 
-When('abre la pantalla «Hoy», hace una sesión de práctica y se ejecuta el bucle semanal', () => {
+function mirarHoyPracticarYEjecutarElBucle(): void {
   const actual = mundo();
   const datos = plan(actual);
   datos.pantalla = 'hoy';
   datos.vistas.push(seccion(actual, 'hoy'), iniciarSesionDePractica(actual));
   ejecutarBucleSemanal(actual);
   datos.vistas.push(actual.bucle.resultado);
+}
+
+// El texto sin «en la app del móvil» sigue en `planificador.feature`; el experimento es solo de la app (PANT-1.3).
+When(
+  'abre la pantalla «Hoy», hace una sesión de práctica y se ejecuta el bucle semanal',
+  mirarHoyPracticarYEjecutarElBucle,
+);
+
+When(
+  'en la app del móvil abre la pantalla «Hoy», hace una sesión de práctica y se ejecuta el bucle semanal',
+  mirarHoyPracticarYEjecutarElBucle,
+);
+
+When('abre la pantalla {texto} de la app del móvil', (nombre: string) => {
+  abrirPantalla(mundo(), { nombre });
 });
 
 Then('ni «Hoy», ni la sesión de práctica, ni ningún paso del bucle semanal mencionan el experimento', () => {
@@ -104,7 +120,7 @@ Then('no ve ninguna opción para empezar otro experimento', () => {
   assert.equal(seccionAbierta(mundo()).opcion, undefined, 'Con un experimento en curso se ofrece empezar otro');
 });
 
-When('la persona lo cancela desde «Ajustes»', () => {
+When('la persona lo cancela desde «Ajustes» de la app del móvil', () => {
   const actual = mundo();
   actual.listo();
   plan(actual).pantalla = 'ajustes';
@@ -152,7 +168,7 @@ Given(
   },
 );
 
-When('la persona empieza el experimento', () => {
+When('en la app del móvil la persona empieza el experimento', () => {
   plan(mundo()).pantalla = 'ajustes';
   seccion(mundo(), 'ajustes');
 });
@@ -180,9 +196,9 @@ Given('que O2 tiene {int} ítems no reservados sin ningún intento', (sinIntento
   pedirEtapa(mundo(), 'preparado');
 });
 
-When('la persona empieza el experimento en {objetivo}', empezarEn);
+When('en la app del móvil la persona empieza el experimento en {objetivo}', empezarEn);
 
-When('la persona empieza otro experimento en {objetivo}', empezarEn);
+When('en la app del móvil la persona empieza otro experimento en {objetivo}', empezarEn);
 
 Then(
   'los {int} ítems del experimento son {int} de los {int} ítems no reservados de O2 sin ningún intento',
