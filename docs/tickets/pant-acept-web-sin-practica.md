@@ -19,12 +19,12 @@ estado: hecho
 
 ## Dudas
 
-**¿Cómo se modela en los pasos «un dispositivo que no es el propio PC» y «la web no ofrece práctica»?** Respuesta: pendiente.
+**¿Cómo se modela en los pasos «un dispositivo que no es el propio PC» y «la web no ofrece práctica»?** Respuesta (dueño, 12-12-2026): se deja así; `pant-impl-sin-emparejamiento` y `pant-impl-web-sin-practica` lo implementan tal cual y, si la interfaz HTTP pide otra forma, lo cambian con su propio ticket de aceptación.
 - **Hallazgo.** La spec (`features/pantallas.feature`, PANT-1.2 y PANT-1.3) no dice por qué interfaz se pide algo al servidor. Este ticket lo inventó: `abrirPantalla` recibe `desde: 'propio_pc' | 'otro_dispositivo'` (`src/aplicacion/pant/pantallas.ts`, provisional junto a `dispositivo`) y se rechaza con la causa `otro_dispositivo`; y `CasosDeLaWeb` (`src/aplicacion/pant/la-web.ts`) tiene `pedirPracticaEnLaWeb` y `recibirRespuestaEnLaWeb`, que solo rechazan con la causa `practica_en_la_app` y no escriben nada.
 - **Propuesta (recomendada).** Dejarlo así: `pant-impl-sin-emparejamiento` y `pant-impl-web-sin-practica` lo implementan tal cual y, si la interfaz real (HTTP) pide otra forma, lo cambian entonces con su propio ticket de aceptación.
 - **Alternativa.** Que el impl quite `dispositivo` y deje `desde` como único modo de distinguir el origen; la propuesta ya lo supone, solo cambia el orden de los tickets.
 
-**¿Cómo se modela la copia del progreso que sube el móvil y la app del móvil en PANT-2?** Respuesta: pendiente.
+**¿Cómo se modela la copia del progreso que sube el móvil y la app del móvil en PANT-2?** Respuesta (dueño, 12-12-2026): se mantiene; un ticket specs de MOVI dirá cómo llega la copia al PC (lo diseña el orquestador con el dueño más adelante), y los impl de PANT y de MOVI lo confirman o lo cambian al implementarlo.
 - **Hallazgo.** La copia es el texto de `progreso.json` de la persona 0 (`subirCopiaDelProgreso`, `src/aplicacion/pant/la-web.ts`), y «la app» de PANT-2.2 y PANT-2.3 es `abrirAplicacionDelMovil` (`src/aplicacion/comun/aplicacion.ts`) sobre los mismos ficheros de prueba. `movil-pasos` prueba contra la lógica, no contra la app, así que no hay otro modelo con el que contrastarlo. Además, MOVI-5 y MOVI-5.1 (`features/movil.feature`) solo hablan de la copia en la nube: ningún escenario hace que el PC reciba la copia del móvil ni que esta sustituya a la del PC, que es lo que suponen PANT-2.1 a 2.3.
 - **Propuesta (recomendada).** Mantenerlo (y que un ticket specs de MOVI diga cómo llega la copia al PC) y que los impl de PANT y de MOVI (`movil-servidor`, `movil-practica`) lo confirmen o lo cambien al implementarlo.
 - **Alternativa.** Esperar a `movil-pasos` y rehacer estos pasos con su modelo de la app; retrasa el ticket sin cambiar los escenarios en rojo.
