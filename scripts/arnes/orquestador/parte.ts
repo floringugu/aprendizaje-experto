@@ -8,11 +8,11 @@
 // §5, el coste en dólares equivalentes): suma el hijo y sus subagentes. La cuota, la «utilization» de
 // cada ventana de «unifiedWindows» en el último «rate_limit_event» del último stream de la cuenta.
 import type { Anotacion } from '../comun/diario-noche.ts';
-import { textoDeLaEntrada } from './cola.ts';
 import type { EntradaDeLaCola } from './cola.ts';
 import type { EstadoDeCuenta } from './cuentas.ts';
 import type { TicketPropio } from './estado.ts';
 import { eventoDeLaLinea } from './stream.ts';
+import { textoDeLaEntrada } from './textos-de-la-cola.ts';
 
 /** Sin parte anterior, el parte mira las últimas 24 h. */
 export const SIN_PARTE_ANTERIOR_MS = 24 * 60 * 60 * 1000;

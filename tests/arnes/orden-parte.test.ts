@@ -19,8 +19,8 @@ import { carril, situacion, ticket } from './tickets-de-prueba.ts';
 const dobles = vi.hoisted(() => ({
   prsFusionadosDesde: vi.fn<(directorio: string, desde: Date) => Fusionado[] | undefined>(),
   tokensDeLosHijos: vi.fn<(carpeta: string) => Map<string, string>>(),
-  tokenDeGitHub: vi.fn<() => string | undefined>(),
-  traerOrigen: vi.fn<(raiz: string) => string | undefined>(),
+  usarLaCuentaDeGitHubDeClaude: vi.fn<() => boolean>(),
+  traerOrigenAvisando: vi.fn<(raiz: string, decir: (texto: string) => void) => void>(),
   prsAbiertos: vi.fn<(raiz: string) => Map<string, number>>(),
   situacionDelRepositorio: vi.fn<(raiz: string, prs: ReadonlyMap<string, number>) => Situacion>(),
   estadoDeLosTickets: vi.fn<(situacion: Situacion) => { ticket: Ticket; estado: Estado }[]>(),
@@ -30,11 +30,11 @@ vi.mock('../../scripts/arnes/orquestador/procesos.ts', async (importOriginal) =>
   ...(await importOriginal<Record<string, unknown>>()),
   prsFusionadosDesde: dobles.prsFusionadosDesde,
   tokensDeLosHijos: dobles.tokensDeLosHijos,
-  tokenDeGitHub: dobles.tokenDeGitHub,
+  usarLaCuentaDeGitHubDeClaude: dobles.usarLaCuentaDeGitHubDeClaude,
 }));
 vi.mock('../../scripts/arnes/comun/ramas.ts', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  traerOrigen: dobles.traerOrigen,
+  traerOrigenAvisando: dobles.traerOrigenAvisando,
 }));
 vi.mock('../../scripts/arnes/comun/estado-tickets.ts', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -49,7 +49,6 @@ const SEGUNDO = new Date('2026-12-12T09:30:00.000Z');
 const TERCERO = new Date('2026-12-12T10:00:00.000Z');
 
 let dicho: MockInstance<typeof console.log>;
-let error: MockInstance<typeof console.error>;
 
 /** Los tickets que origin/main tiene listos ahora; otro más, en curso, que no cuenta. */
 function conListos(...ids: readonly string[]): void {
@@ -78,15 +77,14 @@ function partesGuardados(carpeta: string): string[] {
 
 beforeEach(() => {
   for (const doble of Object.values(dobles)) doble.mockReset();
-  dobles.traerOrigen.mockReturnValue(undefined);
+  dobles.usarLaCuentaDeGitHubDeClaude.mockReturnValue(true);
   dobles.prsAbiertos.mockReturnValue(new Map());
   dobles.situacionDelRepositorio.mockReturnValue(situacion({}));
   dobles.tokensDeLosHijos.mockReturnValue(new Map());
   dobles.prsFusionadosDesde.mockReturnValue([]);
   conListos();
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.stubEnv('GH_TOKEN', 'x');
-  error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
   dicho = vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
@@ -127,7 +125,7 @@ describe('ordenParte: guarda el parte', () => {
   it('el primer parte mira las últimas 24 h, y le pasa a gh la carpeta principal', () => {
     parteA(PRIMERO, { carpeta: directorioTemporal(), enSeco: false });
     expect(dobles.prsFusionadosDesde).toHaveBeenCalledWith(PRINCIPAL, new Date('2026-12-11T08:00:00.000Z'));
-    expect(dobles.traerOrigen).toHaveBeenCalledWith(PRINCIPAL);
+    expect(dobles.traerOrigenAvisando).toHaveBeenCalledWith(PRINCIPAL, expect.any(Function));
     expect(dobles.situacionDelRepositorio).toHaveBeenCalledWith(PRINCIPAL, expect.any(Map));
   });
 
@@ -187,37 +185,32 @@ describe('ordenParte: lo que lleva el parte', () => {
     expect(seccion(texto, 'PR fusionados')).toEqual(['nada']);
   });
 
-  it('si no se puede traer origin, lo dice y sigue con lo último que se trajo', () => {
-    dobles.traerOrigen.mockReturnValue('git fetch origin ha fallado.');
+  it('si no se puede traer origin, lo dice por la salida del parte', () => {
+    dobles.traerOrigenAvisando.mockImplementation((_raiz, decir) => {
+      decir('Sigo con lo último que se trajo de origin.');
+    });
     parteA(PRIMERO, { carpeta: directorioTemporal(), enSeco: true });
-    expect(dicho).toHaveBeenCalledWith('Sigo con lo último que se trajo de origin. git fetch origin ha fallado.');
+    expect(dicho).toHaveBeenCalledWith('Sigo con lo último que se trajo de origin.');
   });
 });
 
 describe('ordenParte: la cuenta de gh', () => {
-  it.each(['', undefined])('sin GH_TOKEN (%j) y sin token en el llavero devuelve 1 sin llamar a gh', (valor) => {
-    vi.stubEnv('GH_TOKEN', valor);
-    dobles.tokenDeGitHub.mockReturnValue(undefined);
+  it('si gh no puede usar la cuenta de Claude, devuelve 1 sin llamar a gh ni a git', () => {
+    dobles.usarLaCuentaDeGitHubDeClaude.mockReturnValue(false);
     const carpeta = directorioTemporal();
     expect(ordenParte({ principal: PRINCIPAL, carpeta, enSeco: false })).toBe(1);
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('gh auth login'));
     expect(dobles.prsAbiertos).not.toHaveBeenCalled();
     expect(dobles.prsFusionadosDesde).not.toHaveBeenCalled();
-    expect(dobles.traerOrigen).not.toHaveBeenCalled();
+    expect(dobles.traerOrigenAvisando).not.toHaveBeenCalled();
     expect(dicho).not.toHaveBeenCalled();
     expect(readdirSync(carpeta)).toEqual([]);
   });
 
-  it('con GH_TOKEN no mira el llavero', () => {
+  it('pone la cuenta de Claude antes de llamar a gh', () => {
     parteA(PRIMERO, { carpeta: directorioTemporal(), enSeco: true });
-    expect(dobles.tokenDeGitHub).not.toHaveBeenCalled();
-  });
-
-  it('sin GH_TOKEN pero con el token de Claude en el llavero, lo usa para gh y hace el parte', () => {
-    vi.stubEnv('GH_TOKEN', '');
-    dobles.tokenDeGitHub.mockReturnValue('del-llavero');
-    parteA(PRIMERO, { carpeta: directorioTemporal(), enSeco: true });
-    expect(process.env['GH_TOKEN']).toBe('del-llavero');
-    expect(dobles.prsFusionadosDesde).toHaveBeenCalledTimes(1);
+    expect(dobles.usarLaCuentaDeGitHubDeClaude).toHaveBeenCalledTimes(1);
+    expect(dobles.usarLaCuentaDeGitHubDeClaude.mock.invocationCallOrder[0]).toBeLessThan(
+      dobles.prsFusionadosDesde.mock.invocationCallOrder[0] ?? 0,
+    );
   });
 });

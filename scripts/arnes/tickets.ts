@@ -11,7 +11,7 @@ import path from 'node:path';
 import { leerAlcance } from './comun/alcance.ts';
 import { prsAbiertos, situacionDelRepositorio } from './comun/estado-tickets.ts';
 import type { Situacion } from './comun/estado-tickets.ts';
-import { traerOrigen } from './comun/ramas.ts';
+import { traerOrigenAvisando } from './comun/ramas.ts';
 import { RAIZ } from './comun/raiz.ts';
 import { motivoSiNoEsElDueno } from './comun/solo-dueno.ts';
 import { tableroEnHtml, tableroEnTexto } from './comun/tablero.ts';
@@ -30,8 +30,9 @@ function comprobar(): number {
 
 /** Trae origin y lee la situación. Sin red, avisa y sigue con lo que hay. */
 function situacionAlDia(): Situacion {
-  const problema = traerOrigen(RAIZ);
-  if (problema !== undefined) console.error(`Sigo con lo último que se trajo de origin. ${problema}`);
+  traerOrigenAvisando(RAIZ, (texto) => {
+    console.error(texto);
+  });
   return situacionDelRepositorio(RAIZ, prsAbiertos(RAIZ));
 }
 

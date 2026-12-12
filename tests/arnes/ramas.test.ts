@@ -8,6 +8,7 @@ import {
   ramasDelCarril,
   siguienteRama,
   traerOrigen,
+  traerOrigenAvisando,
 } from '../../scripts/arnes/comun/ramas.ts';
 import { commit, fusionarComoGitHub, gitBien, otroPrFusionado, principalConOrigen } from './origen.ts';
 import { directorioTemporal, escribirFicheros, repositorioConCommit } from './temporal.ts';
@@ -60,6 +61,21 @@ describe('ramasDelCarril y siguienteRama', () => {
     const raiz = repositorioConCommit({ 'a.txt': '' });
     expect(ramasDelCarril(raiz, 'pasos')).toEqual([]);
     expect(siguienteRama(raiz, { fase: 'impl', area: 'MATE', carril: 'pasos' })).toBe('impl/MATE/pasos');
+  });
+});
+
+describe('traerOrigenAvisando', () => {
+  it('si no puede traer origin, dice por qué y que sigue con lo último que se trajo', () => {
+    const dicho: string[] = [];
+    traerOrigenAvisando(repositorioConCommit({ 'a.txt': '' }), (texto) => dicho.push(texto));
+    expect(dicho).toHaveLength(1);
+    expect(dicho[0]).toMatch(/^Sigo con lo último que se trajo de origin\. git fetch origin ha fallado/);
+  });
+
+  it('si lo trae, no dice nada', () => {
+    const dicho: string[] = [];
+    traerOrigenAvisando(principalConOrigen({}), (texto) => dicho.push(texto));
+    expect(dicho).toEqual([]);
   });
 });
 

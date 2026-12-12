@@ -6,18 +6,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
-import {
-  anotarEnLaCola,
-  colaDe,
-  fechaDelDia,
-  fraseDeLaRespuesta,
-  leerCola,
-  PASO_DE_LAS_RESPUESTAS_MS,
-  ticketsPorReanudar,
-} from '../../scripts/arnes/orquestador/cola.ts';
+import { anotarEnLaCola, colaDe, leerCola, ticketsPorReanudar } from '../../scripts/arnes/orquestador/cola.ts';
 import type { Clase, Respondida } from '../../scripts/arnes/orquestador/cola.ts';
 import { argumentosDeLaSesion, PETICION, reanudar } from '../../scripts/arnes/orquestador/marcha.ts';
 import { ordenResponder } from '../../scripts/arnes/orquestador/ordenes.ts';
+import { PASO_DE_LAS_RESPUESTAS_MS } from '../../scripts/arnes/orquestador/reanudacion.ts';
+import { fechaDelDia, fraseDeLaRespuesta } from '../../scripts/arnes/orquestador/textos-de-la-cola.ts';
 import { directorioTemporal, escribirFicheros } from './temporal.ts';
 
 const servicioActivo = vi.hoisted(() => vi.fn<() => boolean>());
@@ -221,7 +215,7 @@ describe('la reanudación del hijo tras responder', () => {
     responder(carpeta, 'uno', 'la primera');
     const lineas = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), AHORA).split('\n');
     expect(lineas.at(-1)).toBe(
-      'Sigue con el ticket hasta abrir su PR, sin activar su fusión automática: la activa el orquestador.',
+      'Sigue con el ticket hasta abrir su PR, sin activar la fusión automática: la activa el orquestador.',
     );
   });
 

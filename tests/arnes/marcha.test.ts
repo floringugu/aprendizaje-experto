@@ -70,7 +70,7 @@ describe('argumentosDeLaSesion', () => {
   it('la petición lleva las decisiones del dueño como dudas del ticket, no como una marca de parada', () => {
     expect(PETICION).toContain('duda en tu ticket');
     expect(PETICION).toContain('no preguntes');
-    expect(PETICION).toContain('sin activar su fusión automática');
+    expect(PETICION).toContain('sin activar la fusión automática');
     expect(PETICION).not.toContain('DECISIÓN PENDIENTE');
   });
 

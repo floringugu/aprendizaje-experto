@@ -3,12 +3,13 @@
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { leerDiario } from '../../scripts/arnes/comun/diario-noche.ts';
-import { colaDe, fraseDeLaRespuesta } from '../../scripts/arnes/orquestador/cola.ts';
+import { colaDe } from '../../scripts/arnes/orquestador/cola.ts';
 import type { Contexto } from '../../scripts/arnes/orquestador/contexto.ts';
 import { abrirAlmacen } from '../../scripts/arnes/orquestador/estado.ts';
 import type { TicketPropio } from '../../scripts/arnes/orquestador/estado.ts';
 import { pasarRespuestas } from '../../scripts/arnes/orquestador/reanudacion.ts';
 import type { Marchas } from '../../scripts/arnes/orquestador/reanudacion.ts';
+import { fraseDeLaRespuesta } from '../../scripts/arnes/orquestador/textos-de-la-cola.ts';
 import { propio } from './orquestador-de-prueba.ts';
 import { directorioTemporal, escribirFicheros } from './temporal.ts';
 import { texto } from './tickets-de-prueba.ts';

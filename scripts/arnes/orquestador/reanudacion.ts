@@ -2,13 +2,17 @@
 // «responder» solo anota en cola.jsonl; el servicio, el único que escribe estado.json, mira la cola
 // cada PASO_DE_LAS_RESPUESTAS_MS y reanuda la sesión de cada ticket que ya tiene todas sus entradas
 // respondidas, con esas respuestas.
-import { anotarEnElDiario } from '../comun/diario-noche.ts';
 import type { Ticket } from '../comun/tickets.ts';
 import { directorioDeWorktree } from '../comun/worktrees.ts';
 import { ticketDelCarril } from './carril.ts';
-import { colaDe, fraseDeLaRespuesta, ticketsPorReanudar } from './cola.ts';
+import { colaDe, ticketsPorReanudar } from './cola.ts';
+import { anotar } from './contexto.ts';
 import type { Contexto } from './contexto.ts';
-import { conTicket } from './estado.ts';
+import { conTicket, ticketPropio } from './estado.ts';
+import { fraseDeLaRespuesta } from './textos-de-la-cola.ts';
+
+/** Cada cuánto mira el servicio si el dueño ha respondido todo lo de un ticket. */
+export const PASO_DE_LAS_RESPUESTAS_MS = 30 * 1000;
 
 /** Lo que pone en marcha al hijo; lo da el servicio (orquestador.ts), que lleva las marchas. */
 export interface Marchas {
@@ -33,9 +37,9 @@ export function pasarRespuestas(contexto: Contexto, marchas: Marchas, ahora: Dat
   for (const id of ticketsPorReanudar(cola)) {
     if (marchas.corre(id)) continue;
     almacen.anotarEnLaCola({ tipo: 'pasada', ticket: id });
-    if (!almacen.leer().tickets.some((propio) => propio.id === id)) {
+    if (ticketPropio(almacen.leer(), id) === undefined) {
       const texto = 'El dueño respondió a su cola, pero el ticket ya no es del orquestador: no hay hijo que reanudar.';
-      anotarEnElDiario(almacen.carpeta, { tipo: 'aviso', ticket: id, texto });
+      anotar(contexto, { tipo: 'aviso', ticket: id, texto });
       continue;
     }
     almacen.cambiar((estado) =>

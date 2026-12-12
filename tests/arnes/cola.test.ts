@@ -9,13 +9,12 @@ import {
   dudasNuevas,
   entradaQueSeResponde,
   entradasDesde,
-  espera,
   leerCola,
   siguienteId,
-  textoDeLaEntrada,
   ticketsPorReanudar,
 } from '../../scripts/arnes/orquestador/cola.ts';
 import type { Clase, EntradaDeLaCola, LineaDeLaCola, Pregunta } from '../../scripts/arnes/orquestador/cola.ts';
+import { espera, textoDeLaEntrada } from '../../scripts/arnes/orquestador/textos-de-la-cola.ts';
 import { directorioTemporal, escribirFicheros } from './temporal.ts';
 
 const FECHA = '2026-12-11T10:00:00.000Z';

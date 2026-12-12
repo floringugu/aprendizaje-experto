@@ -52,6 +52,11 @@ export function conTicket(
   return { ...estado, tickets: estado.tickets.map((ticket) => (ticket.id === id ? cambio(ticket) : ticket)) };
 }
 
+/** El ticket propio `id`; undefined si no es del orquestador. */
+export function ticketPropio(estado: EstadoDelOrquestador, id: string): TicketPropio | undefined {
+  return estado.tickets.find((ticket) => ticket.id === id);
+}
+
 export function sinTicket(estado: EstadoDelOrquestador, id: string): EstadoDelOrquestador {
   return { ...estado, tickets: estado.tickets.filter((ticket) => ticket.id !== id) };
 }

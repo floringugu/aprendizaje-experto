@@ -53,6 +53,12 @@ export function traerOrigen(raiz: string): string | undefined {
   return undefined;
 }
 
+/** Trae origin como traerOrigen; si falla, lo dice con `decir` y se sigue con lo último que se trajo. */
+export function traerOrigenAvisando(raiz: string, decir: (texto: string) => void): void {
+  const problema = traerOrigen(raiz);
+  if (problema !== undefined) decir(`Sigo con lo último que se trajo de origin. ${problema}`);
+}
+
 /**
  * ¿Está cada commit de la rama en RAMA_DE_ORIGEN, con el mismo cambio? Se buscan entre los commits
  * de RAMA_DE_ORIGEN que la rama no tiene, comparando las líneas que quitan y añaden, sin contexto.

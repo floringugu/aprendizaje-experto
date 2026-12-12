@@ -3,16 +3,14 @@
 // otra sesión, reanudar, otra cuenta o esperar al reinicio del límite, dejar el ticket en la cola del
 // dueño o, si GitHub ha fusionado su PR, retirar el carril. Cada ticket lleva su marcha, a la vez que
 // los demás.
-import type { ChildProcess } from 'node:child_process';
 import { setTimeout as esperar } from 'node:timers/promises';
-import { anotarEnElDiario } from '../comun/diario-noche.ts';
-import type { Suceso } from '../comun/diario-noche.ts';
 import { leerRegistro } from '../comun/registro-stop.ts';
 import type { Modelo } from '../comun/tickets.ts';
 import { directorioDeWorktree, retirarWorktree } from '../comun/worktrees.ts';
 import { agotada, cuentasDisponibles, entornoDelHijo, sinCuentaDisponible } from './cuentas.ts';
-import { conCuenta, conTicket, sinTicket } from './estado.ts';
+import { conCuenta, conTicket, sinTicket, ticketPropio } from './estado.ts';
 import type { TicketPropio } from './estado.ts';
+import { anotar } from './contexto.ts';
 import type { Contexto } from './contexto.ts';
 import { RAMA_DE_ORIGEN } from '../comun/ramas.ts';
 import {
@@ -25,7 +23,7 @@ import {
   sondear,
   transcriptsDelCarril,
 } from './procesos.ts';
-import { esParadaDeSesion, hayQueQuitarLaFusion, queHacer } from './reglas-de-parada.ts';
+import { esParadaDeSesion, hayQueQuitarLaFusion, queHacer, SIN_ACTIVAR_LA_FUSION } from './reglas-de-parada.ts';
 import type { AccionFinal, PrDelCarril } from './reglas-de-parada.ts';
 import type { Clase } from './cola.ts';
 import { dudasDelCarril } from './carril.ts';
@@ -45,8 +43,8 @@ const SIN_CUENTA_A_LA_COLA = 24 * 60 * MINUTO;
 // del PR (revision.ts); y desde arnes-orquestador-cola, las decisiones del dueño, como dudas del
 // ticket (CLAUDE.md, «Dudas»), que el orquestador lleva a su cola (dudas.ts).
 export const PETICION =
-  'Haz el ticket de este carril hasta abrir su PR, sin activar su fusión automática: la activa el ' +
-  'orquestador cuando ve tus revisores y, si cambias pantallas, tus capturas de agent-browser. No hay ' +
+  `Haz el ticket de este carril hasta abrir su PR, ${SIN_ACTIVAR_LA_FUSION} cuando ve tus revisores ` +
+  'y, si cambias pantallas, tus capturas de agent-browser. No hay ' +
   'nadie delante: no preguntes; si necesitas una decisión del dueño, escríbela como duda en tu ticket, ' +
   'commitea y sigue con lo que no dependa de ella; si no queda nada, termina: el orquestador se la ' +
   'pregunta al dueño y te reanuda con su respuesta.';
@@ -56,12 +54,8 @@ const TRAS_LA_CUENTA = 'La sesión se cortó por un fallo de la cuenta. Sigue co
 /** La sesión que toca: una nueva, que empieza por leer el carril, o la misma, reanudada con una frase. */
 export type Siguiente = { readonly tipo: 'nueva' } | { readonly tipo: 'reanudar'; readonly frase: string };
 
-function anotar(contexto: Contexto, suceso: Suceso): void {
-  anotarEnElDiario(contexto.almacen.carpeta, suceso);
-}
-
 function propio(contexto: Contexto, id: string): TicketPropio | undefined {
-  return contexto.almacen.leer().tickets.find((ticket) => ticket.id === id);
+  return ticketPropio(contexto.almacen.leer(), id);
 }
 
 /**
@@ -197,18 +191,13 @@ async function lanzarSesion(
     entorno: entornoDelHijo(process.env, contexto.tokens.get(cuenta) ?? ''),
     stream,
   };
-  let proceso: ChildProcess | undefined;
-  const lectura = await lanzarClaude(lanzamiento, {
-    alVerSesion: (visto) => {
+  return lanzarClaude(
+    lanzamiento,
+    (visto) => {
       contexto.almacen.cambiar((estado) => conTicket(estado, id, (ticket) => ({ ...ticket, sesion: visto })));
     },
-    alLanzar: (lanzado) => {
-      proceso = lanzado;
-      contexto.procesos.add(lanzado);
-    },
-  });
-  if (proceso !== undefined) contexto.procesos.delete(proceso);
-  return lectura;
+    contexto.procesos,
+  );
 }
 
 /**
@@ -242,7 +231,11 @@ async function alTerminar(contexto: Contexto, id: string, { sesion, fallo }: Lec
     const motivo = activada
       ? `GitHub no muestra la fusión automática del PR #${String(accion.pr)} tras activarla`
       : activarLaFusion(directorio, accion.pr);
-    if (motivo !== undefined) return decidir(contexto, id, { tipo: 'cola', motivo });
+    if (motivo !== undefined) {
+      const enLaCola: AccionFinal = { tipo: 'cola', motivo };
+      anotar(contexto, { tipo: 'decision', ticket: id, accion: enLaCola });
+      return enLaCola;
+    }
     activada = true;
     pr = prActual(directorio);
   }
@@ -259,11 +252,6 @@ function faltasDelCarril(directorio: string, pr: PrDelCarril | undefined): strin
 function activarLaFusion(directorio: string, pr: number): string | undefined {
   const { ok, texto } = fusionAutomatica(directorio, { pr, activar: true });
   return ok ? undefined : `no se pudo activar la fusión automática del PR #${String(pr)}: ${texto}`;
-}
-
-function decidir(contexto: Contexto, id: string, accion: AccionFinal): AccionFinal {
-  anotar(contexto, { tipo: 'decision', ticket: id, accion });
-  return accion;
 }
 
 interface AlVolver {

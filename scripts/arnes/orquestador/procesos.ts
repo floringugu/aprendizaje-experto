@@ -45,11 +45,21 @@ export function tokensDeLosHijos(carpeta: string): Map<string, string> {
   return new Map(cuentas.map((cuenta) => [cuenta, readFileSync(path.join(carpeta, cuenta), 'utf8').trim()]));
 }
 
-/** El token de GitHub de los hijos, del llavero de gh; undefined si gh no lo tiene. */
-export function tokenDeGitHub(): string | undefined {
+/**
+ * Hace que gh use la cuenta de Claude, nunca la del dueño que tenga por defecto: respeta un GH_TOKEN
+ * ya puesto, que en los carriles es el de CUENTA_DE_GITHUB (CLAUDE.md); si no lo hay, como en el
+ * servicio, lo pone con el token del llavero de gh. false, y lo dice, si gh no tiene ese token.
+ */
+export function usarLaCuentaDeGitHubDeClaude(): boolean {
+  if ((process.env['GH_TOKEN'] ?? '') !== '') return true;
   const resultado = spawnSync('gh', ['auth', 'token', '--user', CUENTA_DE_GITHUB], { encoding: 'utf8' });
   const token = resultado.stdout.trim();
-  return resultado.status === 0 && token !== '' ? token : undefined;
+  if (resultado.status !== 0 || token === '') {
+    console.error(`gh no tiene el token de ${CUENTA_DE_GITHUB}: gh auth login con esa cuenta.`);
+    return false;
+  }
+  process.env['GH_TOKEN'] = token;
+  return true;
 }
 
 export interface Lanzamiento {
@@ -60,27 +70,39 @@ export interface Lanzamiento {
   readonly stream: string;
 }
 
-export interface Avisos {
-  /** Con el session_id, en cuanto llega: si el orquestador se reinicia, la sesión se reanuda con él. */
-  readonly alVerSesion: (sesion: string) => void;
-  /** Con el proceso, para pararlo si la batería se agota. */
-  readonly alLanzar: (proceso: ChildProcess) => void;
-}
-
-/** Lanza «claude» y espera a que termine. Guarda su stream sobre la marcha y devuelve lo que dice. */
+/**
+ * Lanza «claude» y espera a que termine. Guarda su stream sobre la marcha y devuelve lo que dice; avisa
+ * del session_id en cuanto llega, para que la sesión se reanude con él si el orquestador se reinicia.
+ * Mientras corre, el proceso está en `procesos`, para que la batería lo pare.
+ */
 export async function lanzarClaude(
   lanzamiento: Lanzamiento,
-  { alVerSesion, alLanzar }: Avisos,
+  alVerSesion: (sesion: string) => void,
+  procesos: Set<ChildProcess>,
 ): Promise<LecturaDelStream> {
   let vista = false;
   const argumentos = [...lanzamiento.argumentos, '--output-format', 'stream-json', '--verbose'];
-  await correrClaude({ ...lanzamiento, argumentos }, alLanzar, (linea) => {
-    const sesion = vista ? undefined : sesionDe(eventoDeLaLinea(linea));
-    if (sesion === undefined) return;
-    vista = true;
-    alVerSesion(sesion);
-  });
+  await correrClaude(
+    { ...lanzamiento, argumentos },
+    {
+      procesos,
+      alLeer: (linea) => {
+        const sesion = vista ? undefined : sesionDe(eventoDeLaLinea(linea));
+        if (sesion === undefined) return;
+        vista = true;
+        alVerSesion(sesion);
+      },
+    },
+  );
   return leerStream(readFileSync(lanzamiento.stream, 'utf8'));
+}
+
+interface Corrida {
+  /** Donde está el proceso mientras corre; sale al terminar, también si algo falla. */
+  readonly procesos: Set<ChildProcess>;
+  readonly alLeer: (linea: string) => void;
+  /** Si lo hay, a los cuántos milisegundos se mata el proceso. */
+  readonly topeMs?: number;
 }
 
 /**
@@ -89,25 +111,30 @@ export async function lanzarClaude(
  */
 async function correrClaude(
   { directorio, argumentos, entorno, stream }: Lanzamiento,
-  alLanzar: (proceso: ChildProcess) => void,
-  alLeer: (linea: string) => void,
+  { procesos, alLeer, topeMs }: Corrida,
 ): Promise<void> {
   const errores = openSync(`${stream}.err`, 'a');
+  let proceso: ChildProcess | undefined;
+  let tope: NodeJS.Timeout | undefined;
   try {
-    const proceso = spawn('claude', [...argumentos], {
+    const lanzado = spawn('claude', [...argumentos], {
       cwd: directorio,
       env: entorno,
       stdio: ['ignore', 'pipe', errores],
     });
-    alLanzar(proceso);
-    const final = once(proceso, 'close').catch(() => undefined);
-    if (proceso.stdout === null) throw new Error('claude se ha lanzado sin salida que leer.');
-    for await (const linea of createInterface({ input: proceso.stdout })) {
+    proceso = lanzado;
+    procesos.add(lanzado);
+    if (topeMs !== undefined) tope = setTimeout(() => lanzado.kill('SIGTERM'), topeMs);
+    const final = once(lanzado, 'close').catch(() => undefined);
+    if (lanzado.stdout === null) throw new Error('claude se ha lanzado sin salida que leer.');
+    for await (const linea of createInterface({ input: lanzado.stdout })) {
       appendFileSync(stream, `${new Date().toISOString()}\t${linea}\n`);
       alLeer(linea);
     }
     await final;
   } finally {
+    clearTimeout(tope);
+    if (proceso !== undefined) procesos.delete(proceso);
     closeSync(errores);
   }
 }
@@ -137,22 +164,11 @@ const TOPE_DE_LA_PREPARACION_MS = 15 * MINUTO;
  */
 export async function prepararConClaude(lanzamiento: Lanzamiento, procesos: Set<ChildProcess>): Promise<string> {
   const lineas: string[] = [];
-  let lanzado: ChildProcess | undefined;
-  let tope: NodeJS.Timeout | undefined;
-  try {
-    await correrClaude(
-      lanzamiento,
-      (proceso) => {
-        lanzado = proceso;
-        procesos.add(proceso);
-        tope = setTimeout(() => proceso.kill('SIGTERM'), TOPE_DE_LA_PREPARACION_MS);
-      },
-      (linea) => lineas.push(linea),
-    );
-  } finally {
-    clearTimeout(tope);
-    if (lanzado !== undefined) procesos.delete(lanzado);
-  }
+  await correrClaude(lanzamiento, {
+    procesos,
+    alLeer: (linea) => lineas.push(linea),
+    topeMs: TOPE_DE_LA_PREPARACION_MS,
+  });
   return lineas.join('\n');
 }
 

@@ -80,6 +80,9 @@ export type Accion =
 /** Lo que la marcha aplica: «fusionar» y «esperar» se resuelven antes, mirando otra vez. */
 export type AccionFinal = Exclude<Accion, { readonly tipo: 'fusionar' } | { readonly tipo: 'esperar' }>;
 
+/** Lo que se le dice al hijo cada vez que vuelve a su PR: la fusión automática no es cosa suya. */
+export const SIN_ACTIVAR_LA_FUSION = 'sin activar la fusión automática: la activa el orquestador';
+
 /** La frase con que vuelve al hijo una sesión que paró sin cambios y sin PR. */
 export const FRASE_SIN_PR =
   'La sesión terminó sin cambios y sin PR. Sigue con el ticket de este carril hasta abrir su PR.';
@@ -154,7 +157,7 @@ function revisar({ faltas, revisiones }: Observacion, { numero }: PrDelCarril): 
   const frase = [
     `Al PR #${String(numero)} le falta esto para que el orquestador active su fusión automática:`,
     ...faltas.map((falta) => `- ${falta}.`),
-    'Hazlo, commitea y sube la rama, y termina sin activar la fusión automática: la activa el orquestador.',
+    `Hazlo, commitea y sube la rama, y termina ${SIN_ACTIVAR_LA_FUSION}.`,
   ].join('\n');
   return { tipo: 'revisar', frase };
 }
@@ -163,7 +166,7 @@ function fraseDeLaCiRoja({ numero, rojas }: PrDelCarril): string {
   const cuales = rojas.length === 0 ? '' : ` (${rojas.join(', ')})`;
   return (
     `La CI del PR #${String(numero)} está en rojo${cuales}. Mira el fallo con gh pr checks ${String(numero)}, ` +
-    'arréglalo, commitea y sube la rama, y termina sin activar la fusión automática: la activa el orquestador.'
+    `arréglalo, commitea y sube la rama, y termina ${SIN_ACTIVAR_LA_FUSION}.`
   );
 }
 
