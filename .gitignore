@@ -4,3 +4,5 @@ reports/
 .claude/settings.local.json
 .claude/registro-stop.jsonl
 .claude/registro-contexto.jsonl
+# Lo baja el dueño de la consola de Firebase para el build de la app del móvil: no se commitea.
+movil/google-services.json

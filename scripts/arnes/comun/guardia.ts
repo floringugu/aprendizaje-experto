@@ -10,6 +10,7 @@ import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import type { CheckoutsDelRepositorio } from './checkout.ts';
 import { campo, campoTexto } from './entrada-hook.ts';
+import { motivoDeLasDependencias } from './dependencias-npm.ts';
 import { MARCA_DECISION_PENDIENTE } from './exigir-check.ts';
 
 /** Los checkouts del repositorio y el de la conversación. */
@@ -78,16 +79,6 @@ const PATRONES_PROHIBIDOS: readonly { readonly patron: RegExp; readonly motivo: 
       'búsqueda sí se puede.',
   },
   { patron: /disableAllHooks/, motivo: 'No se pueden desactivar los hooks de Claude Code.' },
-  {
-    // Las órdenes que rehacen node_modules (ci, prune, dedupe, rebuild…) entran con las que cambian dependencias.
-    patron:
-      /\b(npm|pnpm|yarn)\s+(install|i|add|uninstall|un|remove|rm|update|up|upgrade|link|ci|clean-install|install-clean|ic|cit|install-test|install-ci-test|prune|dedupe|ddp|rebuild|rb)\b/,
-    motivo:
-      'Las dependencias las cambia el dueño: los carriles comparten el node_modules de la carpeta principal. ' +
-      'Propón la dependencia (tamaño, licencia y beneficio) y espera su aprobación. ' +
-      'Ci, prune, dedupe y rebuild también rehacen el node_modules compartido de la carpeta principal: ' +
-      'el npm ci tras una fusión lo ejecuta el dueño.',
-  },
 ];
 
 /**
@@ -173,6 +164,8 @@ function motivoFueraDelRepositorio(rutaReal: string, home: string): string | und
 export function motivoBloqueoBash(comando: string, contexto: ContextoGuardia): string | undefined {
   const prohibido = PATRONES_PROHIBIDOS.find(({ patron }) => patron.test(comando));
   if (prohibido !== undefined) return prohibido.motivo;
+  const dependencias = motivoDeLasDependencias(comando);
+  if (dependencias !== undefined) return dependencias;
   if (mencionaHomeClaude(comando, contexto.home)) return MOTIVO_HOME_CLAUDE;
   const nombrado = carrilesAjenos(contexto).find((carril) =>
     formasDeNombrar(carril, contexto).some((forma) => mencionaRuta(comando, forma)),

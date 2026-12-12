@@ -8,5 +8,6 @@
     "tests/aceptacion/**/*.ts"
   ],
   "project": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", ".claude/hooks/**/*.ts"],
-  "ignoreBinaries": ["xdg-open"]
+  "ignoreBinaries": ["xdg-open"],
+  "ignoreDependencies": ["firebase-admin", "firebase-tools", "@firebase/rules-unit-testing"]
 }
