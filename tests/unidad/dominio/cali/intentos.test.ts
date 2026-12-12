@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  confianzaEnLaEscala,
   cuenta,
   type IntentoDeCalibracion,
   type OrigenDelIntento,
@@ -69,11 +70,11 @@ describe('ultimoIntentoDeCadaItem', () => {
     expect(ultimoIntentoDeCadaItem([antiguo, reciente])).toEqual([reciente]);
   });
 
-  it('con la misma fecha gana el primero de la lista', () => {
+  it('@CALI-5.4 con la misma fecha gana el último de la lista, el hecho más tarde', () => {
     const primero = intento({ confianza: 30 });
     const segundo = intento({ confianza: 70 });
-    expect(ultimoIntentoDeCadaItem([primero, segundo])).toEqual([primero]);
-    expect(ultimoIntentoDeCadaItem([segundo, primero])).toEqual([segundo]);
+    expect(ultimoIntentoDeCadaItem([primero, segundo])).toEqual([segundo]);
+    expect(ultimoIntentoDeCadaItem([segundo, primero])).toEqual([primero]);
   });
 
   it('un reintento posterior no desbanca al primer intento de la sesión (CALI-4.10)', () => {
@@ -89,5 +90,26 @@ describe('ultimoIntentoDeCadaItem', () => {
       intento({ item: 'I1', fecha: new Date('2026-03-09T10:00:00Z') }),
     ];
     expect(ultimoIntentoDeCadaItem(intentos).map((i) => i.item)).toEqual(['I1', 'I2']);
+  });
+});
+
+describe('confianzaEnLaEscala', () => {
+  const escala = { minimo: 0, maximo: 100 };
+
+  it('@CALI-1.2 los dos extremos de la escala valen', () => {
+    expect(confianzaEnLaEscala(0, escala)).toBe(true);
+    expect(confianzaEnLaEscala(100, escala)).toBe(true);
+    expect(confianzaEnLaEscala(55, escala)).toBe(true);
+  });
+
+  it('@CALI-1.2 uno por debajo del mínimo o por encima del máximo no vale', () => {
+    expect(confianzaEnLaEscala(-1, escala)).toBe(false);
+    expect(confianzaEnLaEscala(101, escala)).toBe(false);
+  });
+
+  it('@CALI-1.2 la escala es la que se pasa, no una fija', () => {
+    expect(confianzaEnLaEscala(5, { minimo: 1, maximo: 5 })).toBe(true);
+    expect(confianzaEnLaEscala(0, { minimo: 1, maximo: 5 })).toBe(false);
+    expect(confianzaEnLaEscala(6, { minimo: 1, maximo: 5 })).toBe(false);
   });
 });

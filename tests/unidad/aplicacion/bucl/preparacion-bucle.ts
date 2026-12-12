@@ -46,6 +46,7 @@ export const PARAMETROS_DEL_BUCLE: ParametrosJson = {
   corte_bronce_iii: { valor: 0.7 },
   confianza_alta_minima: { valor: 70 },
   minimo_items_calibracion_visual: { valor: 3 },
+  escala_confianza: { valor: { minimo: 0, maximo: 100, unidad: '%' } },
   planificador_algoritmo: { valor: { principal: 'sm2', alternativa: 'fsrs' } },
   // Las reglas del nombre y del icono, que lee la respuesta única a «con qué nombre se enseña un objetivo» (MATE-10).
   longitud_maxima_nombre_objetivo: { valor: REGLAS_DE_PRUEBA.maximo },

@@ -42,4 +42,23 @@ describe('QUE_HACE_CADA_CONTEXTO', () => {
       experimento_prueba: undefined,
     });
   });
+
+  it('@CALI-2.3 @CALI-12.1 @CALI-13.1 cómo entra cada contexto en el bucle: intento, exploración, prepregunta, reintento o no entra', () => {
+    const origenes = Object.fromEntries(
+      Object.entries(QUE_HACE_CADA_CONTEXTO).map(([contexto, { origenEnElBucle }]) => [contexto, origenEnElBucle]),
+    );
+    expect(origenes).toStrictEqual({
+      diagnostico: 'intento',
+      practica: 'intento',
+      repaso: 'intento',
+      intercalado: 'intento',
+      retencion: 'intento',
+      transferencia: 'intento',
+      exploracion: 'exploracion',
+      prepregunta: 'prepregunta',
+      reintento: 'reintento',
+      experimento_estudio: undefined,
+      experimento_prueba: undefined,
+    });
+  });
 });

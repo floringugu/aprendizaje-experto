@@ -44,3 +44,18 @@ El ticket `cali` entero tocaba 11 rutas y 78 escenarios en rojo, y con más de 1
 ## Nombres de los objetivos (dueño, 07-12-2026)
 
 CALI-8.3 y CALI-11.10 nombran el objetivo por su nombre corto. Los pone en verde este ticket, con la respuesta única de `mate-iconos-datos` («con qué nombre y con qué icono se enseña un objetivo») y con los pasos comunes de `tests/aceptacion/pasos/nombres-objetivos.ts` (`pant-pasos-iconos`); por eso depende también de esos dos. El ticket de los nombres en las pantallas, `pant-iconos-nombres`, no toca CALI («El ticket cali (recomendado)», en la entrevista de los tickets de iconos). Desde la división del 12-12-2026, CALI-8.3 lo pone en verde `cali-experimento-estudio` y CALI-11.10, `cali-experimento-prueba`.
+
+## Dudas
+
+**CALI-3.2: ¿se arregla el paso de aceptación o se cambia cómo se programan los repasos?** Respuesta: pendiente.
+- **Hallazgo.** No es del código de CALI. Con la planificación FSRS por defecto, el bucle de la persona que ve las pantallas ejecuta el paso 4 (`recalcularRepasos`, `src/aplicacion/bucl/ejecucion.ts`) y el FSRS de prueba (`tests/aceptacion/soporte/planificador.ts:33`, `recalcular` siempre «Good» desde `ahora`) mueve las fechas; la otra persona no ejecuta el bucle y las suyas no cambian. Sin `recalcularRepasos` el escenario pasa.
+- **Propuesta (recomendada).** Un ticket de aceptación: en `verLaPantallaYAbrirLasTarjetas` (`tests/aceptacion/soporte/calibracion.ts:265`) que las dos personas ejecuten el bucle, o que el doble de `recalcular` sea idempotente. No toca `src/`.
+- **Alternativa.** Guardar la retención con que se programó cada repaso y recalcular solo si cambió (toca `src/aplicacion/plan/` y `progreso.json`): un ticket nuevo `ARNES` o del plan, más grande, y cambia lo que se guarda.
+
+**CALI-5.5, 5.6, 5.10 y 6.4: ¿se crea un ticket de aceptación para estos cuatro pasos?** Respuesta: pendiente.
+- **Hallazgo.** Con el código de CALI listo siguen en rojo por el soporte, que `impl` no puede tocar (`tests/aceptacion/`). Comprobado con un arreglo temporal en cada caso, ya revertido:
+  - CALI-5.5 y 5.10: `ejecutarLosPlanes` (`tests/aceptacion/soporte/tarjetas.ts:~275`) responde los ítems con solo exploración o prepregunta (I2 en 5.5, I1 en 5.10) únicamente con ese contexto, que no es intento del ítem: el objetivo queda con un ítem sin intento, no se domina y `iniciarSesion retencion` rechaza «Solo se mide la retención de un objetivo dominado.». Arreglo: que esos ítems tengan además un intento de práctica con confianza baja (< 80).
+  - CALI-5.6: `abrirLaTarjeta` (`tests/aceptacion/soporte/instrumentacion.ts:135`) solo ve la pantalla si `actual.bucle.resultado` es `undefined`, pero la preparación (`cerrarBucleSemanal` en `ejecutarLosPlanes`) ya lo dejó puesto con el bucle de antes de la prueba, sin tarjetas. Arreglo: no mirar `bucle.resultado` (basta `!hayResultado(actual)`): con eso el escenario pasa.
+  - CALI-6.4: `nombrarObjetivo` (`tests/aceptacion/soporte/nombres-objetivos.ts`) deja solo el `nombre`, y la aplicación solo enseña el del contenido si tiene `nombre` e `icono` (MATE-10.12, `nombreEIconoDelObjetivo`); si no, usa el respaldo «Instrucción de O1». Arreglo: dejar también un icono del catálogo si el objetivo no lo tiene: con eso el escenario pasa.
+- **Propuesta (recomendada).** Un ticket de aceptación `cali-acept-tarjetas` (fase aceptacion, sin `src/`) con estos tres arreglos y el de CALI-3.2 si el dueño elige la primera opción de arriba; este ticket se queda abierto hasta que pasen los cinco y los saque de `config/en-rojo/`.
+- **Alternativa.** Estrechar este ticket y pasar los cinco escenarios al nuevo, dejando este en `hecho`.

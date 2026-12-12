@@ -1,5 +1,7 @@
 import type { FalloNumerico } from '../../dominio/recu/correccion.ts';
 import { esCorrecta, falloNumerico, respuestaMostrada } from '../../dominio/recu/correccion.ts';
+import { confianzaEnLaEscala } from '../../dominio/cali/intentos.ts';
+import type { EscalaDeConfianza } from '../../dominio/cali/intentos.ts';
 import { sinIndefinidos } from '../../dominio/comun/sin-indefinidos.ts';
 import { esReservado } from '../../dominio/mast/transferencia.ts';
 import type { ItemCerrado, ItemValidado } from '../comun/contenido.ts';
@@ -204,10 +206,21 @@ function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: R
   return { ...correccion, respuestaCorrecta: respuestaMostrada(item.respuesta), explicacion: item.feedback };
 }
 
+/** La escala de `escala_confianza`; falla si el parámetro falta o no lleva `minimo` y `maximo` numéricos. */
+function escalaDeConfianza(entorno: Entorno): EscalaDeConfianza {
+  const valor: unknown = entorno.dependencias.leerParametros()['escala_confianza']?.valor;
+  const { minimo, maximo } = (typeof valor === 'object' && valor !== null ? valor : {}) as Record<string, unknown>;
+  if (typeof minimo !== 'number' || typeof maximo !== 'number') {
+    throw new Error('El parámetro «escala_confianza» de config/parametros/ falta o no lleva «minimo» y «maximo»');
+  }
+  return { minimo, maximo };
+}
+
 /**
  * Corrige la respuesta pendiente y registra el intento con la confianza declarada. La confianza no
- * cambia la corrección (@DIAG-1.2) ni cuenta para el dominio: solo se guarda (@MAST-3.1). Un reservado
- * se gasta al declarar la confianza, no al presentarlo (@MAST-8.6).
+ * cambia la corrección (@DIAG-1.2) ni cuenta para el dominio: solo se guarda (@MAST-3.1). Una fuera de la
+ * escala configurada se rechaza y la respuesta sigue pendiente (@CALI-1.2). Un reservado se gasta al declarar
+ * la confianza, no al presentarlo (@MAST-8.6).
  */
 export function declararConfianza(entorno: Entorno, peticion: PeticionConfianza): Resultado<Feedback> {
   return enDominio(entorno, peticion.dominio, (situacion) => {
@@ -218,6 +231,10 @@ export function declararConfianza(entorno: Entorno, peticion: PeticionConfianza)
     }
     if (esAbierto(item)) {
       return rechazar(SE_RESPONDE_COMO_ABIERTA(item.id));
+    }
+    const escala = escalaDeConfianza(entorno);
+    if (!confianzaEnLaEscala(peticion.confianza, escala)) {
+      return rechazar(`La confianza va de ${String(escala.minimo)} a ${String(escala.maximo)} %.`);
     }
     return aceptar(corregirYRegistrar(entorno, situacion, { ...pendiente, item, confianza: peticion.confianza }));
   });

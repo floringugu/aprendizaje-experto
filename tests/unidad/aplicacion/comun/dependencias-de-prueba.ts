@@ -23,6 +23,8 @@ export const PARAMETROS_DEL_PLANIFICADOR: ParametrosJson = {
   catalogo_iconos_objetivo: { valor: REGLAS_DE_PRUEBA.catalogo },
   // Material dice de cada PDF largo sus páginas y lo que lleva redactado (MATE-2.30): para ello lee el máximo por borrador.
   maximo_paginas_por_borrador: { valor: 20 },
+  // Declarar la confianza comprueba que cae en la escala (CALI-1.2).
+  escala_confianza: { valor: { minimo: 0, maximo: 100, unidad: '%' } },
 };
 
 const sinUso = (): never => {
