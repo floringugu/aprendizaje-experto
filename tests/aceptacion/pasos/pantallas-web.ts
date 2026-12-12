@@ -9,7 +9,7 @@ import {
   CAUSA_PRACTICA_EN_LA_APP,
   aPantalla,
   dominioDe,
-  progresoDelPc,
+  huellaDelPc,
 } from '../soporte/pantalla-abierta.ts';
 
 // Pasos de PANT-1 (la web solo se abre en el propio PC y no deja practicar), por los casos de uso de `Aplicacion`.
@@ -59,18 +59,18 @@ Then('la respuesta no contiene ningún dato del progreso', () => {
 When('la persona pide en la web del PC {texto}', (practica: string) => {
   const actual = mundo();
   const app = actual.listo();
-  actual.pantallas.progresoAntes = progresoDelPc(actual);
-  actual.pantallas.rechazo = app.pedirPracticaEnLaWeb({
+  actual.pantallas.progresoAntes = huellaDelPc(actual);
+  actual.ultimoResultado = app.pedirPracticaEnLaWeb({
     practica: presente(PRACTICAS[practica], `ninguna práctica llamada «${practica}»`),
     dominio: actual.dominio,
   });
 });
 
 Then('la web no se la ofrece', () => {
-  rechazadoCon(mundo().pantallas.rechazo, CAUSA_PRACTICA_EN_LA_APP);
+  rechazadoCon(mundo().ultimoResultado, CAUSA_PRACTICA_EN_LA_APP);
 });
 
 Then('el progreso no cambia', () => {
   const actual = mundo();
-  assert.equal(progresoDelPc(actual), actual.pantallas.progresoAntes);
+  assert.deepEqual(huellaDelPc(actual), actual.pantallas.progresoAntes);
 });

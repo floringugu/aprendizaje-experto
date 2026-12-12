@@ -12,10 +12,8 @@ export class EscenarioPantallas {
   persistente = false;
   /** La app del móvil que se abrió en el escenario (PANT-2.2, PANT-2.3); cerrarla y abrirla otra vez la sustituye. */
   app: Aplicacion | undefined;
-  /** Lo que tenía el progreso del PC justo antes de pedir en la web algo que no debe cambiarlo (PANT-1.3, PANT-1.5). */
-  progresoAntes: string | undefined;
-  /** Lo último que respondió el servidor a una petición que debía rechazar (PANT-1.3, PANT-1.5). */
-  rechazo: Resultado<never> | undefined;
+  /** Lo que guardaba el PC del progreso justo antes de pedir en la web algo que no debe cambiarlo (PANT-1.3, PANT-1.5). */
+  progresoAntes: readonly (string | undefined)[] | undefined;
   /** Lo último que respondió el servidor al pedir una pantalla. */
   pantalla: Resultado<ModeloDePantalla> | undefined;
   /** El texto de la tarjeta de los rangos que enseñó la aplicación la última vez (PANT-12). */

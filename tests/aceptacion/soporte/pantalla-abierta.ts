@@ -88,8 +88,17 @@ export function progresoAbierto(actual: Mundo): ModeloDeProgreso {
 export const CAUSA_OTRO_DISPOSITIVO = 'otro_dispositivo';
 export const CAUSA_PRACTICA_EN_LA_APP = 'practica_en_la_app';
 
+/** Todo lo que guarda el PC del progreso: `progreso.json` y `respuestas.csv`, tal como están ahora. */
+export function huellaDelPc(actual: Mundo): readonly (string | undefined)[] {
+  return [progresoDelPc(actual), textoDelPc(actual, 'respuestas.csv')];
+}
+
+function textoDelPc(actual: Mundo, ruta: string): string | undefined {
+  const bytes = actual.externos.ficheros.leer(ruta);
+  return bytes === undefined ? undefined : aTexto(bytes);
+}
+
 /** El `progreso.json` del PC tal como está ahora, o `undefined` si todavía no hay ninguno. */
 export function progresoDelPc(actual: Mundo): string | undefined {
-  const bytes = actual.externos.ficheros.leer('progreso.json');
-  return bytes === undefined ? undefined : aTexto(bytes);
+  return textoDelPc(actual, 'progreso.json');
 }
