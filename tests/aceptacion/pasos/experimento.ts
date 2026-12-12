@@ -170,6 +170,7 @@ Given(
 
 When('en la app del móvil la persona empieza el experimento', () => {
   plan(mundo()).pantalla = 'ajustes';
+  // Leer la sección hace fallar el paso si «Ajustes» no se puede abrir; los «Entonces» leen sus objetivos.
   seccion(mundo(), 'ajustes');
 });
 
