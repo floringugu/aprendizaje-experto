@@ -15,6 +15,7 @@ import {
   ultimoCsvTexto,
 } from '../soporte/csv.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
+import { aPantalla, dominioDe, modeloDePantalla } from '../soporte/pantalla-abierta.ts';
 import { instanteUtc, soloFecha } from '../soporte/reloj.ts';
 
 // Pasos de la instrumentación y la exportación CSV (INST). Los nueve ficheros llevan coma como
@@ -191,7 +192,9 @@ Then('la segunda es la del {fecha}, del dominio {texto}', (fecha: string, domini
   comprobarFilaDeDatos(1, fecha, dominio);
 });
 
-When('la persona abre la exportación', () => {
+// La exportación es de la app del móvil (INST-2.3), que tiene el mismo núcleo que el servidor del PC: los CSV de los demás
+// escenarios de INST salen del mismo caso de uso, así que la lista de descargas se pide por él también.
+When('la persona abre la exportación de la app del móvil', () => {
   mundo().instrumentacion.exportaciones = aceptado(mundo().listo().listarExportaciones());
 });
 
@@ -202,6 +205,30 @@ Then(/^puede descargar ([a-z_]+\.csv.*)$/, (lista: string) => {
     FICHEROS_EXPORTABLES.toSorted(),
   );
   assert.deepEqual(lista.split(/, | y /).toSorted(), FICHEROS_EXPORTABLES.toSorted());
+});
+
+// La web del PC no exporta nada (INST-2.4): sus pantallas son Hoy, Progreso y Ajustes (PANT-1).
+const PANTALLAS_DE_LA_WEB = ['Hoy', 'Progreso', 'Ajustes'];
+
+When('la persona abre en el propio PC las pantallas de la web', () => {
+  const actual = mundo();
+  actual.contenido().asegurarItem(ITEM_DE_PRUEBA);
+  const aplicacion = actual.listo();
+  const instrumentacion = actual.instrumentacion;
+  instrumentacion.descargasDeLaWeb = aceptado(aplicacion.ofrecerDescargasEnLaWeb());
+  instrumentacion.pantallasDeLaWeb = PANTALLAS_DE_LA_WEB.map((nombre) => {
+    const pantalla = aPantalla(nombre);
+    return modeloDePantalla(actual, { nombre: pantalla, dominio: dominioDe(actual, pantalla) });
+  });
+});
+
+Then('no ve ninguna exportación ni ningún enlace para descargar un CSV', () => {
+  const instrumentacion = mundo().instrumentacion;
+  assert.deepEqual(presente(instrumentacion.descargasDeLaWeb, 'lo que ofrece la web'), []);
+  const pantallas = presente(instrumentacion.pantallasDeLaWeb, 'las pantallas de la web');
+  pantallas.forEach((modelo) => {
+    assert.ok(!JSON.stringify(modelo).includes('.csv'), `La pantalla «${modelo.pantalla}» enseña un CSV`);
+  });
 });
 
 // --- Los cambios de estado quedan registrados (AYUD, MAST) -----------------------------------------

@@ -2,7 +2,7 @@
 fase: aceptacion
 area: INST
 depende: [specs-web-sin-practica]
-toca: [tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/soporte/instrumentacion.ts, src/aplicacion/inst/casos-de-exportacion.ts, src/aplicacion/comun/aplicacion.ts, docs/tickets/inst-acept-exportacion-app.md]
+toca: [tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/soporte/instrumentacion.ts, tests/aceptacion/soporte/escenario-instrumentacion.ts, src/aplicacion/inst/exportacion.ts, src/aplicacion/inst/casos-de-exportacion.ts, src/aplicacion/comun/aplicacion.ts, docs/tickets/inst-acept-exportacion-app.md]
 estado: abierto
 ---
 # INST: pasos de la exportación desde la app del móvil (INST-2.3 y INST-2.4)
