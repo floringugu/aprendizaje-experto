@@ -10,10 +10,10 @@ import type {
 } from '../../../src/aplicacion/cali/experimento.ts';
 import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 import { responder } from './acciones.ts';
-import { presente } from './comprobar.ts';
 import { respuestaPara } from './contenido.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
+import { aPantalla } from './pantalla-abierta.ts';
 import { MS_POR_DIA, instanteUtc, soloFecha } from './reloj.ts';
 
 // Soporte del experimento de releer frente a recuperar (CALI-7 a CALI-13). Los «Dado» no llaman a la
@@ -33,11 +33,12 @@ const SEGUNDOS_POR_DEFECTO = 200;
 export type Etapa = 'preparado' | 'empezado' | 'estudiado' | 'terminado';
 const ORDEN: readonly Etapa[] = ['preparado', 'empezado', 'estudiado', 'terminado'];
 export type Pantalla = 'hoy' | 'ajustes';
-const PANTALLAS: Readonly<Record<string, Pantalla>> = { Hoy: 'hoy', Ajustes: 'ajustes' };
 
 /** La pantalla del experimento que la persona nombra en el feature; falla si no es «Hoy» ni «Ajustes». */
 export function pantallaDe(nombre: string): Pantalla {
-  return presente(PANTALLAS[nombre], `la pantalla «${nombre}»`);
+  const pantalla = aPantalla(nombre);
+  assert.ok(pantalla === 'hoy' || pantalla === 'ajustes', `La pantalla «${nombre}» no tiene experimento`);
+  return pantalla;
 }
 /** Dónde tiene que estar un ítem: en una mitad concreta o en el experimento, sin importar en cuál. */
 type Lugar = Mitad | 'cualquiera';
@@ -145,6 +146,11 @@ export function pantallaAbierta(mundo: Mundo): Pantalla {
   }
   const abierta = mundo.pantallas.pantalla;
   return abierta?.ok === true && abierta.valor.pantalla === 'hoy' ? 'hoy' : 'ajustes';
+}
+
+/** La persona abre esa pantalla de la app del móvil: los pasos siguientes leen su sección. */
+export function abrirEnLaApp(mundo: Mundo, pantalla: Pantalla): void {
+  plan(mundo).pantalla = pantalla;
 }
 
 /** La sección de la pantalla que la persona tiene abierta. */

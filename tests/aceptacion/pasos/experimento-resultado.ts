@@ -7,6 +7,7 @@ import { PERSONAS, comoPalabra, repetirLaHistoria } from '../soporte/calibracion
 import { presente } from '../soporte/comprobar.ts';
 import {
   OBJETIVO,
+  abrirEnLaApp,
   avanzarHasta,
   confianzaEnLaPrueba,
   irAlDia,
@@ -18,6 +19,7 @@ import {
   seccionAbierta,
 } from '../soporte/experimento.ts';
 import {
+  comprobarSinDatosDeMas,
   comprobarTarjetaAbierta,
   cuentaDeTarjetas,
   estadoDeLaEtiqueta,
@@ -33,7 +35,6 @@ import type { AciertosDeTotal, CuentaDeEtiqueta } from '../soporte/tipos-de-tarj
 // cuentan para nada más). Los «Dado» anotan en el plan lo que ocurrió y los «Cuando» llevan el experimento hasta su
 // última etapa con `avanzarHasta`; los «Entonces» miran el resultado que devolvió la aplicación.
 
-const CLAVES_DEL_ITEM_PRESENTADO = ['id', 'enunciado', 'opciones', 'entrada', 'objetivo', 'categoria', 'acciones'];
 const PUNTOS_DEL_AVISO = /(\d+(?:,\d+)?) puntos/;
 /** Lo que enseña el resultado y que no puede salir en ningún paso del bucle semanal (CALI-11.8). */
 const PILAS_DEL_RESULTADO = /releídas|recuperadas/;
@@ -128,7 +129,7 @@ When('abre la pantalla {texto} el {fecha} y se ejecuta el bucle semanal', (nombr
   const actual = mundo();
   avanzarHasta(actual, 'terminado');
   irAlDia(actual, fecha);
-  plan(actual).pantalla = pantallaDe(nombre);
+  abrirEnLaApp(actual, pantallaDe(nombre));
   ejecutarBucleSemanal(actual);
 });
 
@@ -304,11 +305,7 @@ Then('se presentan sin su respuesta', () => {
   const presentados = presente(presentadosEnLaPractica.get(actual), 'los ítems del experimento presentados');
   for (const presentado of presentados) {
     const item = actual.contenido().item(presentado.id);
-    assert.deepEqual(
-      Object.keys(presentado).filter((clave) => !CLAVES_DEL_ITEM_PRESENTADO.includes(clave)),
-      [],
-      `${presentado.id} se presenta con datos de más`,
-    );
+    comprobarSinDatosDeMas(presentado);
     assert.ok(!JSON.stringify(presentado).includes(item.feedback), `${presentado.id} se presenta con su feedback`);
     assert.deepEqual(presentado.acciones, ['responder'], `${presentado.id} no se presenta para responderlo`);
   }
