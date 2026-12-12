@@ -2,7 +2,7 @@
 fase: impl
 area: ARNES
 depende: [arnes-orquestador-revision]
-toca: [scripts/arnes/orquestador.ts, scripts/arnes/orquestador/, scripts/arnes/manana.ts, scripts/arnes/comun/diario-noche.ts, tests/arnes/, .claude/skills/orquestador/, Makefile, CLAUDE.md, docs/plan.md, docs/tickets/arnes-orquestador-cola.md]
+toca: [scripts/arnes/orquestador.ts, scripts/arnes/orquestador/, scripts/arnes/manana.ts, scripts/arnes/comun/diario-noche.ts, tests/arnes/, .claude/skills/orquestador/, Makefile, CLAUDE.md, docs/plan.md, docs/tickets/arnes-orquestador-cola.md, docs/deuda-diseno.md]
 modelo: opus
 estado: hecho
 ---
