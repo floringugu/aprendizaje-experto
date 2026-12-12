@@ -6,8 +6,8 @@ import { presente } from '../soporte/comprobar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import { aPantalla, abrirPantalla } from '../soporte/pantalla-abierta.ts';
 
-// Pasos de PANT-9: el aviso de que la aplicación no da títulos. «Abrir la aplicación» es la primera petición de un
-// móvil ya emparejado a la pantalla de entrada (Hoy); lo que se comprueba es si su modelo lleva el aviso, no cómo se
+// Pasos de PANT-9: el aviso de que la aplicación no da títulos. «Abrir la aplicación» es la primera petición del
+// propio PC a la pantalla de entrada (Hoy); lo que se comprueba es si su modelo lleva el aviso, no cómo se
 // pinta. Los pasos que abren una pantalla («abre la pantalla {texto}», «se reinicia el servidor») son los de pantallas.ts.
 
 function abrirLaAplicacion(): void {

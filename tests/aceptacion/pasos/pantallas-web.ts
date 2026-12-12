@@ -8,7 +8,6 @@ import {
   CAUSA_OTRO_DISPOSITIVO,
   CAUSA_PRACTICA_EN_LA_APP,
   aPantalla,
-  abrirPantalla,
   dominioDe,
   progresoDelPc,
 } from '../soporte/pantalla-abierta.ts';
@@ -26,10 +25,6 @@ const PRACTICAS: Readonly<Record<string, PracticaPedida>> = {
   'una tarea de práctica o el examen final': 'tarea_o_examen_final',
   'empezar, cancelar o hacer el experimento de releer': 'experimento_de_releer',
 };
-
-When('la persona abre la pantalla {texto} en el propio PC', (nombre: string) => {
-  abrirPantalla(mundo(), { nombre });
-});
 
 // El propio PC entra sin clave: la aplicación no ofrece ninguna forma de emparejar ni de mostrar un QR.
 Then('no se le pide ninguna clave ni se le enseña ningún QR', () => {

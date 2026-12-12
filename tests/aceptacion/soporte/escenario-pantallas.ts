@@ -3,7 +3,7 @@ import type { ModeloDePantalla } from '../../../src/aplicacion/pant/pantallas.ts
 import type { Aplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
 import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
 
-/** La dirección con la que el servidor de prueba dice que lo ven los demás dispositivos de la red. */
+/** La dirección con la que el servidor de prueba dice que lo ven los demás dispositivos. */
 export const DIRECCION_DE_PRUEBA = 'http://192.168.1.20:3000';
 
 /** Lo que recuerdan los pasos de PANT entre el «Dado», el «Cuando» y el «Entonces». */
