@@ -113,7 +113,7 @@ function directorioTrasLaOrden(orden: string, enMovil: boolean, puedeEntrar: boo
 }
 
 /** «make instalar» rehace el node_modules de la raíz sin que el comando lo diga. */
-const MAKE_INSTALAR = /\bmake\b[^;&|\n]*\binstalar\b/;
+const MAKE_INSTALAR = /\bmake\b[^;&|\n]*\sinstalar(?=\s|$)/;
 
 function niegaLaOrden(orden: string, enMovil: boolean, hayExcepcion: boolean): boolean {
   if (MAKE_INSTALAR.test(orden)) return true;
