@@ -9,7 +9,7 @@ import { leerCsv } from './csv.ts';
 import type { FilaCsv } from './csv.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
-import type { ObjetivoConNombre } from './nombres-iconos.ts';
+import { objetivoAprobado } from './nombres-objetivos.ts';
 import { instanteUtc } from './reloj.ts';
 import { iniciarSesionDePractica } from './sesion.ts';
 
@@ -99,16 +99,16 @@ export function siluetaDe(mundo: Mundo, grupo: GrupoDeItems, objetivo: string): 
   );
 }
 
-/** Los dos grupos que tienen silueta, como los llama su título: los reservados son «casos nuevos». */
-const GRUPOS_EN_EL_TITULO = ['ítems practicados', 'casos nuevos'];
+/** Cómo llama el título de una silueta a su grupo de ítems: los reservados son «casos nuevos» (CALI-6.4). */
+const GRUPO_EN_EL_TITULO: Readonly<Record<GrupoDeItems, string>> = {
+  practicados: 'ítems practicados',
+  reservados: 'casos nuevos',
+};
 
-/** Así empieza el título de una silueta: el nombre corto del objetivo, una coma y el grupo de ítems (CALI-6.4). */
-export function inicioDelTitulo(mundo: Mundo, silueta: Pick<Silueta, 'objetivo'>): readonly string[] {
-  const objetivo: ObjetivoConNombre | undefined = mundo.contenido().objetivos.find((candidato) => {
-    return candidato.id === silueta.objetivo;
-  });
-  const nombre = presente(objetivo?.nombre, `el nombre corto de ${silueta.objetivo}`);
-  return GRUPOS_EN_EL_TITULO.map((grupo) => `${nombre}, ${grupo}`);
+/** Así empieza el título de una silueta: el nombre corto de su objetivo, una coma y su grupo de ítems (CALI-6.4). */
+export function inicioDelTitulo(mundo: Mundo, silueta: Pick<Silueta, 'objetivo' | 'grupo'>): string {
+  const nombre = presente(objetivoAprobado(mundo, silueta.objetivo).nombre, `el nombre corto de ${silueta.objetivo}`);
+  return `${nombre}, ${GRUPO_EN_EL_TITULO[silueta.grupo]}`;
 }
 
 /** La silueta con su dibujo, y la recuerda para los pasos que hablan de «su» frase o forma. */
