@@ -89,6 +89,7 @@ export function progresoAbierto(actual: Mundo): ModeloDeProgreso {
 export const CAUSA_OTRO_DISPOSITIVO = 'otro_dispositivo';
 export const CAUSA_PRACTICA_EN_LA_APP = 'practica_en_la_app';
 
+/** Lo que guarda el PC del progreso ahora: `progreso.json` y los intentos exportados (PANT-1.3, PANT-1.5). */
 export function huellaDelPc(actual: Mundo): HuellaDelPc {
   return {
     progreso: progresoDelPc(actual),
