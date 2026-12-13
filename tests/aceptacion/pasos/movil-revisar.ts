@@ -19,7 +19,7 @@ import {
   abrirRevisionDelMovil,
   piezaDeLaRevisionDelMovil,
   decidirRevisionEnElMovil,
-  encolarBorradorDevueltoAlMovil,
+  dejarElBorradorRedactadoEnElMovil,
   itemInicialDelMovil,
   sincronizarYComprobarItemEnElMovil,
 } from '../soporte/movil-revisar.ts';
@@ -52,7 +52,7 @@ Given(
       const id = presente(fila['ítem'], 'la columna «ítem»');
       return itemDePrueba(id, objetivo, leerFuente(fila['fuente'] ?? ''));
     });
-    encolarBorradorDevueltoAlMovil(actual, documento, dominio);
+    dejarElBorradorRedactadoEnElMovil(actual, documento, dominio);
   },
 );
 
