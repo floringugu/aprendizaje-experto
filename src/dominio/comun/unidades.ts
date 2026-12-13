@@ -13,6 +13,11 @@ export const MS_POR_DIA = HORAS_POR_DIA * MINUTOS_POR_HORA * SEGUNDOS_POR_MINUTO
 
 export const MS_POR_SEMANA = DIAS_POR_SEMANA * MS_POR_DIA;
 
+const BYTES_POR_KIB = 1024;
+
+/** Lo que cabe en un documento de la nube (Firestore): los trozos de un PDF miden menos (MOVI-9). */
+export const BYTES_POR_MIB = BYTES_POR_KIB * BYTES_POR_KIB;
+
 /** Para redondear a dos decimales y quitar el ruido de la coma flotante (el factor de SM-2, 2,5 − 0,8…). */
 export const CENTESIMAS_POR_UNIDAD = 100;
 

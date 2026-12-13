@@ -8,10 +8,13 @@ import { crearCasosDeEmparejamiento } from '../pant/casos-de-emparejamiento.ts';
 import { crearCasosDeExperimento } from '../cali/casos-de-experimento.ts';
 import { crearCasosDeExportacion } from '../inst/casos-de-exportacion.ts';
 import { crearCasosDeLaWeb } from '../pant/casos-de-la-web.ts';
+import { crearCasosDelMovil } from '../movil/casos-del-movil.ts';
 import { crearCasosDeMaterial } from '../mate/casos-de-material.ts';
 import { crearCasosDePantallas } from '../pant/casos-de-pantallas.ts';
 import { crearCasosDeParametros } from '../plan/casos-de-parametros.ts';
 import { crearCasosDePreferencias } from '../pant/casos-de-preferencias.ts';
+import { crearCasosDeRedactarEnElMovil } from '../movil/casos-de-redactar-en-el-movil.ts';
+import { crearCasosDeRevisarEnElMovil } from '../movil/casos-de-revisar-en-el-movil.ts';
 import { crearCasosDeSesiones } from '../recu/casos-de-sesiones.ts';
 import { crearCasosDeTareas } from '../tare/casos-de-tareas.ts';
 import { crearCasosDeTemas } from '../pant/casos-de-temas.ts';
@@ -25,6 +28,7 @@ import { EstadoPersona } from './estado.ts';
 import type { CasosDeExperimento } from '../cali/experimento.ts';
 import type { CasosDeExportacion } from '../inst/exportacion.ts';
 import type { CasosDeLaWeb } from '../pant/la-web.ts';
+import type { CasosDelMovil } from '../movil/movil.ts';
 import { crearInicioSesion } from '../mate/inicio-sesion.ts';
 import type { CasosDeMaterial } from '../mate/material.ts';
 import { crearCasosDeNombresEIconos } from '../mate/nombres-e-iconos.ts';
@@ -33,6 +37,8 @@ import type { CasosDePantallas } from '../pant/pantallas.ts';
 import type { CasosDeParametros } from '../plan/parametros-adaptativos.ts';
 import type { CasosDePreferencias } from '../pant/preferencias.ts';
 import type { CasosDePreguntasAbiertas } from '../recu/preguntas-abiertas.ts';
+import type { CasosDeRedactarEnElMovil } from '../movil/redactar.ts';
+import type { CasosDeRevisarEnElMovil } from '../movil/revisar.ts';
 import { cargarProgreso, guardandoProgreso } from './persistencia.ts';
 import { aceptar } from './resultado.ts';
 import { sinImplementar } from './sin-implementar.ts';
@@ -63,12 +69,15 @@ type GruposDeCasos = [
   CasosDeExperimento,
   CasosDeExportacion,
   CasosDeLaWeb,
+  CasosDelMovil,
   CasosDeMaterial,
   CasosDeNombresEIconos,
   CasosDePantallas,
   CasosDeParametros,
   CasosDePreferencias,
   CasosDePreguntasAbiertas,
+  CasosDeRedactarEnElMovil,
+  CasosDeRevisarEnElMovil,
   CasosDeSesiones,
   CasosDeTareas,
   CasosDeTemas,
@@ -133,11 +142,14 @@ function reunirCasos(entorno: Entorno): Aplicacion {
     ...crearCasosDeExperimento(entorno),
     ...crearCasosDeExportacion(entorno),
     ...crearCasosDeLaWeb(entorno),
+    ...crearCasosDelMovil(entorno),
     ...crearCasosDeMaterial(entorno),
     ...crearCasosDeNombresEIconos(dependencias),
     ...crearCasosDePantallas(entorno),
     ...crearCasosDeParametros(entorno),
     ...crearCasosDePreferencias(entorno),
+    ...crearCasosDeRedactarEnElMovil(entorno),
+    ...crearCasosDeRevisarEnElMovil(entorno),
     ...crearCasosDeSesiones(entorno),
     ...crearCasosDeTareas(entorno),
     ...crearCasosDeTemas(entorno),

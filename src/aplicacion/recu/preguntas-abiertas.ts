@@ -39,10 +39,13 @@ export interface CorreccionDeAbierta extends CorreccionDeCriterios {
   readonly respuestaDeReferencia: string;
 }
 
-/** Lo que pasa al corregir: la corrección, o que la IA no respondió y la pregunta no cuenta (RECU-7.8). */
+/**
+ * Lo que pasa al corregir: la corrección, o que la IA no respondió y la pregunta no cuenta (RECU-7.8). En el móvil, la
+ * corrección va por la cola de la nube y la pregunta espera sin intento (`en_cola`, MOVI-3.1).
+ */
 export type ResultadoDeCorregir =
   | { readonly corregida: true; readonly correccion: CorreccionDeAbierta }
-  | { readonly corregida: false; readonly aviso: 'no_se_ha_podido_corregir' };
+  | { readonly corregida: false; readonly aviso: 'no_se_ha_podido_corregir' | 'en_cola' };
 
 /** Lo que sigue a la respuesta: declarar la confianza o, en un reintento, la corrección (RECU-7.4, RECU-7.10). */
 export type RespuestaDeAbiertaRecogida =
