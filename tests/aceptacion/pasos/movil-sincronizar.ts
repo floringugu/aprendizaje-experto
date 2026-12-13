@@ -15,10 +15,10 @@ import {
   publicarElMaterial,
   servicioDe,
 } from '../soporte/movil-nube.ts';
-import { intentosEnElMovil, practicarEnElMovil } from '../soporte/movil-practica.ts';
+import { intentosEnElMovil, ponerSm2EnElDiaAnterior, practicarEnElMovil } from '../soporte/movil-practica.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
-import { MS_POR_DIA, instanteUtc } from '../soporte/reloj.ts';
+import { instanteUtc } from '../soporte/reloj.ts';
 
 // Pasos de MOVI-5: sincronizar sube a la nube la copia del progreso y baja el material que publicó el PC.
 
@@ -88,10 +88,8 @@ Given(
   (item: string, objetivo: string, fecha: string) => {
     const actual = mundo();
     actual.contenido().asegurarItem(item, objetivo);
-    const diaAnterior = new Date(instanteUtc(fecha, HORA_DE_SINCRONIZAR).getTime() - MS_POR_DIA);
     actual.prepararAntes(() => {
-      actual.establecerParametro('planificador_algoritmo', { principal: 'sm2', alternativa: 'fsrs' });
-      actual.reloj.fijar(diaAnterior);
+      ponerSm2EnElDiaAnterior(actual, fecha, HORA_DE_SINCRONIZAR);
     });
     actual.preparar(() => {
       if (!actual.intentos.has(item)) {

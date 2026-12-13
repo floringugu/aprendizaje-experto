@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Before, Given, Then, When } from '@cucumber/cucumber';
-import { materialDelPc, peticionesDeLaNube, publicarElMaterial, servicioDe } from '../soporte/movil-nube.ts';
+import { arrancarElServicio, materialDelPc, peticionesDeLaNube, publicarElMaterial } from '../soporte/movil-nube.ts';
 import { mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 
@@ -52,7 +52,9 @@ Given('que el servicio del PC está apagado y la web del PC está en marcha', fu
 });
 
 Given('que el servicio del PC está en marcha', function (this: Mundo) {
-  this.prepararAsincrono(() => servicioDe(this).arrancar());
+  this.prepararAsincrono(async () => {
+    await arrancarElServicio(this);
+  });
 });
 
 Given('que el servicio del PC publicó el material de {texto}', function (this: Mundo, dominio: string) {
@@ -69,8 +71,7 @@ Given(
 When('el servicio del PC arranca', async () => {
   const actual = mundo();
   await actual.prepararPendientes();
-  const servicio = servicioDe(actual);
-  await servicio.arrancar();
+  const servicio = await arrancarElServicio(actual);
   await servicio.esperarAReposo();
 });
 

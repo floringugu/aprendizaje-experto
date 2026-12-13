@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { ESTADO_HECHA } from '../../../src/aplicacion/movil/rutas.ts';
 import type { PeticionDeLaNube } from '../../../src/aplicacion/movil/rutas.ts';
 import { presente } from './comprobar.ts';
-import { peticionesDeCorregir, servicioDe } from './movil-nube.ts';
+import { apagarElServicio, arrancarElServicio, peticionesDeCorregir } from './movil-nube.ts';
 import { intentosEnElMovil } from './movil-practica.ts';
 import type { Mundo } from './mundo.ts';
 import { corregirConNiveles, declararAbierta, responderYDeclarar } from './preguntas-abiertas.ts';
@@ -73,10 +73,9 @@ export async function resolverCorreccionEnElPc(
   correccion: { readonly criterio: string; readonly niveles: readonly number[] },
 ): Promise<void> {
   corregirConNiveles(actual, correccion.criterio, correccion.niveles);
-  const servicio = servicioDe(actual);
-  await servicio.arrancar();
+  const servicio = await arrancarElServicio(actual);
   await servicio.esperarAReposo();
-  await servicio.apagar();
+  await apagarElServicio(actual);
 }
 
 /** La única petición de corregir el ítem en la nube, ya hecha y con resultado. */

@@ -45,7 +45,9 @@ export class EscenarioMovil {
   materialRecogido = true;
   /** El «ahora» que declaró el escenario con «Dado que es el …», para fijar el reloj tras preparar lo pasado. */
   instanteActual: Date | undefined;
+  /** El servicio que ya se creó (aunque esté parado); `servicioEnMarcha` dice si está oyendo la cola. */
   servicio: ServicioDelPc | undefined;
+  servicioEnMarcha = false;
   private congelado: ReadonlyMap<string, ContenidoDominio> | undefined;
 
   constructor(

@@ -12,7 +12,7 @@ import {
   resolverCorreccionEnElPc,
 } from '../soporte/movil-abiertas.ts';
 import type { CorreccionEnEspera } from '../soporte/movil-abiertas.ts';
-import { peticionesDeCorregir, servicioDe } from '../soporte/movil-nube.ts';
+import { apagarElServicio, arrancarElServicio, peticionesDeCorregir } from '../soporte/movil-nube.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import {
@@ -119,10 +119,9 @@ When(
     const actual = mundo();
     const app = await actual.listoAsincrono();
     sinRespuestaDeLaIa(actual);
-    const servicio = servicioDe(actual);
-    await servicio.arrancar();
+    const servicio = await arrancarElServicio(actual);
     await servicio.esperarAReposo();
-    await servicio.apagar();
+    await apagarElServicio(actual);
     await app.recogerResultados();
     actual.recuperacion.ultimaAbierta = item;
   },
