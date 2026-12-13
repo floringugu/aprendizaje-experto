@@ -155,7 +155,7 @@ export function consultarCorreccionDePreguntaAbierta(
 const NO_ES_ABIERTA = (item: string): string => `El ítem ${item} no es una pregunta abierta.`;
 const EN_BLANCO = (item: string): string =>
   `La respuesta al ítem ${item} está en blanco: escribe algo antes de enviarla.`;
-const NO_SE_HA_PODIDO_CORREGIR = (item: string): string => `La IA no ha podido corregir el ítem ${item}.`;
+export const NO_SE_HA_PODIDO_CORREGIR = (item: string): string => `La IA no ha podido corregir el ítem ${item}.`;
 
 /** El resultado de una pregunta que la IA no pudo corregir (RECU-7.8). */
 const SIN_CORREGIR: ResultadoDeCorregir = { corregida: false, aviso: 'no_se_ha_podido_corregir' };

@@ -1,6 +1,28 @@
-import type { ContextoDelServicio, Desenlace } from './hacedores.ts';
+import { dominioValido } from '../comun/dominio-valido.ts';
+import type { Ficheros } from '../comun/puertos.ts';
+import type { Resultado } from '../comun/resultado.ts';
+import { codificarJson, leerJson, rutaDelAprobado } from '../mate/mesa-guardada.ts';
+import type { CasosDeRevision } from '../mate/revision-del-material.ts';
+import { estadoDeLaRevision } from './estado-de-la-revision.ts';
+import { desenlaceDeUnRechazo, type ContextoDelServicio, type Desenlace } from './hacedores.ts';
+import type { ResultadoDeRevisarEnLaNube } from './resultados.ts';
 import type { PeticionDeLaNube } from './rutas.ts';
-import { sinImplementar } from '../comun/sin-implementar.ts';
+
+/** El `motivo` de una decisión que no es una de las cuatro, o que no dice sobre qué pieza (no está en `rutas.ts`: solo lo usa este hacedor). */
+const MOTIVO_DECISION = 'decision';
+const TEXTO_DE_LA_DECISION =
+  'La decisión no es una de las que se pueden aplicar: aprobar, descartar, corregir o deshacer una pieza.';
+
+const DECISIONES = ['aprobar', 'descartar', 'corregir', 'deshacer'] as const;
+type Decision = (typeof DECISIONES)[number];
+
+/** Dónde deja el PC el desenlace de la petición `id` (MOVI-10.13): relativa a la carpeta de datos, como `contenido/`. */
+const rutaDelDesenlace = (id: string): string => `movil/revisiones/${id}.json`;
+
+/** Un campo de texto de la petición; si no lo es (la nube no lo garantiza), se lee como vacío. */
+const textoDe = (campo: unknown): string => (typeof campo === 'string' ? campo : '');
+
+const esDecision = (texto: string): texto is Decision => DECISIONES.some((decision) => decision === texto);
 
 /**
  * Aplica en el PC una decisión de revisión que tomó la persona en el móvil (MOVI-10); no pasa por la IA. Lee `campos.dominio`,
@@ -17,6 +39,102 @@ import { sinImplementar } from '../comun/sin-implementar.ts';
  *   `campo` de una corrección sin el formato del contenido). Una decisión que no es una de las cuatro, o sin pieza, da `error` con `motivo` `decision`.
  * - Si el aprobado cambió, llama a `contexto.publicarElMaterial()` antes de devolver (MOVI-5.10).
  */
-export function hacerRevisar(contexto: ContextoDelServicio, peticion: PeticionDeLaNube): Promise<Desenlace> {
-  return sinImplementar(contexto, peticion);
+export async function hacerRevisar(contexto: ContextoDelServicio, peticion: PeticionDeLaNube): Promise<Desenlace> {
+  const { ficheros } = contexto.dependencias;
+  // Si el servicio se apagó tras aplicar la decisión y antes de escribir su resultado, vuelve aquí: no se aplica dos veces (MOVI-10.13).
+  const guardado = desenlaceGuardado(ficheros, peticion.id);
+  if (guardado !== undefined) {
+    return guardado;
+  }
+  const dominio = textoDe(peticion.campos['dominio']);
+  const aprobadoAntes = textoDelAprobado(ficheros, dominio);
+  const desenlace = aplicarLaDecision(contexto, peticion.campos);
+  // Se guarda también un error: la petición, una vez hecha, da siempre la misma respuesta. Primero el fichero y luego el resultado en la nube.
+  ficheros.escribir(rutaDelDesenlace(peticion.id), codificarJson(desenlace));
+  if (textoDelAprobado(ficheros, dominio) !== aprobadoAntes) {
+    await contexto.publicarElMaterial();
+  }
+  return desenlace;
+}
+
+/** El desenlace que el PC guardó de esta petición, o `undefined` si no hay ninguno o el fichero no se puede leer (se aplica entonces). */
+function desenlaceGuardado(ficheros: Ficheros, id: string): Desenlace | undefined {
+  const bytes = ficheros.leer(rutaDelDesenlace(id));
+  if (bytes === undefined) {
+    return undefined;
+  }
+  try {
+    const json = leerJson(bytes);
+    return esUnDesenlace(json) ? json : undefined;
+  } catch (error) {
+    // `JSON.parse` solo lanza `SyntaxError` con un texto que no es JSON (un corte a mitad de escribirlo); otro error no es de esto.
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
+    return undefined;
+  }
+}
+
+function esUnDesenlace(json: unknown): json is Desenlace {
+  if (typeof json !== 'object' || json === null || !('estado' in json) || !('resultado' in json)) {
+    return false;
+  }
+  return (
+    (json.estado === 'hecha' || json.estado === 'error') &&
+    typeof json.resultado === 'object' &&
+    json.resultado !== null
+  );
+}
+
+/** El aprobado del dominio como texto (vacío si no existe), para saber si la decisión lo cambió. Un dominio que no cabe en una ruta no se lee. */
+function textoDelAprobado(ficheros: Ficheros, dominio: string): string {
+  if (!dominioValido(dominio).ok) {
+    return '';
+  }
+  const bytes = ficheros.leer(rutaDelAprobado(dominio));
+  return bytes === undefined ? '' : new TextDecoder().decode(bytes);
+}
+
+/** Lo que pide aplicar: la decisión sobre una pieza, con la pieza corregida si corrige. */
+interface DecisionPedida {
+  readonly decision: Decision;
+  readonly dominio: string;
+  readonly pieza: string;
+  readonly corregida: unknown;
+}
+
+/** Valida los campos, aplica la decisión con `contexto.revision` y vuelve a calcular el estado de la revisión. */
+function aplicarLaDecision(contexto: ContextoDelServicio, campos: PeticionDeLaNube['campos']): Desenlace {
+  const decision = textoDe(campos['decision']);
+  const pieza = textoDe(campos['item']);
+  // Deshacer no nombra pieza: deshace lo último que se decidió sobre el dominio (MATE-4.9).
+  if (!esDecision(decision) || (decision !== 'deshacer' && pieza === '')) {
+    return { estado: 'error', resultado: { motivo: MOTIVO_DECISION, texto: TEXTO_DE_LA_DECISION } };
+  }
+  const dominio = textoDe(campos['dominio']);
+  const aplicada = ejecutar(contexto.revision, { decision, dominio, pieza, corregida: campos['corregida'] });
+  if (!aplicada.ok) {
+    return desenlaceDeUnRechazo(aplicada);
+  }
+  // Tras deshacer ya no hay nada que deshacer en el móvil; tras cualquier otra decisión, sí (MATE-4.9).
+  const estado = estadoDeLaRevision(contexto, dominio, decision !== 'deshacer');
+  if (!estado.ok) {
+    return desenlaceDeUnRechazo(estado);
+  }
+  // `satisfies` comprueba la forma sin convertir la interfaz en un tipo sin índice, que `Desenlace.resultado` no admite.
+  const resultado = { decision, pieza, ...estado.valor } satisfies ResultadoDeRevisarEnLaNube;
+  return { estado: 'hecha', resultado };
+}
+
+function ejecutar(revision: CasosDeRevision, { decision, dominio, pieza, corregida }: DecisionPedida): Resultado<null> {
+  switch (decision) {
+    case 'aprobar':
+      return revision.aprobarPieza({ dominio, pieza });
+    case 'descartar':
+      return revision.descartarPieza({ dominio, pieza });
+    case 'corregir':
+      return revision.corregirPieza({ dominio, pieza, corregida });
+    case 'deshacer':
+      return revision.deshacer({ dominio });
+  }
 }
