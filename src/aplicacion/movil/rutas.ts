@@ -20,7 +20,12 @@ export interface PeticionDeLaNube {
    * `decision`.
    */
   readonly campos: Readonly<Record<string, unknown>>;
-  /** Lo que el servicio dejó: `motivo` si no pudo hacerla; solo lo escribe el servicio del PC. */
+  /**
+   * Lo que el servicio dejó; solo lo escribe el servicio del PC. Si no pudo hacerla, `motivo` (uno de los códigos de abajo) y
+   * `texto`, la frase que ve la persona, la misma que la web (MOVI-9.5, MOVI-10.9). En redactar lleva también si el PC ya
+   * tiene el documento, el borrador con sus marcas y avisos, y las páginas sin texto (MOVI-9); en revisar, el rechazo de
+   * `aplicar` si lo hubo (MOVI-10).
+   */
   readonly resultado?: Readonly<Record<string, unknown>>;
 }
 
@@ -28,7 +33,7 @@ export interface PeticionDeLaNube {
 export const MOTIVO_LA_IA_NO_PUDO = 'ia_no_pudo';
 export const MOTIVO_TIPO_DESCONOCIDO = 'tipo_desconocido';
 export const MOTIVO_SIN_TEXTO = 'sin_texto';
-export const MOTIVO_PIEZA_YA_NO_ESTA = 'pieza_ya_no_esta';
+export const MOTIVO_PIEZA_YA_NO_ESTA = 'pieza_no_encontrada';
 
 export const UID_DEL_DUENO = 'dueno-de-prueba';
 

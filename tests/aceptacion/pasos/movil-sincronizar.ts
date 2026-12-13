@@ -8,7 +8,13 @@ import { presente } from '../soporte/comprobar.ts';
 import { dominadoEnLaCopia, faseEnLaCopia, intentosEnLaCopia, repasoEnLaCopia } from '../soporte/copia-del-progreso.ts';
 import { fuenteDeLosApuntes, itemDePrueba, objetivoDePrueba } from '../soporte/escenario-material.ts';
 import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
-import { leerCopiaDeLaNube, materialDeLaNube, publicarElMaterial, servicioDe } from '../soporte/movil-nube.ts';
+import {
+  leerCopiaDeLaNube,
+  materialDeLaNube,
+  materialDelPc,
+  publicarElMaterial,
+  servicioDe,
+} from '../soporte/movil-nube.ts';
 import { intentosEnElMovil, practicarEnElMovil } from '../soporte/movil-practica.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
@@ -43,10 +49,6 @@ async function materialDelDominioEnElMovil(actual: Mundo): Promise<MaterialDelMo
 async function materialPublicado(actual: Mundo): Promise<ContenidoDominio> {
   await actual.prepararPendientes();
   return presente(await materialDeLaNube(actual), 'el material publicado en la nube');
-}
-
-function materialActualDelPc(actual: Mundo): ReadonlyMap<string, ContenidoDominio> {
-  return new Map([...actual.contenidos].map(([dominio, contenido]) => [dominio, contenido.toContenido()]));
 }
 
 function anadirObjetivoAlPc(actual: Mundo, objetivo: string, items: readonly string[]): void {
@@ -156,7 +158,7 @@ Given(
   (objetivo: string, items: string[]) => {
     const actual = mundo();
     actual.prepararAsincrono(async () => {
-      actual.movil.congelarElMaterial(materialActualDelPc(actual));
+      actual.movil.congelarElMaterial(materialDelPc(actual));
       anadirObjetivoAlPc(actual, objetivo, items);
       await publicarElMaterial(actual, actual.dominio);
     });
