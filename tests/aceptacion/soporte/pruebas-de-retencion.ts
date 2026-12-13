@@ -1,9 +1,11 @@
 import type { ItemContenido } from '../../../src/aplicacion/comun/contenido.ts';
+import { parametroListaNumerica } from '../../../src/aplicacion/comun/parametros.ts';
 import type { ParametroAjustable } from '../../../src/aplicacion/comun/puertos.ts';
 import type { Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { responder } from './acciones.ts';
+import { asignacionesDe } from './asignaciones.ts';
 import { CONTEXTO_PREVIO } from './ayuda.ts';
-import { esperarCasiIgual } from './comprobar.ts';
+import { esCasiIgual, esperarCasiIgual, presente } from './comprobar.ts';
 import { ejemploPorDefecto } from './contenido.ts';
 import type { TotalesDeUnValor } from './escenario-planificador.ts';
 import { aceptado } from './mundo.ts';
@@ -25,14 +27,13 @@ import { actualDe, elegirHorizonteDelDominio, forzarValor, horizonteDelDominio }
 
 const MINUTO_MS = 60_000;
 const HORA_MS = 60 * MINUTO_MS;
-const DIAS_HASTA_LA_PRUEBA = 7;
+const DIAS_POR_SEMANA = 7;
 /** Los ítems de cada prueba, para que un acierto del 75 % o del 95 % se pueda dar con diez pruebas. */
 const ITEMS_POR_PRUEBA = 2;
-const TOLERANCIA = 1e-9;
 const TEXTO_DE_LA_AUTOEXPLICACION = 'Porque hace falta cumplir lo que dice la instrucción.';
 
 /** Lo que tiene un objetivo que se crea para dar pruebas a un valor. */
-export interface FormaDeObjetivo {
+interface FormaDeObjetivo {
   readonly problemas: number;
   readonly hechos: number;
   readonly reservados: number;
@@ -40,7 +41,7 @@ export interface FormaDeObjetivo {
 }
 
 /** Lo que el escenario pide para un valor de un parámetro. */
-export interface PeticionDeAnotacion {
+interface PeticionDeAnotacion {
   readonly parametro: ParametroAjustable;
   readonly valor: number;
   /** Las pruebas que tiene ese valor en total; si ya tenía algunas, se añaden las que faltan. */
@@ -56,7 +57,7 @@ export interface PeticionDeAnotacion {
 }
 
 /** Pruebas que se añaden a un valor: cuántas, cuántos ítems tiene cada una y cuántos de los que mide el parámetro se aciertan. */
-export interface PruebasNuevas {
+interface PruebasNuevas {
   readonly parametro: ParametroAjustable;
   readonly valor: number;
   readonly pruebas: number;
@@ -85,7 +86,7 @@ function formaDe(lote: PruebasNuevas): FormaDeObjetivo {
 }
 
 /** Si el ítem es de los que mide el parámetro en una prueba de retención (PLAN-7, introducción de la regla). */
-export function loMide(parametro: ParametroAjustable, item: ItemContenido): boolean {
+function loMide(parametro: ParametroAjustable, item: ItemContenido): boolean {
   if (parametro === 'pasos_retirados_por_ajuste') {
     return item.reservado === true;
   }
@@ -187,7 +188,7 @@ interface PeticionDePrueba {
  * La persona hace la primera prueba de retención del objetivo. Primero responde los ítems que acierta y al final los que falla,
  * para que el objetivo no pierda el dominio a mitad de la prueba.
  */
-export function responderPruebaDeRetencion(mundo: Mundo, peticion: PeticionDePrueba): void {
+function responderPruebaDeRetencion(mundo: Mundo, peticion: PeticionDePrueba): void {
   const sesion = aceptado(
     mundo.listo().iniciarSesion({ dominio: mundo.dominio, tipo: 'retencion', objetivo: peticion.objetivo }),
   );
@@ -208,13 +209,11 @@ export function responderPruebaDeRetencion(mundo: Mundo, peticion: PeticionDePru
 }
 
 /** Falla el paso si la aplicación no asignó al objetivo ese valor del parámetro al practicarlo por primera vez. */
-export function comprobarAsignacion(
+function comprobarAsignacion(
   mundo: Mundo,
   peticion: { objetivo: string; parametro: ParametroAjustable; valor: number },
 ): void {
-  const asignado = aceptado(
-    mundo.aplicacion().consultarAsignaciones({ dominio: mundo.dominio, objetivo: peticion.objetivo }),
-  );
+  const asignado = asignacionesDe(mundo, { objetivo: peticion.objetivo });
   esperarCasiIgual(
     asignado[peticion.parametro],
     peticion.valor,
@@ -223,7 +222,7 @@ export function comprobarAsignacion(
 }
 
 /** A cada objetivo le toca el valor que se prueba; en los demás parámetros, el valor actual de la persona. */
-export function forzarLosValores(
+function forzarLosValores(
   mundo: Mundo,
   peticion: { objetivo: string; parametro: ParametroAjustable; valor: number },
 ): void {
@@ -259,7 +258,11 @@ function hacerLote(mundo: Mundo, lote: PruebasNuevas): void {
     comprobarAsignacion(mundo, { objetivo, parametro: lote.parametro, valor: lote.valor });
     mundo.reloj.avanzarMs(MINUTO_MS);
   }
-  mundo.reloj.avanzarMs(DIAS_HASTA_LA_PRUEBA * MS_POR_DIA + HORA_MS);
+  const semanas = presente(
+    parametroListaNumerica(mundo.parametros, 'retencion_diferida_semanas')[0],
+    'la primera semana de retención diferida',
+  );
+  mundo.reloj.avanzarMs(semanas * DIAS_POR_SEMANA * MS_POR_DIA + HORA_MS);
   let aciertosQueQuedan = lote.aciertos;
   for (const objetivo of ruta) {
     const aciertos = Math.min(medidosDe(mundo, lote, [objetivo]).length, aciertosQueQuedan);
@@ -284,7 +287,7 @@ function conElValorOfrecido(
 ): void {
   const { parametro, valor } = peticion;
   const ofrecidos = valoresComparados(mundo, { parametro, actual: actualDe(mundo, parametro) });
-  if (ofrecidos.some((ofrecido) => Math.abs(ofrecido - valor) < TOLERANCIA)) {
+  if (ofrecidos.some((ofrecido) => esCasiIgual(ofrecido, valor))) {
     accion();
     return;
   }
@@ -316,7 +319,7 @@ function conElHorizonte(mundo: Mundo, parametro: ParametroAjustable, accion: () 
  * Añade pruebas al valor: crea los objetivos, los practica y hace sus pruebas de retención (cuatro semanas después queda la
  * segunda, sin hacer). Anota en el escenario lo que lleva el valor, para que `anotarPruebas` no lo repita.
  */
-export function agregarPruebas(mundo: Mundo, nuevas: PruebasNuevas): void {
+function agregarPruebas(mundo: Mundo, nuevas: PruebasNuevas): void {
   const { parametro, valor } = nuevas;
   const clave = `${parametro}/${String(valor)}`;
   const previo = mundo.planificador.anotado.get(clave) ?? { pruebas: 0, items: 0, aciertos: 0 };

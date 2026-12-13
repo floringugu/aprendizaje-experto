@@ -10,6 +10,7 @@ import type {
   SalidaFsrs,
   SorteoDeValores,
 } from '../../../src/aplicacion/comun/puertos.ts';
+import { esCasiIgual } from './comprobar.ts';
 import { MS_POR_DIA } from './reloj.ts';
 
 /**
@@ -56,8 +57,6 @@ const DESPLAZAMIENTO_1 = 15;
 const DESPLAZAMIENTO_2 = 7;
 const DESPLAZAMIENTO_3 = 14;
 const MODULO = 2 ** 32;
-/** Lo que se aparta un valor forzado del que ofrece la aplicación sin dejar de ser el mismo. */
-const TOLERANCIA = 1e-9;
 
 /**
  * Sorteo de prueba: elige con un azar de semilla fija y anota cada petición con lo que eligió. Un escenario puede forzar el
@@ -80,8 +79,7 @@ export class SorteoDePrueba implements SorteoDeValores {
   elegir(peticion: PeticionDeSorteo): number {
     const forzado = this.forzados.get(claveDeSorteo(peticion));
     // El valor forzado se busca con tolerancia (0,9 + 0,02 no es exactamente 0,92) y se devuelve el que ofrece la aplicación.
-    const ofrecido =
-      forzado === undefined ? undefined : peticion.valores.find((valor) => Math.abs(valor - forzado) < TOLERANCIA);
+    const ofrecido = forzado === undefined ? undefined : peticion.valores.find((valor) => esCasiIgual(valor, forzado));
     if (forzado !== undefined && ofrecido === undefined) {
       throw new Error(
         `El sorteo de ${peticion.parametro} para ${peticion.objetivo} no ofrece ${String(forzado)}: ${peticion.valores.join(', ')}`,
@@ -114,11 +112,16 @@ export const PESOS_DE_FSRS = 21;
 /** Optimizador de prueba: anota los repasos que recibe y devuelve unos pesos conocidos, o unos no válidos (PLAN-8.6). */
 export class OptimizadorFsrsDePrueba implements OptimizadorFsrs {
   readonly ejecuciones: (readonly RepasoParaOptimizar[])[] = [];
+  readonly porDefecto: readonly number[] = Array.from({ length: PESOS_DE_FSRS }, (_, posicion) => (posicion + 1) / 20);
   /** Lo que devuelve la siguiente ejecución: 21 pesos distintos de los de la librería. */
   respuesta: readonly number[] = Array.from({ length: PESOS_DE_FSRS }, (_, posicion) => (posicion + 1) / 10);
 
   optimizar(repasos: readonly RepasoParaOptimizar[]): readonly number[] {
     this.ejecuciones.push(repasos);
     return this.respuesta;
+  }
+
+  pesosPorDefecto(): readonly number[] {
+    return this.porDefecto;
   }
 }

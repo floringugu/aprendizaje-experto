@@ -30,7 +30,7 @@ function aciertoDeLaPosicion(aciertos: readonly number[], posicion: number, tota
 }
 
 /** Las pruebas por valor de un parámetro son `pruebas`; el acierto de cada valor, de menor a mayor, es el de la lista. */
-export function anotarPorPosicion(
+function anotarPorPosicion(
   mundo: Mundo,
   peticion: { parametro: ParametroAjustable; pruebas: number; aciertos: readonly number[] },
 ): void {

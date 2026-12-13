@@ -42,7 +42,7 @@ export function dependenciasDePrueba(ficheros: Ficheros, leer: () => ParametrosJ
     direccion: 'http://192.168.1.20:3000',
     planificadorFsrs: { programar: sinUso, recalcular: sinUso },
     sorteo: { elegir: sinUso },
-    optimizadorFsrs: { optimizar: sinUso },
+    optimizadorFsrs: { optimizar: sinUso, pesosPorDefecto: sinUso },
     leerIa: () => undefined,
     leerIaDeExamenes: () => undefined,
     libreOffice: { instalado: () => Promise.resolve(false), convertirAPdf: sinUso },

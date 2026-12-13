@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import type { ParametroAjustable } from '../../../src/aplicacion/comun/puertos.ts';
+import type {
+  AsignacionesDeObjetivo,
+  ParametroAjustable,
+} from '../../../src/aplicacion/plan/parametros-adaptativos.ts';
 import { asignacionesDe, difierenEn, esperarEnLaExportacion, esperarUnoDe } from '../soporte/asignaciones.ts';
-import type { Asignaciones } from '../soporte/asignaciones.ts';
-import { presente } from '../soporte/comprobar.ts';
+import { esCasiIgual, presente } from '../soporte/comprobar.ts';
 import { ejemploPorDefecto } from '../soporte/contenido.ts';
 import type { BorradorContenido } from '../soporte/contenido.ts';
 import { conAridad } from '../soporte/aridad.ts';
@@ -173,7 +175,7 @@ function enElOrdenDeLaRuta(actual: Mundo, objetivos: readonly string[]): readonl
 /** La persona practica por primera vez los objetivos, con el azar fijado, y se recuerda lo que le tocó a cada uno. */
 function repartirEntre(actual: Mundo, peticion: { objetivos: readonly string[]; persona: number }): void {
   const { objetivos, persona } = peticion;
-  const asignaciones: Record<string, Asignaciones> = {};
+  const asignaciones: Record<string, AsignacionesDeObjetivo> = {};
   for (const objetivo of enElOrdenDeLaRuta(actual, objetivos)) {
     practicarPorPrimeraVez(actual, { objetivo, persona });
     asignaciones[objetivo] = asignacionesDe(actual, { objetivo, persona });
@@ -232,13 +234,16 @@ When('se mira qué retención objetivo y qué fracción de {horizonte} tiene cad
 
 /** Si hay dos objetivos con la misma retención objetivo y fracciones del parámetro distintas. */
 function hayMismaRetencionYDistintaFraccion(
-  asignaciones: readonly Asignaciones[],
+  asignaciones: readonly AsignacionesDeObjetivo[],
   fraccion: ParametroAjustable,
 ): boolean {
   return asignaciones.some((uno, posicion) =>
     asignaciones.slice(posicion + 1).some((otro) => {
       const retencion = presente(uno[RETENCION], 'la retención de un objetivo');
-      return otro[RETENCION] === retencion && otro[fraccion] !== uno[fraccion];
+      const otraRetencion = presente(otro[RETENCION], 'la retención de otro objetivo');
+      const unaFraccion = presente(uno[fraccion], `la ${fraccion} de un objetivo`);
+      const otraFraccion = presente(otro[fraccion], `la ${fraccion} de otro objetivo`);
+      return esCasiIgual(otraRetencion, retencion) && !esCasiIgual(otraFraccion, unaFraccion);
     }),
   );
 }

@@ -16,7 +16,7 @@ const PROBLEMAS_POR_SEMANA = 20;
 const UMBRAL_DE_RETIRADA = 0.85;
 /** Algo más que la periodicidad del bucle, para que cada semana empiece con la ventana vacía. */
 const DIAS_ENTRE_BUCLES = 8;
-const INTENCION_DE_PRUEBA = 'si son las 9:00 y estoy en la mesa, hago 20 problemas';
+export const INTENCION_DE_PRUEBA = 'si son las 9:00 y estoy en la mesa, hago 20 problemas';
 /**
  * El contexto de un reintento (RECU-6, INST-1.3). `ContextoRespuesta` aún no lo tiene (lo añade la
  * etapa 4): está en «Reintentos (etapa 3)» de docs/areas/MAST.md.
@@ -89,8 +89,13 @@ export function reintentar(mundo: Mundo, peticion: { item: string; correcta: boo
 }
 
 /** Fecha del siguiente repaso del ítem para la persona indicada; falla el paso si no hay ninguno. */
-export function siguienteRepaso(mundo: Mundo, item: string, persona = 0): Date {
-  const repasos = aceptado(mundo.aplicacion(persona).consultarRepasos({ dominio: mundo.dominio }));
+export function siguienteRepaso(
+  mundo: Mundo,
+  item: string,
+  donde: number | { readonly persona?: number; readonly dominio?: string } = 0,
+): Date {
+  const { persona = 0, dominio = mundo.dominio } = typeof donde === 'number' ? { persona: donde } : donde;
+  const repasos = aceptado(mundo.aplicacion(persona).consultarRepasos({ dominio }));
   return presente(
     repasos.find((candidato) => candidato.item === item),
     `ningún repaso programado para ${item}`,
@@ -245,11 +250,15 @@ export function ejecutarBucleSemanal(mundo: Mundo): void {
  * Ejecuta el bucle semanal y lo termina dejando escrita una intención de implementación, que es lo
  * que hace falta para terminarlo (BUCL-3.1). Sin terminarlo, el siguiente bucle podría no empezar.
  */
-export function cerrarBucleSemanal(mundo: Mundo, intencion: string): void {
-  ejecutarBucleSemanal(mundo);
+export function terminarBucleSemanal(mundo: Mundo, intencion = INTENCION_DE_PRUEBA): void {
   aceptado(
     mundo.aplicacion().terminarBucle({ dominio: mundo.dominio, intencion: { accion: 'nueva', texto: intencion } }),
   );
+}
+
+export function cerrarBucleSemanal(mundo: Mundo, intencion: string): void {
+  ejecutarBucleSemanal(mundo);
+  terminarBucleSemanal(mundo, intencion);
 }
 
 /** Los `total` problemas del objetivo que se responden en una semana (se crean si faltan). */

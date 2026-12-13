@@ -11,7 +11,7 @@ import type {
 import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 import type { DiaOInstante } from './bucle-de-parametros.ts';
 import { ejecutarYTerminarElBucle, esperarAlSiguienteBucle } from './bucle-de-parametros.ts';
-import { esperarCasiIgual, presente } from './comprobar.ts';
+import { esCasiIgual, esperarCasiIgual, presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 import { valoresComparados } from './parametros-ajustables.ts';
@@ -23,14 +23,17 @@ import { actualDe } from './valores-de-la-persona.ts';
 // tal cual desde los suyos. Ninguna escribe en el estado de la aplicación: la persona practica, hace pruebas de retención y
 // el bucle semanal se ejecuta, como en producción.
 
-export { fijarRango, fijarSalto, fijarValorActual, forzarValor } from './valores-de-la-persona.ts';
+export {
+  fijarRangoDeConfiguracion as fijarRango,
+  fijarSaltoDeConfiguracion as fijarSalto,
+} from './parametros-ajustables.ts';
+export { fijarValorActual, forzarValor } from './valores-de-la-persona.ts';
 export { anotarPruebas } from './pruebas-de-retencion.ts';
 export { optimizarPesos, registrarRepasos } from './pesos-de-fsrs.ts';
 export type { DiaOInstante } from './bucle-de-parametros.ts';
 
 const MINIMO_DE_PRUEBAS = 'minimo_pruebas_por_brazo';
 const PRUEBAS_PARA_MOVER_DE_PRUEBA = 1;
-const TOLERANCIA = 1e-9;
 
 /**
  * Lo que en una pantalla de estudio delata que hay valores ajustados: el nombre de un parámetro ajustable o de su ajuste
@@ -76,15 +79,11 @@ export function lineaDePesos(mundo: Mundo): LineaDePesos {
 }
 
 /** Qué se mueve y hasta dónde: el valor actual del parámetro pasa a `hasta`, un salto por encima o por debajo del actual. */
-export interface PeticionDeMovimiento {
+interface PeticionDeMovimiento {
   readonly parametro: ParametroAjustable;
   readonly hasta: number;
   /** El día (a las 9:00) o el instante del bucle semanal que lo mueve; sin ella, cuando está el reloj. */
   readonly fecha?: DiaOInstante;
-}
-
-function esCasi(un: number, otro: number): boolean {
-  return Math.abs(un - otro) < TOLERANCIA;
 }
 
 /** Los valores que se comparan ahora para el parámetro, con lo que lleva anotado cada uno. */
@@ -97,7 +96,7 @@ function comparadosDe(mundo: Mundo, parametro: ParametroAjustable): readonly num
  * demás, con el mínimo de pruebas por valor rebajado a una mientras tanto. Devuelve si los valores se quedan por debajo del mínimo
  * de la configuración: entonces el bucle que mueve el valor tiene que correr con el mínimo rebajado a una prueba.
  */
-export function darLosDatosJustos(mundo: Mundo, peticion: { parametro: ParametroAjustable; hasta: number }): boolean {
+function darLosDatosJustos(mundo: Mundo, peticion: { parametro: ParametroAjustable; hasta: number }): boolean {
   const { parametro, hasta } = peticion;
   const comparados = comparadosDe(mundo, parametro);
   const minimo = parametroNumerico(mundo.parametros, MINIMO_DE_PRUEBAS);
@@ -111,7 +110,7 @@ export function darLosDatosJustos(mundo: Mundo, peticion: { parametro: Parametro
         parametro,
         valor,
         pruebas: PRUEBAS_PARA_MOVER_DE_PRUEBA,
-        acierto: esCasi(valor, hasta) ? 1 : 0,
+        acierto: esCasiIgual(valor, hasta) ? 1 : 0,
       });
     }
   }
@@ -124,7 +123,7 @@ export function darLosDatosJustos(mundo: Mundo, peticion: { parametro: Parametro
  * las 9:00 o en ese instante; sin ella, cuando está el reloj, y deja pasar después el tiempo del siguiente bucle. No da pruebas
  * a ningún valor: las que haya anotado el escenario. Falla si la aplicación no mueve el valor.
  */
-export function ejecutarElMovimiento(mundo: Mundo, peticion: PeticionDeMovimiento): void {
+function ejecutarElMovimiento(mundo: Mundo, peticion: PeticionDeMovimiento): void {
   const { parametro, hasta, fecha } = peticion;
   ejecutarYTerminarElBucle(mundo, fecha);
   if (fecha === undefined) {
@@ -148,7 +147,7 @@ export function ejecutarElMovimiento(mundo: Mundo, peticion: PeticionDeMovimient
 export function moverValorActual(mundo: Mundo, peticion: PeticionDeMovimiento): void {
   const { parametro, hasta } = peticion;
   const comparados = comparadosDe(mundo, parametro);
-  if (esCasi(actualDe(mundo, parametro), hasta) || !comparados.some((valor) => esCasi(valor, hasta))) {
+  if (esCasiIgual(actualDe(mundo, parametro), hasta) || !comparados.some((valor) => esCasiIgual(valor, hasta))) {
     throw new Error(
       `${parametro} no puede pasar de ${String(actualDe(mundo, parametro))} a ${String(hasta)}: solo salta a ${comparados.join(', ')}`,
     );
