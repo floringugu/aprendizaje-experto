@@ -16,3 +16,10 @@ estado: abierto
 ## Por qué
 
 El carril `cali` (PR #339) dejó el código de CALI-1 a CALI-6 listo. Con arreglos temporales en cada soporte, ya revertidos, solo fallan estos cinco escenarios, y los cinco por `tests/aceptacion/`, que un carril impl no puede tocar. El dueño decidió el 12-12-2026 que `cali` se queda abierto hasta que pasen, y que el FSRS de prueba se arregle así (respuesta a la duda CALI-3.2 de `docs/tickets/cali.md`) y no cambiando cómo se programan los repasos.
+
+## Dudas
+
+**¿Quién saca de `config/en-rojo/` los cinco escenarios, este ticket o `cali`?** Respuesta: pendiente.
+- **Hallazgo.** Los cuatro arreglos del soporte están hechos y los cinco escenarios pasan: `npx cucumber-js --profile area --tags '@CALI-3.2 or @CALI-5.5 or @CALI-5.6 or @CALI-5.10 or @CALI-6.4'` da 5 de 5, y los 49 de `@CALI-1` a `@CALI-6` pasan. Pero `make check-aceptacion` falla en `estado-aceptacion`: «@CALI-3.2, 5.5, 5.6, 5.10 y 6.4 no falla», porque siguen en `config/en-rojo/` (`CALI-3.2`, `CALI-5.5`, `CALI-5.6`, `CALI-5.10`, `CALI-6.4`). El hook del push no deja abrir el PR con la comprobación en rojo, y el «Hecho cuando» de este ticket pide que dé verde. El ticket dice que esos ficheros los borra `cali`, y `cali` los tiene en su `toca` (`config/en-rojo/CALI-[1-6].*`) y depende de este ticket: ninguno de los dos puede avanzar solo.
+- **Propuesta (recomendada).** Este PR borra los cinco ficheros de `config/en-rojo/` (se añaden al `toca` de este ticket). Es la misma lista de borrados que le quedaba a `cali`, así que no hay conflicto al fusionar, y la CI de este PR comprueba que los cinco pasan. `cali` solo pondría `estado: hecho`.
+- **Alternativa.** Un PR de `cali` (impl) que borre los cinco a la vez que pone el código: necesita que este PR esté fusionado, pero este no puede abrirse con la comprobación en rojo; solo sirve si el dueño la salta con el bypass.

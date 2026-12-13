@@ -132,7 +132,7 @@ export function abrirLaTarjeta(actual: Mundo, peticion: { readonly item: string;
   if (peticion.en !== undefined) {
     actual.reloj.fijar(peticion.en);
   }
-  if (actual.bucle.resultado === undefined && !hayResultado(actual)) {
+  if (!hayResultado(actual)) {
     verLaPantalla(actual, false);
   }
   anotarAntesDeAbrir(actual);

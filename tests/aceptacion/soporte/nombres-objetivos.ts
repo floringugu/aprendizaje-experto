@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { ObjetivoContenido } from '../../../src/aplicacion/comun/contenido.ts';
 import { presente } from './comprobar.ts';
 import type { Mundo } from './mundo.ts';
-import type { ObjetivoConNombre } from './nombres-iconos.ts';
+import { ICONO, type ObjetivoConNombre } from './nombres-iconos.ts';
 
 // Lo que comparten los escenarios que nombran un objetivo (PANT-11 y PANT-14, BUCL-4, CALI-6.4, 8.3 y 11.10): dejar el nombre y el
 // icono en el contenido aprobado de prueba, que es donde los lee la aplicación (MATE-10), y quitarlos.
@@ -41,9 +41,13 @@ export function nombrarObjetivos(
   });
 }
 
-/** El objetivo se llama como dice el nombre; su icono, si lo tenía, no cambia (CALI-6.4, 8.3 y 11.10). */
+/**
+ * El objetivo se llama como dice el nombre; su icono, si lo tenía, no cambia, y si no lo tenía se le deja uno del catálogo,
+ * porque la aplicación solo enseña el nombre del contenido junto a un icono (MATE-10.12; CALI-6.4, 8.3 y 11.10).
+ */
 export function nombrarObjetivo(actual: Mundo, peticion: { id: string; nombre: string }): void {
-  cambiarAprobado(actual, peticion.id, { nombre: peticion.nombre });
+  const icono = objetivoDelContenidoDePrueba(actual, peticion.id).icono ?? ICONO;
+  cambiarAprobado(actual, peticion.id, { nombre: peticion.nombre, icono });
 }
 
 /** El objetivo no tiene ni nombre ni icono en el contenido aprobado (PANT-14.2 y 14.3). */

@@ -33,18 +33,30 @@ export class PlanificadorFsrsDePrueba implements PlanificadorFsrs {
   programar(entrada: EntradaFsrs): SalidaFsrs {
     this.programaciones.push(entrada);
     return {
-      tarjeta: { repasos: this.programaciones.length },
+      // Como `last_review` y la estabilidad de ts-fsrs: el momento del repaso, en texto para sobrevivir a JSON, y la
+      // calificación con la que se programó, de la que sale el intervalo al recalcular.
+      tarjeta: {
+        repasos: this.programaciones.length,
+        last_review: entrada.ahora.toISOString(),
+        calificacion: entrada.calificacion,
+      },
       proximoRepaso:
         this.proximoRepasoForzado ??
         fechaDeRepasoDePrueba(entrada.calificacion, entrada.retencionObjetivo, entrada.ahora),
     };
   }
 
+  /**
+   * Cuenta desde el último repaso de la tarjeta, o desde `ahora` si no lo tiene, y con la calificación con que se
+   * programó, o «Good» si no la tiene: recalcular con la misma retención devuelve la fecha ya programada.
+   */
   recalcular(entrada: RecalculoFsrs): SalidaFsrs {
     this.recalculos.push(entrada);
+    const guardada = (entrada.tarjeta ?? {}) as { last_review?: string; calificacion?: CalificacionFsrs };
+    const base = guardada.last_review === undefined ? entrada.ahora : new Date(guardada.last_review);
     return {
       tarjeta: entrada.tarjeta,
-      proximoRepaso: fechaDeRepasoDePrueba('Good', entrada.retencionObjetivo, entrada.ahora),
+      proximoRepaso: fechaDeRepasoDePrueba(guardada.calificacion ?? 'Good', entrada.retencionObjetivo, base),
     };
   }
 }
