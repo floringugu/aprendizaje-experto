@@ -3,7 +3,7 @@ fase: impl
 area: MOVI
 depende: [movil-maquetas]
 toca: [movil/, docs/areas/MOVI/maquetas/, docs/tickets/movil-calibracion-maquetas.md]
-estado: abierto
+estado: hecho
 ---
 # MOVI: las maquetas de la calibración y del experimento de releer en la app, para que el dueño las apruebe
 
