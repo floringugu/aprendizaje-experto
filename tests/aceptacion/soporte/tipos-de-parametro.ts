@@ -209,6 +209,12 @@ export interface RangoDePaginas {
 }
 
 defineParameterType({
+  name: 'rango_de_paginas',
+  regexp: /(\d+) a (\d+)/,
+  transformer: (desde: string, hasta: string): RangoDePaginas => ({ desde: Number(desde), hasta: Number(hasta) }),
+});
+
+defineParameterType({
   name: 'trozo',
   regexp: /las páginas (\d+) a (\d+) de «([^»]+)»/,
   transformer: (desde: string, hasta: string, documento: string): Trozo => ({

@@ -38,12 +38,6 @@ interface ItemDeObjetivo {
 }
 
 defineParameterType({
-  name: 'rango_de_paginas',
-  regexp: /(\d+) a (\d+)/,
-  transformer: (desde: string, hasta: string): RangoDePaginas => ({ desde: Number(desde), hasta: Number(hasta) }),
-});
-
-defineParameterType({
   name: 'item_de_objetivo',
   regexp: /([A-Z]\d+) de (O\d+)/,
   transformer: (item: string, objetivo: string): ItemDeObjetivo => ({ item, objetivo }),

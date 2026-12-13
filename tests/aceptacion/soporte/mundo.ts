@@ -275,7 +275,6 @@ export class Mundo {
     return this.aplicacion();
   }
 
-  /** Ejecuta solo la preparación pendiente, sin abrir la app del móvil si ningún paso la ha pedido aún. */
   /** Fija el reloj en el «ahora» que declaró el escenario con «Dado que es el …» y lo olvida. */
   aplicarElInstanteDeclarado(): void {
     if (this.movil.instanteActual !== undefined) {
@@ -284,6 +283,7 @@ export class Mundo {
     }
   }
 
+  /** Ejecuta solo la preparación pendiente, sin abrir la app del móvil si ningún paso la ha pedido aún. */
   async prepararPendientes(): Promise<void> {
     const cola = this.tomarCola();
     if (cola !== undefined) {
