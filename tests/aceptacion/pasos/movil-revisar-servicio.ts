@@ -70,8 +70,7 @@ Then(
   'la revisión del borrador de {texto} en el móvil no ofrece aprobar, corregir ni descartar {item}',
   async (dominio: string, item: string) => {
     const { ficha } = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
-    const prohibidas = ficha.acciones.filter((accion) => ['aprobar', 'corregir', 'descartar'].includes(accion));
-    assert.deepEqual(prohibidas, []);
+    assert.deepEqual(ficha.acciones, []);
   },
 );
 

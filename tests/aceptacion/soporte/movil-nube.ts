@@ -10,12 +10,12 @@ import {
   UID_DEL_DUENO,
   VERSION_DE_LA_COPIA,
   coleccionDePeticiones,
-  rutaDeLaCopia,
+  rutaDelManifiestoDeLaCopia,
   rutaDelMaterial,
   rutaDeUnaPeticion,
   rutaDeUnTrozoDeLaCopia,
 } from '../../../src/aplicacion/movil/rutas.ts';
-import type { DocumentoDeMaterial, PeticionDeLaNube } from '../../../src/aplicacion/movil/rutas.ts';
+import type { MaterialPublicado, PeticionDeLaNube } from '../../../src/aplicacion/movil/rutas.ts';
 import { crearServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
 import type { ServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
 import type { DocumentoDeLaNube } from '../../../src/aplicacion/movil/nube.ts';
@@ -99,7 +99,7 @@ export function falloLaIa(peticion: PeticionDeLaNube): boolean {
 }
 
 /** El documento de material de la nube de este contenido: la única función que lo construye (la `huella` es el largo de su JSON). */
-export function documentoDelMaterial(contenido: ContenidoDominio): DocumentoDeMaterial {
+export function documentoDelMaterial(contenido: ContenidoDominio): MaterialPublicado {
   return { huella: JSON.stringify(contenido).length, contenido };
 }
 
@@ -119,13 +119,13 @@ export async function dejarCopiaEnLaNube(actual: Mundo, texto: string): Promise<
   for (const [n, trozo] of trozos.entries()) {
     await vista.poner(rutaDeUnTrozoDeLaCopia(UID_DEL_DUENO, n), { texto: trozo });
   }
-  await vista.poner(rutaDeLaCopia(UID_DEL_DUENO), { version: VERSION_DE_LA_COPIA, trozos: trozos.length });
+  await vista.poner(rutaDelManifiestoDeLaCopia(UID_DEL_DUENO), { version: VERSION_DE_LA_COPIA, trozos: trozos.length });
 }
 
 /** El `progreso.json` que hay en la nube, o `undefined` si nadie ha subido una copia. */
 export async function leerCopiaDeLaNube(actual: Mundo): Promise<string | undefined> {
   const vista = actual.movil.vista;
-  const manifiesto = await vista.leer(rutaDeLaCopia(UID_DEL_DUENO));
+  const manifiesto = await vista.leer(rutaDelManifiestoDeLaCopia(UID_DEL_DUENO));
   if (manifiesto === undefined) {
     return undefined;
   }
@@ -155,7 +155,7 @@ export function prepararCopiaEnLaNube(actual: Mundo, cantidad: number, objetivo:
 /** El contenido del dominio que está publicado en la nube, o `undefined` si no se ha publicado. */
 export async function materialDeLaNube(actual: Mundo, dominio = actual.dominio): Promise<ContenidoDominio | undefined> {
   const documento = await actual.movil.vista.leer(rutaDelMaterial(UID_DEL_DUENO, dominio));
-  return (documento?.campos as DocumentoDeMaterial | undefined)?.contenido;
+  return (documento?.campos as MaterialPublicado | undefined)?.contenido;
 }
 
 /** Deja un documento de petición en la cola de la nube, tal como lo habría dejado la app o el servicio. */
