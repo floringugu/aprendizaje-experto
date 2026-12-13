@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: CALI
-depende: [BUCL, RECU, cali-pasos, mate-iconos-datos, pant-pasos-iconos, cali-acept-siluetas]
+depende: [BUCL, RECU, cali-pasos, mate-iconos-datos, pant-pasos-iconos, cali-acept-siluetas, cali-acept-tarjetas]
 toca: [src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/preguntas-abiertas.ts, src/aplicacion/bucl/, src/aplicacion/comun/sesiones.ts, src/dominio/cali/, tests/unidad/aplicacion/bucl/, tests/unidad/aplicacion/recu/, tests/unidad/aplicacion/diag/estado-respuestas.test.ts, tests/unidad/dominio/cali/, config/en-rojo/CALI-[1-6].*, docs/deuda-diseno.md, docs/tickets/cali.md]
 estado: abierto
 ---
