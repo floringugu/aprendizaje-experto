@@ -43,6 +43,8 @@ export class EscenarioMovil {
   readonly externosDelPreparador: Externos;
   /** Si el móvil no ha recogido nunca el material, no tiene ninguno. */
   materialRecogido = true;
+  /** El «ahora» que declaró el escenario con «Dado que es el …», para fijar el reloj tras preparar lo pasado. */
+  instanteActual: Date | undefined;
   servicio: ServicioDelPc | undefined;
   private congelado: ReadonlyMap<string, ContenidoDominio> | undefined;
 
