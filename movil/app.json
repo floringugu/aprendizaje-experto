@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Aprendizaje experto",
+    "slug": "aprendizaje-experto",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "scheme": "aprendizaje-experto",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": true },
+    "web": { "bundler": "metro", "output": "single" }
+  }
+}
