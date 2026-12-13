@@ -5,6 +5,7 @@ import {
   materialDelPc,
   peticionesDeLaNube,
   publicarElMaterial,
+  servidoresEscuchando,
   volverLaConexion,
 } from '../soporte/movil-nube.ts';
 import { mundo } from '../soporte/mundo.ts';
@@ -16,6 +17,7 @@ import type { Mundo } from '../soporte/mundo.ts';
 
 Before({ tags: '@MOVI' }, function (this: Mundo) {
   this.movil.activo = true;
+  this.movil.servidoresAlEmpezar = servidoresEscuchando();
   this.pantallas.persistente = true;
 });
 

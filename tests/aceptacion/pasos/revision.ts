@@ -15,6 +15,7 @@ import {
   reservadoEnLaRevision,
 } from '../soporte/escenario-material.ts';
 import type { Revision } from '../soporte/escenario-material.ts';
+import { aMarca } from '../soporte/marcas-de-revision.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { leerFuente } from '../soporte/tipos-de-parametro.ts';
@@ -23,16 +24,6 @@ import type { PasosYFuente } from '../soporte/tipos-de-parametro.ts';
 // Pasos del borrador que ya estaba en el disco y de las marcas y la revisión (MATE-3, MATE-4.1 a 4.3).
 
 type FiltroRevision = NonNullable<Parameters<CasosDeMaterial['abrirRevision']>[0]['filtro']>;
-
-/**
- * Lo que dice la pantalla → la marca que devuelve la aplicación (MATE-3). Son textos y no `Marca`: así los
- * steps no dependen de que el tipo ya declare `un_solo_paso` (MATE-3.5).
- */
-const MARCAS: Readonly<Record<string, string>> = {
-  'No está en tu material': 'sin_fuente',
-  'Cita no encontrada': 'cita_no_encontrada',
-  'Un solo paso': 'un_solo_paso',
-};
 
 /** Lo que dice el filtro de la revisión → el filtro que recibe la aplicación (MATE-4.2). */
 const FILTROS: Readonly<Record<string, FiltroRevision>> = {
@@ -43,10 +34,6 @@ const FILTROS: Readonly<Record<string, FiltroRevision>> = {
 
 /** «Reservado» no es una marca de la aplicación: la revisión lo da en un campo propio de la pieza (MATE-4.12). */
 const RESERVADO = 'Reservado';
-
-function aMarca(texto: string): string {
-  return presente(MARCAS[texto], `la marca «${texto}»`);
-}
 
 /** Pone un ítem pendiente en el borrador que estaba en el disco antes de que la persona hiciera nada. */
 function dejarEnElBorrador(item: string, objetivo: string, fuente?: Fuente): void {
