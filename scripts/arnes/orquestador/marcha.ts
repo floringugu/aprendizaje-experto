@@ -182,6 +182,11 @@ function resto(modelo: Modelo): string[] {
   return ['--model', modelo, '--effort', 'high', '--permission-mode', 'auto'];
 }
 
+/** Una sesión nueva lleva el estado del carril tras un relevo (si hay nota); una reanudación queda como está. */
+export function conElEstadoDelRelevo(siguiente: Siguiente, directorio: string): Siguiente {
+  return siguiente.tipo === 'nueva' ? { tipo: 'nueva', anexo: estadoTrasElRelevo(directorio) } : siguiente;
+}
+
 async function lanzarSesion(
   contexto: Contexto,
   { id, cuenta, delTicket, siguiente }: PeticionDeSesion,
@@ -195,8 +200,7 @@ async function lanzarSesion(
   contexto.decir(`${id}: ${sesion === undefined ? 'sesión nueva' : 'reanudo la sesión'} (${modelo}, ${cuenta}).`);
   const directorio = directorioDeWorktree(contexto.principal, id);
   // El estado se lee aquí, justo antes de lanzar: esperar una cuenta puede llevar horas y lo leído antes quedaría rancio.
-  const conAnexo: Siguiente =
-    siguiente.tipo === 'nueva' ? { tipo: 'nueva', anexo: estadoTrasElRelevo(directorio) } : siguiente;
+  const conAnexo = conElEstadoDelRelevo(siguiente, directorio);
   const lanzamiento = {
     directorio,
     argumentos: argumentosDeLaSesion(conAnexo, sesion, modelo),

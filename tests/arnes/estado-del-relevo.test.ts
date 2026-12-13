@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { abrirWorktree, directorioDeWorktree } from '../../scripts/arnes/comun/worktrees.ts';
 import { estadoTrasElRelevo, peticionConElEstado } from '../../scripts/arnes/orquestador/estado-del-relevo.ts';
+import { conElEstadoDelRelevo } from '../../scripts/arnes/orquestador/marcha.ts';
 import { PASOS, principal } from './carriles-de-prueba.ts';
 import { commit } from './origen.ts';
 import { directorioTemporal, escribirFicheros } from './temporal.ts';
@@ -75,5 +76,15 @@ describe('tras un relevo, la petición lleva la nota y el estado del carril', ()
     const estado = estadoTrasElRelevo(carril) ?? '';
     expect(estado).toContain('… y ');
     expect(estado).not.toContain('f099.txt');
+  });
+
+  it('al lanzar, una sesión nueva lleva el estado y una reanudada no', () => {
+    const carril = directorioTemporal();
+    mkdirSync(`${carril}/reports`, { recursive: true });
+    writeFileSync(`${carril}/reports/relevo.md`, 'la nota\n');
+    const nueva = conElEstadoDelRelevo({ tipo: 'nueva' }, carril);
+    expect(nueva.tipo === 'nueva' ? nueva.anexo : undefined).toContain('la nota');
+    const reanudar = { tipo: 'reanudar', frase: 'sigue' } as const;
+    expect(conElEstadoDelRelevo(reanudar, carril)).toEqual(reanudar);
   });
 });
