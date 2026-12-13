@@ -2,11 +2,21 @@
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 import { FUENTE } from '../tema/tipografia.ts';
+import { INTERLINEADO_DEL_CUERPO, TAMANO_DEL_CUERPO } from '../tema/medidas.ts';
 import { useTema } from '../tema/tema.tsx';
 
 export function Cuerpo({ children }: { readonly children: ReactNode }) {
   const { colores } = useTema();
   return (
-    <Text style={{ color: colores.tinta, fontFamily: FUENTE.normal, fontSize: 16, lineHeight: 24 }}>{children}</Text>
+    <Text
+      style={{
+        color: colores.tinta,
+        fontFamily: FUENTE.normal,
+        fontSize: TAMANO_DEL_CUERPO,
+        lineHeight: TAMANO_DEL_CUERPO * INTERLINEADO_DEL_CUERPO,
+      }}
+    >
+      {children}
+    </Text>
   );
 }

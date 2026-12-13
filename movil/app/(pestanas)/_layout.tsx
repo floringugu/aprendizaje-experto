@@ -1,7 +1,7 @@
 // La barra de pestañas de abajo: Hoy · Material · Ajustes (DESIGN.md, «Barra de pestañas»). Los iconos de trazo los
 // pone el ticket de las pantallas; aquí, el nombre.
 import { Tabs } from 'expo-router';
-import { ALTO_DE_PESTANAS, BORDE, RADIO_CONTROL } from '../../src/tema/medidas.ts';
+import { ALTO_DE_PESTANAS, BORDE, RADIO_CONTROL, TAMANO_PEQUENO } from '../../src/tema/medidas.ts';
 import { useTema } from '../../src/tema/tema.tsx';
 import { FUENTE } from '../../src/tema/tipografia.ts';
 
@@ -14,7 +14,7 @@ export default function PestanasDeAbajo() {
         tabBarActiveTintColor: colores.pestanaActivaTinta,
         tabBarActiveBackgroundColor: colores.pestanaActiva,
         tabBarInactiveTintColor: colores.tintaSuave,
-        tabBarLabelStyle: { fontFamily: FUENTE.negrita, fontSize: 14 },
+        tabBarLabelStyle: { fontFamily: FUENTE.negrita, fontSize: TAMANO_PEQUENO },
         tabBarItemStyle: { borderRadius: RADIO_CONTROL, margin: 6, justifyContent: 'center' },
         tabBarIconStyle: { display: 'none' },
         tabBarStyle: {

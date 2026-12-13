@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { NOMBRES_DE_COLOR, NOMBRES_DE_PALETA, PALETAS, type ModoDeColor } from '../src/tema/paletas.ts';
+import { NOMBRES_DE_PALETA, PALETAS, type ModoDeColor } from '../src/tema/paletas.ts';
 import { crearTema, resolverModo } from '../src/tema/resolver.ts';
-import { escalaDeTexto, fluido, margen } from '../src/tema/medidas.ts';
+import { margen, tamanoDelTitulo } from '../src/tema/medidas.ts';
 
 const MODOS: readonly ModoDeColor[] = ['claro', 'oscuro'];
 
@@ -24,7 +24,7 @@ describe('las paletas', () => {
     expect(NOMBRES_DE_PALETA).toEqual(['base', 'mar', 'arcilla', 'prado']);
     for (const paleta of NOMBRES_DE_PALETA) {
       for (const modo of MODOS) {
-        expect(Object.keys(PALETAS[paleta][modo]).sort()).toEqual([...NOMBRES_DE_COLOR].sort());
+        expect(Object.keys(PALETAS[paleta][modo]).sort()).toEqual(Object.keys(PALETAS.base.claro).sort());
       }
     }
   });
@@ -61,15 +61,15 @@ describe('las paletas', () => {
 
 describe('el tema que se ve', () => {
   it('en automático sigue al sistema, y en claro si el sistema no lo dice', () => {
-    expect(resolverModo('automatico', 'oscuro')).toBe('oscuro');
-    expect(resolverModo('automatico', 'claro')).toBe('claro');
+    expect(resolverModo('automatico', 'dark')).toBe('oscuro');
+    expect(resolverModo('automatico', 'light')).toBe('claro');
     expect(resolverModo('automatico', null)).toBe('claro');
     expect(resolverModo('automatico', undefined)).toBe('claro');
   });
 
   it('un modo fijado manda sobre el sistema', () => {
-    expect(resolverModo('claro', 'oscuro')).toBe('claro');
-    expect(resolverModo('oscuro', 'claro')).toBe('oscuro');
+    expect(resolverModo('claro', 'dark')).toBe('claro');
+    expect(resolverModo('oscuro', 'light')).toBe('oscuro');
   });
 
   it('crea el tema con los colores de su paleta y su modo', () => {
@@ -78,19 +78,18 @@ describe('el tema que se ve', () => {
   });
 });
 
-describe('las medidas', () => {
-  it('los tamaños fluidos llegan a su máximo a 412 y a su mínimo a 320, y no pasan de ahí', () => {
-    expect(fluido(412, 26, 32)).toBe(32);
-    expect(fluido(600, 26, 32)).toBe(32);
-    expect(fluido(320, 26, 32)).toBe(26);
-    expect(fluido(200, 26, 32)).toBe(26);
-    expect(fluido(366, 26, 32)).toBe(29);
+describe('las medidas fluidas, como el clamp() de medidas.css', () => {
+  it('el margen es clamp(14, 3vw + 8, 20): 17,6 a 320, 20 desde 412', () => {
+    expect(margen(320)).toBeCloseTo(17.6);
+    expect(margen(412)).toBe(20);
+    expect(margen(1200)).toBe(20);
+    expect(margen(100)).toBe(14);
   });
 
-  it('el margen va de 14 a 20 y los títulos, de 26 a 32', () => {
-    expect(margen(320)).toBe(14);
-    expect(margen(412)).toBe(20);
-    expect(escalaDeTexto(412).h1).toBe(32);
-    expect(escalaDeTexto(320).h1).toBe(26);
+  it('el título es clamp(26, 16 + 3,9vw, 32): 28,5 a 320, 32 desde 412', () => {
+    expect(tamanoDelTitulo(320)).toBeCloseTo(28.48);
+    expect(tamanoDelTitulo(412)).toBe(32);
+    expect(tamanoDelTitulo(1200)).toBe(32);
+    expect(tamanoDelTitulo(100)).toBe(26);
   });
 });
