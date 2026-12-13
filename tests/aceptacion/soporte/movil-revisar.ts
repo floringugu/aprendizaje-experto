@@ -1,18 +1,10 @@
 import assert from 'node:assert/strict';
-import type { ContenidoDominio } from '../../../src/aplicacion/comun/contenido.ts';
 import type { AvisoDeReservados } from '../../../src/aplicacion/mate/avisos-de-reservados.ts';
 import type { Marca, Revision } from '../../../src/aplicacion/mate/revision.ts';
 import type { DecisionEnElMovil, RevisionEnElMovil } from '../../../src/aplicacion/movil/revisar.ts';
 import { presente } from './comprobar.ts';
 import type { ItemDePrueba } from './contenido.ts';
-import {
-  APUNTES,
-  PAGINA_CITADA,
-  aprobadoEnDisco,
-  borradorEnDisco,
-  entregaDeLaIa,
-  idsDe,
-} from './escenario-material.ts';
+import { APUNTES, PAGINA_CITADA, borradorEnDisco, entregaDeLaIa, idsDe } from './escenario-material.ts';
 import { PERSONA_DEL_PC } from './escenario-movil.ts';
 import { servicioDe } from './movil-nube.ts';
 import { pdfConPeso } from './movil-redactar.ts';
@@ -35,7 +27,6 @@ export interface EstadoRevisarMovil {
   itemsDelBorrador: ItemDePrueba[];
   borradorPreparado: boolean;
   ultimaRevision?: RevisionEnElMovil;
-  aprobadoAntes?: ContenidoDominio;
   feedbackInicialDe: Map<string, string>;
 }
 
@@ -146,7 +137,6 @@ export async function piezaDeLaRevisionDelMovil(actual: Mundo, dominio: string, 
 
 export async function decidirRevisionEnElMovil(actual: Mundo, decision: DecisionEnElMovil): Promise<void> {
   const app = await actual.listoAsincrono();
-  estadoRevisar(actual).aprobadoAntes = structuredClone(aprobadoEnDisco(actual));
   const resultado = await app.decidirEnElMovil({ dominio: actual.dominio, ...decision });
   actual.ultimoResultado = resultado;
   aceptado(resultado);

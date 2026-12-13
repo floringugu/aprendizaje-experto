@@ -15,7 +15,7 @@ export const MS_POR_SEMANA = DIAS_POR_SEMANA * MS_POR_DIA;
 
 const BYTES_POR_KIB = 1024;
 
-/** Lo que cabe en un documento de la nube (Firestore): los trozos de un PDF miden menos (MOVI-9). */
+/** Un mebibyte: lo que cabe en un documento de la nube (Firestore) y el tope de una descarga se miden con él. */
 export const BYTES_POR_MIB = BYTES_POR_KIB * BYTES_POR_KIB;
 
 /** Para redondear a dos decimales y quitar el ruido de la coma flotante (el factor de SM-2, 2,5 − 0,8…). */
@@ -76,11 +76,8 @@ export const MS_PLAZO_CONVERSION_LIBREOFFICE = 2 * SEGUNDOS_POR_MINUTO * MS_POR_
 /** Plazo de una descarga entera, redirecciones incluidas. */
 export const MS_PLAZO_DESCARGA_WEB = 30 * MS_POR_SEGUNDO;
 
-const BYTES_POR_KIBIBYTE = 1024;
-const BYTES_POR_MEBIBYTE = BYTES_POR_KIBIBYTE * BYTES_POR_KIBIBYTE;
-
 /** El documento más grande que se descarga: 50 MiB. */
-export const BYTES_MAXIMOS_DESCARGA_WEB = 50 * BYTES_POR_MEBIBYTE;
+export const BYTES_MAXIMOS_DESCARGA_WEB = 50 * BYTES_POR_MIB;
 
 /** Las redirecciones que se siguen antes de rendirse. */
 export const REDIRECCIONES_MAXIMAS_WEB = 5;

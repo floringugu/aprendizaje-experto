@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { Before, Given, Then, When } from '@cucumber/cucumber';
-import type { ContenidoDominio } from '../../../src/aplicacion/comun/contenido.ts';
-import { peticionesDeLaNube, publicarElMaterial, servicioDe } from '../soporte/movil-nube.ts';
+import { materialDelPc, peticionesDeLaNube, publicarElMaterial, servicioDe } from '../soporte/movil-nube.ts';
 import { mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 
@@ -13,11 +12,6 @@ Before({ tags: '@MOVI' }, function (this: Mundo) {
   this.movil.activo = true;
   this.pantallas.persistente = true;
 });
-
-/** Los contenidos aprobados del PC en este momento, para que el móvil los recoja como estaban. */
-function materialDelPc(actual: Mundo): ReadonlyMap<string, ContenidoDominio> {
-  return new Map([...actual.contenidos].map(([dominio, contenido]) => [dominio, contenido.toContenido()]));
-}
 
 // --- la cuenta y el material del móvil ---
 Given('que la app entró con la cuenta del dueño', function () {

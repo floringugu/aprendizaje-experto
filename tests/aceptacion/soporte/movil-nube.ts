@@ -153,3 +153,8 @@ export async function dejarPeticionEnLaNube(
     ...(resultado === undefined ? {} : { resultado }),
   });
 }
+
+/** Los contenidos aprobados del PC en este momento, para que el móvil los recoja como estaban. */
+export function materialDelPc(actual: Mundo): ReadonlyMap<string, ContenidoDominio> {
+  return new Map([...actual.contenidos].map(([dominio, contenido]) => [dominio, contenido.toContenido()]));
+}

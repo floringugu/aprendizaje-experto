@@ -14,16 +14,9 @@ import type { RangoDePaginas } from './movil-redactar.ts';
 // reintento sin resubir y páginas sin texto.
 
 function redactadoEnElPc(actual: Mundo, dominio: string, documento: string): string | undefined {
-  const pc = actual.aplicacion(PERSONA_DEL_PC);
-  const caso: unknown = Reflect.get(pc, 'documentosDeMaterial');
-  assert.equal(typeof caso, 'function', 'el PC no ofrece documentosDeMaterial');
-  const resultado = aceptado(
-    Reflect.apply(caso as (...argumentos: unknown[]) => unknown, pc, [{ dominio }]) as ReturnType<
-      typeof pc.listarMaterial
-    >,
-  ) as unknown as readonly { readonly documento: string; readonly redactado?: string }[];
+  const filas = aceptado(actual.aplicacion(PERSONA_DEL_PC).documentosDeMaterial({ dominio }));
   return presente(
-    resultado.find((fila) => fila.documento === documento),
+    filas.find((fila) => fila.documento === documento),
     `la fila de «${documento}» en el material del PC`,
   ).redactado;
 }
