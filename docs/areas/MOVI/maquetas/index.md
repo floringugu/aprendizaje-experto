@@ -37,6 +37,20 @@ Cada pantalla y estado de `docs/tickets/movil-maquetas.md`, en Expo web a 412 px
 | Revisión: descartar con «Deshacer» | ![](capturas/revision-descartada-claro.png) | ![](capturas/revision-descartada-oscuro.png) |
 | Revisión: la decisión espera al PC | ![](capturas/revision-espera-al-pc-claro.png) | ![](capturas/revision-espera-al-pc-oscuro.png) |
 | Revisión: la pieza ya se revisó en el PC | ![](capturas/revision-ya-en-el-pc-claro.png) | ![](capturas/revision-ya-en-el-pc-oscuro.png) |
+| Calibración (paso 2): las siluetas | ![](capturas/calibracion-siluetas-claro.png) | ![](capturas/calibracion-siluetas-oscuro.png) |
+| Calibración (paso 2): las tarjetas | ![](capturas/calibracion-tarjetas-claro.png) | ![](capturas/calibracion-tarjetas-oscuro.png) |
+| Calibración: la tarjeta abierta (hoja) | ![](capturas/calibracion-tarjeta-abierta-claro.png) | ![](capturas/calibracion-tarjeta-abierta-oscuro.png) |
+| Ajustes: ofrece el experimento | ![](capturas/ajustes-experimento-claro.png) | ![](capturas/ajustes-experimento-oscuro.png) |
+| Experimento: elegir el objetivo | ![](capturas/experimento-elegir-objetivo-claro.png) | ![](capturas/experimento-elegir-objetivo-oscuro.png) |
+| Experimento: faltan ítems | ![](capturas/experimento-sin-items-claro.png) | ![](capturas/experimento-sin-items-oscuro.png) |
+| Experimento: estudio, mitad releída | ![](capturas/experimento-estudio-releer-claro.png) | ![](capturas/experimento-estudio-releer-oscuro.png) |
+| Experimento: estudio, mitad recuperada | ![](capturas/experimento-estudio-recuperar-claro.png) | ![](capturas/experimento-estudio-recuperar-oscuro.png) |
+| Experimento: espera a la fecha de la prueba | ![](capturas/experimento-espera-la-prueba-claro.png) | ![](capturas/experimento-espera-la-prueba-oscuro.png) |
+| Experimento: prueba lista | ![](capturas/experimento-prueba-lista-claro.png) | ![](capturas/experimento-prueba-lista-oscuro.png) |
+| Experimento: prueba a medias | ![](capturas/experimento-prueba-a-medias-claro.png) | ![](capturas/experimento-prueba-a-medias-oscuro.png) |
+| Experimento: cancelar (hoja) | ![](capturas/experimento-cancelar-claro.png) | ![](capturas/experimento-cancelar-oscuro.png) |
+| Experimento: la prueba | ![](capturas/experimento-prueba-claro.png) | ![](capturas/experimento-prueba-oscuro.png) |
+| Experimento: el resultado con las dos pilas | ![](capturas/experimento-resultado-claro.png) | ![](capturas/experimento-resultado-oscuro.png) |
 
 ## Supuestos para el dueño
 
@@ -48,3 +62,9 @@ Cada pantalla y estado de `docs/tickets/movil-maquetas.md`, en Expo web a 412 px
 6. **Pedir un borrador:** tres pasos en una sola pantalla (PDF, dominio, páginas), con el botón desactivado mientras las páginas no sean válidas.
 7. **Revisión:** cada pieza lleva Aprobar, Corregir, Ver fuente y Descartar; descartar enseña la barra «Deshacer». Una decisión tomada sin PC se queda marcada «Aprobada, espera al PC» con «Se aplicará cuando el PC esté encendido.»
 8. Los textos de los estados que fija la feature (`features/movil.feature`) se han copiado tal cual; el resto de textos son propuestas.
+9. **Calibración (paso 2 del bucle):** cada bucle enseña una sola pantalla de calibración, o las tarjetas o las siluetas (CALI-6.1). Aquí se ven las dos por separado, con el paso «2 de 3». En la silueta, el contorno discontinuo es la confianza media y el relleno verde es el acierto sin ayuda; cada una lleva su leyenda con los números y su frase, y los grupos sin datos suficientes solo dicen «Aún no hay datos suficientes: 4 de 5 ítems». Los títulos empiezan por el nombre corto del objetivo y el grupo («Mitocondria, ítems practicados», «Mitocondria, casos nuevos»).
+10. **Tarjetas:** cada una lleva el ítem, su estado en texto («sigue en pie», «fallada en la prueba») y un glifo (✓ o ×), además del color, que es menta o melocotón y no verde ni rojo para no dar nota. Se abren con un toque en una hoja con el enunciado, la respuesta correcta y la confianza declarada; abrirla no es un intento.
+11. **Experimento:** se ofrece solo en «Ajustes», con el texto fijo de CALI-7.2; mientras no se empieza, ninguna otra pantalla habla de él. Con uno en curso, «Ajustes» enseña solo su estado (la fecha de la prueba, la prueba lista o «Prueba en curso: 19 de 20 ítems») y «Cancelar el experimento», que pide confirmar en una hoja; no ofrece empezar otro. «Hoy» muestra la prueba lista igual que «Ajustes» (CALI-10.4) y no se ha dibujado aparte.
+12. **Estudio:** una sola sesión. El ítem releído enseña su respuesta marcada, sin responder ni declarar la confianza, con «Pasar al siguiente ítem» desactivado hasta que pase lo que tardó el recuperado anterior (el «8 s» es de ejemplo). El recuperado es una pregunta de práctica de siempre: la confianza y el feedback salen con las pantallas de `practica-confianza` y `practica-acierto`, y no se repiten aquí. La prueba tampoco repite la confianza ni el feedback, y no dice de qué mitad es el ítem.
+13. **Resultado:** dos pilas, «releídas» y «recuperadas», del mismo color para no dar ventaja a ninguna; cada pila lleva su recuento («4 de 10»), la confianza media declarada en la prueba, la frase con los mismos enteros que la silueta y sus 10 tarjetas de a cinco por fila (✓ acertada, × fallada en la prueba). Debajo, el tiempo de estudio, a los cuántos días se hizo la prueba y los dos avisos que son datos (CALI-11.4, CALI-11.5, CALI-11.10). El resultado se vuelve a ver desde «Ajustes» y no sale en el bucle.
+14. Los textos que fija la feature (`features/calibracion.feature`) se han copiado tal cual y ninguno contiene «fallas», «fallaste», «eres», «sabes», «te equivocas» ni «fracaso» (CALI-6.4, CALI-11.6). Los números de las capturas son de prueba y las capturas largas (siluetas, tarjetas y resultado) se hicieron con la ventana más alta que 915 px, a 412 px de ancho, para que se vea la pantalla entera.
