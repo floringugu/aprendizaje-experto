@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { coloresDeFabrica } from '../../src/dominio/pant/temas-de-fabrica.ts';
-import { NOMBRES_DE_PALETA, PALETAS, type ModoDeColor } from '../src/tema/paletas.ts';
+import { MODOS, NOMBRES_DE_COLOR, coloresDeFabrica } from '../../src/dominio/pant/temas-de-fabrica.ts';
+import { NOMBRES_DE_PALETA, PALETAS } from '../src/tema/paletas.ts';
 import { crearTema, resolverModo } from '../src/tema/resolver.ts';
 import { tamanoDelTitulo } from '../src/tema/escala-de-texto.ts';
 import { margen } from '../src/tema/medidas.ts';
-
-const MODOS: readonly ModoDeColor[] = ['claro', 'oscuro'];
 
 describe('las paletas', () => {
   it('hay cuatro temas, cada uno con todos los colores en claro y en oscuro', () => {
     expect(NOMBRES_DE_PALETA).toEqual(['base', 'mar', 'arcilla', 'prado']);
     for (const paleta of NOMBRES_DE_PALETA) {
       for (const modo of MODOS) {
-        expect(Object.keys(PALETAS[paleta][modo]).sort()).toEqual(Object.keys(PALETAS.base.claro).sort());
+        expect(Object.keys(PALETAS[paleta][modo])).toHaveLength(NOMBRES_DE_COLOR.length);
       }
     }
   });

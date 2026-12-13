@@ -2,7 +2,7 @@
 fase: impl
 area: MOVI
 depende: [arnes-movil]
-toca: [movil/, docs/areas/MOVI.md, docs/areas/MOVI/, tests/unidad/interfaz/paletas-movil.test.ts, docs/tickets/movil-base.md]
+toca: [movil/, docs/areas/MOVI.md, docs/areas/MOVI/, tests/unidad/interfaz/medidas-movil.test.ts, docs/tickets/movil-base.md]
 estado: hecho
 ---
 # MOVI: el esqueleto de la app Expo en `movil/`, con la identidad de la web

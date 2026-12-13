@@ -1,7 +1,8 @@
 // Las medidas del sistema de diseño (`src/interfaz/publico/estilo/medidas.css`, docs/areas/PANT/DESIGN.md): iguales en
 // los cuatro temas. Los tamaños están en puntos, que en la app son los px de la web. Solo lo que usa la app hoy: cada
-// ticket de pantallas añade lo que necesite. Los tests están en `tests/unidad/interfaz/paletas-movil.test.ts` y en
-// `movil/tests/tema.test.ts`.
+// ticket de pantallas añade lo que necesite. `tests/unidad/interfaz/medidas-movil.test.ts` compara con `medidas.css` los
+// radios, el borde, el alto de las pestañas y la columna, y `movil/tests/tema.test.ts`, los `clamp()`; el relleno, los
+// huecos y el respiro salen de `bloque.css` y `maquetacion.css` y no los vigila ningún test.
 
 export const RADIO_CONTROL = 14;
 export const RADIO_BLOQUE = 22;
