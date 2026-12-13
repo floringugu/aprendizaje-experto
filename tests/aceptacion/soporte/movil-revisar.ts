@@ -135,6 +135,15 @@ export async function abrirRevisionDelMovil(
   return revision;
 }
 
+/** Abre la revisión del móvil y devuelve la pieza de `item`. */
+export async function piezaDeLaRevisionDelMovil(actual: Mundo, dominio: string, item: string) {
+  const revision = await abrirRevisionDelMovil(actual, dominio);
+  return presente(
+    revision.piezas.find((candidata) => candidata.id === item),
+    `${item} en la revisión`,
+  );
+}
+
 export async function decidirRevisionEnElMovil(actual: Mundo, decision: DecisionEnElMovil): Promise<void> {
   const app = await actual.listoAsincrono();
   estadoRevisar(actual).aprobadoAntes = structuredClone(aprobadoEnDisco(actual));

@@ -6,6 +6,7 @@ import { servicioDe } from '../soporte/movil-nube.ts';
 import {
   APUNTES,
   abrirRevisionDelMovil,
+  piezaDeLaRevisionDelMovil,
   decidirRevisionEnElMovil,
   estadoRevisar,
   sincronizarYComprobarItemEnElMovil,
@@ -70,11 +71,7 @@ Then('contenido\\/ficticio.json tiene {item} una sola vez', (item: string) => {
 Then(
   'la revisión del borrador de {texto} en el móvil no ofrece aprobar, corregir ni descartar {item}',
   async (dominio: string, item: string) => {
-    const revision = await abrirRevisionDelMovil(mundo(), dominio);
-    const pieza = presente(
-      revision.piezas.find((candidata) => candidata.id === item),
-      `${item} en la revisión`,
-    );
+    const pieza = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
     const prohibidas = pieza.acciones.filter((accion) => ['aprobar', 'corregir', 'descartar'].includes(accion));
     assert.deepEqual(prohibidas, []);
   },
