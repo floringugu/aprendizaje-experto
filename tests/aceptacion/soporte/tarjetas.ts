@@ -278,6 +278,16 @@ function ejecutarLosPlanes(mundo: Mundo, planes: readonly PlanDePrueba[]): void 
       for (const previo of item.previos) {
         responder(mundo, { item: presente(item.id, 'el id del ítem'), correcta: true, ...previo });
       }
+      // Una exploración o una prepregunta no es intento del ítem: sin uno de práctica el objetivo no se domina y la
+      // prueba de retención no se acepta. La confianza es baja, para que el ítem no cuente como seguro.
+      if (!item.previos.some((previo) => previo.contexto === 'practica')) {
+        responder(mundo, {
+          item: presente(item.id, 'el id del ítem'),
+          correcta: true,
+          contexto: 'practica',
+          confianza: CONFIANZA_BAJA,
+        });
+      }
     }
     aceptado(mundo.aplicacion().evaluarObjetivo({ dominio: mundo.dominio, objetivo: plan.objetivo }));
   }
