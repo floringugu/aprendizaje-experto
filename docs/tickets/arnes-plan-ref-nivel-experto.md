@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [specs-investigar-rachas-grupo]
 toca: [docs/plan.md, docs/tickets/arnes-plan-ref-nivel-experto.md]
-estado: abierto
+estado: hecho
 ---
 # `docs/plan.md:44` apunta a las líneas correctas de `docs/investigacion.md`
 
