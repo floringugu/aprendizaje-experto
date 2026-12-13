@@ -11,6 +11,7 @@ import {
   APUNTES,
   PAGINA_CITADA,
   abrirRevisionDelMovil,
+  piezaDeLaRevisionDelMovil,
   decidirRevisionEnElMovil,
   encolarBorradorDevueltoAlMovil,
   estadoRevisar,
@@ -180,11 +181,7 @@ Then('tras sincronizar, el material del móvil tiene el ítem {item}', async (it
 Then(
   'la revisión del borrador de {texto} en el móvil tiene {item} pendiente, con el enunciado corregido',
   async (dominio: string, item: string) => {
-    const revision = await abrirRevisionDelMovil(mundo(), dominio);
-    const pieza = presente(
-      revision.piezas.find((candidata) => candidata.id === item),
-      `${item} en la revisión`,
-    );
+    const pieza = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
     assert.equal(pieza.enunciado, `Enunciado corregido de ${item}`);
   },
 );
@@ -197,11 +194,7 @@ Then('{item} sigue pendiente en contenido\\/borradores\\/ficticio.json, con el f
 Then(
   'en la revisión del borrador de {texto} en el móvil, {item} ya no tiene la marca {texto}',
   async (dominio: string, item: string, marca: string) => {
-    const revision = await abrirRevisionDelMovil(mundo(), dominio);
-    const pieza = presente(
-      revision.piezas.find((candidata) => candidata.id === item),
-      `${item} en la revisión`,
-    );
+    const pieza = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
     assert.ok(!pieza.marcas.includes(marca) && !pieza.marcas.includes('cita_no_encontrada'));
   },
 );
