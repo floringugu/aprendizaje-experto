@@ -5,6 +5,8 @@ import { Externos } from './externos.ts';
 import { NotificacionesDePrueba } from './notificaciones-de-prueba.ts';
 import { NubeEnMemoria } from './nube-en-memoria.ts';
 import type { RelojDePrueba } from './reloj.ts';
+import { vistaEnMemoria } from './vista-de-la-nube.ts';
+import type { VistaDeLaNube } from './vista-de-la-nube.ts';
 
 /**
  * Quién es cada app de un escenario @MOVI: la persona 0 es el móvil, la 1 el PC y la 3 un móvil aparte, el preparador, que
@@ -28,6 +30,8 @@ type Puertos = Pick<Dependencias, 'nube' | 'notificaciones'>;
 export class EscenarioMovil {
   activo = false;
   readonly nube = new NubeEnMemoria();
+  /** Cómo miran la nube los pasos: la de memoria, salvo en MOVI-1, que usa el emulador. */
+  vista: VistaDeLaNube = vistaEnMemoria(this.nube);
   readonly clienteDelMovil = this.nube.cliente();
   readonly clienteDelPreparador = this.nube.cliente();
   readonly clienteDelServicio = this.nube.cliente();
