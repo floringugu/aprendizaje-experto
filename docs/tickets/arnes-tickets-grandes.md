@@ -2,16 +2,16 @@
 fase: impl
 area: ARNES
 depende: [arnes-relevo-programa]
-toca: [scripts/arnes/comun/estado-tickets.ts, scripts/arnes/tickets.ts, scripts/arnes/comun/tablero.ts, tests/arnes/tickets.test.ts, tests/arnes/tickets-grandes.test.ts, tests/arnes/tickets-de-prueba.ts, docs/plan.md, docs/tickets/arnes-tickets-grandes.md]
+toca: [scripts/arnes/comun/estado-tickets.ts, scripts/arnes/comun/tickets.ts, scripts/arnes/tickets.ts, scripts/arnes/comun/tablero.ts, tests/arnes/tickets.test.ts, tests/arnes/tickets-grandes.test.ts, tests/arnes/tickets-de-prueba.ts, docs/plan.md, docs/tickets/arnes-tickets-grandes.md]
 estado: hecho
 ---
 # `make tickets` y `npm run tickets` avisan de los tickets con más de 10 rutas en `toca`
 
 **Qué:** un ticket abierto con más de 10 entradas en `toca` sale marcado como «grande»; una carpeta o un patrón cuentan como una entrada. Sale en `make tickets`, junto a su estado, como los solapes (`scripts/arnes/comun/estado-tickets.ts:168-175`), y en `npm run tickets` (`scripts/arnes/tickets.ts:22`). El aviso lleva el dato: más de la mitad de los tickets de ese tamaño acabaron en relevo (registro del 22-10 al 11-12-2026). Es solo un aviso: ni `npm run tickets` ni la CI fallan por él. Los tickets hechos o descartados no se avisan. El límite es una constante con el dato en su comentario. No va en `config/parametros/`, que es para los parámetros del producto.
 
-**Hecho cuando:** `tests/arnes/tickets.test.ts` comprueba cuatro cosas: un ticket abierto con 11 rutas sale como grande; uno con 10, no; uno hecho con 11 no se avisa; y `npm run tickets` sale con 0 aunque haya un ticket grande. Además, `docs/plan.md` lo dice en §6, «Tickets», y `make check` da verde.
+**Hecho cuando:** `tests/arnes/tickets-grandes.test.ts` comprueba cuatro cosas: un ticket abierto con 11 rutas sale como grande; uno con 10, no; uno hecho con 11 no se avisa; y `npm run tickets` sale con 0 aunque haya un ticket grande. Además, `docs/plan.md` lo dice en §6, «Tickets», y `make check` da verde.
 
-**Leer primero:** `scripts/arnes/tickets.ts:22-50`; `scripts/arnes/comun/estado-tickets.ts:140-175`; `tests/arnes/tickets.test.ts` y sus tickets de prueba, en `tests/arnes/tickets-de-prueba.ts`; en `docs/plan.md`, §6, «Tickets», buscada con `git grep -n "«Tickets»" -- docs/plan.md` y nunca con el plan entero.
+**Leer primero:** `scripts/arnes/tickets.ts:22-50`; `scripts/arnes/comun/estado-tickets.ts:140-175`; `avisoDeTicketGrande` al final de `scripts/arnes/comun/tickets.ts`; `tests/arnes/tickets-grandes.test.ts` y sus tickets de prueba, en `tests/arnes/tickets-de-prueba.ts`; en `docs/plan.md`, §6, «Tickets», buscada con `git grep -n "«Tickets»" -- docs/plan.md` y nunca con el plan entero.
 
 ## Por qué
 

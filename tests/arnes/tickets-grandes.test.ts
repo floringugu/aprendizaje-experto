@@ -14,8 +14,8 @@ describe('los tickets grandes', () => {
 
   it('un ticket abierto con 11 rutas sale como grande', () => {
     expect(avisoCon(11)).toBeDefined();
-    const texto = tableroEnTexto(situacion({ tickets: [ticket('uno', { toca: rutas(11) })] }));
-    expect(texto).toMatch(/grande: 11 rutas/);
+    const tablero = tableroEnTexto(situacion({ tickets: [ticket('uno', { toca: rutas(11) })] }));
+    expect(tablero).toMatch(/grande: 11 rutas/);
   });
 
   it('uno con 10 rutas no, y una carpeta o un patrón cuentan como una entrada', () => {

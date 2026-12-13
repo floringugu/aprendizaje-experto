@@ -1,7 +1,7 @@
 // make tickets | make tablero | npm run tickets (docs/plan.md §6, «Tickets»):
 //   comprobar: los tickets del árbol de trabajo están bien escritos (comun/tickets.ts). Es un paso de
 //     ESTATICOS en el Makefile: un ticket mal escrito no llega a main, en ninguna fase. Avisa, sin
-//     fallar, de los tickets abiertos grandes (estado-tickets.ts);
+//     fallar, de los tickets abiertos grandes (comun/tickets.ts);
 //   listar (make tickets): trae origin y escribe el tablero en texto (comun/tablero.ts), con las dudas
 //     sin responder al lado de cada ticket;
 //   tablero (make tablero): trae origin, escribe reports/tablero.html y, si lo lanza el dueño, lo abre.
