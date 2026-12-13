@@ -6,12 +6,7 @@ import { ESTADO_HECHA, MOTIVO_PIEZA_YA_NO_ESTA } from '../../../src/aplicacion/m
 import { presente } from '../soporte/comprobar.ts';
 import { itemDePrueba, piezaEnElBorrador } from '../soporte/escenario-material.ts';
 import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
-import {
-  esperaEnLaCola,
-  materialDeLaNube,
-  peticionesDeLaNube,
-  peticionesDeRevisar,
-} from '../soporte/movil-nube.ts';
+import { esperaEnLaCola, materialDeLaNube, peticionesDeLaNube, peticionesDeRevisar } from '../soporte/movil-nube.ts';
 import {
   APUNTES,
   PAGINA_CITADA,
