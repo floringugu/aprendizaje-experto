@@ -43,3 +43,17 @@ Respuesta del dueño del 11-12-2026 a la duda «¿Qué pasos hace el dueño en l
 4. Registrar la app Android con su nombre de paquete y la huella SHA-1 de la clave de depuración y de la de firma, y dejar `google-services.json` en `movil/` (no se commitea).
 5. Generar la clave de la cuenta de servicio y guardarla en `~/.config/aprendizaje-experto/firebase-servicio.json` con `chmod 600`.
 6. Desplegar las reglas con `npx firebase-tools deploy --only firestore:rules`, con el bloque `sh` del carril.
+
+## Bloqueos del carril (13-12-2026)
+
+- **Falta la lista en rojo de MOVI.** `config/en-rojo/` no tiene ningún `MOVI-*`, y la fase impl solo puede borrar ficheros de allí: en cuanto un escenario pase, `make check` falla con «no falla» y el hook del push niega el PR. El ticket `movil-en-rojo` (PR #361) crea los 75 ficheros. Hasta que esté fusionado, este carril no puede abrir su PR.
+- **MOVI-1 espera a `arnes-emulador-firestore`.** Sus escenarios abren el emulador de Firestore, que pide Java y el `.jar` en la CI y en `make check`; ese ticket sigue abierto. Los escenarios de MOVI-1 se quedan en `config/en-rojo/` hasta entonces, y el carril escribe `firebase/firestore.rules` igualmente.
+- **Los «Pasos del dueño» no están hechos:** no existe `~/.config/aprendizaje-experto/firebase-servicio.json` ni `movil/google-services.json`. Sin ellos no se puede cumplir «el servicio arranca en el PC del dueño contra su proyecto de Firebase».
+
+## Dudas
+
+**¿Cuál es el uid de tu cuenta de Google en Firebase Authentication?** Respuesta: pendiente.
+
+- **Hallazgo.** Las reglas de `firebase/firestore.rules` y el servicio (que escribe bajo `usuarios/{uid}`) necesitan el uid real del dueño. Hoy `UID_DEL_DUENO` de `src/aplicacion/movil/rutas.ts` vale `dueno-de-prueba`.
+- **Propuesta (recomendada).** Tras el paso 3 de «Pasos del dueño», el dueño copia su uid de la consola de Firebase (Authentication → Usuarios, tras entrar una vez con Google) y lo da aquí; el carril lo escribe en `rutas.ts` y en las reglas.
+- **Alternativa.** Reglas por correo (`request.auth.token.email == '<correo>'`) y un uid leído de la configuración del servicio: más flexible si el servicio pasa a un servidor, pero el correo queda escrito en el repositorio.
