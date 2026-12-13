@@ -11,7 +11,6 @@ import { anotarPruebas, fijarValorActual, moverValorActual, optimizarPesos } fro
 // fichero solo junta lo que INST-5 necesita de varias, y las cuentas de «cuántas filas había antes» de INST-5.4.
 
 const RETENCION = 'retencion_objetivo_fsrs';
-const REPASOS_DE_MARGEN = 50;
 
 /** Las pruebas de un valor: cuántas hay y con qué acierto. */
 export interface PruebasDeUnValorDelEscenario {
@@ -60,13 +59,13 @@ export function anotarLasFilasDe(mundo: Mundo, ficheros: readonly string[]): voi
 
 /**
  * Se mueve un valor (la retención objetivo, un salto hacia arriba) en un bucle semanal y, en otro posterior, se optimizan los
- * pesos de FSRS con los repasos justos para que el optimizador se ejecute.
+ * pesos de FSRS con los repasos mínimos para que el optimizador se ejecute.
  */
 export function moverUnValorYOptimizarLosPesos(mundo: Mundo): void {
   const partida = valorDeConfiguracion(mundo, RETENCION);
   mundo.listo();
   moverValorActual(mundo, { parametro: RETENCION, hasta: redondear(partida + saltoDeConfiguracion(mundo, RETENCION)) });
-  const repasos = parametroNumerico(mundo.parametros, 'optimizador_fsrs_repasos_minimos') + REPASOS_DE_MARGEN;
+  const repasos = parametroNumerico(mundo.parametros, 'optimizador_fsrs_repasos_minimos');
   // Registrar los repasos hace avanzar el reloj, así que el bucle que optimiza va un día después: el reloj solo avanza.
   const fecha = new Date(mundo.reloj.ahora().getTime() + MS_POR_DIA);
   optimizarPesos(mundo, { repasos, fecha });

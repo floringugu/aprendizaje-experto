@@ -48,6 +48,7 @@ Given('que la persona acertó {aciertos_de_total}', (cuenta: AciertosDeTotal) =>
   acertar(mundo(), cuenta);
 });
 
+// Solo ejecuta el bucle, sin terminarlo (INST-1.10 y 1.11). El de `instrumentacion-parametros.ts` (INST-5.5) lo termina.
 When('el {instante} se ejecuta el bucle semanal', (instante: Date) => {
   const actual = mundo();
   actual.listo();
