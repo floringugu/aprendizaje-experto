@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CarrilAbierto } from '../../scripts/arnes/comun/estado-tickets.ts';
+import type { UsoDeAgy } from '../../scripts/arnes/orquestador/agy.ts';
 import { agotada } from '../../scripts/arnes/orquestador/cuentas.ts';
 import { abrirAlmacen, conCuenta, ESTADO_VACIO } from '../../scripts/arnes/orquestador/estado.ts';
 import type { EstadoDelOrquestador } from '../../scripts/arnes/orquestador/estado.ts';
@@ -195,6 +196,46 @@ describe('textoEnSeco', () => {
       });
     expect(conMedida(true)).toContain('la última medida, sobre abc1234, dio ✓');
     expect(conMedida(false)).toContain('la última medida, sobre abc1234, dio ✗');
+  });
+
+  it('sin cuenta de Claude disponible, dice agy con su modelo y grupo (Gemini y, si se agota, Claude y GPT)', () => {
+    const gemini: UsoDeAgy = {
+      gemini: [{ id: 'gemini-5h', restante: 0.8, reinicio: undefined }],
+      terceros: [{ id: '3p-5h', restante: 1, reinicio: undefined }],
+    };
+    const soloTerceros: UsoDeAgy = {
+      gemini: [{ id: 'gemini-5h', restante: 0.01, reinicio: new Date('2026-12-11T22:00:00Z') }],
+      terceros: [{ id: '3p-5h', restante: 0.9, reinicio: undefined }],
+    };
+    const agotado: UsoDeAgy = {
+      gemini: [{ id: 'gemini-5h', restante: 0.01, reinicio: new Date('2026-12-11T22:00:00Z') }],
+      terceros: [{ id: '3p-5h', restante: 0.01, reinicio: new Date('2026-12-11T23:00:00Z') }],
+    };
+    const estado = conCuenta(ESTADO_VACIO, 'oauth-token', agotada(undefined, AHORA));
+    const conGemini = textoEnSeco(lanzamientos, estado, { cuentas: ['oauth-token'], ahora: AHORA, usoAgy: gemini });
+    expect(conGemini).toContain('1. uno (impl/MATE): agy (gemini-4-neon-high, grupo Gemini Models)');
+    expect(conGemini).toContain('2. dos (impl/ARNES): agy (gemini-4-carbon-medium, grupo Gemini Models)');
+
+    const conTerceros = textoEnSeco(lanzamientos, estado, {
+      cuentas: ['oauth-token'],
+      ahora: AHORA,
+      usoAgy: soloTerceros,
+    });
+    expect(conTerceros).toContain('1. uno (impl/MATE): agy (claude-opus-5-5-high, grupo Claude and GPT models)');
+    expect(conTerceros).toContain('2. dos (impl/ARNES): agy (claude-sonnet-5-5-medium, grupo Claude and GPT models)');
+
+    const sinCuota = textoEnSeco(lanzamientos, estado, { cuentas: ['oauth-token'], ahora: AHORA, usoAgy: agotado });
+    expect(sinCuota).toContain('cuenta ninguna disponible');
+    expect(sinCuota).not.toContain('agy');
+
+    // Con una cuenta de Claude disponible, nunca usa agy aunque tenga cuota.
+    const conClaude = textoEnSeco(lanzamientos, ESTADO_VACIO, {
+      cuentas: ['oauth-token'],
+      ahora: AHORA,
+      usoAgy: gemini,
+    });
+    expect(conClaude).toContain('cuenta oauth-token');
+    expect(conClaude).not.toContain('agy');
   });
 });
 

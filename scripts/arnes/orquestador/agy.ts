@@ -3,7 +3,7 @@
 // esperar al reinicio. agy tiene dos grupos de cuota: primero el de Gemini y, cuando se agota, el de
 // Claude y GPT. Solo cuando se agotan las cuentas de Claude y los dos grupos, la marcha espera. Aquí
 // solo hay funciones puras: lanzar agy, leer «agy usage --json» y lanzar los revisores lo hace
-// procesos.ts, y decidir cuándo, marcha.ts.
+// motor-agy.ts, y decidir cuándo, marcha.ts.
 //
 // Lo medido con agy 1.5.30 (13-12-2026, grabado en tests/arnes/agy-grabado/):
 //   - «agy usage --json» trae en «command.data.groups» los grupos «Gemini Models» (cubetas
@@ -17,6 +17,7 @@
 //     en la petición y se le dice que no ejecute órdenes (con una orden denegada, acaba sin respuesta).
 import { campo, campoTexto } from '../comun/entrada-hook.ts';
 import type { Modelo } from '../comun/tickets.ts';
+import type { SinCuenta } from './cuentas.ts';
 import { sinHallazgos } from './revision.ts';
 import type { Revisor } from './revision.ts';
 import { eventoDeLaLinea } from './stream.ts';
@@ -86,6 +87,17 @@ export function vuelveLaCuotaDeAgy(uso: UsoDeAgy | undefined): Date | undefined 
   return reinicios.length === 0 ? undefined : new Date(Math.min(...reinicios.map((reinicio) => reinicio.getTime())));
 }
 
+/**
+ * Sin cuenta de Claude ni grupo de agy con cuota: espera hasta el primer reinicio que llegue, sea de
+ * una cuenta de Claude o de uno de los grupos de agy; sin ninguno, devuelve «sin-cuentas».
+ */
+export function esperaSinMotor(sinClaude: SinCuenta, uso: UsoDeAgy | undefined): SinCuenta {
+  const deAgy = vuelveLaCuotaDeAgy(uso);
+  if (deAgy === undefined) return sinClaude;
+  if (sinClaude.tipo === 'sin-cuentas') return { tipo: 'esperar', hasta: deAgy };
+  return { tipo: 'esperar', hasta: new Date(Math.min(sinClaude.hasta.getTime(), deAgy.getTime())) };
+}
+
 /** El modelo de agy del grupo para el nivel que da modeloDeLaMarcha: Opus, el alto; cualquier otro, el ligero. */
 export function modeloDeAgy(grupo: GrupoDeAgy, nivel: Modelo): string {
   return nivel === 'opus' ? MODELOS_DE_AGY[grupo].alto : MODELOS_DE_AGY[grupo].ligero;
@@ -99,6 +111,11 @@ export function cuentaDeAgy(grupo: GrupoDeAgy): string {
 /** ¿Es de agy la cuenta apuntada (cuentaDeAgy)? Una sesión de agy no se reanuda con Claude, ni al revés. */
 export function esCuentaDeAgy(cuenta: string | undefined): boolean {
   return GRUPOS_DE_AGY.some((grupo) => cuentaDeAgy(grupo) === cuenta);
+}
+
+/** El grupo de una cuenta de agy («agy:gemini» es «gemini»); undefined si la cuenta no es de agy. */
+export function grupoDeLaCuenta(cuenta: string | undefined): GrupoDeAgy | undefined {
+  return GRUPOS_DE_AGY.find((grupo) => cuentaDeAgy(grupo) === cuenta);
 }
 
 /**

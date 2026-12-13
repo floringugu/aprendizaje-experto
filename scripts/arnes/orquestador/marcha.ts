@@ -4,7 +4,6 @@
 // dueño o, si GitHub ha fusionado su PR, retirar el carril. Cada ticket lleva su marcha, a la vez que
 // los demás.
 import { setTimeout as esperar } from 'node:timers/promises';
-import { leerRegistro } from '../comun/registro-stop.ts';
 import type { Modelo } from '../comun/tickets.ts';
 import { directorioDeWorktree, retirarWorktree } from '../comun/worktrees.ts';
 import { agotada, cuentasDisponibles, entornoDelHijo, sinCuentaDisponible } from './cuentas.ts';
@@ -12,24 +11,25 @@ import { conCuenta, conTicket, sinTicket, ticketPropio } from './estado.ts';
 import type { TicketPropio } from './estado.ts';
 import { anotar } from './contexto.ts';
 import type { Contexto } from './contexto.ts';
-import { RAMA_DE_ORIGEN } from '../comun/ramas.ts';
-import {
-  cabeza,
-  cambiosDelPr,
-  fusionAutomatica,
-  lanzarClaude,
-  prActual,
-  prDelCarril,
-  sondear,
-  transcriptsDelCarril,
-} from './procesos.ts';
-import { esParadaDeSesion, hayQueQuitarLaFusion, queHacer, SIN_ACTIVAR_LA_FUSION } from './reglas-de-parada.ts';
-import type { AccionFinal, PrDelCarril } from './reglas-de-parada.ts';
+import { cabeza, lanzarClaude, sondear } from './procesos.ts';
+import { SIN_ACTIVAR_LA_FUSION } from './reglas-de-parada.ts';
+import type { AccionFinal } from './reglas-de-parada.ts';
 import type { Clase } from './cola.ts';
+import { alTerminar } from './cierre.ts';
 import { estadoTrasElRelevo } from './estado-del-relevo.ts';
-import { dudasDelCarril } from './carril.ts';
 import { meterLasDudas } from './dudas.ts';
-import { faltasDeLaRevision, leerLaSesion } from './revision.ts';
+import {
+  ANEXO_DE_AGY,
+  argumentosDeAgy,
+  cuentaDeAgy,
+  esCuentaDeAgy,
+  esperaSinMotor,
+  grupoDeAgy,
+  grupoDeLaCuenta,
+  modeloDeAgy,
+} from './agy.ts';
+import type { GrupoDeAgy } from './agy.ts';
+import { lanzarAgyVigilando, usoDeAgy } from './motor-agy.ts';
 import { modeloDeLaMarcha } from './seleccion.ts';
 import type { Fallo, LecturaDelStream } from './stream.ts';
 
@@ -48,7 +48,9 @@ export const PETICION =
   'y, si cambias pantallas, tus capturas de agent-browser. No hay ' +
   'nadie delante: no preguntes; si necesitas una decisión del dueño, escríbela como duda en tu ticket, ' +
   'commitea y sigue con lo que no dependa de ella; si no queda nada, termina: el orquestador se la ' +
-  'pregunta al dueño y te reanuda con su respuesta.';
+  'pregunta al dueño y te reanuda con su respuesta. Para ahorrar cuota, pasa antes la comprobación ' +
+  'rápida sobre lo tocado (prettier, tsc, eslint, knip), lee por tramos alrededor de fichero:línea y ' +
+  'agrupa lecturas y ediciones en el mismo turno.';
 export const TRAS_EL_LIMITE = 'La sesión se cortó por el límite de la cuenta. Sigue con el encargo donde lo dejaste.';
 const TRAS_LA_CUENTA = 'La sesión se cortó por un fallo de la cuenta. Sigue con el encargo donde lo dejaste.';
 
@@ -87,7 +89,7 @@ export async function llevarTicket(
       siguiente = reanudar('sigue');
       continue;
     }
-    const accion = await alTerminar(contexto, id, lectura);
+    const accion = await alTerminar(contexto, { id, cuenta, lectura });
     const proxima = await aplicar(contexto, { id, cuenta, accion, avanzo: cabeza(directorio) !== antes });
     if (proxima === undefined) return;
     siguiente = proxima;
@@ -126,9 +128,12 @@ async function elegirCuenta(contexto: Contexto, id: string): Promise<string | un
       await esperar(PAUSA_SIN_RESPUESTA);
       continue;
     }
-    const sin = sinCuentaDisponible([...contexto.tokens.keys()], contexto.almacen.leer().cuentas);
+    const uso = usoDeAgy();
+    const grupo = grupoDeAgy(uso, new Date());
+    if (grupo !== undefined) return cuentaDeAgy(grupo);
+    const sin = esperaSinMotor(sinCuentaDisponible([...contexto.tokens.keys()], contexto.almacen.leer().cuentas), uso);
     if (sin.tipo === 'sin-cuentas') {
-      aLaCola(contexto, id, { motivo: 'no queda ninguna cuenta de los hijos que funcione' });
+      aLaCola(contexto, id, { motivo: 'no queda ninguna cuenta de los hijos ni cuota de agy que funcione' });
       return undefined;
     }
     contexto.decir(`${id}: todas las cuentas agotadas; espero hasta las ${sin.hasta.toLocaleTimeString('es-ES')}.`);
@@ -146,6 +151,8 @@ function marcarCuenta(
   contexto: Contexto,
   { id, cuenta, fallo }: { readonly id: string; readonly cuenta: string; readonly fallo: Fallo },
 ): void {
+  // Las cuentas de agy no se apuntan en estado.cuentas: su cuota se lee cada vez de «agy usage --json».
+  if (esCuentaDeAgy(cuenta)) return;
   if (fallo.tipo === 'limite') {
     contexto.almacen.cambiar((estado) => conCuenta(estado, cuenta, agotada(fallo.reinicio, new Date())));
     contexto.decir(`La cuenta ${cuenta} ha llegado a su límite.`);
@@ -168,18 +175,29 @@ interface PeticionDeSesion {
   readonly siguiente: Siguiente;
 }
 
-/** Los argumentos de «claude»: la petición (con su anexo) o la reanudación, el modelo, esfuerzo high y el modo auto. */
-export function argumentosDeLaSesion(siguiente: Siguiente, sesion: string | undefined, modelo: Modelo): string[] {
-  const conLaPeticion = (texto: string | undefined): string =>
-    texto === undefined ? PETICION : `${PETICION}\n\n${texto}`;
-  if (siguiente.tipo === 'nueva') return ['-p', conLaPeticion(siguiente.anexo), ...resto(modelo)];
+function textoDeLaSesion(base: string, siguiente: Siguiente, sesion: string | undefined): string {
+  const conBase = (extra: string | undefined): string => (extra === undefined ? base : `${base}\n\n${extra}`);
+  if (siguiente.tipo === 'nueva') return conBase(siguiente.anexo);
   // Sin sesión que reanudar, la frase va tras la petición: así no se pierde una respuesta del dueño.
-  if (sesion === undefined) return ['-p', conLaPeticion(siguiente.frase), ...resto(modelo)];
-  return ['-p', siguiente.frase, '--resume', sesion, ...resto(modelo)];
+  return sesion === undefined ? conBase(siguiente.frase) : siguiente.frase;
 }
 
-function resto(modelo: Modelo): string[] {
-  return ['--model', modelo, '--effort', 'high', '--permission-mode', 'auto'];
+/** Los argumentos de «claude»: la petición (con su anexo) o la reanudación, el modelo, esfuerzo high y el modo auto. */
+export function argumentosDeLaSesion(siguiente: Siguiente, sesion: string | undefined, modelo: Modelo): string[] {
+  const texto = textoDeLaSesion(PETICION, siguiente, sesion);
+  const resume = siguiente.tipo === 'reanudar' && sesion !== undefined ? ['--resume', sesion] : [];
+  return ['-p', texto, ...resume, '--model', modelo, '--effort', 'high', '--permission-mode', 'auto'];
+}
+
+/** Los argumentos de «agy»: la petición con ANEXO_DE_AGY (o la reanudación) y el modelo del grupo. */
+export function argumentosDeLaSesionDeAgy(
+  siguiente: Siguiente,
+  sesion: string | undefined,
+  { grupo, modelo }: { readonly grupo: GrupoDeAgy; readonly modelo: Modelo },
+): string[] {
+  const texto = textoDeLaSesion(`${PETICION}\n\n${ANEXO_DE_AGY}`, siguiente, sesion);
+  const conversacion = siguiente.tipo === 'reanudar' ? sesion : undefined;
+  return argumentosDeAgy(texto, { modelo: modeloDeAgy(grupo, modelo), conversacion });
 }
 
 /** Una sesión nueva lleva el estado del carril tras un relevo (si hay nota); una reanudación queda como está. */
@@ -187,108 +205,70 @@ export function conElEstadoDelRelevo(siguiente: Siguiente, directorio: string): 
   return siguiente.tipo === 'nueva' ? { tipo: 'nueva', anexo: estadoTrasElRelevo(directorio) } : siguiente;
 }
 
-async function lanzarSesion(
-  contexto: Contexto,
-  { id, cuenta, delTicket, siguiente }: PeticionDeSesion,
-): Promise<LecturaDelStream> {
-  const actual = propio(contexto, id);
+function actualizarCuentaDelTicket(
+  ticket: TicketPropio,
+  { modelo, cuenta, mismoMotor }: { readonly modelo: Modelo; readonly cuenta: string; readonly mismoMotor: boolean },
+): TicketPropio {
+  const siguiente: { -readonly [K in keyof TicketPropio]: TicketPropio[K] } = { ...ticket, modelo, cuenta };
+  if (!mismoMotor) delete siguiente.sesion;
+  return siguiente;
+}
+
+function planDeSesion(actual: TicketPropio | undefined, { cuenta, delTicket, siguiente }: PeticionDeSesion) {
   const modelo = modeloDeLaMarcha(delTicket, { actual: actual?.modelo, sinAvanzar: actual?.sinAvanzar ?? 0 });
-  const sesion = siguiente.tipo === 'reanudar' ? actual?.sesion : undefined;
+  const grupo = grupoDeLaCuenta(cuenta);
+  const mismoMotor = (grupo !== undefined) === esCuentaDeAgy(actual?.cuenta);
+  const sesion = siguiente.tipo === 'reanudar' && mismoMotor ? actual?.sesion : undefined;
+  const modeloMostrado = grupo === undefined ? modelo : modeloDeAgy(grupo, modelo);
+  return { modelo, grupo, mismoMotor, sesion, modeloMostrado };
+}
+
+async function lanzarSesion(contexto: Contexto, peticion: PeticionDeSesion): Promise<LecturaDelStream> {
+  const { id, cuenta, siguiente } = peticion;
+  const { modelo, grupo, mismoMotor, sesion, modeloMostrado } = planDeSesion(propio(contexto, id), peticion);
   const stream = contexto.almacen.rutaDelStream(id);
-  contexto.almacen.cambiar((estado) => conTicket(estado, id, (ticket) => ({ ...ticket, modelo, cuenta })));
-  anotar(contexto, { tipo: 'sesion', ticket: id, stream, reanudada: sesion !== undefined, modelo, cuenta });
-  contexto.decir(`${id}: ${sesion === undefined ? 'sesión nueva' : 'reanudo la sesión'} (${modelo}, ${cuenta}).`);
   const directorio = directorioDeWorktree(contexto.principal, id);
-  // El estado se lee aquí, justo antes de lanzar: esperar una cuenta puede llevar horas y lo leído antes quedaría rancio.
-  const conAnexo = conElEstadoDelRelevo(siguiente, directorio);
-  const lanzamiento = {
-    directorio,
-    argumentos: argumentosDeLaSesion(conAnexo, sesion, modelo),
-    entorno: entornoDelHijo(process.env, contexto.tokens.get(cuenta) ?? ''),
-    stream,
-  };
-  return lanzarClaude(
-    lanzamiento,
-    (visto) => {
-      contexto.almacen.cambiar((estado) => conTicket(estado, id, (ticket) => ({ ...ticket, sesion: visto })));
-    },
-    contexto.procesos,
+  contexto.almacen.cambiar((estado) =>
+    conTicket(estado, id, (ticket) => actualizarCuentaDelTicket(ticket, { modelo, cuenta, mismoMotor })),
   );
-}
-
-/**
- * Reúne lo que se sabe de la sesión que acaba de terminar y aplica las reglas hasta una acción final:
- * si la revisión del PR está completa, activa su fusión automática y espera a GitHub, y vuelve a mirar.
- * Si el ticket vuelve al hijo con la fusión automática activada, se la quita.
- */
-async function alTerminar(contexto: Contexto, id: string, { sesion, fallo }: LecturaDelStream): Promise<AccionFinal> {
-  const directorio = directorioDeWorktree(contexto.principal, id);
-  // Los hooks del carril son los de la carpeta principal, y anotan en su registro (docs/plan.md §5).
-  const paradas = leerRegistro(contexto.principal).filter((parada) => parada.sesion === sesion);
-  const parada = paradas.map(({ resultado }) => resultado).findLast(esParadaDeSesion);
-  const { relevos = 0, reanudaciones = 0, revisiones = 0 } = propio(contexto, id) ?? {};
-  let pr = prActual(directorio);
-  let esperado = false;
-  let activada = false;
-  for (;;) {
-    const faltas = faltasDelCarril(directorio, pr);
-    const dudas = dudasDelCarril(directorio, id);
-    const accion = queHacer({ parada, pr, fallo, dudas, faltas, esperado, relevos, reanudaciones, revisiones });
-    if (accion.tipo === 'esperar') {
-      pr = await prDelCarril(directorio);
-      esperado = true;
-      continue;
-    }
-    anotar(contexto, { tipo: 'decision', ticket: id, accion });
-    if (accion.tipo !== 'fusionar') {
-      quitarLaFusionSiHaceFalta(contexto, { id, directorio, accion, pr });
-      return accion;
-    }
-    const motivo = activada
-      ? `GitHub no muestra la fusión automática del PR #${String(accion.pr)} tras activarla`
-      : activarLaFusion(directorio, accion.pr);
-    if (motivo !== undefined) {
-      const enLaCola: AccionFinal = { tipo: 'cola', motivo };
-      anotar(contexto, { tipo: 'decision', ticket: id, accion: enLaCola });
-      return enLaCola;
-    }
-    activada = true;
-    pr = prActual(directorio);
+  anotar(contexto, {
+    tipo: 'sesion',
+    ticket: id,
+    stream,
+    reanudada: sesion !== undefined,
+    modelo: modeloMostrado,
+    cuenta,
+  });
+  contexto.decir(
+    `${id}: ${sesion === undefined ? 'sesión nueva' : 'reanudo la sesión'} (${modeloMostrado}, ${cuenta}).`,
+  );
+  const conAnexo = conElEstadoDelRelevo(siguiente, directorio);
+  const guardar = (visto: string): void => {
+    contexto.almacen.cambiar((estado) => conTicket(estado, id, (ticket) => ({ ...ticket, sesion: visto })));
+  };
+  if (grupo !== undefined) {
+    const argumentos = argumentosDeLaSesionDeAgy(conAnexo, sesion, { grupo, modelo });
+    const vuelve = (): Promise<boolean> => haVueltoClaude(contexto, id, directorio);
+    return lanzarAgyVigilando(
+      { directorio, argumentos, stream },
+      { alVerConversacion: guardar, procesos: contexto.procesos, vuelve },
+    );
   }
+  const argumentos = argumentosDeLaSesion(conAnexo, sesion, modelo);
+  const entorno = entornoDelHijo(process.env, contexto.tokens.get(cuenta) ?? '');
+  return lanzarClaude({ directorio, argumentos, entorno, stream }, guardar, contexto.procesos);
 }
 
-/** Lo que le falta a la revisión del PR abierto del carril (revision.ts), con sus commits y sus transcripts. */
-function faltasDelCarril(directorio: string, pr: PrDelCarril | undefined): string[] {
-  if (pr?.estado !== 'abierto') return [];
-  const cambios = cambiosDelPr(directorio, { base: RAMA_DE_ORIGEN, cabeza: 'HEAD' });
-  return faltasDeLaRevision(cambios, leerLaSesion(transcriptsDelCarril(directorio)));
-}
-
-/** Activa la fusión automática del PR; si gh falla, devuelve el motivo para la cola. */
-function activarLaFusion(directorio: string, pr: number): string | undefined {
-  const { ok, texto } = fusionAutomatica(directorio, { pr, activar: true });
-  return ok ? undefined : `no se pudo activar la fusión automática del PR #${String(pr)}: ${texto}`;
-}
-
-interface AlVolver {
-  readonly id: string;
-  readonly directorio: string;
-  readonly accion: AccionFinal;
-  readonly pr: PrDelCarril | undefined;
-}
-
-/** Si el ticket vuelve al hijo con la fusión automática activada, se la quita: así no se fusiona sin revisar lo nuevo. */
-function quitarLaFusionSiHaceFalta(contexto: Contexto, al: AlVolver): void {
-  const { id, directorio, accion, pr } = al;
-  if (pr === undefined || !hayQueQuitarLaFusion(accion, pr)) return;
-  const { ok, texto } = fusionAutomatica(directorio, { pr: pr.numero, activar: false });
-  if (!ok) {
-    anotar(contexto, {
-      tipo: 'aviso',
-      ticket: id,
-      texto: `no se pudo quitar la fusión automática del PR #${String(pr.numero)}: ${texto}`,
-    });
+async function haVueltoClaude(contexto: Contexto, id: string, directorio: string): Promise<boolean> {
+  for (const cuenta of disponibles(contexto, undefined)) {
+    const { fallo } = await sondear(contexto.tokens.get(cuenta) ?? '', directorio);
+    if (fallo === undefined) {
+      contexto.decir(`${id}: vuelve la cuenta ${cuenta}; aviso a agy para que releve.`);
+      return true;
+    }
+    marcarCuenta(contexto, { id, cuenta, fallo });
   }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
