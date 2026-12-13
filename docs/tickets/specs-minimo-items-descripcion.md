@@ -3,7 +3,7 @@ fase: specs
 area: CALI
 depende: []
 toca: [config/parametros/minimo_items_calibracion_visual.json, docs/tickets/specs-minimo-items-descripcion.md]
-estado: abierto
+estado: hecho
 ---
 # CALI: la descripción de `minimo_items_calibracion_visual` dice la prueba de retención de la última semana configurada
 
