@@ -283,6 +283,10 @@ export class Mundo {
         for (const preparacion of cola) {
           await preparacion.accion();
         }
+        if (this.movil.instanteActual !== undefined) {
+          this.reloj.fijar(this.movil.instanteActual);
+          this.movil.instanteActual = undefined;
+        }
       } finally {
         this.preparando = false;
       }

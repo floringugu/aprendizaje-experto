@@ -27,12 +27,16 @@ export function fechaDeRepasoDePrueba(calificacion: CalificacionFsrs, retencion:
 export class PlanificadorFsrsDePrueba implements PlanificadorFsrs {
   readonly programaciones: EntradaFsrs[] = [];
   readonly recalculos: RecalculoFsrs[] = [];
+  /** Si un escenario lo fija, el próximo repaso cae en ese instante exacto (MOVI-7). */
+  proximoRepasoForzado: Date | undefined;
 
   programar(entrada: EntradaFsrs): SalidaFsrs {
     this.programaciones.push(entrada);
     return {
       tarjeta: { repasos: this.programaciones.length },
-      proximoRepaso: fechaDeRepasoDePrueba(entrada.calificacion, entrada.retencionObjetivo, entrada.ahora),
+      proximoRepaso:
+        this.proximoRepasoForzado ??
+        fechaDeRepasoDePrueba(entrada.calificacion, entrada.retencionObjetivo, entrada.ahora),
     };
   }
 
