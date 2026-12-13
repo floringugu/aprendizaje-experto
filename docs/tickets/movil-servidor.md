@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: MOVI
-depende: [specs-movil, movil-pasos, arnes-movil]
+depende: [specs-movil, movil-pasos, arnes-movil, movil-contrato-deuda]
 toca: [src/, tests/unidad/, firebase/, config/en-rojo/MOVI-*, docs/areas/MOVI.md, docs/deuda-diseno.md, docs/tickets/movil-servidor.md]
 estado: abierto
 ---
@@ -25,6 +25,13 @@ Con la arquitectura del 11-12-2026, el móvil no llega al PC: deja sus peticione
 ## Decisiones del dueño (11-12-2026)
 
 Las de `docs/tickets/specs-movil.md`. Aquí cuentan sobre todo la 2 (el servicio abre la conexión, oye la cola y deja el resultado), la 3 (ningún puerto abierto) y la 6 (el servicio podrá pasar a un servidor sin tocar la app: no da por hecho que corre en el mismo PC que la web, y lee la ruta de la cuenta de servicio de la configuración).
+
+## Decisiones del dueño (13-12-2026)
+
+Entrevista del orquestador con `/grill-tickets`, tras la revisión de `movil-pasos` (PR #353).
+
+1. **Espera a `movil-contrato-deuda`**, que deja el contrato de `src/aplicacion/movil/` sin las fugas ni los tipos repetidos de D-MOVI-5, 6, 7 y 15, para que el servicio se escriba sobre el contrato limpio.
+2. **Paga D-MOVI-12**, como propone su fila de `docs/deuda-diseno.md`: completa el comentario de `PeticionDeLaNube` y de `ResultadoDePedirBorrador` en `src/aplicacion/movil/redactar.ts` (cómo vuelven los rechazos de MATE-2.21, y los campos de la huella SHA-256 y del número de trozos de una petición de redactar), y D-MOVI-12 sale de la tabla.
 
 ## Pasos del dueño
 
