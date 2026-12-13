@@ -19,6 +19,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { campo } from './entrada-hook.ts';
 import { MARCA_DECISION_PENDIENTE } from './exigir-check.ts';
+import { git } from './git.ts';
 import { anotarLinea, leerLineas, parsearLineas } from './jsonl.ts';
 
 export const MARCA_RELEVO = '[RELEVO]';
@@ -133,11 +134,13 @@ export function avisoParaClaude(tokens: number, checkout: string): string {
   return (
     `Relevo: el contexto de esta conversación va por ${miles(tokens)} tokens (umbral: ${miles(UMBRAL_DE_RELEVO)}), ` +
     'y cada llamada lo vuelve a leer entero. Acaba el paso en curso sin empezar otro. Después apunta el estado ' +
-    `en ${rutaDelRelevo(checkout)}: qué está hecho, qué falta, el paso siguiente y qué hay que leer primero, ` +
-    'en rangos fichero:líneas y no en ficheros enteros. Apunta también las búsquedas que ya has hecho y lo que ' +
-    `dieron: así la conversación nueva no repite tu lectura. Termina el mensaje con ${MARCA_RELEVO}: el hook ` +
-    'Stop lo anota, y el dueño seguirá en una conversación nueva. Después de ese relevo esta conversación ya no ' +
-    'podrá editar ficheros.'
+    `en ${rutaDelRelevo(checkout)} con los siete apartados: «Hecho» (qué está hecho), «Falta» (qué falta), ` +
+    '«Paso siguiente», «Leer primero» (en rangos fichero:líneas y no en ficheros enteros), «Búsquedas» (las ' +
+    'búsquedas que ya has hecho y lo que dieron), «Estado comprobado» (el último commit del carril, si make check ' +
+    'pasó en verde y en qué commit, y el PR si lo hay) y «No hace falta releer» (lo ya leído que la conversación ' +
+    `nueva puede dar por sabido). Termina el mensaje con ${MARCA_RELEVO}: el hook Stop comprueba la nota antes ` +
+    'de aceptarlo (si falta algo, lo rechaza una vez), y el dueño seguirá en una conversación nueva. Después de ' +
+    'ese relevo esta conversación ya no podrá editar ficheros.'
   );
 }
 
@@ -148,10 +151,20 @@ export function avisoParaElDueno(tokens: number): string {
   );
 }
 
-export function avisoDeRelevoPasado(tokens: number): string {
+export function avisoDeRelevoPasado(tokens: number, notaIncompleta = false): string {
+  const avisoNota = notaIncompleta ? ' (con nota de relevo incompleta)' : '';
   return (
-    `Claude ha parado con ${MARCA_RELEVO} (contexto: ${miles(tokens)} tokens). Sigue en una conversación nueva: ` +
-    'el aviso de inicio te dirá qué carril tiene el relevo.'
+    `Claude ha parado con ${MARCA_RELEVO}${avisoNota} (contexto: ${miles(tokens)} tokens). Sigue en una ` +
+    'conversación nueva: el aviso de inicio te dirá qué carril tiene el relevo.'
+  );
+}
+
+/** Motivo con el que el hook Stop rechaza el primer [RELEVO] si a reports/relevo.md le falta algo. */
+export function motivoDeRelevoIncompleto(faltas: readonly string[], checkout: string): string {
+  return (
+    `La nota de relevo (${rutaDelRelevo(checkout)}) está incompleta: ${faltas.join('; ')}. ` +
+    `Complétala y vuelve a terminar con ${MARCA_RELEVO}. Si sigue incompleta, la segunda vez se aceptará ` +
+    'y quedará anotado en el registro.'
   );
 }
 
@@ -182,4 +195,94 @@ export function avisoDeRelevoPendiente(checkouts: readonly string[]): string {
     `Relevo pendiente en ${ficheros}. Si sigues en ese carril, lee primero el relevo y bórralo: ` +
     'el próximo relevo escribirá otro.'
   );
+}
+
+// ---------------------------------------------------------------------------
+// Comprobación de la nota de relevo (hook Stop)
+// ---------------------------------------------------------------------------
+
+interface ApartadoDeRelevo {
+  readonly nombre: string;
+  readonly patron: RegExp;
+}
+
+const APARTADOS_DE_RELEVO: readonly ApartadoDeRelevo[] = [
+  { nombre: 'Hecho', patron: /\bhecho\b/ },
+  { nombre: 'Falta', patron: /^(?:que\s+)?falta\b/ },
+  { nombre: 'Paso siguiente', patron: /paso siguiente/ },
+  { nombre: 'Leer primero', patron: /leer primero/ },
+  { nombre: 'Búsquedas', patron: /busquedas/ },
+  { nombre: 'Estado comprobado', patron: /estado comprobado/ },
+  { nombre: 'No hace falta releer', patron: /no hace falta releer/ },
+];
+
+/** Rango fichero:líneas (p. ej. `CLAUDE.md:53`, `scripts/a.ts:10-20`, `Makefile:56`); evita URLs y horas. */
+const RANGO_FICHERO_LINEAS = /(?:^|[\s(`«"'[])(?:[\w.-]+\/[\w./-]+|[\w.-]+\.[a-zA-Z0-9]+|Makefile):\d+(?:-\d+)?/m;
+const HASH_COMMIT = /\b[0-9a-f]{7,40}\b/g;
+
+function normalizarTitulo(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+/** Reparte el texto Markdown por encabezados (`#`..`######`): cada entrada es título normalizado y su cuerpo. */
+function seccionesDeLaNota(texto: string): { readonly titulo: string; readonly cuerpo: string }[] {
+  const resultado: { titulo: string; lineas: string[] }[] = [];
+  for (const linea of texto.split('\n')) {
+    const encabezado = /^#{1,6}\s+(.+?)\s*$/.exec(linea);
+    if (encabezado?.[1] !== undefined) {
+      resultado.push({ titulo: normalizarTitulo(encabezado[1]), lineas: [] });
+    } else {
+      resultado.at(-1)?.lineas.push(linea);
+    }
+  }
+  return resultado.map(({ titulo, lineas }) => ({ titulo, cuerpo: lineas.join('\n').trim() }));
+}
+
+function comprobarCommitsDeEstado(cuerpo: string, existeCommit: (hash: string) => boolean): string[] {
+  const hashes = [...new Set(cuerpo.match(HASH_COMMIT) ?? [])];
+  if (hashes.length === 0) return ['«Estado comprobado» no cita ningún commit'];
+  return hashes
+    .filter((hash) => !existeCommit(hash))
+    .map((hash) => `el commit ${hash} de «Estado comprobado» no existe`);
+}
+
+/**
+ * Comprueba el contenido de `reports/relevo.md`: los siete apartados con contenido, al menos un rango
+ * `fichero:líneas` en «Leer primero» y que los commits citados en «Estado comprobado» existan.
+ * Devuelve la lista de faltas (vacía si la nota está completa).
+ */
+export function comprobarTextoDeRelevo(texto: string, existeCommit: (hash: string) => boolean): string[] {
+  const secciones = seccionesDeLaNota(texto);
+  const faltas: string[] = [];
+  const porNombre = new Map<string, string>();
+  for (const { nombre, patron } of APARTADOS_DE_RELEVO) {
+    const encontrada = secciones.find(({ titulo }) => patron.test(titulo));
+    if (encontrada === undefined) {
+      faltas.push(`falta el apartado «${nombre}»`);
+    } else if (encontrada.cuerpo === '') {
+      faltas.push(`el apartado «${nombre}» está vacío`);
+    } else {
+      porNombre.set(nombre, encontrada.cuerpo);
+    }
+  }
+  const leerPrimero = porNombre.get('Leer primero');
+  if (leerPrimero !== undefined && !RANGO_FICHERO_LINEAS.test(leerPrimero)) {
+    faltas.push('«Leer primero» no tiene ningún rango fichero:líneas');
+  }
+  const estadoComprobado = porNombre.get('Estado comprobado');
+  if (estadoComprobado !== undefined) {
+    faltas.push(...comprobarCommitsDeEstado(estadoComprobado, existeCommit));
+  }
+  return faltas;
+}
+
+/** Comprueba `reports/relevo.md` en `checkout`, validando los commits contra su repositorio git. */
+export function comprobarNotaDeRelevo(checkout: string): string[] {
+  const ruta = rutaDelRelevo(checkout);
+  if (!existsSync(ruta)) return [`falta el fichero ${RUTA_DEL_RELEVO}`];
+  const existeCommit = (hash: string): boolean => git(checkout, ['cat-file', '-e', `${hash}^{commit}`]).codigo === 0;
+  return comprobarTextoDeRelevo(readFileSync(ruta, 'utf8'), existeCommit);
 }

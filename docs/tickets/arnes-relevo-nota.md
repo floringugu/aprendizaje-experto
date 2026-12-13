@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-orquestador-cola, arnes-movil]
 toca: [scripts/arnes/comun/relevo.ts, .claude/hooks/anotar-parada.ts, scripts/arnes/comun/registro-stop.ts, CLAUDE.md, docs/plan.md, tests/arnes/relevo.test.ts, tests/arnes/hooks.test.ts, tests/arnes/registro-stop.test.ts, docs/tickets/arnes-relevo-nota.md]
-estado: abierto
+estado: hecho
 ---
 # La nota del relevo dice el estado comprobado, y el hook Stop no acepta un relevo con la nota incompleta
 
