@@ -12,9 +12,9 @@ import {
 import { presente } from '../soporte/comprobar.ts';
 import { intentosEnLaCopia } from '../soporte/copia-del-progreso.ts';
 import { itemDePrueba } from '../soporte/escenario-material.ts';
+import { pedirCorreccionEnElMovil, prepararAbiertaDeMovil } from '../soporte/movil-abiertas.ts';
 import {
   dejarPeticionEnLaNube,
-  esperaEnLaCola,
   leerCopiaDeLaNube,
   materialDeLaNube,
   peticionesDeCorregir,
@@ -32,9 +32,8 @@ import {
   vistaDelEmulador,
 } from '../soporte/movil-reglas.ts';
 import type { Cuenta, Firestore } from '../soporte/movil-reglas.ts';
-import { aceptado, mundo } from '../soporte/mundo.ts';
+import { mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
-import { declararAbierta } from '../soporte/preguntas-abiertas.ts';
 import { soloFecha } from '../soporte/reloj.ts';
 
 // Pasos de MOVI-1: las reglas de seguridad de la nube (`firebase/firestore.rules`), probadas contra el emulador de Firestore.
@@ -189,32 +188,12 @@ Then('la petición de corregir {item} está en la cola de la IA', async (item: s
   assert.equal(peticiones.length, 1, `peticiones de corregir ${item} en la cola`);
 });
 
-Then('la petición de corregir {item} sigue en la cola, sin resultado', async (item: string) => {
-  const actual = mundo();
-  await actual.prepararPendientes();
-  const peticiones = await peticionesDeCorregir(actual, item);
-  assert.equal(peticiones.length, 1, `peticiones de corregir ${item} en la cola`);
-  assert.ok(
-    esperaEnLaCola(presente(peticiones[0], `la petición de ${item}`)),
-    `la petición de ${item} tiene resultado`,
-  );
-});
-
 // --- MOVI-1.2: con la cuenta del dueño, la app manda su copia y sus peticiones y lee el material ---
 When(
   'la app manda su copia del progreso con {int} intentos de {objetivo}',
   async (cantidad: number, objetivo: string) => {
     const actual = mundo();
-    declararAbierta(actual, {
-      objetivo,
-      id: 'I8',
-      criterio: 'Argumento',
-      niveles: [
-        { nivel: 0, descriptor: 'Nivel 0' },
-        { nivel: 1, descriptor: 'Nivel 1' },
-        { nivel: 2, descriptor: 'Nivel 2' },
-      ],
-    });
+    prepararAbiertaDeMovil(actual, 'I8', objetivo);
     await actual.prepararPendientes();
     practicarEnElMovil(actual, { cantidad, objetivo });
     await actual.aplicacion().sincronizar();
@@ -222,20 +201,7 @@ When(
 );
 
 When('pide a la IA que corrija {item}', async (item: string) => {
-  const actual = mundo();
-  const app = await actual.listoAsincrono();
-  aceptado(app.presentarItem({ dominio: actual.dominio, item, contexto: 'practica' }));
-  aceptado(
-    await app.responderPreguntaAbierta({
-      dominio: actual.dominio,
-      item,
-      contexto: 'practica',
-      respuesta: 'Respuesta de la persona',
-    }),
-  );
-  aceptado(
-    await app.declararConfianzaEnPreguntaAbierta({ dominio: actual.dominio, item, confianza: actual.confianza }),
-  );
+  await pedirCorreccionEnElMovil(mundo(), item);
 });
 
 Then('la app tiene el material de {texto}', async (dominio: string) => {
