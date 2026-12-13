@@ -1,9 +1,10 @@
 // Lo que el orquestador le pasa a la conversación nueva tras un relevo (docs/plan.md §6): la nota del
 // carril y el estado que el programa lee sin IA (commits, git status y PR).
 import { existsSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 import { git } from '../comun/git.ts';
+import type { ResultadoGit } from '../comun/git.ts';
 import { RAMA_DE_ORIGEN } from '../comun/ramas.ts';
+import { rutaDelRelevo } from '../comun/relevo.ts';
 import { prActual } from './procesos.ts';
 import type { PrDelCarril } from './reglas-de-parada.ts';
 
@@ -20,6 +21,16 @@ function textoDelPr(pr: PrDelCarril | undefined): string {
   const ci = { verde: 'en verde', rojo: `en rojo (${pr.rojas.join(', ')})`, pendiente: 'sin terminar' }[pr.ci];
   const fusion = pr.fusionAutomatica ? 'con la fusión automática activada' : 'sin la fusión automática';
   return `#${String(pr.numero)}, ${pr.estado}, CI ${ci}, ${fusion}.`;
+}
+
+const MAXIMO_DE_LINEAS = 60;
+
+/** La salida de git recortada; si git falló lo dice, en vez de dejar un texto vacío que se lea como «sin nada». */
+function lectura({ codigo, salida, errores }: ResultadoGit): string {
+  if (codigo !== 0) return `(no se pudo leer: ${errores.trim()})`;
+  const lineas = salida.trimEnd().split('\n');
+  if (lineas.length <= MAXIMO_DE_LINEAS) return salida;
+  return [...lineas.slice(0, MAXIMO_DE_LINEAS), `… y ${String(lineas.length - MAXIMO_DE_LINEAS)} más`].join('\n');
 }
 
 /** La parte de la petición que sigue a un relevo: la nota y el estado del carril. */
@@ -43,10 +54,10 @@ export function peticionConElEstado({ nota, commits, cambios, pr }: EstadoDelCar
 
 /** El estado para la sesión nueva tras un relevo; undefined sin nota (la petición queda como siempre). */
 export function estadoTrasElRelevo(directorio: string): string | undefined {
-  const ruta = path.join(directorio, 'reports', 'relevo.md');
+  const ruta = rutaDelRelevo(directorio);
   if (!existsSync(ruta)) return undefined;
   const nota = readFileSync(ruta, 'utf8');
-  const commits = git(directorio, ['log', '--oneline', `${RAMA_DE_ORIGEN}..HEAD`]).salida;
-  const cambios = git(directorio, ['status', '--short']).salida;
+  const commits = lectura(git(directorio, ['log', '--oneline', `${RAMA_DE_ORIGEN}..HEAD`]));
+  const cambios = lectura(git(directorio, ['status', '--short']));
   return peticionConElEstado({ nota, commits, cambios, pr: prActual(directorio) });
 }
