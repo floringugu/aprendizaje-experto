@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [specs-web-sin-practica]
 toca: [docs/plan.md, docs/tickets/arnes-plan-sin-qr.md]
-estado: abierto
+estado: hecho
 ---
 # ARNES: el plan deja de contar el emparejamiento por QR
 
@@ -20,3 +20,10 @@ El dueño decidió el 11-12-2026 que la web solo se abre en el propio PC, y el 1
 ## Decisiones del dueño (12-12-2026)
 
 1. **Es un ticket aparte, pequeño, que solo cambia texto del plan.** No toca `docs/areas/PANT.md`, que pone al día `pant-impl-web-sin-practica`, ni `docs/areas/MOVI.md`.
+
+## Dudas
+
+**¿Cómo instala un carril el `node_modules` de `movil/`, si el hook de dependencias niega la instalación limpia (`ci`) también dentro de `movil/`?** Respuesta: pendiente.
+- **Hallazgo.** `docs/plan.md` está hecho y `make check` pasa todo salvo el paso «movil-tipos» («movil/ no tiene node_modules»). El hook de dependencias niega la instalación limpia con `--prefix movil` y con `cd movil` («Ci … rehacen el node_modules compartido»), aunque `CLAUDE.md` (Dependencias) dice que se hace al abrir el carril, y el hook del envío a GitHub exige `make check` en verde. El cambio de este ticket es solo texto del plan y no afecta a `movil/`.
+- **Propuesta (recomendada).** Que el dueño instale `movil/node_modules` en este carril (la instalación limpia con `--prefix movil`, desde `/home/florin/aprendizaje-experto-arnes-plan-sin-qr`) y reanude el carril, que entonces abre el PR; y un ticket `ARNES` que haga que el hook deje esa instalación dentro de `movil/`, como dice `CLAUDE.md`.
+- **Alternativa.** Que `make abrir` instale `movil/node_modules` al abrir el carril.
