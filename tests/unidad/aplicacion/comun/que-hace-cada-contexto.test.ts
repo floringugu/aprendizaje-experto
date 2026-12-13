@@ -10,8 +10,14 @@ const quienes = (campo: 'intentoDelItem' | 'programaRepaso', valor: boolean): Co
     .toSorted();
 
 describe('QUE_HACE_CADA_CONTEXTO', () => {
-  it('@MAST-1.4 @MAST-1.8 los intentos del ítem son los que no vienen antes de la instrucción ni son reintentos', () => {
-    expect(quienes('intentoDelItem', false)).toStrictEqual(['exploracion', 'prepregunta', 'reintento']);
+  it('@MAST-1.4 @MAST-1.8 @CALI-12.1 los intentos del ítem son los que no vienen antes de la instrucción, ni son reintentos, ni son del experimento', () => {
+    expect(quienes('intentoDelItem', false)).toStrictEqual([
+      'experimento_estudio',
+      'experimento_prueba',
+      'exploracion',
+      'prepregunta',
+      'reintento',
+    ]);
   });
 
   it('@PLAN-1.5 @MAST-8.1 solo programan repaso los contextos que ensenan o miden, no la transferencia ni los experimentos', () => {

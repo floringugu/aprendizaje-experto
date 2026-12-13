@@ -8,8 +8,14 @@ import type { ContextoRespuesta } from '../../../../src/aplicacion/comun/sesione
 
 const FECHA = new Date('2026-01-01T00:00:00Z');
 
-/** Los contextos de las respuestas que no son intentos del ítem. */
-const NO_CUENTAN: readonly ContextoRespuesta[] = ['exploracion', 'prepregunta', 'reintento'];
+/** Los contextos de las respuestas que no son intentos del ítem; los dos del experimento, por CALI-12. */
+const NO_CUENTAN: readonly ContextoRespuesta[] = [
+  'exploracion',
+  'prepregunta',
+  'reintento',
+  'experimento_estudio',
+  'experimento_prueba',
+];
 
 /** Los demás contextos, que sí son intentos del ítem. */
 const SI_CUENTAN: readonly ContextoRespuesta[] = [
@@ -19,8 +25,6 @@ const SI_CUENTAN: readonly ContextoRespuesta[] = [
   'intercalado',
   'retencion',
   'transferencia',
-  'experimento_estudio',
-  'experimento_prueba',
 ];
 
 /** Un intento del ítem, acertado y de la práctica salvo que se diga otra cosa. */
@@ -65,7 +69,7 @@ describe('RespuestasDelDominio: los intentos', () => {
   });
 
   it.each(NO_CUENTAN)(
-    '@MAST-1.4 @MAST-1.6 @MAST-1.8 un intento de «%s» no es intento del ítem, salvo que se pida ese contexto',
+    '@MAST-1.4 @MAST-1.6 @MAST-1.8 @CALI-12.1 un intento de «%s» no es intento del ítem, salvo que se pida ese contexto',
     (contexto) => {
       const respuestas = conIntentos(intento('I1', contexto));
       expect(respuestas.ultimoIntentoDeCadaItem()).toStrictEqual(new Map());

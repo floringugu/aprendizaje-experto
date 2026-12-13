@@ -57,8 +57,9 @@ interface QueHaceElContexto {
 /**
  * Qué hace cada contexto, en un solo sitio (D36). Al ser un `Record`, un contexto nuevo no compila hasta
  * que diga qué hace. Que un reservado se registre como `transferencia` no es del contexto sino del ítem, y
- * lo decide `respuestas.ts`. Los dos de los experimentos son intentos del ítem, no cuentan para la sesión ni programan repasos;
- * si CALI-12 o CALI-13 deciden otra cosa, se cambia aquí.
+ * lo decide `respuestas.ts`. Los dos de los experimentos no son intentos del ítem
+ * (no cuentan para el dominio, la fase, la ayuda ni las pantallas de calibración: CALI-12), ni cuentan para la
+ * sesión ni programan repasos.
  */
 export const QUE_HACE_CADA_CONTEXTO: Readonly<Record<ContextoRespuesta, QueHaceElContexto>> = {
   diagnostico: { intentoDelItem: true, clase: 'mide', programaRepaso: true, origenEnElBucle: 'intento' },
@@ -70,8 +71,8 @@ export const QUE_HACE_CADA_CONTEXTO: Readonly<Record<ContextoRespuesta, QueHaceE
   exploracion: { intentoDelItem: false, clase: 'previa', programaRepaso: false, origenEnElBucle: 'exploracion' },
   prepregunta: { intentoDelItem: false, clase: 'previa', programaRepaso: false, origenEnElBucle: 'prepregunta' },
   reintento: { intentoDelItem: false, clase: 'reintento', programaRepaso: false, origenEnElBucle: 'reintento' },
-  experimento_estudio: { intentoDelItem: true, clase: undefined, programaRepaso: false, origenEnElBucle: undefined },
-  experimento_prueba: { intentoDelItem: true, clase: undefined, programaRepaso: false, origenEnElBucle: undefined },
+  experimento_estudio: { intentoDelItem: false, clase: undefined, programaRepaso: false, origenEnElBucle: undefined },
+  experimento_prueba: { intentoDelItem: false, clase: undefined, programaRepaso: false, origenEnElBucle: undefined },
 };
 
 type TipoSesion = 'diagnostico' | 'practica' | 'repaso' | 'retencion';

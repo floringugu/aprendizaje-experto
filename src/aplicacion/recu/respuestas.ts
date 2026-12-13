@@ -209,11 +209,14 @@ function corregirYRegistrar(entorno: Entorno, situacion: Situacion, respuesta: R
 /** La escala de `escala_confianza`; falla si el parámetro falta o no lleva `minimo` y `maximo` numéricos. */
 function escalaDeConfianza(entorno: Entorno): EscalaDeConfianza {
   const valor: unknown = entorno.dependencias.leerParametros()['escala_confianza']?.valor;
-  const { minimo, maximo } = (typeof valor === 'object' && valor !== null ? valor : {}) as Record<string, unknown>;
+  const { minimo, maximo, unidad } = (typeof valor === 'object' && valor !== null ? valor : {}) as Record<
+    string,
+    unknown
+  >;
   if (typeof minimo !== 'number' || typeof maximo !== 'number') {
     throw new Error('El parámetro «escala_confianza» de config/parametros/ falta o no lleva «minimo» y «maximo»');
   }
-  return { minimo, maximo };
+  return typeof unidad === 'string' ? { minimo, maximo, unidad } : { minimo, maximo };
 }
 
 /**
@@ -223,7 +226,8 @@ function escalaDeConfianza(entorno: Entorno): EscalaDeConfianza {
 export function rechazoDeConfianzaFueraDeEscala(entorno: Entorno, confianza: number): Resultado<never> | undefined {
   const escala = escalaDeConfianza(entorno);
   if (confianzaEnLaEscala(confianza, escala)) return undefined;
-  return rechazar(`La confianza va de ${String(escala.minimo)} a ${String(escala.maximo)} %.`);
+  const unidad = escala.unidad === undefined ? '' : ` ${escala.unidad}`;
+  return rechazar(`La confianza va de ${String(escala.minimo)} a ${String(escala.maximo)}${unidad}.`);
 }
 
 /**

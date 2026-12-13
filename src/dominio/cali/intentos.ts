@@ -56,6 +56,8 @@ export function ultimoIntentoDeCadaItem(intentos: readonly IntentoDeCalibracion[
 export interface EscalaDeConfianza {
   readonly minimo: number;
   readonly maximo: number;
+  /** La unidad con que se enseña («%»), si el parámetro la lleva. */
+  readonly unidad?: string;
 }
 
 /** Si la confianza es un número de la escala, los extremos incluidos (CALI-1.2). */
