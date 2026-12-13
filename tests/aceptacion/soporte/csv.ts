@@ -51,6 +51,12 @@ export function exportarTexto(mundo: Mundo, fichero: string): string {
   return mundo.instrumentacion.csv;
 }
 
+/** Falla el paso si el texto del CSV no tiene esa línea, exactamente. */
+export function comprobarLaFila(csv: string, fila: string, fichero: string): void {
+  const lineas = csv.split('\n');
+  assert.ok(lineas.includes(fila), `${fichero} no tiene la fila «${fila}»:\n${lineas.join('\n')}`);
+}
+
 /** El texto del último CSV que exportó la persona; falla el paso si todavía no exportó ninguno. */
 export function ultimoCsvTexto(mundo: Mundo): string {
   return presente(mundo.instrumentacion.csv, 'el CSV exportado');

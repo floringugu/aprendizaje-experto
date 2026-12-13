@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { ParametroAjustable } from '../../../src/aplicacion/plan/parametros-adaptativos.ts';
 import { retirarPasos } from '../soporte/acciones.ts';
-import { exportar, exportarTexto } from '../soporte/csv.ts';
+import { exportar } from '../soporte/csv.ts';
 import {
   anotarLasFilasDe,
   comprobarQueConservaSusFilas,
   darPruebasAlosValores,
-  ejecutarElBucleYMoverLaRetencion,
+  moverLaRetencionEnElBucle,
   moverUnValorYOptimizarLosPesos,
   partirDeLaRetencion,
 } from '../soporte/instrumentacion-parametros.ts';
@@ -70,12 +70,6 @@ When(
   },
 );
 
-Then(/^(asignaciones_parametros|cambios_parametros)\.csv tiene la fila «([^»]*)»$/, (fichero: string, fila: string) => {
-  const csv = exportarTexto(mundo(), `${fichero}.csv`);
-  const lineas = csv.split('\n');
-  assert.ok(lineas.includes(fila), `${fichero}.csv no tiene la fila «${fila}»:\n${lineas.join('\n')}`);
-});
-
 // --- INST-5.2 y INST-5.5: un movimiento es una fila -----------------------------------------------------
 
 pruebasDeLosValores(
@@ -92,7 +86,7 @@ When(
   'se ejecuta el bucle semanal el {instante} y la retención objetivo pasa de {decimal} a {decimal}',
   (instante: Date, desde: number, hasta: number) => {
     partirDeLaRetencion(mundo(), desde);
-    ejecutarElBucleYMoverLaRetencion(mundo(), { instante, hasta });
+    moverLaRetencionEnElBucle(mundo(), { instante, hasta });
   },
 );
 

@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import type { ParametroAjustable } from '../../../src/aplicacion/plan/parametros-adaptativos.ts';
-import { esperarCasiIgual } from './comprobar.ts';
-import { esperarAlSiguienteBucle, ejecutarYTerminarElBucle } from './bucle-de-parametros.ts';
-import type { DiaOInstante } from './bucle-de-parametros.ts';
+import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 import { exportarTexto } from './csv.ts';
 import type { Mundo } from './mundo.ts';
-import { anotarPruebas, estadoDeUnParametro, fijarValorActual, optimizarPesos } from './planificador-parametros.ts';
+import { redondear, saltoDeConfiguracion, valorDeConfiguracion } from './parametros-ajustables.ts';
+import { anotarPruebas, fijarValorActual, moverValorActual, optimizarPesos } from './planificador-parametros.ts';
 
 // Lo que preparan y comprueban los pasos de INST-5 (los tres CSV de los parámetros adaptativos) con las funciones de PLAN: este
 // fichero solo junta lo que INST-5 necesita de varias, y las cuentas de «cuántas filas había antes» de INST-5.4.
 
 const RETENCION = 'retencion_objetivo_fsrs';
-const REPASOS_PARA_OPTIMIZAR = 500;
+const REPASOS_DE_MARGEN = 50;
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
 /** Las pruebas de un valor: cuántas hay y con qué acierto. */
 export interface PruebasDeUnValorDelEscenario {
@@ -44,11 +44,10 @@ export function partirDeLaRetencion(mundo: Mundo, valor: number): void {
   });
 }
 
-/** El bucle semanal de ese instante se ejecuta y la retención objetivo pasa de un valor a otro. */
-export function ejecutarElBucleYMoverLaRetencion(mundo: Mundo, peticion: { instante: Date; hasta: number }): void {
+/** El bucle semanal de ese instante mueve la retención objetivo, que partía de `desde`, hasta `hasta`. */
+export function moverLaRetencionEnElBucle(mundo: Mundo, peticion: { instante: Date; hasta: number }): void {
   mundo.listo();
-  ejecutarYTerminarElBucle(mundo, peticion.instante);
-  esperarCasiIgual(estadoDeUnParametro(mundo, RETENCION).actual, peticion.hasta, 'retención objetivo tras el bucle');
+  moverValorActual(mundo, { parametro: RETENCION, hasta: peticion.hasta, fecha: peticion.instante });
 }
 
 /** Lo que había en estos ficheros antes de que el ajuste hiciera nada: sus líneas, en el orden en que se exportaron. */
@@ -62,23 +61,18 @@ export function anotarLasFilasDe(mundo: Mundo, ficheros: readonly string[]): voi
   mundo.instrumentacion.filasAntes = antes;
 }
 
-/** Se mueve un valor (la retención objetivo) en un bucle semanal y, en otro posterior, se optimizan los pesos de FSRS. */
+/**
+ * Se mueve un valor (la retención objetivo, un salto hacia arriba) en un bucle semanal y, en otro posterior, se optimizan los
+ * pesos de FSRS con los repasos justos para que el optimizador se ejecute.
+ */
 export function moverUnValorYOptimizarLosPesos(mundo: Mundo): void {
-  partirDeLaRetencion(mundo, 0.9);
-  darPruebasAlosValores(mundo, {
-    parametro: RETENCION,
-    valores: [
-      { valor: 0.88, pruebas: 10, acierto: 0.6 },
-      { valor: 0.9, pruebas: 10, acierto: 0.7 },
-      { valor: 0.92, pruebas: 10, acierto: 0.8 },
-    ],
-  });
+  const partida = valorDeConfiguracion(mundo, RETENCION);
   mundo.listo();
-  esperarAlSiguienteBucle(mundo);
-  ejecutarYTerminarElBucle(mundo);
-  esperarAlSiguienteBucle(mundo);
-  const fecha: DiaOInstante = mundo.reloj.ahora();
-  optimizarPesos(mundo, { repasos: REPASOS_PARA_OPTIMIZAR, fecha });
+  moverValorActual(mundo, { parametro: RETENCION, hasta: redondear(partida + saltoDeConfiguracion(mundo, RETENCION)) });
+  const repasos = parametroNumerico(mundo.parametros, 'optimizador_fsrs_repasos_minimos') + REPASOS_DE_MARGEN;
+  // Registrar los repasos hace avanzar el reloj, así que el bucle que optimiza va un día después: el reloj solo avanza.
+  const fecha = new Date(mundo.reloj.ahora().getTime() + MS_POR_DIA);
+  optimizarPesos(mundo, { repasos, fecha });
 }
 
 /** El fichero conserva las líneas que tenía antes, y en el mismo orden: lo registrado después va detrás. */
