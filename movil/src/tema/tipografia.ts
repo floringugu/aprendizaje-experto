@@ -10,4 +10,4 @@ export const FUENTE = {
   normal: 'Inter_400Regular',
   negrita: 'Inter_700Bold',
   muyNegrita: 'Inter_800ExtraBold',
-} as const;
+} as const satisfies Record<string, keyof typeof FUENTES_DE_INTER>;

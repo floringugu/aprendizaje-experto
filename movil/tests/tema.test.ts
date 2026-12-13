@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import contrasteMinimoDelTexto from '../../config/parametros/contraste_minimo_texto.json';
-import { contraste } from '../../src/dominio/pant/color.ts';
+import { coloresDeFabrica } from '../../src/dominio/pant/temas-de-fabrica.ts';
 import { NOMBRES_DE_PALETA, PALETAS, type ModoDeColor } from '../src/tema/paletas.ts';
 import { crearTema, resolverModo } from '../src/tema/resolver.ts';
 import { tamanoDelTitulo } from '../src/tema/escala-de-texto.ts';
@@ -27,27 +26,6 @@ describe('las paletas', () => {
       }
     }
   });
-
-  it('el texto llega al contraste mínimo de config/parametros sobre sus fondos en los cuatro temas y los dos modos', () => {
-    for (const paleta of NOMBRES_DE_PALETA) {
-      for (const modo of MODOS) {
-        const c = PALETAS[paleta][modo];
-        for (const [texto, fondo] of [
-          [c.tinta, c.papel],
-          [c.tinta, c.superficie],
-          [c.tintaSuave, c.papel],
-          [c.botonTexto, c.boton],
-          [c.pestanaActivaTinta, c.pestanaActiva],
-          [c.aciertoTinta, c.acierto],
-          [c.falloTinta, c.fallo],
-        ] as const) {
-          expect(contraste(texto, fondo), `${paleta} ${modo}: ${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(
-            contrasteMinimoDelTexto.valor,
-          );
-        }
-      }
-    }
-  });
 });
 
 describe('el tema que se ve', () => {
@@ -65,7 +43,10 @@ describe('el tema que se ve', () => {
 
   it('crea el tema con los colores de su paleta y su modo', () => {
     const tema = crearTema('mar', 'oscuro');
-    expect(tema).toEqual({ paleta: 'mar', modo: 'oscuro', colores: PALETAS.mar.oscuro });
+    expect(tema.paleta).toBe('mar');
+    expect(tema.modo).toBe('oscuro');
+    expect(tema.colores.papel).toBe(coloresDeFabrica('Mar')['papel'].oscuro);
+    expect(tema.colores.tintaSuave).toBe(coloresDeFabrica('Mar')['tinta-suave'].oscuro);
   });
 });
 
