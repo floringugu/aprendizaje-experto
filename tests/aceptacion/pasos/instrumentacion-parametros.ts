@@ -9,7 +9,6 @@ import {
   darPruebasAlosValores,
   moverLaRetencionEnElBucle,
   moverUnValorYOptimizarLosPesos,
-  partirDeLaRetencion,
 } from '../soporte/instrumentacion-parametros.ts';
 import type { PruebasDeUnValorDelEscenario } from '../soporte/instrumentacion-parametros.ts';
 import { ejecutarYTerminarElBucle } from '../soporte/bucle-de-parametros.ts';
@@ -85,8 +84,7 @@ pruebasDeLosValores(
 When(
   'se ejecuta el bucle semanal el {instante} y la retención objetivo pasa de {decimal} a {decimal}',
   (instante: Date, desde: number, hasta: number) => {
-    partirDeLaRetencion(mundo(), desde);
-    moverLaRetencionEnElBucle(mundo(), { instante, hasta });
+    moverLaRetencionEnElBucle(mundo(), { desde, hasta, instante });
   },
 );
 

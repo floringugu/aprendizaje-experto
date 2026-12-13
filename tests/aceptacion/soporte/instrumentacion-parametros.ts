@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import type { ParametroAjustable } from '../../../src/aplicacion/plan/parametros-adaptativos.ts';
 import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
-import { exportarTexto } from './csv.ts';
+import { exportarTexto, lineasDe } from './csv.ts';
 import type { Mundo } from './mundo.ts';
+import { MS_POR_DIA } from './reloj.ts';
 import { redondear, saltoDeConfiguracion, valorDeConfiguracion } from './parametros-ajustables.ts';
 import { anotarPruebas, fijarValorActual, moverValorActual, optimizarPesos } from './planificador-parametros.ts';
 
@@ -11,18 +12,12 @@ import { anotarPruebas, fijarValorActual, moverValorActual, optimizarPesos } fro
 
 const RETENCION = 'retencion_objetivo_fsrs';
 const REPASOS_DE_MARGEN = 50;
-const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
 /** Las pruebas de un valor: cuántas hay y con qué acierto. */
 export interface PruebasDeUnValorDelEscenario {
   readonly valor: number;
   readonly pruebas: number;
   readonly acierto: number;
-}
-
-/** Las líneas de un CSV exportado, sin la última vacía. */
-function lineasDe(texto: string): readonly string[] {
-  return texto.split('\n').filter((linea) => linea !== '');
 }
 
 /** Cada valor del parámetro tiene sus pruebas: van a la cola de preparación, como los «Dado» de PLAN. */
@@ -37,15 +32,17 @@ export function darPruebasAlosValores(
   });
 }
 
-/** La retención objetivo de la persona es `valor`. Se fija antes que las pruebas y que cualquier otro «Dado»: es de lo que se parte. */
-export function partirDeLaRetencion(mundo: Mundo, valor: number): void {
+/**
+ * El bucle semanal de ese instante mueve la retención objetivo de `desde` a `hasta`. El valor de partida se fija antes que las
+ * pruebas y que cualquier otro «Dado»: es de lo que se parte.
+ */
+export function moverLaRetencionEnElBucle(
+  mundo: Mundo,
+  peticion: { desde: number; hasta: number; instante: Date },
+): void {
   mundo.prepararAntes(() => {
-    fijarValorActual(mundo, { parametro: RETENCION, valor });
+    fijarValorActual(mundo, { parametro: RETENCION, valor: peticion.desde });
   });
-}
-
-/** El bucle semanal de ese instante mueve la retención objetivo, que partía de `desde`, hasta `hasta`. */
-export function moverLaRetencionEnElBucle(mundo: Mundo, peticion: { instante: Date; hasta: number }): void {
   mundo.listo();
   moverValorActual(mundo, { parametro: RETENCION, hasta: peticion.hasta, fecha: peticion.instante });
 }
