@@ -1,5 +1,5 @@
 {
-  "descripcion": "Número mínimo de ítems que tiene que haber para enseñar una silueta de calibración (por objetivo y por grupo: practicados o reservados) o las tarjetas «un mes después» de un objetivo. Con menos, la pantalla dice que aún no hay datos suficientes o no se enseña.",
+  "descripcion": "Número mínimo de ítems que tiene que haber para enseñar una silueta de calibración (por objetivo y por grupo: practicados o reservados) o las tarjetas de la prueba de retención de la última de las semanas configuradas. Con menos, la pantalla dice que aún no hay datos suficientes o no se enseña.",
   "valor": 5,
   "seccion": ["2.5", "4"],
   "nivel_evidencia": "extrapolación del autor",
