@@ -1,5 +1,9 @@
+import type { CambioEnLaNube } from './nube.ts';
 import type { ContextoDelServicio } from './hacedores.ts';
-import { sinImplementar } from '../comun/sin-implementar.ts';
+import { leerDominios } from '../mate/indice-de-dominios.ts';
+import { leerAprobado, rutaDelAprobado } from '../mate/mesa-guardada.ts';
+import { huellaDelMaterial, rutaDelMaterial, UID_DEL_DUENO } from './rutas.ts';
+import type { MaterialPublicado } from './rutas.ts';
 
 /**
  * Publica en la nube el contenido aprobado de cada dominio del PC (`contenido/<dominio>.json`, nunca el borrador) en
@@ -9,5 +13,46 @@ import { sinImplementar } from '../comun/sin-implementar.ts';
  * el PC cambia el aprobado, desde la web del PC o desde el móvil.
  */
 export async function publicarElMaterial(contexto: Pick<ContextoDelServicio, 'dependencias' | 'nube'>): Promise<void> {
-  return sinImplementar(contexto);
+  const { dependencias, nube } = contexto;
+  const dominios = leerDominios(dependencias.ficheros);
+  const candidatos = await Promise.all(
+    dominios.map(async (dominio): Promise<CambioEnLaNube | undefined> => {
+      const material = materialAprobado(contexto, dominio);
+      if (material === undefined) {
+        return undefined;
+      }
+      const ruta = rutaDelMaterial(UID_DEL_DUENO, dominio);
+      const publicado = await nube.leer(ruta);
+      return publicado?.campos['huella'] === material.huella ? undefined : { ruta, campos: { ...material } };
+    }),
+  );
+  // Un solo lote con todos los dominios que cambiaron: o se publican todos o ninguno, y sin cambios no se escribe nada.
+  const cambios = candidatos.filter((cambio): cambio is CambioEnLaNube => cambio !== undefined);
+  if (cambios.length > 0) {
+    await nube.escribir(cambios);
+  }
+}
+
+/** Dónde guarda MATE el contenido aprobado de un dominio (`mesa-guardada.ts` no lo exporta). */
+
+/**
+ * Lo que se publica de un dominio, o `undefined` si no se publica. `leerAprobado` da un contenido vacío si no hay fichero, y un
+ * dominio sin aprobar no tiene que aparecer en el móvil, así que primero se mira si el fichero existe.
+ */
+function materialAprobado(
+  contexto: Pick<ContextoDelServicio, 'dependencias'>,
+  dominio: string,
+): MaterialPublicado | undefined {
+  const { ficheros } = contexto.dependencias;
+  if (ficheros.leer(rutaDelAprobado(dominio)) === undefined) {
+    return undefined;
+  }
+  const aprobado = leerAprobado(ficheros, dominio);
+  if (!aprobado.ok) {
+    return undefined;
+  }
+  // Se publica la copia que sale del JSON, que ya no tiene `undefined` (Firestore no los admite), y se huella esa misma copia.
+  // `MaterialPublicado.contenido` es un `ContenidoDominio` sin preguntas abiertas, y el aprobado puede llevarlas: de ahí el `as`.
+  const contenido = JSON.parse(JSON.stringify(aprobado.valor)) as MaterialPublicado['contenido'];
+  return { huella: huellaDelMaterial(contenido), contenido };
 }

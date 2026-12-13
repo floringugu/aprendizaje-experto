@@ -2,7 +2,20 @@
 // `firebase/firestore.rules` (MOVI-1). Todo vive bajo `usuarios/{uid}`: las reglas solo dejan pasar al dueño.
 
 import type { ContenidoDominio } from '../comun/contenido.ts';
-import { sinImplementar } from '../comun/sin-implementar.ts';
+import {
+  BASE_HEXADECIMAL,
+  CIFRAS_POR_CANAL,
+  DESPLAZAMIENTO_CORTO,
+  DESPLAZAMIENTO_LARGO,
+  MASCARA_DE_21_BITS,
+  MULTIPLICADOR_CRUZADO,
+  MULTIPLICADOR_DE_MEZCLA,
+  MULTIPLICADOR_DOS,
+  MULTIPLICADOR_UNO,
+  PALABRA_DE_32_BITS,
+  SEMILLA_DOS,
+  SEMILLA_UNO,
+} from '../../dominio/comun/unidades.ts';
 
 /** El estado de una petición: la app la deja `pendiente`; el servicio la reclama con una transacción (`en_curso`). */
 export const ESTADO_PENDIENTE = 'pendiente';
@@ -91,13 +104,32 @@ export interface MaterialPublicado {
   readonly contenido: ContenidoDominio;
 }
 
+/** Un paso de la mezcla final de cyrb53: `propio` se revuelve y se cruza con `otro`. */
+function mezclar(propio: number, otro: number): number {
+  const revuelto = Math.imul(propio ^ (propio >>> DESPLAZAMIENTO_LARGO), MULTIPLICADOR_DE_MEZCLA);
+  return revuelto ^ Math.imul(otro ^ (otro >>> DESPLAZAMIENTO_CORTO), MULTIPLICADOR_CRUZADO);
+}
+
 /**
  * La huella de la versión publicada de un contenido: un entero de 53 bits sacado de su JSON, `JSON.stringify(contenido)`, que
  * cambia si cambia cualquier carácter del contenido, aunque su largo no cambie. Es una función pura y no usa `node:`, porque
  * la app del móvil la importa para comparar con la que ya tiene. El mismo contenido da siempre la misma huella.
  */
 export function huellaDelMaterial(contenido: ContenidoDominio): number {
-  return sinImplementar(contenido);
+  const texto = JSON.stringify(contenido);
+  let h1 = SEMILLA_UNO;
+  let h2 = SEMILLA_DOS;
+  // Por unidades de código UTF-16 (`charCodeAt`), no por caracteres: así la app del móvil y el PC cuentan igual.
+  for (let posicion = 0; posicion < texto.length; posicion += 1) {
+    const unidad = texto.charCodeAt(posicion);
+    h1 = Math.imul(h1 ^ unidad, MULTIPLICADOR_UNO);
+    h2 = Math.imul(h2 ^ unidad, MULTIPLICADOR_DOS);
+  }
+  // La mezcla final reparte cada carácter por todos los bits; `h2` se mezcla ya con el `h1` final.
+  h1 = mezclar(h1, h2);
+  h2 = mezclar(h2, h1);
+  // 21 bits de `h2` y 32 de `h1`: 53 bits, el entero más grande que un número de JavaScript guarda sin perder nada.
+  return PALABRA_DE_32_BITS * (MASCARA_DE_21_BITS & h2) + (h1 >>> 0);
 }
 
 /**
@@ -105,7 +137,14 @@ export function huellaDelMaterial(contenido: ContenidoDominio): number {
  * `Nube.listar` y `Nube.oir` no prometen ningún orden y el empate no puede salir en otro según la nube. Se pasa a `Array.sort`.
  */
 export function compararPeticiones(una: PeticionDeLaNube, otra: PeticionDeLaNube): number {
-  return sinImplementar(una, otra);
+  if (una.creada !== otra.creada) {
+    return una.creada - otra.creada;
+  }
+  // Los `id` se comparan por unidades de código, sin `localeCompare`: el orden no puede cambiar con el idioma del equipo.
+  if (una.id === otra.id) {
+    return 0;
+  }
+  return una.id < otra.id ? -1 : 1;
 }
 
 /**
@@ -113,8 +152,11 @@ export function compararPeticiones(una: PeticionDeLaNube, otra: PeticionDeLaNube
  * PDF y el servicio lo comprueba contra los trozos juntos, para no redactar de un PDF incompleto. Usa `crypto.subtle`, el global:
  * no importa `node:`, porque la app del móvil importa este fichero.
  */
-export function huellaDelPdf(bytes: Uint8Array): Promise<string> {
-  return sinImplementar(bytes);
+export async function huellaDelPdf(bytes: Uint8Array): Promise<string> {
+  // `slice` copia los bytes a un `ArrayBuffer` propio: `digest` no admite uno compartido (`SharedArrayBuffer`).
+  const resumen = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice()));
+  // Cada byte son dos cifras hexadecimales, con el cero de la izquierda: `0a`, no `a`.
+  return Array.from(resumen, (byte) => byte.toString(BASE_HEXADECIMAL).padStart(CIFRAS_POR_CANAL, '0')).join('');
 }
 
 /** 1 MiB: los trozos de un PDF que pasan por la nube miden menos que esto (MOVI-9). */

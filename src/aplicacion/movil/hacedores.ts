@@ -4,7 +4,6 @@ import type { CasosDeRevision } from '../mate/revision-del-material.ts';
 import type { Nube } from './nube.ts';
 import type { ResultadoConRechazo } from './resultados.ts';
 import type { PeticionDeLaNube } from './rutas.ts';
-import { sinImplementar } from '../comun/sin-implementar.ts';
 
 // Lo que comparten los hacedores del servicio del PC (`hacer-corregir.ts`, `hacer-redactar.ts`, `hacer-revisar.ts`): cada uno
 // hace un tipo de petición y devuelve cómo acabó; escribirlo en la nube lo hace el servicio, siempre igual.
@@ -28,6 +27,9 @@ export interface Desenlace {
 /** Hace una petición ya reclamada. No lanza por lo que pueda salir mal con la IA o con los ficheros: lo devuelve como `error`. */
 export type Hacedor = (contexto: ContextoDelServicio, peticion: PeticionDeLaNube) => Promise<Desenlace>;
 
+/** El `motivo` de un rechazo que no trae ni `causa` ni `campo`. */
+const MOTIVO_POR_DEFECTO = 'rechazada';
+
 /**
  * El desenlace `error` de un rechazo de los casos de MATE o de RECU: `motivo` es su `causa` o, si no la tiene, su `campo`; `texto` es
  * su `motivo`, la frase que ve la persona. `extra` se añade al resultado (`documentoEnElPc` en redactar).
@@ -36,5 +38,7 @@ export function desenlaceDeUnRechazo(
   rechazo: Extract<Resultado<unknown>, { readonly ok: false }>,
   extra?: Pick<ResultadoConRechazo, 'documentoEnElPc'>,
 ): Desenlace {
-  return sinImplementar(rechazo, extra);
+  // Un rechazo sin `causa` ni `campo` (los hay, como «No existe el dominio») llega con este código genérico.
+  const motivo = rechazo.causa ?? rechazo.campo ?? MOTIVO_POR_DEFECTO;
+  return { estado: 'error', resultado: { motivo, texto: rechazo.motivo, ...extra } };
 }

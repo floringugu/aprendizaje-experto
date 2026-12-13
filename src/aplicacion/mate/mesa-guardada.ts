@@ -14,7 +14,7 @@ import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/re
 // El dominio llega ya validado por `dominioValido`: aquí va dentro de la ruta tal cual.
 
 const rutaDelBorrador = (dominio: string): string => `contenido/borradores/${dominio}.json`;
-const rutaDelAprobado = (dominio: string): string => `contenido/${dominio}.json`;
+export const rutaDelAprobado = (dominio: string): string => `contenido/${dominio}.json`;
 
 /** Los bytes de los dos ficheros de un dominio: lo que «Deshacer» guarda y compara. */
 export interface ParDeBytes {

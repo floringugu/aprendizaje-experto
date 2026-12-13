@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Las reglas de seguridad de la nube (MOVI-1): todo vive bajo `usuarios/{uid}` y solo entra el dueño, con su cuenta de Google. Su uid
+// está escrito aquí, igual que `UID_DEL_DUENO` de `src/aplicacion/movil/rutas.ts`: si cambia uno, cambia el otro. El servicio del PC
+// entra con la cuenta de servicio, que no pasa por estas reglas. La app puede escribir la copia del progreso, crear peticiones y
+// subir los trozos de un PDF; el material y los resultados solo los escribe el servicio, así que nadie con el móvil en la mano
+// puede fabricar una corrección ni cambiar el material aprobado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esElDueno(uid) {
+      return request.auth != null && request.auth.uid == 'dueno-de-prueba' && uid == request.auth.uid;
+    }
+
+    match /usuarios/{uid} {
+      // La copia del progreso: el manifiesto y sus trozos, que la app sustituye enteros.
+      match /copia/{documento} {
+        allow read, write: if esElDueno(uid);
+      }
+
+      // El material aprobado que publica el servicio: la app solo lo lee.
+      match /material/{dominio} {
+        allow read: if esElDueno(uid);
+      }
+
+      // La cola de la IA: la app crea la petición `pendiente` y sin resultado; el estado y el resultado los pone el servicio.
+      match /peticiones/{id} {
+        allow read: if esElDueno(uid);
+        allow create: if esElDueno(uid)
+          && request.resource.data.estado == 'pendiente'
+          && request.resource.data.tipo in ['corregir', 'redactar', 'revisar']
+          && request.resource.data.creada is number
+          && !('resultado' in request.resource.data);
+
+        // Los trozos de PDF de una petición de redactar, de menos de 1 MiB cada uno.
+        match /trozos/{n} {
+          allow read: if esElDueno(uid);
+          allow create: if esElDueno(uid)
+            && request.resource.data.bytes is bytes
+            && request.resource.data.bytes.size() < 1048576;
+        }
+      }
+    }
+  }
+}

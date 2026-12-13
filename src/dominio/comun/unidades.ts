@@ -169,3 +169,16 @@ export const ATENUACION_DEL_MATIZ_OSCURO = 0.8;
 
 /** Cuántos avisos de un fichero de tema que no se lee se cuentan con su frase al importarlo: con más, un párrafo se haría ilegible (17 avisos medían 1.400 px). */
 export const AVISOS_DE_IMPORTACION_QUE_SE_ENSENAN = 3;
+
+/** Los números de la huella del material, cyrb53 (de dominio público): las semillas, los multiplicadores y los desplazamientos de su mezcla. */
+export const SEMILLA_UNO = 3735928559;
+export const SEMILLA_DOS = 1103547991;
+export const MULTIPLICADOR_UNO = 2654435761;
+export const MULTIPLICADOR_DOS = 1597334677;
+export const MULTIPLICADOR_DE_MEZCLA = 2246822507;
+export const MULTIPLICADOR_CRUZADO = 3266489909;
+export const DESPLAZAMIENTO_LARGO = 16;
+export const DESPLAZAMIENTO_CORTO = 13;
+/** Los 21 bits de `h2` que, con los 32 de `h1`, hacen un entero de 53 bits; y 2^32, para colocar `h2` encima de `h1`. */
+export const MASCARA_DE_21_BITS = 2097151;
+export const PALABRA_DE_32_BITS = 4294967296;
