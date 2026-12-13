@@ -84,8 +84,8 @@ describe('ejecutarBucle: paso 1, resultados', () => {
     ['la exploración', 'exploracion'],
     ['las prepreguntas', 'prepregunta'],
     ['los reintentos', 'reintento'],
-    ['los experimentos de estudio (D-BUCL-9)', 'experimento_estudio'],
-    ['los experimentos de prueba (D-BUCL-9)', 'experimento_prueba'],
+    ['los experimentos de estudio (CALI-12)', 'experimento_estudio'],
+    ['los experimentos de prueba (CALI-13)', 'experimento_prueba'],
   ])('@BUCL-2.4 @BUCL-2.7 @CALI-12 @CALI-13 el paso 1 no cuenta %s', (_nombre, contexto) => {
     const preparado = prepararBucle();
     registrarVarios(preparado.estado, { item: 'P1', objetivo: 'O1' }, { total: 4, aciertos: 3 });
@@ -169,7 +169,7 @@ describe('ejecutarBucle: paso 5, revisión del plan', () => {
 });
 
 describe('ejecutarBucle: paso 2, el título de las siluetas', () => {
-  it('@CALI-6.4 lleva el nombre con que se enseña el objetivo, no su id (D-PANT-47)', () => {
+  it('@CALI-6.4 lleva el nombre con que se enseña el objetivo, no su id', () => {
     const preparado = prepararBucle();
     for (const item of ['H1', 'H2', 'H3']) registrarEn(preparado.estado, { item, confianza: 80 });
     const { siluetas } = ejecutar(preparado).calibracion;

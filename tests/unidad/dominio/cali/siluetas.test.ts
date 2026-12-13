@@ -249,7 +249,7 @@ describe('siluetasDeCalibracion', () => {
     expect(siluetasDeCalibracion(reservados, MINIMO, ID)[0]?.titulo).toBe('O1, casos nuevos');
   });
 
-  it('@CALI-6.4 el título lleva el nombre del objetivo, no su id (D-PANT-47)', () => {
+  it('@CALI-6.4 el título lleva el nombre del objetivo, no su id', () => {
     const nombres: Record<string, string> = { O1: 'Sumas' };
     const reservados = ultimosIntentos({ objetivo: 'O1', total: 1, confianza: 50, aciertos: 1 }, true);
     const siluetas = siluetasDeCalibracion(
