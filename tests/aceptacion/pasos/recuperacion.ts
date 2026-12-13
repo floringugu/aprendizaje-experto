@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Given, Then, When, defineParameterType } from '@cucumber/cucumber';
 import type { ContextoRespuesta, Feedback, ItemPresentado } from '../../../src/aplicacion/comun/sesiones.ts';
 import { responder, responderTexto } from '../soporte/acciones.ts';
-import { enviarRespuesta, esAbiertaDePractica } from '../soporte/preguntas-abiertas.ts';
+import { enviarRespuesta, esAbiertaDePractica, responderYDeclarar } from '../soporte/preguntas-abiertas.ts';
 import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import type { RespuestaNumerica } from '../soporte/contenido.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
@@ -185,7 +185,15 @@ async function responderAcertando(item: string): Promise<void> {
   responder(actual, { item, correcta: true });
 }
 
-When('la persona responde a {item} y declara su confianza', responderAcertando);
+When('la persona responde a {item} y declara su confianza', async (item: string) => {
+  const actual = mundo();
+  if (esAbiertaDePractica(actual, item)) {
+    await actual.listoAsincrono();
+    await responderYDeclarar(actual, { item });
+    return;
+  }
+  await responderAcertando(item);
+});
 
 Then('ve que su respuesta es {word}', comprobarCorreccion);
 
