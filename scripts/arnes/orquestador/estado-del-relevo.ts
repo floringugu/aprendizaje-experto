@@ -16,6 +16,9 @@ export interface EstadoDelCarril {
   readonly pr: PrDelCarril | undefined;
 }
 
+const LOG = ['log', '--oneline', `${RAMA_DE_ORIGEN}..HEAD`];
+const STATUS = ['status', '--short'];
+
 function textoDelPr(pr: PrDelCarril | undefined): string {
   if (pr === undefined) return 'sin PR todavía.';
   const ci = { verde: 'en verde', rojo: `en rojo (${pr.rojas.join(', ')})`, pendiente: 'sin terminar' }[pr.ci];
@@ -27,7 +30,7 @@ const MAXIMO_DE_LINEAS = 60;
 
 /** La salida de git recortada; si git falló lo dice, en vez de dejar un texto vacío que se lea como «sin nada». */
 function lectura({ codigo, salida, errores }: ResultadoGit): string {
-  if (codigo !== 0) return `(no se pudo leer: ${errores.trim()})`;
+  if (codigo !== 0) return `(no se pudo leer: ${errores.trim() || `git terminó con el código ${String(codigo)}`})`;
   const lineas = salida.trimEnd().split('\n');
   if (lineas.length <= MAXIMO_DE_LINEAS) return salida;
   return [...lineas.slice(0, MAXIMO_DE_LINEAS), `… y ${String(lineas.length - MAXIMO_DE_LINEAS)} más`].join('\n');
@@ -42,10 +45,10 @@ export function peticionConElEstado({ nota, commits, cambios, pr }: EstadoDelCar
     '## Nota del relevo (reports/relevo.md; bórrala tras leerla)',
     nota.trim(),
     '',
-    '## Commits del carril sobre origin/main (git log --oneline origin/main..HEAD)',
+    `## Commits del carril sobre ${RAMA_DE_ORIGEN} (git ${LOG.join(' ')})`,
     vacio(commits, '(ninguno)'),
     '',
-    '## git status --short',
+    `## git ${STATUS.join(' ')}`,
     vacio(cambios, '(limpio)'),
     '',
     `## PR\n${textoDelPr(pr)}`,
@@ -57,7 +60,7 @@ export function estadoTrasElRelevo(directorio: string): string | undefined {
   const ruta = rutaDelRelevo(directorio);
   if (!existsSync(ruta)) return undefined;
   const nota = readFileSync(ruta, 'utf8');
-  const commits = lectura(git(directorio, ['log', '--oneline', `${RAMA_DE_ORIGEN}..HEAD`]));
-  const cambios = lectura(git(directorio, ['status', '--short']));
+  const commits = lectura(git(directorio, LOG));
+  const cambios = lectura(git(directorio, STATUS));
   return peticionConElEstado({ nota, commits, cambios, pr: prActual(directorio) });
 }

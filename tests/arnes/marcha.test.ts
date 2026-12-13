@@ -32,6 +32,12 @@ describe('argumentosDeLaSesion', () => {
     ]);
   });
 
+  it('una sesión nueva con anexo lo lleva tras la petición de siempre', () => {
+    expect(argumentosDeLaSesion({ tipo: 'nueva', anexo: 'EL ANEXO' }, undefined, 'sonnet')[1]).toBe(
+      `${PETICION}\n\nEL ANEXO`,
+    );
+  });
+
   it('una sesión nueva no reanuda la anterior, aunque se conozca su id', () => {
     const argumentos = argumentosDeLaSesion({ tipo: 'nueva' }, 'sesion-vieja', 'sonnet');
     expect(argumentos).not.toContain('--resume');

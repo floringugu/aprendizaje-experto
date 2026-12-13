@@ -2,12 +2,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { abrirWorktree, directorioDeWorktree } from '../../scripts/arnes/comun/worktrees.ts';
 import { estadoTrasElRelevo, peticionConElEstado } from '../../scripts/arnes/orquestador/estado-del-relevo.ts';
-import { argumentosDeLaSesion, PETICION } from '../../scripts/arnes/orquestador/marcha.ts';
 import { PASOS, principal } from './carriles-de-prueba.ts';
 import { commit } from './origen.ts';
 import { directorioTemporal, escribirFicheros } from './temporal.ts';
-
-const OPCIONES = ['--effort', 'high', '--permission-mode', 'auto'];
 
 describe('tras un relevo, la petición lleva la nota y el estado del carril', () => {
   const pr = { numero: 7, estado: 'abierto', ci: 'rojo', rojas: ['check'], fusionAutomatica: true } as const;
@@ -40,22 +37,6 @@ describe('tras un relevo, la petición lleva la nota y el estado del carril', ()
     [{ ...pr, ci: 'pendiente', rojas: [] }, 'CI sin terminar, con la fusión automática activada.'],
   ] as const)('el PR %# se cuenta según su CI y su fusión', (prDePrueba, esperado) => {
     expect(peticionConElEstado({ nota: 'n', commits: '', cambios: '', pr: prDePrueba })).toContain(esperado);
-  });
-
-  it('una sesión nueva con anexo lo lleva tras la petición de siempre; una reanudación no lo lleva', () => {
-    expect(argumentosDeLaSesion({ tipo: 'nueva', anexo: 'EL ANEXO' }, undefined, 'sonnet')[1]).toBe(
-      `${PETICION}\n\nEL ANEXO`,
-    );
-    expect(argumentosDeLaSesion({ tipo: 'nueva' }, undefined, 'sonnet')[1]).toBe(PETICION);
-    expect(argumentosDeLaSesion({ tipo: 'reanudar', frase: 'sigue' }, 'abc', 'sonnet')).toEqual([
-      '-p',
-      'sigue',
-      '--resume',
-      'abc',
-      '--model',
-      'sonnet',
-      ...OPCIONES,
-    ]);
   });
 
   it('sin nota no hay estado; con nota lleva la nota, los commits, el git status y el PR', () => {
