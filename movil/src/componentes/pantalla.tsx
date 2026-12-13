@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FUENTE } from '../tema/tipografia.ts';
-import { ANCHO_DE_COLUMNA, HUECO_ENTRE_BLOQUES, MARGEN_SUPERIOR, margen } from '../tema/medidas.ts';
+import { ANCHO_DE_COLUMNA, HUECO_ENTRE_BLOQUES, RESPIRO_DE_PANTALLA, margen } from '../tema/medidas.ts';
 import { INTERLINEADO_DEL_TITULO, tamanoDelTitulo, TRACKING_DEL_TITULO } from '../tema/escala-de-texto.ts';
 import { useTema } from '../tema/tema.tsx';
 
@@ -23,7 +23,7 @@ export function Pantalla({ titulo, children }: PropiedadesDePantalla) {
       <ScrollView
         contentContainerStyle={[
           estilos.columna,
-          { paddingHorizontal: margen(width), paddingTop: top + MARGEN_SUPERIOR },
+          { paddingHorizontal: margen(width), paddingTop: top + RESPIRO_DE_PANTALLA },
         ]}
       >
         <Text
@@ -51,6 +51,6 @@ const estilos = StyleSheet.create({
     width: '100%',
     maxWidth: ANCHO_DE_COLUMNA,
     gap: HUECO_ENTRE_BLOQUES,
-    paddingBottom: MARGEN_SUPERIOR,
+    paddingBottom: RESPIRO_DE_PANTALLA,
   },
 });
