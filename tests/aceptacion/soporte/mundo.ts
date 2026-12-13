@@ -14,7 +14,7 @@ import { EscenarioInstrumentacion } from './escenario-instrumentacion.ts';
 import { EscenarioIntercalado } from './escenario-intercalado.ts';
 import { EscenarioMaestria } from './escenario-maestria.ts';
 import { EscenarioMaterial } from './escenario-material.ts';
-import { EscenarioMovil, PERSONA_DEL_PC, PERSONA_OBSERVADORA } from './escenario-movil.ts';
+import { EscenarioMovil, PERSONA_DEL_PC, PERSONA_PREPARADORA } from './escenario-movil.ts';
 import type { QuienEsQuien } from './escenario-movil.ts';
 import { EscenarioNombresEIconos } from './escenario-nombres-iconos.ts';
 import { DIRECCION_DE_PRUEBA, EscenarioPantallas } from './escenario-pantallas.ts';
@@ -148,14 +148,20 @@ export class Mundo {
     return nueva;
   }
 
-  /** En un escenario @MOVI: la persona 0 es el móvil, la 1 el PC y la 2 el móvil que mira la nube. */
+  /**
+   * En un escenario @MOVI: la persona 0 es el móvil (y lo que vio la app del móvil es lo que mira `pantallas.app`), la 1 el PC y
+   * la 3 el preparador, que practica aparte para dejar una copia del progreso en la nube.
+   */
   private aplicacionDeMovil(persona: number): Aplicacion {
     if (persona === PERSONA_DEL_PC) {
       return crearAplicacion(this.dependenciasDe('pc'));
     }
-    return aceptado(
-      abrirAplicacionDelMovil(this.dependenciasDe(persona === PERSONA_OBSERVADORA ? 'observador' : 'movil')),
-    );
+    if (persona === PERSONA_PREPARADORA) {
+      return aceptado(abrirAplicacion(this.dependenciasDe('preparador')));
+    }
+    const app = aceptado(abrirAplicacionDelMovil(this.dependenciasDe('movil')));
+    this.pantallas.app = app;
+    return app;
   }
 
   /** Cierra el móvil y lo abre otra vez sobre su almacenamiento (MOVI-4.2): lo que no guardó, se pierde. */
