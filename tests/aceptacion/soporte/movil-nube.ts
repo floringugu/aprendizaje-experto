@@ -19,10 +19,12 @@ import type { MaterialPublicado, PeticionDeLaNube } from '../../../src/aplicacio
 import { crearServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
 import type { ServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
 import type { DocumentoDeLaNube } from '../../../src/aplicacion/movil/nube.ts';
+import type { Aplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
 import { presente } from './comprobar.ts';
 import { PERSONA_PREPARADORA } from './escenario-movil.ts';
 import { practicarEnElMovil } from './movil-practica.ts';
 import type { Mundo } from './mundo.ts';
+import { soloFecha } from './reloj.ts';
 
 const CARACTERES_POR_TROZO = 500_000;
 
@@ -176,5 +178,38 @@ export async function dejarPeticionEnLaNube(
 
 /** Los contenidos aprobados del PC en este momento, para que el móvil los recoja como estaban. */
 export function materialDelPc(actual: Mundo): ReadonlyMap<string, ContenidoDominio> {
-  return new Map([...actual.contenidos].map(([dominio, contenido]) => [dominio, contenido.toContenido()]));
+  const { contenidoDelPc, dominiosDelPc } = actual.movil;
+  return new Map(
+    dominiosDelPc().flatMap((dominio): [string, ContenidoDominio][] => {
+      const contenido = contenidoDelPc(dominio);
+      return contenido === undefined ? [] : [[dominio, contenido]];
+    }),
+  );
+}
+
+/** Los `campos` de la petición de corregir `item` que deja la app: la respuesta de la persona, con su confianza y la fecha de hoy. */
+export function camposDePeticionDeCorregir(actual: Mundo, item: string): PeticionDeLaNube['campos'] {
+  return {
+    dominio: actual.dominio,
+    item,
+    respuesta: 'Respuesta de la persona',
+    confianza: actual.confianza,
+    respondida: soloFecha(actual.reloj.ahora()),
+  };
+}
+
+/** Vuelve la conexión del móvil: la app sube lo que esperaba y, si hay servicio, se espera a que quede en reposo. */
+export async function volverLaConexion(actual: Mundo): Promise<void> {
+  const app = await actual.listoAsincrono();
+  actual.movil.clienteDelMovil.conectar();
+  await app.alVolverLaConexion();
+  await actual.movil.servicio?.esperarAReposo();
+}
+
+/** Espera a que el servicio del PC (si lo hay) quede en reposo y, con conexión, la app recoge lo que dejó en la cola. */
+export async function esperarAlServicioYRecoger(actual: Mundo, app: Aplicacion): Promise<void> {
+  await actual.movil.servicio?.esperarAReposo();
+  if (actual.movil.servicio !== undefined && actual.movil.clienteDelMovil.conectada()) {
+    await app.recogerResultados();
+  }
 }

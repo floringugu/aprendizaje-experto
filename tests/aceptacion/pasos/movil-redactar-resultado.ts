@@ -3,7 +3,7 @@ import { Given, Then } from '@cucumber/cucumber';
 import { presente } from '../soporte/comprobar.ts';
 import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
 import { falloLaIa, peticionesDeRedactar } from '../soporte/movil-nube.ts';
-import { estadoRedactar, pedirBorradorDesdeElMovil } from '../soporte/movil-redactar.ts';
+import { pedirBorradorDesdeElMovil } from '../soporte/movil-redactar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { paginasConHuecos } from '../soporte/pdf.ts';
@@ -28,7 +28,7 @@ Then(
 );
 
 Then('la app no pide ningún borrador e indica que el máximo es de {int} páginas por borrador', (maximo: number) => {
-  const pedido = presente(estadoRedactar(mundo()).ultimoPedido, 'la respuesta al pedir el borrador');
+  const pedido = presente(mundo().movil.redactar.ultimoPedido, 'la respuesta al pedir el borrador');
   assert.ok(!pedido.ok, 'la app pidió el borrador');
   assert.equal(pedido.campo, 'hasta');
   assert.ok(pedido.motivo.includes(String(maximo)), `el rechazo no menciona el máximo de ${String(maximo)}`);
@@ -69,7 +69,7 @@ Given(
 Given(
   'que las páginas {int} y {int} de {texto} no tienen texto',
   (primera: number, segunda: number, documento: string) => {
-    const pdf = presente(estadoRedactar(mundo()).pdf, `el PDF «${documento}»`);
+    const pdf = presente(mundo().movil.redactar.pdf, `el PDF «${documento}»`);
     assert.equal(pdf.nombre, documento);
     pdf.paginas = paginasConHuecos(pdf.totalPaginas, [primera, segunda]);
   },

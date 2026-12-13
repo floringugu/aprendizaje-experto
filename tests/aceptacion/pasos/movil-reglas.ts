@@ -16,6 +16,7 @@ import { intentosEnLaCopia } from '../soporte/copia-del-progreso.ts';
 import { itemDePrueba } from '../soporte/escenario-material.ts';
 import { pedirCorreccionEnElMovil, prepararAbiertaDeMovil } from '../soporte/movil-abiertas.ts';
 import {
+  camposDePeticionDeCorregir,
   dejarPeticionEnLaNube,
   documentoDelMaterial,
   leerCopiaDeLaNube,
@@ -37,7 +38,6 @@ import {
 import type { Cuenta, Firestore } from '../soporte/movil-reglas.ts';
 import { mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
-import { soloFecha } from '../soporte/reloj.ts';
 
 // Pasos de MOVI-1: las reglas de seguridad de la nube (`firebase/firestore.rules`), probadas contra el emulador de Firestore.
 // También viven aquí los pasos de la copia de la nube y del material que comparten MOVI-1 y MOVI-5.
@@ -140,11 +140,10 @@ async function comprobarIntentosEnLaCopiaDeLaNube(cantidad: number, objetivo: st
 }
 
 Then('la copia del progreso de la nube tiene {int} intentos de {objetivo}', comprobarIntentosEnLaCopiaDeLaNube);
-Then('la copia del progreso de la nube sigue teniendo {int} intentos de {objetivo}', comprobarIntentosEnLaNube);
-
-function comprobarIntentosEnLaNube(cantidad: number, objetivo: string): Promise<void> {
-  return comprobarIntentosEnLaCopiaDeLaNube(cantidad, objetivo);
-}
+Then(
+  'la copia del progreso de la nube sigue teniendo {int} intentos de {objetivo}',
+  comprobarIntentosEnLaCopiaDeLaNube,
+);
 
 // --- MOVI-1.1 y MOVI-1.3: intentos que las reglas rechazan ---
 Given('que la petición de corregir {item} está en la cola de la IA, sin resultado', (item: string) => {
@@ -154,13 +153,7 @@ Given('que la petición de corregir {item} está en la cola de la IA, sin result
       id: ID_PETICION_I8,
       tipo: TIPO_CORREGIR,
       estado: ESTADO_PENDIENTE,
-      campos: {
-        dominio: actual.dominio,
-        item,
-        respuesta: 'Respuesta de la persona',
-        confianza: actual.confianza,
-        respondida: soloFecha(actual.reloj.ahora()),
-      },
+      campos: camposDePeticionDeCorregir(actual, item),
     }),
   );
 });

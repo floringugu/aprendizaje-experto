@@ -1,5 +1,6 @@
 import { Before, BeforeStep, setWorldConstructor } from '@cucumber/cucumber';
 import { abrirAplicacion, abrirAplicacionDelMovil, crearAplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
+import type { ContenidoDominio } from '../../../src/aplicacion/comun/contenido.ts';
 import type { DependenciasDelMovil } from '../../../src/aplicacion/movil/movil.ts';
 import type { Aplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
 import type { Dependencias } from '../../../src/aplicacion/comun/dependencias.ts';
@@ -88,8 +89,8 @@ export class Mundo {
   /** Los dobles de lo externo de MATE. El contenido aprobado es el que preparan los pasos. */
   readonly externos = new Externos(
     this.reloj,
-    (dominio) => this.contenidos.get(dominio)?.toContenido(),
-    () => [...this.contenidos.keys()],
+    (dominio) => this.contenidoAprobadoDelPc(dominio),
+    () => this.dominiosDelPc(),
   );
   // El estado propio de cada área, uno por línea y en orden alfabético. Un área nueva añade su fichero
   // `escenario-<área>.ts` y su línea aquí; lo que comparten los pasos de varias áreas queda arriba.
@@ -102,8 +103,8 @@ export class Mundo {
   readonly material = new EscenarioMaterial(DOMINIO_POR_DEFECTO);
   readonly movil = new EscenarioMovil(
     this.reloj,
-    (dominio) => this.contenidos.get(dominio)?.toContenido(),
-    () => [...this.contenidos.keys()],
+    (dominio) => this.contenidoAprobadoDelPc(dominio),
+    () => this.dominiosDelPc(),
   );
   readonly nombresEIconos = new EscenarioNombresEIconos();
   readonly pantallas = new EscenarioPantallas();
@@ -116,6 +117,14 @@ export class Mundo {
 
   constructor() {
     this.contenidos.set(DOMINIO_POR_DEFECTO, new BorradorContenido(DOMINIO_POR_DEFECTO));
+  }
+
+  private contenidoAprobadoDelPc(dominio: string): ContenidoDominio | undefined {
+    return this.contenidos.get(dominio)?.toContenido();
+  }
+
+  private dominiosDelPc(): readonly string[] {
+    return [...this.contenidos.keys()];
   }
 
   /** Contenido del dominio actual (o del indicado); se crea con los objetivos por defecto. */
@@ -163,7 +172,7 @@ export class Mundo {
     if (persona === PERSONA_PREPARADORA) {
       return aceptado(abrirAplicacion(this.dependenciasDe('preparador')));
     }
-    const app = aceptado(abrirAplicacionDelMovil(this.dependenciasDelMovil(this.movil.externosDe('movil'))));
+    const app = this.abrirLaApp();
     this.pantallas.app = app;
     return app;
   }
@@ -280,11 +289,17 @@ export class Mundo {
           }
           preparacion.accion();
         });
+        this.aplicarElInstanteDeclarado();
       } finally {
         this.preparando = false;
       }
     }
     return this.aplicacion();
+  }
+
+  /** El «ahora» del escenario: el que declaró «Dado que es el …» si aún no se ha aplicado, o el del reloj. */
+  ahoraDeclarado(): Date {
+    return this.movil.instanteActual ?? this.reloj.ahora();
   }
 
   /** Fija el reloj en el «ahora» que declaró el escenario con «Dado que es el …» y lo olvida. */

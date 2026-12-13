@@ -19,7 +19,6 @@ import {
   piezaDeLaRevisionDelMovil,
   decidirRevisionEnElMovil,
   encolarBorradorDevueltoAlMovil,
-  estadoRevisar,
   itemInicialDelMovil,
   sincronizarYComprobarItemEnElMovil,
 } from '../soporte/movil-revisar.ts';
@@ -63,7 +62,7 @@ Given(
   'que la petición de redactar {documento_para_dominio} devolvió al móvil estos ítems pendientes de {objetivo}:',
   ({ documento, dominio }: DocumentoEnDominio, objetivo: string, tabla: DataTable) => {
     const actual = mundo();
-    const estado = estadoRevisar(actual);
+    const estado = actual.movil.revisar;
     estado.itemsDelBorrador = tabla.hashes().map((fila) => {
       const id = presente(fila['ítem'], 'la columna «ítem»');
       return itemDePrueba(id, objetivo, leerFuente(fila['fuente'] ?? ''));
@@ -75,7 +74,7 @@ Given(
 Given(
   'que contenido\\/borradores\\/ficticio.json tiene esos mismos ítems pendientes de {objetivo}',
   (objetivo: string) => {
-    const estado = estadoRevisar(mundo());
+    const estado = mundo().movil.revisar;
     assert.ok(
       estado.itemsDelBorrador.every((item) => item.objetivo === objetivo),
       `los ítems del borrador no son de ${objetivo}`,
@@ -246,7 +245,7 @@ Then(
       revision.fichas.find((candidata) => candidata.id === item),
       `${item} en la revisión`,
     );
-    assert.equal(ficha.feedback, estadoRevisar(actual).feedbackInicialDe.get(item));
+    assert.equal(ficha.feedback, actual.movil.revisar.feedbackInicialDe.get(item));
   },
 );
 

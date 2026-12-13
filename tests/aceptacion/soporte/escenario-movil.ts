@@ -1,6 +1,8 @@
 import type { ContenidoDominio } from '../../../src/aplicacion/comun/contenido.ts';
+import type { EstadoDeSincronizacion } from '../../../src/aplicacion/movil/movil.ts';
 import type { Nube } from '../../../src/aplicacion/movil/nube.ts';
 import type { ServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
+import type { EstadoRedactarMovil, EstadoRevisarMovil, CorreccionEnEspera, SesionDeLasReglas } from './estado-movil.ts';
 import { Externos } from './externos.ts';
 import { NotificacionesDePrueba } from './notificaciones-de-prueba.ts';
 import { NubeEnMemoria } from './nube-en-memoria.ts';
@@ -33,7 +35,6 @@ export class EscenarioMovil {
   readonly clienteDelMovil = this.nube.cliente();
   /** El puerto `Nube` que recibe la app del móvil: el cliente en memoria, o `NubeDelEmulador` en MOVI-1. */
   nubeDelMovil: Nube = this.clienteDelMovil;
-  readonly clienteDelPreparador = this.nube.cliente();
   readonly clienteDelServicio = this.nube.cliente();
   readonly notificaciones = new NotificacionesDePrueba();
   readonly externosDelMovil: Externos;
@@ -45,6 +46,28 @@ export class EscenarioMovil {
   /** El servicio que ya se creó (aunque esté parado); `servicioEnMarcha` dice si está oyendo la cola. */
   servicio: ServicioDelPc | undefined;
   servicioEnMarcha = false;
+  // Lo que sigue es el estado que los pasos de MOVI guardan además de la app: vive y muere con el escenario, no en `WeakMap` de módulo.
+  /** El emulador de las reglas de seguridad, abierto solo en MOVI-1. */
+  reglas: SesionDeLasReglas | undefined;
+  /** Lo que mostraba la pantalla de sincronizar al abrirla y lo que devolvió la última sincronización (MOVI-5). */
+  sincronizacionVistaEnPantalla: EstadoDeSincronizacion | undefined;
+  ultimaSincronizacion: EstadoDeSincronizacion | undefined;
+  /** Cuántas veces se había corregido el ítem antes de dejar su petición en curso (MOVI-4). */
+  correccionesPrevias = 0;
+  /** Cuántos ítems de repaso de los avisos se han reservado ya: el siguiente se llama `R<n+1>` (MOVI-6). */
+  itemsDeRepasoReservados = 0;
+  /** La corrección de la IA que espera a que el escenario diga qué niveles llegan (MOVI-3.5) y cuántas peticiones había antes del reintento. */
+  correccionEnEspera: CorreccionEnEspera | undefined;
+  peticionesAntesDelReintento: number | undefined;
+  readonly redactar: EstadoRedactarMovil = { trozosAntesDelPedido: 0 };
+  readonly revisar: EstadoRevisarMovil = {
+    itemsDelBorrador: [],
+    borradorPreparado: false,
+    feedbackInicialDe: new Map(),
+  };
+  /** Lo que el PC tiene aprobado ahora: de ahí sale el material del móvil (hasta que se congela) y el del preparador. */
+  readonly contenidoDelPc: (dominio: string) => ContenidoDominio | undefined;
+  readonly dominiosDelPc: () => readonly string[];
   private congelado: ReadonlyMap<string, ContenidoDominio> | undefined;
 
   constructor(
@@ -52,24 +75,26 @@ export class EscenarioMovil {
     contenidoDelPc: (dominio: string) => ContenidoDominio | undefined,
     dominiosDelPc: () => readonly string[],
   ) {
+    this.contenidoDelPc = contenidoDelPc;
+    this.dominiosDelPc = dominiosDelPc;
     this.externosDelMovil = new Externos(
       reloj,
-      (dominio) => this.materialDelMovil(contenidoDelPc, dominiosDelPc).contenido(dominio),
-      () => this.materialDelMovil(contenidoDelPc, dominiosDelPc).dominios(),
+      (dominio) => this.materialDelMovil().contenido(dominio),
+      () => this.materialDelMovil().dominios(),
     );
     this.externosDelPreparador = new Externos(reloj, contenidoDelPc, dominiosDelPc);
   }
 
-  private materialDelMovil(
-    contenidoDelPc: (dominio: string) => ContenidoDominio | undefined,
-    dominiosDelPc: () => readonly string[],
-  ): { contenido: (dominio: string) => ContenidoDominio | undefined; dominios: () => readonly string[] } {
+  private materialDelMovil(): {
+    contenido: (dominio: string) => ContenidoDominio | undefined;
+    dominios: () => readonly string[];
+  } {
     if (!this.materialRecogido) {
       return { contenido: () => undefined, dominios: () => [] };
     }
     const congelado = this.congelado;
     return congelado === undefined
-      ? { contenido: contenidoDelPc, dominios: dominiosDelPc }
+      ? { contenido: this.contenidoDelPc, dominios: this.dominiosDelPc }
       : { contenido: (dominio) => congelado.get(dominio), dominios: () => [...congelado.keys()] };
   }
 
@@ -79,9 +104,9 @@ export class EscenarioMovil {
   }
 
   /** El móvil no tiene ningún material (MOVI-5.9, MOVI-4.5): ni el que recogió ni el que escribió al sincronizar. */
-  quitarElMaterial(dominios: readonly string[]): void {
+  quitarElMaterial(): void {
     this.materialRecogido = false;
-    ['dominios.json', ...dominios.map((dominio) => `contenido/${dominio}.json`)].forEach((ruta) => {
+    ['dominios.json', ...this.dominiosDelPc().map((dominio) => `contenido/${dominio}.json`)].forEach((ruta) => {
       this.externosDelMovil.ficheros.olvidar(ruta);
     });
   }

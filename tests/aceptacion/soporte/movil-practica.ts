@@ -1,6 +1,8 @@
 import type { Aplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
+import type { MaterialDelMovil } from '../../../src/aplicacion/movil/movil.ts';
 import type { Sesion } from '../../../src/aplicacion/comun/sesiones.ts';
 import { responder } from './acciones.ts';
+import { presente } from './comprobar.ts';
 import { leerCsv } from './csv.ts';
 import type { FilaCsv } from './csv.ts';
 import { PERSONA_DEL_PC } from './escenario-movil.ts';
@@ -17,6 +19,15 @@ const HORA_DEL_REPASO = '09:00:00';
 interface RepasosProgramados {
   readonly items: readonly string[];
   readonly fecha: string;
+}
+
+/** El material del dominio actual tal como lo tiene el móvil, sin tocar la nube. */
+export async function materialDelDominioEnElMovil(actual: Mundo): Promise<MaterialDelMovil> {
+  const app = await actual.listoAsincrono();
+  return presente(
+    app.consultarMaterialDelMovil().find((material) => material.dominio === actual.dominio),
+    `el material de «${actual.dominio}» en el móvil`,
+  );
 }
 
 /** SM-2 y el reloj en el día anterior a `fecha` a esa hora: el primer acierto de un ítem queda programado para `fecha`. */
