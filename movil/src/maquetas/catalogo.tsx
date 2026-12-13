@@ -2,6 +2,8 @@
 // en el índice y la pantalla. `docs/areas/MOVI/maquetas/index.md` lleva la misma lista con sus capturas.
 import type { ComponentType } from 'react';
 import * as base from './pantallas-base.tsx';
+import * as calibracion from './pantallas-calibracion.tsx';
+import * as experimento from './pantallas-experimento.tsx';
 import * as material from './pantallas-material.tsx';
 import * as practica from './pantallas-practica.tsx';
 
@@ -73,4 +75,50 @@ export const MAQUETAS: readonly Maqueta[] = [
     titulo: 'Revisión: la pieza ya se revisó en el PC',
     Pantalla: material.RevisionYaEnElPc,
   },
+  {
+    id: 'calibracion-siluetas',
+    titulo: 'Calibración (paso 2): las siluetas',
+    Pantalla: calibracion.CalibracionSiluetas,
+  },
+  {
+    id: 'calibracion-tarjetas',
+    titulo: 'Calibración (paso 2): las tarjetas',
+    Pantalla: calibracion.CalibracionTarjetas,
+  },
+  {
+    id: 'calibracion-tarjeta-abierta',
+    titulo: 'Calibración: la tarjeta abierta (hoja)',
+    Pantalla: calibracion.CalibracionTarjetaAbierta,
+  },
+  { id: 'ajustes-experimento', titulo: 'Ajustes: ofrece el experimento', Pantalla: experimento.AjustesExperimento },
+  {
+    id: 'experimento-elegir-objetivo',
+    titulo: 'Experimento: elegir el objetivo',
+    Pantalla: experimento.ExperimentoElegirObjetivo,
+  },
+  { id: 'experimento-sin-items', titulo: 'Experimento: faltan ítems', Pantalla: experimento.ExperimentoSinItems },
+  {
+    id: 'experimento-estudio-releer',
+    titulo: 'Experimento: estudio, mitad releída',
+    Pantalla: experimento.ExperimentoEstudioReleer,
+  },
+  {
+    id: 'experimento-estudio-recuperar',
+    titulo: 'Experimento: estudio, mitad recuperada',
+    Pantalla: experimento.ExperimentoEstudioRecuperar,
+  },
+  {
+    id: 'experimento-espera-la-prueba',
+    titulo: 'Experimento: espera a la fecha de la prueba',
+    Pantalla: experimento.ExperimentoEsperaLaPrueba,
+  },
+  { id: 'experimento-prueba-lista', titulo: 'Experimento: prueba lista', Pantalla: experimento.ExperimentoPruebaLista },
+  {
+    id: 'experimento-prueba-a-medias',
+    titulo: 'Experimento: prueba a medias',
+    Pantalla: experimento.ExperimentoPruebaAMedias,
+  },
+  { id: 'experimento-cancelar', titulo: 'Experimento: cancelar (hoja)', Pantalla: experimento.ExperimentoCancelar },
+  { id: 'experimento-prueba', titulo: 'Experimento: la prueba', Pantalla: experimento.ExperimentoPrueba },
+  { id: 'experimento-resultado', titulo: 'Experimento: el resultado', Pantalla: experimento.ExperimentoResultado },
 ];
