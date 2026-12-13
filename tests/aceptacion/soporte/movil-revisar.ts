@@ -13,34 +13,46 @@ import type { Mundo } from './mundo.ts';
 // Ayudas de MOVI-10: preparar el borrador que volvió de `redactar` al móvil, enseñar `RevisionEnElMovil` (que es una
 // `Revision` de MATE, así que valen los «Entonces» de MATE-3 y MATE-4) y enviar decisiones de revisión por la cola.
 
+const BYTES_DEL_PDF_DE_LOS_APUNTES = 20_000;
+
+/** Añade `documento` al material del PC y deja su PDF también en el móvil, para que pueda pedir el borrador. */
+async function prepararElPdfEnElPcYEnElMovil(actual: Mundo, documento: string, dominio: string): Promise<void> {
+  const pdf = pdfConPeso(actual.material.paginasDeLosApuntes(), BYTES_DEL_PDF_DE_LOS_APUNTES);
+  aceptado(await actual.aplicacion(PERSONA_DEL_PC).anadirMaterial({ dominio, nombre: documento, bytes: pdf }));
+  actual.aplicacion().guardarPdfEnElMovil({ nombre: documento, bytes: pdf });
+}
+
 /**
- * Deja `apuntes.pdf` añadido en el PC y ejecuta la petición de redactar desde el móvil con el servicio encendido un instante
- * para que tanto el borrador del PC como la revisión del móvil nazcan del contrato real entre el servicio y la app.
+ * Pide el borrador desde el móvil con el servicio encendido un instante (si no lo estaba) y recoge su resultado, para que
+ * tanto el borrador del PC como la revisión del móvil nazcan del contrato real entre el servicio y la app.
  */
-export function encolarBorradorDevueltoAlMovil(actual: Mundo, documento: string, dominio: string): void {
+async function pedirEsperarYRecogerElBorrador(actual: Mundo, documento: string, dominio: string): Promise<void> {
+  const app = actual.aplicacion();
+  const yaEstabaEnMarcha = actual.movil.servicioEnMarcha;
+  if (!yaEstabaEnMarcha) {
+    await arrancarElServicio(actual);
+  }
+  aceptado(await app.pedirBorradorEnElMovil({ dominio, documento, desde: 1, hasta: PAGINA_CITADA }));
+  await esperarAlServicioYRecoger(actual, app);
+  if (!yaEstabaEnMarcha) {
+    await apagarElServicio(actual);
+  }
+}
+
+/** Deja el borrador que redactó la IA en el PC y su revisión en el móvil, una sola vez por escenario. */
+export function dejarElBorradorRedactadoEnElMovil(actual: Mundo, documento: string, dominio: string): void {
   const estado = actual.movil.revisar;
   if (estado.borradorPreparado) {
     return;
   }
   estado.borradorPreparado = true;
   actual.prepararAsincrono(async () => {
-    const pdf = pdfConPeso(actual.material.paginasDeLosApuntes(), 20_000);
-    aceptado(await actual.aplicacion(PERSONA_DEL_PC).anadirMaterial({ dominio, nombre: documento, bytes: pdf }));
-    const app = actual.aplicacion();
-    app.guardarPdfEnElMovil({ nombre: documento, bytes: pdf });
+    await prepararElPdfEnElPcYEnElMovil(actual, documento, dominio);
     actual.externos.ia.respuesta = entregaDeLaIa(actual, { items: estado.itemsDelBorrador });
     estado.itemsDelBorrador.forEach((item) => {
       estado.feedbackInicialDe.set(item.id, item.feedback);
     });
-    const yaEstabaEnMarcha = actual.movil.servicioEnMarcha;
-    if (!yaEstabaEnMarcha) {
-      await arrancarElServicio(actual);
-    }
-    aceptado(await app.pedirBorradorEnElMovil({ dominio, documento, desde: 1, hasta: PAGINA_CITADA }));
-    await esperarAlServicioYRecoger(actual, app);
-    if (!yaEstabaEnMarcha) {
-      await apagarElServicio(actual);
-    }
+    await pedirEsperarYRecogerElBorrador(actual, documento, dominio);
     assert.deepEqual(
       idsDe(borradorEnDisco(actual)),
       estado.itemsDelBorrador.map((item) => item.id),
