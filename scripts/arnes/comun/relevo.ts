@@ -220,33 +220,64 @@ const APARTADOS_DE_RELEVO: readonly ApartadoDeRelevo[] = [
 const RANGO_FICHERO_LINEAS = /(?:^|[\s(`«"'[])(?:[\w.-]+\/[\w./-]+|[\w.-]+\.[a-zA-Z0-9]+|Makefile):\d+(?:-\d+)?/m;
 const HASH_COMMIT = /\b[0-9a-f]{7,40}\b/g;
 
+const CERCA_DE_CODIGO = /^\s*(?:```|~~~)/;
+const URL_HTTP = /https?:\/\/\S+/g;
+const SOLO_DIGITOS = /^\d+$/;
+
 function normalizarTitulo(texto: string): string {
   return texto
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+    .replace(/[*_`«»]/g, '')
+    .replace(/^\s*\d+[.):-]\s*/, '')
+    .toLowerCase()
+    .trim();
 }
 
-/** Reparte el texto Markdown por encabezados (`#`..`######`): cada entrada es título normalizado y su cuerpo. */
+interface SeccionAbierta {
+  readonly nivel: number;
+  readonly titulo: string;
+  readonly lineas: string[];
+}
+
+function abrirSeccion(
+  abiertas: SeccionAbierta[],
+  linea: string,
+  { nivel, titulo }: { readonly nivel: number; readonly titulo: string },
+): SeccionAbierta {
+  while ((abiertas.at(-1)?.nivel ?? 0) >= nivel) abiertas.pop();
+  for (const seccion of abiertas) seccion.lineas.push(linea);
+  const nueva: SeccionAbierta = { nivel, titulo: normalizarTitulo(titulo), lineas: [] };
+  abiertas.push(nueva);
+  return nueva;
+}
+
+/**
+ * Reparte el texto Markdown por encabezados (`#`..`######`) ignorando bloques cercados (```` ``` ```` / `~~~`).
+ * Cada sección conserva sus subencabezados de nivel mayor hasta el siguiente encabezado de nivel menor o igual.
+ */
 function seccionesDeLaNota(texto: string): { readonly titulo: string; readonly cuerpo: string }[] {
-  const resultado: { titulo: string; lineas: string[] }[] = [];
+  const todas: SeccionAbierta[] = [];
+  const abiertas: SeccionAbierta[] = [];
+  let enBloque = false;
   for (const linea of texto.split('\n')) {
-    const encabezado = /^#{1,6}\s+(.+?)\s*$/.exec(linea);
-    if (encabezado?.[1] !== undefined) {
-      resultado.push({ titulo: normalizarTitulo(encabezado[1]), lineas: [] });
+    if (CERCA_DE_CODIGO.test(linea)) enBloque = !enBloque;
+    const encabezado = enBloque ? null : /^(#{1,6})\s+(.+?)\s*$/.exec(linea);
+    if (encabezado?.[1] !== undefined && encabezado[2] !== undefined) {
+      todas.push(abrirSeccion(abiertas, linea, { nivel: encabezado[1].length, titulo: encabezado[2] }));
     } else {
-      resultado.at(-1)?.lineas.push(linea);
+      for (const seccion of abiertas) seccion.lineas.push(linea);
     }
   }
-  return resultado.map(({ titulo, lineas }) => ({ titulo, cuerpo: lineas.join('\n').trim() }));
+  return todas.map(({ titulo, lineas }) => ({ titulo, cuerpo: lineas.join('\n').trim() }));
 }
 
 function comprobarCommitsDeEstado(cuerpo: string, existeCommit: (hash: string) => boolean): string[] {
-  const hashes = [...new Set(cuerpo.match(HASH_COMMIT) ?? [])];
-  if (hashes.length === 0) return ['«Estado comprobado» no cita ningún commit'];
-  return hashes
-    .filter((hash) => !existeCommit(hash))
-    .map((hash) => `el commit ${hash} de «Estado comprobado» no existe`);
+  const candidatos = [...new Set(cuerpo.replace(URL_HTTP, '').match(HASH_COMMIT) ?? [])];
+  const validos = candidatos.filter((hash) => existeCommit(hash));
+  const inexistentes = candidatos.filter((hash) => !existeCommit(hash) && !SOLO_DIGITOS.test(hash));
+  if (validos.length === 0 && inexistentes.length === 0) return ['«Estado comprobado» no cita ningún commit'];
+  return inexistentes.map((hash) => `el commit ${hash} de «Estado comprobado» no existe`);
 }
 
 /**

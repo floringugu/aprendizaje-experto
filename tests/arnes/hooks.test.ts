@@ -196,4 +196,38 @@ describe('un hook de la carpeta principal en una conversación de carril', () =>
     expect(anotada).toMatchObject({ sesion: 'en-el-carril', resultado: 'relevo' });
     expect(anotada?.notaIncompleta).toBeUndefined();
   });
+
+  it('anotar-parada acepta [RELEVO] como completo si se arregla la nota tras el primer bloqueo', () => {
+    const { principal, carril } = principalConCarril();
+    const transcript = escribirTranscriptDeRelevo(principal);
+    const head = git(carril, ['rev-parse', '--short', 'HEAD']).salida.trim();
+    escribirFicheros(carril, { 'reports/relevo.md': '## Hecho\n\nIncompleta.\n' });
+
+    const primera = JSON.parse(
+      ejecutar(principal, 'anotar-parada', {
+        cwd: carril,
+        transcript_path: transcript,
+        last_assistant_message: 'Primer intento. [RELEVO]',
+      }),
+    ) as { decision?: string };
+    expect(primera.decision).toBe('block');
+
+    escribirFicheros(carril, { 'reports/relevo.md': notaCompleta(head) });
+    const segunda = JSON.parse(
+      ejecutar(principal, 'anotar-parada', {
+        cwd: carril,
+        transcript_path: transcript,
+        stop_hook_active: true,
+        last_assistant_message: 'Nota completada. [RELEVO]',
+      }),
+    ) as { decision?: string; systemMessage?: string };
+    expect(segunda.decision).toBeUndefined();
+    expect(segunda.systemMessage).not.toContain('incompleta');
+    const registro = leerRegistro(principal);
+    expect(registro).toEqual([
+      expect.objectContaining({ sesion: 'en-el-carril', resultado: 'relevo-bloqueo' }),
+      expect.objectContaining({ sesion: 'en-el-carril', resultado: 'relevo' }),
+    ]);
+    expect(registro[1]?.notaIncompleta).toBeUndefined();
+  });
 });

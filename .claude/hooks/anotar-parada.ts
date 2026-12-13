@@ -93,15 +93,12 @@ ejecutarHook('anotar-parada', async () => {
     return;
   }
   // Se mira después de la espera: con un subagente aún escribiendo, el relevo saldría a medias.
-  const registro = leerRegistro(RAIZ);
-  if (
-    ultimoMensaje.includes(MARCA_RELEVO) &&
-    tokens !== undefined &&
-    puedePasarElRelevo(tokens) &&
-    !relevoPasado(registro, datos.sesion)
-  ) {
-    gestionarRelevo(registro, entrada, { checkout, datos, tokens });
-    return;
+  if (ultimoMensaje.includes(MARCA_RELEVO) && tokens !== undefined && puedePasarElRelevo(tokens)) {
+    const registro = leerRegistro(RAIZ);
+    if (!relevoPasado(registro, datos.sesion)) {
+      gestionarRelevo(registro, entrada, { checkout, datos, tokens });
+      return;
+    }
   }
   anotarParada(RAIZ, { ...datos, resultado: hayCambiosSinCommitear(checkout) ? 'con-cambios' : 'sin-cambios' });
 });
