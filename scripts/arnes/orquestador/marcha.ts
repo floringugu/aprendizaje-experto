@@ -54,7 +54,7 @@ const TRAS_LA_CUENTA = 'La sesión se cortó por un fallo de la cuenta. Sigue co
 
 /**
  * La sesión que toca: una nueva, que empieza por leer el carril, o la misma, reanudada con una frase.
- * Una nueva puede llevar un `anexo` tras la petición: lo pone `lanzarSesion` al lanzarla, no las reglas.
+ * Una nueva puede llevar un `anexo` tras la petición: lo calcula siempre `conElEstadoDelRelevo` al lanzarla, no las reglas, y descarta el que ya trajera.
  */
 export type Siguiente =
   | { readonly tipo: 'nueva'; readonly anexo?: string | undefined }

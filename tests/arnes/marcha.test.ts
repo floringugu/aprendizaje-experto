@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { leerDiario } from '../../scripts/arnes/comun/diario-noche.ts';
 import { MODELOS } from '../../scripts/arnes/comun/tickets.ts';
@@ -9,6 +9,7 @@ import type { TicketPropio } from '../../scripts/arnes/orquestador/estado.ts';
 import {
   aplicar,
   argumentosDeLaSesion,
+  conElEstadoDelRelevo,
   PETICION,
   retirar,
   TRAS_EL_LIMITE,
@@ -20,6 +21,18 @@ import { commit, fusionarComoGitHub } from './origen.ts';
 import { directorioTemporal, escribirFicheros } from './temporal.ts';
 
 const OPCIONES = ['--effort', 'high', '--permission-mode', 'auto'];
+
+describe('conElEstadoDelRelevo', () => {
+  it('al lanzar, una sesión nueva lleva el estado y una reanudada no', () => {
+    const carril = directorioTemporal();
+    mkdirSync(`${carril}/reports`, { recursive: true });
+    writeFileSync(`${carril}/reports/relevo.md`, 'la nota\n');
+    const nueva = conElEstadoDelRelevo({ tipo: 'nueva' }, carril);
+    expect(nueva.tipo === 'nueva' ? nueva.anexo : undefined).toContain('la nota');
+    const reanudar = { tipo: 'reanudar', frase: 'sigue' } as const;
+    expect(conElEstadoDelRelevo(reanudar, carril)).toEqual(reanudar);
+  });
+});
 
 describe('argumentosDeLaSesion', () => {
   it('una sesión nueva lleva la petición, el modelo, el esfuerzo high y el modo auto', () => {

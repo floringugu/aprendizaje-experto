@@ -20,7 +20,7 @@ const LOG = ['log', '--oneline', `${RAMA_DE_ORIGEN}..HEAD`];
 const STATUS = ['status', '--short'];
 
 function textoDelPr(pr: PrDelCarril | undefined): string {
-  if (pr === undefined) return 'sin PR todavía.';
+  if (pr === undefined) return 'sin PR todavía, o gh no pudo leerlo (si lo necesitas, míralo con gh pr view).';
   const ci = { verde: 'en verde', rojo: `en rojo (${pr.rojas.join(', ')})`, pendiente: 'sin terminar' }[pr.ci];
   const fusion = pr.fusionAutomatica ? 'con la fusión automática activada' : 'sin la fusión automática';
   return `#${String(pr.numero)}, ${pr.estado}, CI ${ci}, ${fusion}.`;
@@ -29,7 +29,7 @@ function textoDelPr(pr: PrDelCarril | undefined): string {
 const MAXIMO_DE_LINEAS = 60;
 
 /** La salida de git recortada; si git falló lo dice, en vez de dejar un texto vacío que se lea como «sin nada». */
-function salidaRecortada({ codigo, salida, errores }: ResultadoGit): string {
+export function salidaRecortada({ codigo, salida, errores }: ResultadoGit): string {
   if (codigo !== 0) return `(no se pudo leer: ${errores.trim() || `git terminó con el código ${String(codigo)}`})`;
   const lineas = salida.trimEnd().split('\n');
   if (lineas.length <= MAXIMO_DE_LINEAS) return salida;
@@ -37,7 +37,7 @@ function salidaRecortada({ codigo, salida, errores }: ResultadoGit): string {
 }
 
 /** La parte de la petición que sigue a un relevo: la nota y el estado del carril. */
-export function peticionConElEstado({ nota, commits, cambios, pr }: EstadoDelCarril): string {
+export function textoDelEstado({ nota, commits, cambios, pr }: EstadoDelCarril): string {
   const conAvisoSiVacio = (texto: string, si: string): string => (texto.trim() === '' ? si : texto.trimEnd());
   return [
     'Sigues un carril tras un relevo. El programa ya ha leído esto por ti: no repitas git, gh ni make para saberlo (fíate de la nota).',
@@ -62,5 +62,5 @@ export function estadoTrasElRelevo(directorio: string): string | undefined {
   const nota = readFileSync(ruta, 'utf8');
   const commits = salidaRecortada(git(directorio, LOG));
   const cambios = salidaRecortada(git(directorio, STATUS));
-  return peticionConElEstado({ nota, commits, cambios, pr: prActual(directorio) });
+  return textoDelEstado({ nota, commits, cambios, pr: prActual(directorio) });
 }
