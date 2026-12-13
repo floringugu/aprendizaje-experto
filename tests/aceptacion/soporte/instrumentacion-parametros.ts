@@ -59,7 +59,8 @@ export function anotarLasFilasDe(mundo: Mundo, ficheros: readonly string[]): voi
 
 /**
  * Se mueve un valor (la retención objetivo, un salto hacia arriba) en un bucle semanal y, en otro posterior, se optimizan los
- * pesos de FSRS con los repasos mínimos para que el optimizador se ejecute.
+ * pesos de FSRS con los repasos mínimos para que el optimizador se ejecute. Después comprueba que cada ajuste dejó su fila en
+ * cambios_parametros.csv y en pesos_fsrs.csv.
  */
 export function moverUnValorYOptimizarLosPesos(mundo: Mundo): void {
   const partida = valorDeConfiguracion(mundo, RETENCION);
@@ -69,6 +70,10 @@ export function moverUnValorYOptimizarLosPesos(mundo: Mundo): void {
   // Registrar los repasos hace avanzar el reloj, así que el bucle que optimiza va un día después: el reloj solo avanza.
   const fecha = new Date(mundo.reloj.ahora().getTime() + MS_POR_DIA);
   optimizarPesos(mundo, { repasos, fecha });
+  // Sin esto el escenario pasaría en cuanto PLAN tenga impl, sin que INST escriba nada: el ajuste tiene que haber dejado su fila.
+  for (const fichero of ['cambios_parametros.csv', 'pesos_fsrs.csv']) {
+    assert.ok(lineasDe(exportarTexto(mundo, fichero)).length > 1, `${fichero} no tiene ninguna fila tras el ajuste`);
+  }
 }
 
 /** El fichero conserva las líneas que tenía antes, y en el mismo orden: lo registrado después va detrás. */
