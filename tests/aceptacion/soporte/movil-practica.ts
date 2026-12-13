@@ -19,13 +19,18 @@ interface RepasosProgramados {
   readonly fecha: string;
 }
 
+/** SM-2 y el reloj en el día anterior a `fecha` a esa hora: el primer acierto de un ítem queda programado para `fecha`. */
+export function ponerSm2EnElDiaAnterior(actual: Mundo, fecha: string, hora: string): void {
+  actual.establecerParametro('planificador_algoritmo', { principal: 'sm2', alternativa: 'fsrs' });
+  actual.reloj.fijar(new Date(instanteUtc(fecha, hora).getTime() - MS_POR_DIA));
+}
+
 /**
  * Deja un repaso programado para `fecha` de cada ítem, en el móvil y en el PC con los mismos datos: con SM-2 el primer acierto de
  * un ítem de tipo «hecho» lo programa para el día siguiente (PLAN-2.1), así que se responde el día anterior a las 09:00.
  */
 export function programarRepasosEnElMovilYEnElPc(actual: Mundo, repasos: RepasosProgramados): void {
-  actual.establecerParametro('planificador_algoritmo', { principal: 'sm2', alternativa: 'fsrs' });
-  actual.reloj.fijar(new Date(instanteUtc(repasos.fecha, HORA_DEL_REPASO).getTime() - MS_POR_DIA));
+  ponerSm2EnElDiaAnterior(actual, repasos.fecha, HORA_DEL_REPASO);
   [0, PERSONA_DEL_PC].forEach((persona) => {
     repasos.items.forEach((item) => {
       responder(actual, { item, correcta: true, persona });

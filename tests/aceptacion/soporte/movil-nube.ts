@@ -29,6 +29,20 @@ export function servicioDe(actual: Mundo): ServicioDelPc {
   return actual.movil.servicio;
 }
 
+/** Arranca el servicio del PC y lo anota como en marcha. */
+export async function arrancarElServicio(actual: Mundo): Promise<ServicioDelPc> {
+  const servicio = servicioDe(actual);
+  await servicio.arrancar();
+  actual.movil.servicioEnMarcha = true;
+  return servicio;
+}
+
+/** Apaga el servicio del PC: lo que llegue después espera en la cola. */
+export async function apagarElServicio(actual: Mundo): Promise<void> {
+  await servicioDe(actual).apagar();
+  actual.movil.servicioEnMarcha = false;
+}
+
 function comoPeticion(documento: DocumentoDeLaNube): PeticionDeLaNube {
   const { tipo, estado, creada, campos, resultado } = documento.campos as Omit<PeticionDeLaNube, 'id'>;
   return {

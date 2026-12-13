@@ -6,7 +6,7 @@ import { presente } from './comprobar.ts';
 import type { ItemDePrueba } from './contenido.ts';
 import { APUNTES, PAGINA_CITADA, borradorEnDisco, entregaDeLaIa, idsDe } from './escenario-material.ts';
 import { PERSONA_DEL_PC } from './escenario-movil.ts';
-import { servicioDe } from './movil-nube.ts';
+import { apagarElServicio, arrancarElServicio, servicioDe } from './movil-nube.ts';
 import { pdfConPeso } from './movil-redactar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
@@ -94,16 +94,13 @@ export function encolarBorradorDevueltoAlMovil(actual: Mundo, documento: string,
     estado.itemsDelBorrador.forEach((item) => {
       estado.feedbackInicialDe.set(item.id, item.feedback);
     });
-    const yaEstabaEnMarcha = actual.movil.servicio !== undefined;
-    const servicio = servicioDe(actual);
-    if (!yaEstabaEnMarcha) {
-      await servicio.arrancar();
-    }
+    const yaEstabaEnMarcha = actual.movil.servicioEnMarcha;
+    const servicio = yaEstabaEnMarcha ? servicioDe(actual) : await arrancarElServicio(actual);
     aceptado(await app.pedirBorradorEnElMovil({ dominio, documento, desde: 1, hasta: PAGINA_CITADA }));
     await servicio.esperarAReposo();
     await app.recogerResultados();
     if (!yaEstabaEnMarcha) {
-      await servicio.apagar();
+      await apagarElServicio(actual);
     }
     assert.deepEqual(
       idsDe(borradorEnDisco(actual)),

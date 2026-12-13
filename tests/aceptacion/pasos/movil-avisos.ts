@@ -68,13 +68,6 @@ function diasEntre(desde: string, hasta: string): string[] {
   return dias;
 }
 
-function aplicarInstanteActual(actual: Mundo): void {
-  if (actual.movil.instanteActual !== undefined) {
-    actual.reloj.fijar(actual.movil.instanteActual);
-    actual.movil.instanteActual = undefined;
-  }
-}
-
 // --- MOVI-6: apagados al principio, el permiso al encenderlos y la hora ---
 Then('los avisos están/siguen apagados', async () => {
   const app = await mundo().listoAsincrono();
@@ -181,7 +174,7 @@ Given('que hay {tramo_de_repasos} y hay un aviso programado para hoy', (tramo: T
   const actual = mundo();
   programarRepasosPara(actual, [tramo]);
   actual.preparar(() => {
-    aplicarInstanteActual(actual);
+    actual.aplicarElInstanteDeclarado();
     actual.aplicacion().recalcularAvisos();
     assert.equal(actual.movil.notificaciones.del(tramo.fecha, 'repasos').length, 1, 'falta el aviso inicial de hoy');
   });
@@ -278,7 +271,7 @@ Given('que el último bucle semanal se ejecutó el {fecha} y hay un aviso del bu
     const hoy = soloFecha(actual.movil.instanteActual ?? actual.reloj.ahora());
     actual.reloj.fijar(instanteUtc(fecha, '09:00:00'));
     cerrarBucleSemanal(actual, INTENCION_DE_PRUEBA);
-    aplicarInstanteActual(actual);
+    actual.aplicarElInstanteDeclarado();
     actual.aplicacion().recalcularAvisos();
     assert.equal(actual.movil.notificaciones.del(hoy, 'bucle').length, 1, 'falta el aviso inicial del bucle de hoy');
   });
