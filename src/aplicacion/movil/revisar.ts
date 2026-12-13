@@ -4,7 +4,7 @@ import type { Resultado } from '../comun/resultado.ts';
 // cada decisión sale como una petición de tipo `revisar`, que el servicio aplica sin la IA.
 
 /** Una pieza del borrador tal como la ve la persona en el móvil. */
-export interface PiezaEnElMovil {
+interface PiezaEnElMovil {
   readonly id: string;
   readonly objetivo: string;
   readonly enunciado: string;

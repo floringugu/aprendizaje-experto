@@ -3,7 +3,7 @@ import type { Resultado } from '../comun/resultado.ts';
 // Redactar material desde el móvil (MOVI-9): el PDF se queda en el móvil y pasa por la nube en trozos de menos de 1 MiB
 // con la petición de redactar. El servicio del PC lo añade al material del PC, redacta y devuelve el borrador.
 
-export interface PdfDelMovil {
+interface PdfDelMovil {
   readonly nombre: string;
   readonly bytes: Uint8Array;
 }
@@ -13,7 +13,7 @@ export type ResultadoDePedirBorrador =
   { readonly pedido: true } | { readonly pedido: false; readonly aviso: 'maximo_de_paginas'; readonly maximo: number };
 
 /** El borrador que volvió al móvil con el resultado de la petición: los objetivos y los ítems que trae. */
-export interface BorradorEnElMovil {
+interface BorradorEnElMovil {
   readonly objetivos: readonly { readonly id: string; readonly items: readonly string[] }[];
 }
 

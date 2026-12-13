@@ -37,7 +37,7 @@ export interface Notificaciones {
 }
 
 /** Lo que muestra «Ajustes» de los avisos (MOVI-6). */
-export interface AjustesDeAvisos {
+interface AjustesDeAvisos {
   readonly encendidos: boolean;
   /** `HH:MM`, si los avisos están encendidos. */
   readonly hora?: string;
