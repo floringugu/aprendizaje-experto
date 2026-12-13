@@ -32,7 +32,7 @@ import {
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { paginasConHuecos } from '../soporte/pdf.ts';
-import type { RangoDePaginas, Trozo } from '../soporte/tipos-de-parametro.ts';
+import type { RangoDePaginas, PaginasDeUnDocumento } from '../soporte/tipos-de-parametro.ts';
 
 // Pasos de MOVI-9: para redactar desde el móvil, el PDF pasa por la nube en trozos de menos de 1 MiB, el PC lo añade y
 // redacta, y el borrador vuelve al móvil.
@@ -68,15 +68,18 @@ Given(
 );
 
 // --- MOVI-9.1: pedir un borrador sube el PDF en trozos de menos de 1 MiB y lo deja en el móvil ---
-When('la persona pide en el móvil un borrador de {trozo} para {texto}', async (trozo: Trozo, dominio: string) => {
-  await pedirBorradorDesdeElMovil(mundo(), trozo, dominio);
-});
+When(
+  'la persona pide en el móvil un borrador de {trozo} para {texto}',
+  async (trozo: PaginasDeUnDocumento, dominio: string) => {
+    await pedirBorradorDesdeElMovil(mundo(), trozo, dominio);
+  },
+);
 
-When('la persona pide en el móvil un borrador de {trozo}', async (trozo: Trozo) => {
+When('la persona pide en el móvil un borrador de {trozo}', async (trozo: PaginasDeUnDocumento) => {
   await pedirBorradorDesdeElMovil(mundo(), trozo);
 });
 
-When('la persona vuelve a pedir en el móvil el borrador de {trozo}', async (trozo: Trozo) => {
+When('la persona vuelve a pedir en el móvil el borrador de {trozo}', async (trozo: PaginasDeUnDocumento) => {
   await pedirBorradorDesdeElMovil(mundo(), trozo);
 });
 
@@ -120,10 +123,13 @@ Then('el móvil sigue teniendo {texto}', async (documento: string) => {
 });
 
 // --- MOVI-9.2 y MOVI-9.3: el servicio junta los trozos, añade el documento, redacta y devuelve el borrador ---
-Given('que la persona pidió en el móvil un borrador de {trozo} para {texto}', (trozo: Trozo, dominio: string) => {
-  const actual = mundo();
-  actual.prepararAsincrono(() => pedirBorradorDesdeElMovil(actual, trozo, dominio));
-});
+Given(
+  'que la persona pidió en el móvil un borrador de {trozo} para {texto}',
+  (trozo: PaginasDeUnDocumento, dominio: string) => {
+    const actual = mundo();
+    actual.prepararAsincrono(() => pedirBorradorDesdeElMovil(actual, trozo, dominio));
+  },
+);
 
 Then(
   'el material de {texto} del PC incluye {texto}, con su texto, como si se hubiera añadido en el PC',
@@ -140,7 +146,7 @@ Then(
   },
 );
 
-Then('el servicio pide a la IA del PC el borrador de {trozo}', (trozo: Trozo) => {
+Then('el servicio pide a la IA del PC el borrador de {trozo}', (trozo: PaginasDeUnDocumento) => {
   const encontrada = mundo().externos.ia.peticiones.find(
     (peticion) =>
       peticion.documento === trozo.documento &&
@@ -155,7 +161,7 @@ Then('el servicio pide a la IA del PC el borrador de {trozo}', (trozo: Trozo) =>
 
 Given(
   'que la IA del PC redacta de {trozo} el objetivo {objetivo} y el ítem {item_de_objetivo}',
-  (trozo: Trozo, nuevoObjetivo: string, { item, objetivo }: ItemDeObjetivo) => {
+  (trozo: PaginasDeUnDocumento, nuevoObjetivo: string, { item, objetivo }: ItemDeObjetivo) => {
     const actual = mundo();
     const fuente = {
       documento: trozo.documento,

@@ -16,7 +16,7 @@ import {
   redactar,
 } from '../soporte/escenario-material.ts';
 import type { PeticionALaIa } from '../soporte/externos.ts';
-import type { Trozo } from '../soporte/tipos-de-parametro.ts';
+import type { PaginasDeUnDocumento } from '../soporte/tipos-de-parametro.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 
@@ -59,7 +59,7 @@ Then('la petición a la IA lleva un PDF con las {int} páginas de {texto}', (tot
   comprobarPaginasDelPdf(peticionALaIa().pdf, 1, total);
 });
 
-Then('la petición a la IA lleva un PDF con solo {trozo}', ({ desde, hasta, documento }: Trozo) => {
+Then('la petición a la IA lleva un PDF con solo {trozo}', ({ desde, hasta, documento }: PaginasDeUnDocumento) => {
   assert.equal(peticionALaIa().documento, documento);
   comprobarPaginasDelPdf(peticionALaIa().pdf, desde, hasta);
 });
@@ -77,7 +77,7 @@ Then('la petición lleva el texto de esas páginas y no el de las demás', () =>
   }
 });
 
-Then('la petición dice que son {trozo}', ({ desde, hasta, documento }: Trozo) => {
+Then('la petición dice que son {trozo}', ({ desde, hasta, documento }: PaginasDeUnDocumento) => {
   const peticion = peticionALaIa();
   assert.equal(peticion.documento, documento);
   assert.deepEqual(peticion.paginas, { desde, hasta });
@@ -97,14 +97,14 @@ Then('la petición a la IA lleva un PDF y el texto {texto}, con {texto} delante'
 // --- Pedir el borrador de un trozo ----------------------------------------------------------------------
 
 /** Pide el borrador de las páginas `desde` a `hasta` de un documento y deja lo que responde la aplicación. */
-async function redactarTrozo(actual: Mundo, { documento, desde, hasta }: Trozo): Promise<void> {
+async function redactarTrozo(actual: Mundo, { documento, desde, hasta }: PaginasDeUnDocumento): Promise<void> {
   actual.material.trozoPedido = { documento, desde, hasta };
   // Una variable y no un literal, para que valga antes y después de que la petición declare `desde` y `hasta`.
   const peticion = { dominio: actual.dominio, documento, desde, hasta };
   actual.material.redaccion = await actual.aplicacion().redactarBorrador(peticion);
 }
 
-When('la persona pide un borrador a partir de {trozo}', async (trozo: Trozo) => {
+When('la persona pide un borrador a partir de {trozo}', async (trozo: PaginasDeUnDocumento) => {
   await redactarTrozo(mundo(), trozo);
 });
 
@@ -122,7 +122,7 @@ Given('que el navegador no ejecuta JavaScript', () => {
 
 When(
   'la persona pide más problemas reservados de {objetivo} a partir de {trozo}',
-  async (objetivo: string, trozo: Trozo) => {
+  async (objetivo: string, trozo: PaginasDeUnDocumento) => {
     const actual = mundo();
     const { documento, desde, hasta } = trozo;
     actual.material.trozoPedido = trozo;
@@ -163,7 +163,7 @@ Then('la aplicación no hace ninguna petición a la IA', () => {
 // --- Lo que entrega la IA ---------------------------------------------------------------------------------
 
 /** La IA entrega un borrador con un ítem de O1 que cita la primera página del trozo, y la persona pide ese trozo. */
-async function redactarEntregando(actual: Mundo, trozo: Trozo): Promise<void> {
+async function redactarEntregando(actual: Mundo, trozo: PaginasDeUnDocumento): Promise<void> {
   const { documento, desde } = trozo;
   const id = `I${String(100 + actual.externos.ia.peticiones.length)}`;
   const fuente = { documento, lugar: `página ${String(desde)}`, fragmento: `Texto de la página ${String(desde)}.` };
@@ -211,7 +211,7 @@ Given(/^que la IA configurada (falla|no entrega nada en 10 minutos)$/, (fallo: s
 
 When(
   'la IA configurada redacta a partir de {trozo} un borrador con un ítem de O1, que cita la página {int}',
-  async (trozo: Trozo, pagina: number) => {
+  async (trozo: PaginasDeUnDocumento, pagina: number) => {
     const actual = mundo();
     const { documento } = trozo;
     const lineas = presente(actual.material.paginasDe.get(documento)?.[pagina - 1], `la página ${String(pagina)}`);
