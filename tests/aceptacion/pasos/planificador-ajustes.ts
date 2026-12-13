@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { Given, Then } from '@cucumber/cucumber';
+import { Given, Then, When } from '@cucumber/cucumber';
 import type { LineaDeParametro, ParametroAjustable } from '../../../src/aplicacion/plan/parametros-adaptativos.ts';
+import { ejecutarBucleSemanal } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
-import { plan } from '../soporte/experimento.ts';
 import { conAridad } from '../soporte/aridad.ts';
 import { mundo } from '../soporte/mundo.ts';
 import { PARAMETROS_AJUSTABLES, parametroDeHorizonte } from '../soporte/parametros-ajustables.ts';
@@ -15,6 +15,7 @@ import {
   seccionDeParametros,
 } from '../soporte/planificador-parametros.ts';
 import { repartirPruebas } from '../soporte/pruebas-para-mover.ts';
+import { iniciarSesionDePractica } from '../soporte/sesion.ts';
 
 // Pasos de PLAN-9: «Ajustes» enseña qué parámetro se ha movido, desde qué valor y con cuántos datos. El «Entonces ve {texto}»
 // de PLAN-9.1 y PLAN-9.2 es el de CALI-7, que mira la sección de parámetros mientras el escenario diga que la persona la ve
@@ -107,7 +108,7 @@ Then('ninguno aparece como movido', () => {
   const { parametros, pesos } = seccionDeParametros(mundo());
   const movidos = parametros.filter((linea) => linea.movido).map((linea) => linea.parametro);
   assert.deepEqual(movidos, [], 'Parámetros que «Ajustes» enseña como movidos');
-  assert.equal(pesos.movido, false, 'Los pesos de FSRS aparecen como movidos');
+  assert.equal(pesos.optimizacion, undefined, 'Los pesos de FSRS aparecen como movidos');
 });
 
 // --- PLAN-9.4: los parámetros de medida no se ajustan --------------------------------------------------------------
@@ -157,10 +158,18 @@ Given(
   },
 );
 
+When('abre la pantalla «Hoy», hace una sesión de práctica y se ejecuta el bucle semanal', () => {
+  const actual = mundo();
+  const hoy = modeloDePantalla(actual, { nombre: 'hoy' });
+  const sesion = iniciarSesionDePractica(actual);
+  ejecutarBucleSemanal(actual);
+  actual.planificador.vistas.push(hoy, sesion, actual.bucle.resultado);
+});
+
 Then(
   'ni «Hoy», ni la sesión de práctica, ni ningún paso del bucle semanal mencionan el ajuste de los parámetros',
   () => {
-    const vistas = plan(mundo()).vistas;
+    const { vistas } = mundo().planificador;
     assert.equal(vistas.length, MIRADAS.length, 'Faltan pantallas por mirar');
     vistas.forEach((vista, posicion) => {
       assert.doesNotMatch(JSON.stringify(vista), MENCION_DEL_AJUSTE, `${MIRADAS[posicion] ?? ''} menciona el ajuste`);

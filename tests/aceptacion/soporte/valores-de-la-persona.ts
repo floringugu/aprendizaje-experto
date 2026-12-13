@@ -1,13 +1,7 @@
 import type { ParametroAjustable } from '../../../src/aplicacion/comun/puertos.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
-import {
-  fijarRangoDeConfiguracion,
-  fijarSaltoDeConfiguracion,
-  fijarValorDeConfiguracion,
-  horizontePorDefecto,
-  valorDeConfiguracion,
-} from './parametros-ajustables.ts';
+import { fijarValorDeConfiguracion, horizontePorDefecto, valorDeConfiguracion } from './parametros-ajustables.ts';
 
 // Lo que un escenario dice de los valores de la persona: cuál es el actual, cuánto salta, hasta dónde llega y a qué valor le
 // toca a un objetivo. Son las funciones de preparación de PLAN-5 a PLAN-9, y las llama también INST-5.
@@ -31,19 +25,6 @@ export function fijarValorActual(mundo: Mundo, peticion: { parametro: ParametroA
   }
   fijarValorDeConfiguracion(mundo, peticion);
   mundo.planificador.actuales.set(peticion.parametro, peticion.valor);
-}
-
-/** El salto del parámetro es `salto` (el de la fracción, una parte de la anchura de su rango: la que da ese salto). */
-export function fijarSalto(mundo: Mundo, peticion: { parametro: ParametroAjustable; salto: number }): void {
-  fijarSaltoDeConfiguracion(mundo, peticion);
-}
-
-/** El rango del parámetro es de `minimo` a `maximo`. */
-export function fijarRango(
-  mundo: Mundo,
-  peticion: { parametro: ParametroAjustable; minimo: number; maximo: number },
-): void {
-  fijarRangoDeConfiguracion(mundo, peticion);
 }
 
 /**

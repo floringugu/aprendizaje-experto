@@ -11,7 +11,6 @@ import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 // preparación: las llaman los pasos de PLAN-8 y también INST-5.
 
 const SEGUNDO_MS = 1000;
-/** Segundos de más antes de la optimización, para que ningún repaso caiga después de ella. */
 
 /** Las respuestas que la persona da a hechos: cuántas son primeros intentos y cuántos de ellos se reintentan en la sesión. */
 interface PeticionDeRepasos {

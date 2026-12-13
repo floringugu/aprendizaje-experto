@@ -4,7 +4,7 @@ import type { ParametroAjustable, PruebasDeUnValor } from '../../../src/aplicaci
 import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 import { siguienteRepaso } from '../soporte/acciones.ts';
 import { ejecutarYTerminarElBucle, esperarAlSiguienteBucle, terminarElBucle } from '../soporte/bucle-de-parametros.ts';
-import { esperarCasiIgual, presente } from '../soporte/comprobar.ts';
+import { esCasiIgual, esperarCasiIgual, presente } from '../soporte/comprobar.ts';
 import { mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import {
@@ -31,7 +31,6 @@ import { actualDe } from '../soporte/valores-de-la-persona.ts';
 const RETENCION = 'retencion_objetivo_fsrs';
 const PASOS = 'pasos_retirados_por_ajuste';
 const MINIMO_DE_PRUEBAS = 'minimo_pruebas_por_brazo';
-const TOLERANCIA = 1e-9;
 const CONTEXTO_DE_TRANSFERENCIA = 'transferencia';
 
 // --- Las pruebas de cada valor ------------------------------------------------------------------------------
@@ -183,7 +182,7 @@ Then('la retención {decimal} no se asigna a ningún objetivo', (valor: number) 
     .filter((sorteo) => sorteo.parametro === RETENCION)
     .flatMap((sorteo) => [...sorteo.valores, sorteo.elegido]);
   assert.ok(
-    !ofrecidos.some((ofrecido) => Math.abs(ofrecido - valor) < TOLERANCIA),
+    !ofrecidos.some((ofrecido) => esCasiIgual(ofrecido, valor)),
     `La retención ${String(valor)} se ofreció o se asignó, y está fuera del rango`,
   );
 });

@@ -13,13 +13,12 @@ import {
   registrarRepasos,
   ultimaOptimizacion,
 } from '../soporte/planificador-parametros.ts';
+import { PESOS_DE_FSRS } from '../soporte/planificador.ts';
 import { pesosQueUsaFsrs } from '../soporte/pesos-de-fsrs.ts';
 
 // Pasos de PLAN-8: los pesos de FSRS se optimizan con los repasos de la persona. Registrar repasos y optimizar son «Dado» de
 // la cola de preparación; lo que mira el «Entonces» es cuántas veces se ejecutó el optimizador desde que el escenario lo
 // anotó (`ejecucionesAntes`), con qué repasos, y qué pesos recibe FSRS y enseña «Ajustes».
-
-const PESOS_DE_FSRS = 21;
 
 // --- La configuración y los repasos de la persona ------------------------------------------------------------
 

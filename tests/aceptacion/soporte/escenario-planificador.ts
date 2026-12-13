@@ -1,4 +1,7 @@
-import type { ParametroAjustable } from '../../../src/aplicacion/comun/puertos.ts';
+import type {
+  AsignacionesDeObjetivo,
+  ParametroAjustable,
+} from '../../../src/aplicacion/plan/parametros-adaptativos.ts';
 
 /** Lo anotado hasta ahora de un valor de un parámetro: las pruebas de retención, los ítems que miden y los que acertaron. */
 export interface TotalesDeUnValor {
@@ -57,7 +60,9 @@ export class EscenarioPlanificador {
   problemaDeComprobacion: string | undefined;
 
   /** Lo que se asignó a cada objetivo, por persona (PLAN-6.4). */
-  asignaciones: Record<string, Partial<Record<ParametroAjustable, number>>>[] = [];
+  asignaciones: Record<string, AsignacionesDeObjetivo>[] = [];
+  /** Pantallas consultadas en PLAN-9.5 («Hoy», sesión de práctica y bucle semanal). */
+  vistas: unknown[] = [];
   /** Los objetivos que el escenario creó para sortear 30 veces (PLAN-6.5). */
   objetivosSorteados: readonly string[] = [];
   /** El instante en que la persona respondió por última vez el problema que se mira (PLAN-6.7). */

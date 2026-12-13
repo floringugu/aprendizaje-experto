@@ -1,5 +1,6 @@
 import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 import type { ParametroAjustable } from '../../../src/aplicacion/comun/puertos.ts';
+import { esCasiIgual } from './comprobar.ts';
 import type { Mundo } from './mundo.ts';
 
 // Los cuatro parámetros que se ajustan a cada persona (PLAN-5) y dónde los guarda config/parametros/: el valor de partida,
@@ -8,7 +9,6 @@ import type { Mundo } from './mundo.ts';
 /** Cuántos decimales distinguen dos valores: 0,0125 es el más fino que sortea el planificador. */
 const DECIMALES = 4;
 const POTENCIA = 10 ** DECIMALES;
-const TOLERANCIA = 1e-9;
 /** Decimales con los que se guarda la parte de la anchura del rango que vale un salto de la fracción. */
 const DECIMALES_DEL_SALTO = 6;
 
@@ -211,5 +211,7 @@ export function valoresComparados(
   const [minimo, maximo] = rangoDeConfiguracion(mundo, parametro);
   return [actual - salto, actual, actual + salto]
     .map(redondear)
-    .filter((valor) => valor >= minimo - TOLERANCIA && valor <= maximo + TOLERANCIA);
+    .filter(
+      (valor) => (valor >= minimo || esCasiIgual(valor, minimo)) && (valor <= maximo || esCasiIgual(valor, maximo)),
+    );
 }

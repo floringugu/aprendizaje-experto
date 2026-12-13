@@ -88,6 +88,8 @@ export interface OptimizadorFsrs {
    * aplicación, que entonces conserva los anteriores (PLAN-8.6).
    */
   optimizar(repasos: readonly RepasoParaOptimizar[]): readonly number[];
+  /** Los 21 pesos por defecto de la librería de FSRS, para comparar y exportar la primera optimización (PLAN-8.5, INST-5.3). */
+  pesosPorDefecto(): readonly number[];
 }
 
 /**

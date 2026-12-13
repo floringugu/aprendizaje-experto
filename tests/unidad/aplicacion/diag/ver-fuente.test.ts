@@ -67,7 +67,7 @@ function dependenciasDe(ficheros: Ficheros): Dependencias {
     direccion: 'http://192.168.1.20:3000',
     planificadorFsrs: { programar: noSeUsa, recalcular: noSeUsa },
     sorteo: { elegir: noSeUsa },
-    optimizadorFsrs: { optimizar: noSeUsa },
+    optimizadorFsrs: { optimizar: noSeUsa, pesosPorDefecto: noSeUsa },
     ficheros,
     leerIa: () => undefined,
     leerIaDeExamenes: () => undefined,

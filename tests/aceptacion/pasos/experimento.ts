@@ -60,24 +60,13 @@ Given('que la persona nunca ha empezado el experimento', () => {
   mundo().contenido().asegurarItemsPorObjetivo(ITEMS_PARA_LA_SESION);
 });
 
-function mirarHoyPracticarYEjecutarElBucle(): void {
+When('en la app del móvil abre la pantalla «Hoy», hace una sesión de práctica y se ejecuta el bucle semanal', () => {
   const actual = mundo();
   const datos = plan(actual);
   datos.vistas.push(abrirEnLaApp(actual, 'hoy'), iniciarSesionDePractica(actual));
   ejecutarBucleSemanal(actual);
   datos.vistas.push(actual.bucle.resultado);
-}
-
-// El texto sin «en la app del móvil» sigue en `planificador.feature`; el experimento es solo de la app (PANT-1.3).
-When(
-  'abre la pantalla «Hoy», hace una sesión de práctica y se ejecuta el bucle semanal',
-  mirarHoyPracticarYEjecutarElBucle,
-);
-
-When(
-  'en la app del móvil abre la pantalla «Hoy», hace una sesión de práctica y se ejecuta el bucle semanal',
-  mirarHoyPracticarYEjecutarElBucle,
-);
+});
 
 When('abre la pantalla {texto} de la app del móvil', (nombre: string) => {
   const actual = mundo();

@@ -3,10 +3,15 @@ import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
 
 const TOLERANCIA = 1e-9;
 
+/** Si dos números decimales coinciden dentro del margen de coma flotante. */
+export function esCasiIgual(un: number, otro: number): boolean {
+  return Math.abs(un - otro) < TOLERANCIA;
+}
+
 /** Compara dos números decimales (fracciones, puntos) sin que los redondeos de coma flotante estorben. */
 export function esperarCasiIgual(real: number | undefined, esperado: number, queSeMide: string): void {
   assert.ok(
-    real !== undefined && Math.abs(real - esperado) < TOLERANCIA,
+    real !== undefined && esCasiIgual(real, esperado),
     `${queSeMide}: se esperaba ${String(esperado)} y la aplicación da ${String(real)}`,
   );
 }

@@ -47,8 +47,8 @@ export interface OptimizacionDePesos {
   readonly fecha: Date;
   /** Cuántos repasos recibió el optimizador: los primeros intentos de cada sesión (PLAN-8.4). */
   readonly repasos: number;
-  /** Los pesos que usaba FSRS antes, o `undefined` si eran los de la librería. */
-  readonly antes: readonly number[] | undefined;
+  /** Los 21 pesos que usaba FSRS antes (los de la librería en la primera optimización). */
+  readonly antes: readonly number[];
   /** Lo que devolvió el optimizador, aunque no fuera válido. */
   readonly despues: readonly number[];
   /** `false` si no eran 21 pesos válidos y se conservaron los anteriores (PLAN-8.6). */
@@ -94,9 +94,7 @@ export interface PesoComparado {
 export interface LineaDePesos {
   /** «Pesos de FSRS». */
   readonly titulo: string;
-  /** `false` mientras valgan los de la librería. */
-  readonly movido: boolean;
-  /** La última optimización aplicada, o `undefined` si no hay ninguna. */
+  /** La última optimización aplicada, o `undefined` si todavía valen los pesos de la librería. */
   readonly optimizacion:
     | {
         /** `AAAA-MM-DD`. */
@@ -117,6 +115,15 @@ export interface SeccionDeParametros {
   readonly pesos: LineaDePesos;
 }
 
+/** Qué objetivo se consulta para ver qué valores de los parámetros tiene asignados (PLAN-6). */
+interface PeticionDeAsignaciones {
+  readonly dominio: string;
+  readonly objetivo: string;
+}
+
+/** Los valores asignados a un objetivo: solo los de los parámetros que usa (PLAN-6.2). */
+export type AsignacionesDeObjetivo = Partial<Readonly<Record<ParametroAjustable, number>>>;
+
 export interface CasosDeParametros {
   /** Cómo están los parámetros ajustables y los pesos de FSRS de la persona (PLAN-5 a PLAN-8). */
   consultarParametros(): Resultado<ParametrosDeLaPersona>;
@@ -125,10 +132,7 @@ export interface CasosDeParametros {
    * (una por horizonte practicado, PLAN-6.9), la retención objetivo si tiene hechos y el ritmo si tiene ejemplos resueltos. Un
    * objetivo que aún no se ha practicado no tiene ninguno. Rechaza un dominio o un objetivo que no existen.
    */
-  consultarAsignaciones(peticion: {
-    readonly dominio: string;
-    readonly objetivo: string;
-  }): Resultado<Partial<Readonly<Record<ParametroAjustable, number>>>>;
+  consultarAsignaciones(peticion: PeticionDeAsignaciones): Resultado<AsignacionesDeObjetivo>;
   /** La sección de los parámetros que enseña «Ajustes» (PLAN-9): solo ahí, y no en «Hoy», las sesiones ni el bucle. */
   consultarAjustesDeParametros(): Resultado<SeccionDeParametros>;
 }

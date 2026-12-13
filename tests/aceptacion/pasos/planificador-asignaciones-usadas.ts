@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
+import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
 import type { ParametroAjustable } from '../../../src/aplicacion/comun/puertos.ts';
 import type { NombreDePantalla } from '../../../src/aplicacion/pant/pantallas.ts';
 import {
@@ -19,6 +20,7 @@ import { modeloDePantalla } from '../soporte/pantalla-abierta.ts';
 import { parametroDeHorizonte } from '../soporte/parametros-ajustables.ts';
 import {
   MENCION_DEL_AJUSTE,
+  estadoDeUnParametro,
   fijarSalto,
   fijarValorActual,
   forzarValor,
@@ -26,6 +28,7 @@ import {
   seccionDeParametros,
 } from '../soporte/planificador-parametros.ts';
 import { practicarPorPrimeraVez } from '../soporte/pruebas-de-retencion.ts';
+import { hastaMinutos } from '../soporte/reloj.ts';
 import { elegirHorizonteDelDominio } from '../soporte/valores-de-la-persona.ts';
 
 // Pasos de PLAN-6 sobre lo que ya tiene asignado un objetivo: lo que ve la persona (PLAN-6.6), que lo conserva (PLAN-6.7), que
@@ -33,7 +36,6 @@ import { elegirHorizonteDelDominio } from '../soporte/valores-de-la-persona.ts';
 
 /** Las pantallas de estudio: donde la persona practica y ve su progreso. */
 const PANTALLAS_DE_ESTUDIO: readonly NombreDePantalla[] = ['hoy', 'practica', 'progreso'];
-const UN_MINUTO_MS = 60_000;
 
 // --- PLAN-6.6: la persona no elige a qué valor le ha tocado cada objetivo --------------------------------
 
@@ -112,9 +114,8 @@ Given('que después la fracción actual de la persona sube a {decimal}', (hasta:
 
 /** Cuántos fallos hacen falta para que el objetivo pierda el dominio, con el umbral de la configuración. */
 function fallosParaPerder(actual: Mundo, objetivo: string): number {
-  const umbral = actual.parametros['umbral_dominio']?.valor;
-  assert.equal(typeof umbral, 'number', 'umbral_dominio tiene que ser un número');
-  return fallosParaPerderElDominio(actual.contenido().itemsDe(objetivo).length, umbral as number);
+  const umbral = parametroNumerico(actual.parametros, 'umbral_dominio');
+  return fallosParaPerderElDominio(actual.contenido().itemsDe(objetivo).length, umbral);
 }
 
 When('{objetivo} pierde el dominio y lo recupera', (objetivo: string) => {
@@ -160,15 +161,15 @@ Given('que la persona ha elegido el horizonte de {horizonte}', (horizonte: strin
   });
 });
 
-/** El minuto en que cae el instante: el repaso de una fracción de día se redondea a minutos. */
-function enMinutos(instante: Date): number {
-  return Math.floor(instante.getTime() / UN_MINUTO_MS);
-}
-
-Then('no el {instante} que daría la fracción actual de {decimal}', (instante: Date) => {
+Then('no el {instante} que daría la fracción actual de {decimal}', (instante: Date, fraccionActual: number) => {
   const actual = mundo();
+  esperarCasiIgual(
+    estadoDeUnParametro(actual, 'fraccion_1_semana').actual,
+    fraccionActual,
+    'fracción actual de 1 semana',
+  );
   const repaso = siguienteRepaso(actual, problemaDeComprobacion(actual));
-  assert.notEqual(enMinutos(repaso), enMinutos(instante), 'El repaso cae donde lo pondría la fracción actual');
+  assert.notEqual(hastaMinutos(repaso), hastaMinutos(instante), 'El repaso cae donde lo pondría la fracción actual');
 });
 
 // --- PLAN-6.9: al cambiar de horizonte, el objetivo recibe una fracción del horizonte nuevo -----------------

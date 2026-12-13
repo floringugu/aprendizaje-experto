@@ -164,9 +164,7 @@ Then(
 
 /** Las pruebas por valor que dijo el paso anterior del escenario. */
 function pruebasDelEscenario(actual: Mundo): number {
-  const pruebas = actual.planificador.pruebasPorValor;
-  assert.ok(pruebas !== undefined, 'Antes hay que decir cuántas pruebas tiene cada valor');
-  return pruebas;
+  return presente(actual.planificador.pruebasPorValor, 'cuántas pruebas tiene cada valor');
 }
 
 Given('que cada valor de cada parámetro ajustable tiene más pruebas de retención que las mínimas', () => {
@@ -231,9 +229,7 @@ When('se lee el parámetro {texto} de la configuración', (nombre: string) => {
 });
 
 function parametroLeido(actual: Mundo): string {
-  const nombre = actual.planificador.parametroLeido;
-  assert.ok(nombre !== undefined, 'Antes hay que leer un parámetro de la configuración');
-  return nombre;
+  return presente(actual.planificador.parametroLeido, 'el parámetro leído de la configuración');
 }
 
 Then('vale {decimal}', (esperado: number) => {
@@ -266,6 +262,7 @@ Given(
     const actual = mundo();
     actual.preparar(() => {
       for (const dominio of dominios) {
+        actual.contenido(dominio);
         actual.terminarDiagnosticoSinItems(0, dominio);
         aceptado(actual.aplicacion().elegirHorizonte({ dominio, horizonte }));
       }
@@ -321,8 +318,7 @@ Given(
   'que con {decimal} el acierto de práctica es del {fraccion} y el de retención, del {fraccion}',
   (valor: number, practica: number, retencion: number) => {
     const actual = mundo();
-    const parametro = actual.planificador.parametroConPruebas;
-    assert.ok(parametro !== undefined, 'Antes hay que decir de qué parámetro son las pruebas');
+    const parametro = presente(actual.planificador.parametroConPruebas, 'el parámetro cuyas pruebas se cuentan');
     const pruebas = pruebasDelEscenario(actual);
     actual.preparar(() => {
       anotarPruebas(actual, { parametro, valor, pruebas, acierto: retencion, aciertoDePractica: practica });

@@ -8,5 +8,5 @@ export function crearSorteoAlAzar(): SorteoDeValores {
 
 /** El optimizador de los pesos de FSRS de la librería (PLAN-8): aún sin implementar. */
 export function crearOptimizadorFsrs(): OptimizadorFsrs {
-  return { optimizar: sinImplementar };
+  return { optimizar: sinImplementar, pesosPorDefecto: sinImplementar };
 }
