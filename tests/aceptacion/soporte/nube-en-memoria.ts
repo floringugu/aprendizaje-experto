@@ -25,8 +25,6 @@ function esDeLaColeccion(ruta: string, coleccion: string): boolean {
 export class NubeEnMemoria {
   private readonly documentos = new Map<string, Datos>();
   private readonly oyentes: Oyente[] = [];
-  /** Cuántos lotes se han aplicado: para comprobar que una petición no se manda dos veces. */
-  lotesAplicados = 0;
   /** Cuántas veces se ha escrito un trozo de PDF en la nube, aunque el servicio lo borre después (MOVI-9.6, 9.8). */
   trozosRecibidos = 0;
 
@@ -70,7 +68,6 @@ export class NubeEnMemoria {
         this.documentos.set(cambio.ruta, cambio.campos);
       }
     });
-    this.lotesAplicados += 1;
     this.avisarALosOyentes();
   }
 

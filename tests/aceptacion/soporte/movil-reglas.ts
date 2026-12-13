@@ -3,6 +3,7 @@ import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import type { RulesTestContext, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import type { DocumentoDeLaNube } from '../../../src/aplicacion/movil/nube.ts';
 import { SUBCOLECCION_DE_TROZOS, UID_DEL_DUENO } from '../../../src/aplicacion/movil/rutas.ts';
+import type { Rechazo, SesionDeLasReglas } from './estado-movil.ts';
 import type { Mundo } from './mundo.ts';
 import type { VistaDeLaNube } from './vista-de-la-nube.ts';
 
@@ -21,20 +22,6 @@ const ANFITRION_POR_DEFECTO = '127.0.0.1:8080';
 /** Con qué cuenta entra la app que intenta algo. */
 export type Cuenta = 'dueno' | 'otra' | 'ninguna';
 
-/** Lo que dijo la nube al último intento: `undefined` si lo dejó pasar, o el error con que lo rechazó. */
-export interface Rechazo {
-  readonly codigo: string;
-  readonly mensaje: string;
-}
-
-export interface SesionDeLasReglas {
-  readonly entorno: RulesTestEnvironment;
-  /** `undefined` si aún no se ha intentado nada; `null` si el último intento salió bien. */
-  ultimoIntento: Rechazo | null | undefined;
-}
-
-const sesiones = new WeakMap<Mundo, SesionDeLasReglas>();
-
 function anfitrionDelEmulador(): { host: string; port: number } {
   const [host = '127.0.0.1', puerto = '8080'] = (process.env['FIRESTORE_EMULATOR_HOST'] ?? ANFITRION_POR_DEFECTO).split(
     ':',
@@ -51,12 +38,12 @@ export async function abrirLasReglas(actual: Mundo): Promise<SesionDeLasReglas> 
   });
   await entorno.clearFirestore();
   const sesion: SesionDeLasReglas = { entorno, ultimoIntento: undefined };
-  sesiones.set(actual, sesion);
+  actual.movil.reglas = sesion;
   return sesion;
 }
 
 export function sesionDeLasReglas(actual: Mundo): SesionDeLasReglas {
-  const sesion = sesiones.get(actual);
+  const sesion = actual.movil.reglas;
   if (sesion === undefined) {
     throw new Error('El emulador de las reglas no está abierto: falta la etiqueta @MOVI-1');
   }
@@ -64,8 +51,8 @@ export function sesionDeLasReglas(actual: Mundo): SesionDeLasReglas {
 }
 
 export async function cerrarLasReglas(actual: Mundo): Promise<void> {
-  await sesiones.get(actual)?.entorno.cleanup();
-  sesiones.delete(actual);
+  await actual.movil.reglas?.entorno.cleanup();
+  actual.movil.reglas = undefined;
 }
 
 /** La base de datos como la ve una app que entró con esa cuenta (o con ninguna). */
@@ -84,7 +71,7 @@ async function sinReglas<T>(entorno: RulesTestEnvironment, hacer: (db: Firestore
   return salida[0] as T;
 }
 
-function comoDocumentos(
+export function comoDocumentos(
   documentos: readonly { readonly ref: { readonly path: string }; data(): Record<string, unknown> }[],
 ): readonly DocumentoDeLaNube[] {
   return documentos.map((documento) => ({ ruta: documento.ref.path, campos: documento.data() }));

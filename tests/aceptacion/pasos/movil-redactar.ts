@@ -17,9 +17,14 @@ import {
 } from '../soporte/escenario-material.ts';
 import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
 import { aTexto } from '../soporte/externos.ts';
-import { esperaEnLaCola, falloLaIa, peticionesDeLaNube, peticionesDeRedactar } from '../soporte/movil-nube.ts';
 import {
-  estadoRedactar,
+  esperaEnLaCola,
+  falloLaIa,
+  peticionesDeLaNube,
+  peticionesDeRedactar,
+  volverLaConexion,
+} from '../soporte/movil-nube.ts';
+import {
   pedirBorradorDesdeElMovil,
   prepararPdfEnElMovil,
   tamanoDelDocumentoEnBytes,
@@ -93,7 +98,7 @@ Then('la nube tiene los trozos de {texto}, cada uno de menos de 1 MiB', async (d
 Then('ningún documento de la nube tiene {texto} entero', async (documento: string) => {
   const actual = mundo();
   await actual.prepararPendientes();
-  const pesoTotal = presente(estadoRedactar(actual).bytesGuardados, `los bytes de «${documento}»`).byteLength;
+  const pesoTotal = presente(actual.movil.redactar.bytesGuardados, `los bytes de «${documento}»`).byteLength;
   const peticiones = await peticionesDeLaNube(actual);
   const trozos = await actual.movil.vista.trozos();
   peticiones.forEach((peticion) => {
@@ -213,10 +218,7 @@ Then('la petición de redactar {texto} sigue esperando en la cola', async (docum
 
 Then('al volver la conexión, la petición de redactar {texto} tiene un solo resultado', async (documento: string) => {
   const actual = mundo();
-  const app = await actual.listoAsincrono();
-  actual.movil.clienteDelMovil.conectar();
-  await app.alVolverLaConexion();
-  await actual.movil.servicio?.esperarAReposo();
+  await volverLaConexion(actual);
   const peticiones = await peticionesDeRedactar(actual, documento);
   assert.equal(peticiones.length, 1, `peticiones de redactar «${documento}»`);
   assert.equal(peticiones[0]?.estado, ESTADO_HECHA);
@@ -224,7 +226,7 @@ Then('al volver la conexión, la petición de redactar {texto} tiene un solo res
 });
 
 Given('que ninguna página de {texto} tiene texto', (documento: string) => {
-  const pdf = presente(estadoRedactar(mundo()).pdf, `el PDF «${documento}»`);
+  const pdf = presente(mundo().movil.redactar.pdf, `el PDF «${documento}»`);
   assert.equal(pdf.nombre, documento);
   pdf.paginas = paginasConHuecos(
     pdf.totalPaginas,
@@ -260,7 +262,7 @@ Then('la nube no recibe ningún trozo de {texto}', (documento: string) => {
   const actual = mundo();
   assert.equal(
     actual.movil.nube.trozosRecibidos,
-    estadoRedactar(actual).trozosAntesDelPedido,
+    actual.movil.redactar.trozosAntesDelPedido,
     `la nube recibió trozos de «${documento}»`,
   );
 });

@@ -4,6 +4,7 @@ import type {
   Nube,
   ResultadoDeEscribir,
 } from '../../../src/aplicacion/movil/nube.ts';
+import { comoDocumentos } from './movil-reglas.ts';
 import type { Firestore } from './movil-reglas.ts';
 
 // La nube del emulador de Firestore vista como el puerto `Nube` de la app, con la cuenta que dé el contexto: la app del móvil
@@ -33,7 +34,7 @@ export class NubeDelEmulador implements Nube {
 
   async listar(coleccion: string): Promise<readonly DocumentoDeLaNube[]> {
     const documentos = await this.db.collection(coleccion).get();
-    return documentos.docs.map((documento) => ({ ruta: documento.ref.path, campos: documento.data() }));
+    return comoDocumentos(documentos.docs);
   }
 
   async escribir(cambios: readonly CambioEnLaNube[]): Promise<ResultadoDeEscribir> {
@@ -64,7 +65,7 @@ export class NubeDelEmulador implements Nube {
 
   oir(coleccion: string, oyente: (documentos: readonly DocumentoDeLaNube[]) => void): () => void {
     return this.db.collection(coleccion).onSnapshot((instantanea) => {
-      oyente(instantanea.docs.map((documento) => ({ ruta: documento.ref.path, campos: documento.data() })));
+      oyente(comoDocumentos(instantanea.docs));
     });
   }
 }

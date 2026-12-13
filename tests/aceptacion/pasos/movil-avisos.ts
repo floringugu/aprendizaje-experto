@@ -14,7 +14,6 @@ const HORA_POR_DEFECTO = '08:00';
 const HORA_DE_PREPARACION = '06:00:00';
 const FECHA_DE_PREPARACION = '2026-02-01';
 const REPASO_LEJANO = instanteUtc('2026-06-01', '07:00:00');
-const siguienteItemDeRepaso = new WeakMap<Mundo, number>();
 
 interface TramoDeRepasos {
   readonly cantidad: number;
@@ -34,8 +33,8 @@ defineParameterType({
 });
 
 function reservarItemDeRepaso(actual: Mundo): string {
-  const siguiente = (siguienteItemDeRepaso.get(actual) ?? 0) + 1;
-  siguienteItemDeRepaso.set(actual, siguiente);
+  actual.movil.itemsDeRepasoReservados += 1;
+  const siguiente = actual.movil.itemsDeRepasoReservados;
   const id = `R${String(siguiente)}`;
   actual.contenido().asegurarItem(id, 'O1');
   return id;
@@ -184,7 +183,7 @@ Given('que la persona lleva {int} días seguidos practicando', (dias: number) =>
   const actual = mundo();
   const items = Array.from({ length: dias }, () => reservarItemDeRepaso(actual));
   actual.preparar(() => {
-    const referencia = actual.movil.instanteActual ?? actual.reloj.ahora();
+    const referencia = actual.ahoraDeclarado();
     actual.planificadorFsrs.proximoRepasoForzado = REPASO_LEJANO;
     items.forEach((item, posicion) => {
       actual.reloj.fijar(new Date(referencia.getTime() - (dias - posicion) * MS_POR_DIA));
@@ -268,7 +267,7 @@ Then('no hay ningún aviso programado después del {fecha}', (hasta: string) => 
 Given('que el último bucle semanal se ejecutó el {fecha} y hay un aviso del bucle para hoy', (fecha: string) => {
   const actual = mundo();
   actual.preparar(() => {
-    const hoy = soloFecha(actual.movil.instanteActual ?? actual.reloj.ahora());
+    const hoy = soloFecha(actual.ahoraDeclarado());
     actual.reloj.fijar(instanteUtc(fecha, '09:00:00'));
     cerrarBucleSemanal(actual, INTENCION_DE_PRUEBA);
     actual.aplicarElInstanteDeclarado();

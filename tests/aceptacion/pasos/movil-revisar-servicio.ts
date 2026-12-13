@@ -7,7 +7,6 @@ import {
   abrirRevisionDelMovil,
   piezaDeLaRevisionDelMovil,
   decidirRevisionEnElMovil,
-  estadoRevisar,
   sincronizarYComprobarItemEnElMovil,
 } from '../soporte/movil-revisar.ts';
 import { mundo } from '../soporte/mundo.ts';
@@ -30,7 +29,7 @@ Given(
 );
 
 Given('que {item} es un problema de {categoria}, marcado como reservado', (item: string, categoria: string) => {
-  const estado = estadoRevisar(mundo());
+  const estado = mundo().movil.revisar;
   estado.itemsDelBorrador = estado.itemsDelBorrador.map((pendiente) =>
     pendiente.id === item ? { ...pendiente, tipo: 'problema', categoria, reservado: true } : pendiente,
   );
@@ -76,7 +75,7 @@ Then(
 
 Then('ofrece {texto}', (accion: string) => {
   assert.equal(accion, 'Deshacer');
-  const revision = presente(estadoRevisar(mundo()).ultimaRevision, 'la revisión abierta en el móvil');
+  const revision = presente(mundo().movil.revisar.ultimaRevision, 'la revisión abierta en el móvil');
   assert.equal(revision.ofreceDeshacer, true);
 });
 

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
 import { presente } from './comprobar.ts';
 import { paginasNumeradas } from './documentos-de-prueba.ts';
 import { entregaDeLaIa, fuenteDeLosApuntes, itemDePrueba } from './escenario-material.ts';
 import { aBytes, aTexto } from './externos.ts';
+import { esperarAlServicioYRecoger } from './movil-nube.ts';
 import type { Mundo } from './mundo.ts';
 import { pdfDePrueba } from './pdf.ts';
 import type { Trozo } from './tipos-de-parametro.ts';
@@ -12,31 +12,6 @@ import type { Trozo } from './tipos-de-parametro.ts';
 // pedir un borrador por la cola.
 
 const BYTES_POR_MB_DECIMAL = 1_000_000;
-
-interface PdfPreparado {
-  readonly nombre: string;
-  readonly totalPaginas: number;
-  readonly bytesObjetivo: number;
-  paginas: readonly (readonly string[])[];
-}
-
-export interface EstadoRedactarMovil {
-  pdf?: PdfPreparado;
-  bytesGuardados?: Uint8Array;
-  ultimoPedido?: Resultado<null>;
-  trozosAntesDelPedido: number;
-}
-
-const estados = new WeakMap<Mundo, EstadoRedactarMovil>();
-
-export function estadoRedactar(actual: Mundo): EstadoRedactarMovil {
-  let estado = estados.get(actual);
-  if (estado === undefined) {
-    estado = { trozosAntesDelPedido: 0 };
-    estados.set(actual, estado);
-  }
-  return estado;
-}
 
 /**
  * Engorda un PDF de `pdfDePrueba` hasta `bytesObjetivo` insertando un comentario antes de `xref`: ningún objeto cambia de
@@ -63,7 +38,7 @@ export function prepararPdfEnElMovil(
   actual: Mundo,
   datos: { readonly nombre: string; readonly paginas: number; readonly megabytes: number },
 ): void {
-  const estado = estadoRedactar(actual);
+  const estado = actual.movil.redactar;
   estado.pdf = {
     nombre: datos.nombre,
     totalPaginas: datos.paginas,
@@ -86,7 +61,7 @@ export function prepararPdfEnElMovil(
 /** Pide en el móvil el borrador de un trozo, espera al servicio si está en marcha y recoge los resultados si hay conexión. */
 export async function pedirBorradorDesdeElMovil(actual: Mundo, trozo: Trozo, dominio = actual.dominio): Promise<void> {
   const app = await actual.listoAsincrono();
-  const estado = estadoRedactar(actual);
+  const estado = actual.movil.redactar;
   estado.trozosAntesDelPedido = actual.movil.nube.trozosRecibidos;
   estado.ultimoPedido = await app.pedirBorradorEnElMovil({
     dominio,
@@ -94,10 +69,7 @@ export async function pedirBorradorDesdeElMovil(actual: Mundo, trozo: Trozo, dom
     desde: trozo.desde,
     hasta: trozo.hasta,
   });
-  await actual.movil.servicio?.esperarAReposo();
-  if (actual.movil.clienteDelMovil.conectada() && actual.movil.servicio !== undefined) {
-    await app.recogerResultados();
-  }
+  await esperarAlServicioYRecoger(actual, app);
 }
 
 /** Cuántos bytes ocupa un documento de la nube, contando binarios y cadenas. */

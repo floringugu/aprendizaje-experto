@@ -16,6 +16,7 @@ import {
   prepararAbiertaDeMovil,
 } from '../soporte/movil-abiertas.ts';
 import {
+  camposDePeticionDeCorregir,
   dejarPeticionEnLaNube,
   esperaEnLaCola,
   falloLaIa,
@@ -23,15 +24,12 @@ import {
   peticionesDeLaNube,
 } from '../soporte/movil-nube.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import type { Mundo } from '../soporte/mundo.ts';
 import { enunciadoDeAbierta, sinRespuestaDeLaIa, vecesCorregida } from '../soporte/preguntas-abiertas.ts';
-import { soloFecha } from '../soporte/reloj.ts';
 
 // Pasos de MOVI-2: las peticiones a la IA esperan en la cola de la nube hasta que el servicio del PC las hace.
 
 const ID_PETICION_DESCONOCIDA = 'peticion-desconocida';
 const MS_ENTRE_PETICIONES = 1000;
-const correccionesPrevias = new WeakMap<Mundo, number>();
 
 // --- Antecedentes de MOVI-2 ---
 Given('que {objetivo} tiene las preguntas abiertas {ids}', (objetivo: string, ids: string[]) => {
@@ -112,11 +110,13 @@ Then('el servicio pide a la IA del PC la corrección de {item}', (item: string) 
   assert.ok(vecesCorregida(mundo(), item) > 0, `el servicio no pidió a la IA la corrección de ${item}`);
 });
 
-Then('la petición de corregir {item} tiene su resultado en la nube', async (item: string) => {
+async function comprobarQueLaPeticionDeCorregirEstaHecha(item: string): Promise<void> {
   const actual = mundo();
   await actual.prepararPendientes();
   await peticionDeCorregirHecha(actual, item);
-});
+}
+
+Then('la petición de corregir {item} tiene su resultado en la nube', comprobarQueLaPeticionDeCorregirEstaHecha);
 
 Then('la cola de la IA tiene una sola petición de corregir {item}', async (item: string) => {
   const actual = mundo();
@@ -137,18 +137,12 @@ Given(
         ejemplosPorNivel: [],
         respuesta: 'Respuesta de la persona',
       });
-      correccionesPrevias.set(actual, vecesCorregida(actual, item));
+      actual.movil.correccionesPrevias = vecesCorregida(actual, item);
       await dejarPeticionEnLaNube(actual, {
         id: `en-curso-${item}`,
         tipo: TIPO_CORREGIR,
         estado: ESTADO_EN_CURSO,
-        campos: {
-          dominio: actual.dominio,
-          item,
-          respuesta: 'Respuesta de la persona',
-          confianza: actual.confianza,
-          respondida: soloFecha(actual.reloj.ahora()),
-        },
+        campos: camposDePeticionDeCorregir(actual, item),
       });
     });
   },
@@ -156,15 +150,11 @@ Given(
 
 Then('el servicio pide a la IA del PC la corrección de {item} otra vez', (item: string) => {
   const actual = mundo();
-  const previas = correccionesPrevias.get(actual) ?? 0;
+  const previas = actual.movil.correccionesPrevias;
   assert.ok(vecesCorregida(actual, item) > previas, `el servicio no volvió a pedir a la IA la corrección de ${item}`);
 });
 
-Then('la petición de corregir {item} tiene un solo resultado', async (item: string) => {
-  const actual = mundo();
-  await actual.prepararPendientes();
-  await peticionDeCorregirHecha(actual, item);
-});
+Then('la petición de corregir {item} tiene un solo resultado', comprobarQueLaPeticionDeCorregirEstaHecha);
 
 Given('que la petición de corregir {item} ya tiene su resultado en la nube', (item: string) => {
   const actual = mundo();
@@ -173,13 +163,7 @@ Given('que la petición de corregir {item} ya tiene su resultado en la nube', (i
       id: `hecha-${item}`,
       tipo: TIPO_CORREGIR,
       estado: ESTADO_HECHA,
-      campos: {
-        dominio: actual.dominio,
-        item,
-        respuesta: 'Respuesta de la persona',
-        confianza: actual.confianza,
-        respondida: soloFecha(actual.reloj.ahora()),
-      },
+      campos: camposDePeticionDeCorregir(actual, item),
       resultado: { pasadas: [] },
     }),
   );

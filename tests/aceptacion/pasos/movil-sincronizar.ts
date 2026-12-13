@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { ContenidoDominio } from '../../../src/aplicacion/comun/contenido.ts';
 import { RESULTADO_SIN_CONEXION, RESULTADO_TERMINO } from '../../../src/aplicacion/movil/movil.ts';
-import type { EstadoDeSincronizacion, MaterialDelMovil } from '../../../src/aplicacion/movil/movil.ts';
 import { aFase, dominarObjetivo, progresoCompleto, responder } from '../soporte/acciones.ts';
 import { presente } from '../soporte/comprobar.ts';
 import { dominadoEnLaCopia, faseEnLaCopia, intentosEnLaCopia, repasoEnLaCopia } from '../soporte/copia-del-progreso.ts';
@@ -14,8 +13,14 @@ import {
   materialDelPc,
   publicarElMaterial,
   servicioDe,
+  volverLaConexion,
 } from '../soporte/movil-nube.ts';
-import { intentosEnElMovil, ponerSm2EnElDiaAnterior, practicarEnElMovil } from '../soporte/movil-practica.ts';
+import {
+  intentosEnElMovil,
+  materialDelDominioEnElMovil,
+  ponerSm2EnElDiaAnterior,
+  practicarEnElMovil,
+} from '../soporte/movil-practica.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { instanteUtc } from '../soporte/reloj.ts';
@@ -23,8 +28,6 @@ import { instanteUtc } from '../soporte/reloj.ts';
 // Pasos de MOVI-5: sincronizar sube a la nube la copia del progreso y baja el material que publicó el PC.
 
 const HORA_DE_SINCRONIZAR = '09:00:00';
-const estadoVistoEnPantalla = new WeakMap<Mundo, EstadoDeSincronizacion | undefined>();
-const ultimoResultadoDeSincronizar = new WeakMap<Mundo, EstadoDeSincronizacion>();
 
 function evaluarODominarEnElMovil(actual: Mundo, objetivo: string): void {
   const faltan = actual
@@ -36,14 +39,6 @@ function evaluarODominarEnElMovil(actual: Mundo, objetivo: string): void {
     return;
   }
   aceptado(actual.aplicacion().evaluarObjetivo({ dominio: actual.dominio, objetivo }));
-}
-
-async function materialDelDominioEnElMovil(actual: Mundo): Promise<MaterialDelMovil> {
-  const app = await actual.listoAsincrono();
-  return presente(
-    app.consultarMaterialDelMovil().find((material) => material.dominio === actual.dominio),
-    `el material de «${actual.dominio}» en el móvil`,
-  );
 }
 
 async function materialPublicado(actual: Mundo): Promise<ContenidoDominio> {
@@ -109,7 +104,7 @@ Given('que la app sincronizó', () => {
 async function sincronizarEnElMovil(): Promise<void> {
   const actual = mundo();
   const app = await actual.listoAsincrono();
-  ultimoResultadoDeSincronizar.set(actual, await app.sincronizar());
+  actual.movil.ultimaSincronizacion = await app.sincronizar();
 }
 
 When('la app sincroniza', sincronizarEnElMovil);
@@ -208,23 +203,21 @@ When('la app sincroniza y la conexión se corta antes de terminar', async () => 
   const actual = mundo();
   const app = await actual.listoAsincrono();
   actual.movil.clienteDelMovil.cortarTras(0);
-  ultimoResultadoDeSincronizar.set(actual, await app.sincronizar());
+  actual.movil.ultimaSincronizacion = await app.sincronizar();
 });
 
 Then(
   'al volver la conexión, la copia del progreso de la nube tiene {int} intentos de {objetivo}',
   async (cantidad: number, objetivo: string) => {
     const actual = mundo();
-    const app = await actual.listoAsincrono();
-    actual.movil.clienteDelMovil.conectar();
-    await app.alVolverLaConexion();
+    await volverLaConexion(actual);
     const copia = presente(await leerCopiaDeLaNube(actual), 'la copia del progreso de la nube');
     assert.equal(intentosEnLaCopia(copia, actual.dominio, objetivo), cantidad);
   },
 );
 
 Then('la app dice que la copia se subirá cuando haya conexión', () => {
-  const estado = presente(ultimoResultadoDeSincronizar.get(mundo()), 'el resultado de sincronizar');
+  const estado = presente(mundo().movil.ultimaSincronizacion, 'el resultado de sincronizar');
   assert.equal(estado.resultado, RESULTADO_SIN_CONEXION);
 });
 
@@ -318,15 +311,15 @@ Given('que la última sincronización fue el {fecha} y su resultado fue {texto}'
 When('la persona abre la pantalla de sincronizar', async () => {
   const actual = mundo();
   const app = await actual.listoAsincrono();
-  estadoVistoEnPantalla.set(actual, app.consultarSincronizacion());
+  actual.movil.sincronizacionVistaEnPantalla = app.consultarSincronizacion();
 });
 
 Then('ve que la última sincronización fue el {fecha}', (fecha: string) => {
-  const estado = presente(estadoVistoEnPantalla.get(mundo()), 'la pantalla de sincronizar');
+  const estado = presente(mundo().movil.sincronizacionVistaEnPantalla, 'la pantalla de sincronizar');
   assert.equal(estado.fecha, fecha);
 });
 
 Then('ve el resultado {texto}', (resultado: string) => {
-  const estado = presente(estadoVistoEnPantalla.get(mundo()), 'la pantalla de sincronizar');
+  const estado = presente(mundo().movil.sincronizacionVistaEnPantalla, 'la pantalla de sincronizar');
   assert.equal(estado.resultado, resultado);
 });
