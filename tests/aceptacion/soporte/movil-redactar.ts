@@ -111,7 +111,7 @@ export function tamanoDelDocumentoEnBytes(campos: Readonly<Record<string, unknow
     } else if (typeof valor === 'string') {
       total += Buffer.byteLength(valor, 'utf8');
     } else {
-      total += Buffer.byteLength(JSON.stringify(valor) ?? '', 'utf8');
+      total += Buffer.byteLength(JSON.stringify(valor), 'utf8');
     }
   }
   return total;
