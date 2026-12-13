@@ -648,7 +648,7 @@ El dato (principio 7) es escaso: un conflicto de fusión real en `scripts/arnes/
 | 2 | La cuenta llegó a su límite | La misma sesión con otra cuenta o, si no queda ninguna, tras el reinicio |
 | 3 | La cuenta falla por otra cosa que el límite | La salta, lo anota en el diario (el parte lo enseña) y sigue con otra |
 | 4 | La sesión terminó con otro error (`is_error`) | Un atasco: vuelve al hijo con el error |
-| 5 | El Stop anotó `relevo` | Sesión nueva en el mismo carril; el quinto relevo va a la cola |
+| 5 | El Stop anotó `relevo` | Sesión nueva en el mismo carril, con la petición de siempre más la nota `reports/relevo.md` (si existe) y lo que el programa lee sin IA: `git log --oneline origin/main..HEAD`, `git status --short` y el estado del PR (CI y fusión automática); el quinto relevo va a la cola |
 | 6 | El ticket del carril tiene dudas sin responder | Dudas: cada una entra en tu cola, preparada por Opus, y el ticket espera tus respuestas («La cola del dueño», abajo) |
 | 7 | El Stop anotó `decision` o `con-cambios` | Cola |
 | 8 | El PR está cerrado sin fusionar | Cola |

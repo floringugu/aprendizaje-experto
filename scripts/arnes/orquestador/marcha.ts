@@ -26,6 +26,7 @@ import {
 import { esParadaDeSesion, hayQueQuitarLaFusion, queHacer, SIN_ACTIVAR_LA_FUSION } from './reglas-de-parada.ts';
 import type { AccionFinal, PrDelCarril } from './reglas-de-parada.ts';
 import type { Clase } from './cola.ts';
+import { estadoTrasElRelevo } from './estado-del-relevo.ts';
 import { dudasDelCarril } from './carril.ts';
 import { meterLasDudas } from './dudas.ts';
 import { faltasDeLaRevision, leerLaSesion } from './revision.ts';
@@ -52,7 +53,10 @@ export const TRAS_EL_LIMITE = 'La sesión se cortó por el límite de la cuenta.
 const TRAS_LA_CUENTA = 'La sesión se cortó por un fallo de la cuenta. Sigue con el encargo donde lo dejaste.';
 
 /** La sesión que toca: una nueva, que empieza por leer el carril, o la misma, reanudada con una frase. */
-export type Siguiente = { readonly tipo: 'nueva' } | { readonly tipo: 'reanudar'; readonly frase: string };
+/** Una sesión nueva tras un relevo lleva además `estado`: la nota y lo que el programa lee del carril sin IA. */
+export type Siguiente =
+  | { readonly tipo: 'nueva'; readonly estado?: string | undefined }
+  | { readonly tipo: 'reanudar'; readonly frase: string };
 
 function propio(contexto: Contexto, id: string): TicketPropio | undefined {
   return ticketPropio(contexto.almacen.leer(), id);
@@ -164,7 +168,10 @@ interface PeticionDeSesion {
 
 /** Los argumentos de «claude»: la petición o la reanudación, el modelo, esfuerzo high y el modo auto. */
 export function argumentosDeLaSesion(siguiente: Siguiente, sesion: string | undefined, modelo: Modelo): string[] {
-  if (siguiente.tipo === 'nueva') return ['-p', PETICION, ...resto(modelo)];
+  if (siguiente.tipo === 'nueva') {
+    const peticion = siguiente.estado === undefined ? PETICION : `${PETICION}\n\n${siguiente.estado}`;
+    return ['-p', peticion, ...resto(modelo)];
+  }
   // Sin sesión que reanudar, la frase va tras la petición: así no se pierde una respuesta del dueño.
   if (sesion === undefined) return ['-p', `${PETICION}\n\n${siguiente.frase}`, ...resto(modelo)];
   return ['-p', siguiente.frase, '--resume', sesion, ...resto(modelo)];
@@ -312,7 +319,7 @@ export async function aplicar(
       return undefined;
     case 'sesion-nueva':
       cambiar((t) => ({ ...t, relevos: t.relevos + 1, sinAvanzar: avanzo ? 0 : t.sinAvanzar + 1 }));
-      return { tipo: 'nueva' };
+      return { tipo: 'nueva', estado: estadoTrasElRelevo(directorioDeWorktree(contexto.principal, id)) };
     case 'reanudar':
       cambiar((t) => ({ ...t, reanudaciones: t.reanudaciones + 1 }));
       return reanudar(accion.frase);
