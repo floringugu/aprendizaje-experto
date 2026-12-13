@@ -28,3 +28,9 @@ INST está abierta y su aceptación (`inst-pasos`) está hecha, así que los esc
 - **Hallazgo.** INST-2.3 y INST-2.4 ya tienen todos sus pasos y fallan por `sinImplementar`. Pero `make check-aceptacion` falla porque «@INST-5.1 a @INST-5.5 tienen pasos sin definir» (`features/instrumentacion.feature:329-362`): INST no está cerrada y esos cinco tienen su fichero en `config/en-rojo/`. Ningún ticket los cubre (`docs/tickets/specs-parametros-adaptativos.md:44`), y el hook del push niega el push y la creación del PR mientras falle la comprobación. Sus pasos dependen de las firmas de los parámetros adaptativos de PLAN-5 a PLAN-9, que no existen en `Aplicacion`.
 - **Propuesta (recomendada).** Un ticket nuevo de PLAN con las firmas y los pasos, y este ticket detrás de él.
 - **Alternativa.** Ampliar el `toca` de este ticket con los pasos de INST-5, inventando aquí las firmas de PLAN.
+
+## Para el impl de INST (de la revisión de evidencia)
+
+- **`ofrecerDescargasEnLaWeb`** (`src/aplicacion/inst/exportacion.ts`) es la firma que añadió este ticket para INST-2.4 y, por diseño, siempre devuelve la lista vacía. `docs/tickets/inst.md` solo nombra `listarExportaciones`: el ticket impl que se parta de él tiene que nombrarla también, o `make cerrar-area A=INST` se queda en rojo en INST-2.4.
+- **`listarExportaciones` desde el PC.** El paso de INST-2.3 la pide con `mundo().listo()` (la `Aplicacion` del servidor del PC), porque `abrirAplicacionDelMovil` aún es `sinImplementar` y el núcleo es el mismo. Si el impl pone la exportación solo detrás de la app del móvil, el paso pasa a `abrirLaApp()`.
+- **INST-2.4 no cubre la pantalla de Material.** El paso recorre Hoy, Progreso y Ajustes, las pantallas con modelo (`abrirPantalla` no tiene modelo para Material). Que Material tampoco ofrezca descargas lo ha de comprobar el test de interfaz del impl, en `src/interfaz`.
