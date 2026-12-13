@@ -42,3 +42,6 @@ export const rutaDelMaterial = (uid: string, dominio: string): string => `usuari
 export const coleccionDePeticiones = (uid: string): string => `usuarios/${uid}/peticiones`;
 export const rutaDeUnaPeticion = (uid: string, id: string): string => `${coleccionDePeticiones(uid)}/${id}`;
 export const coleccionDeTrozos = (uid: string, id: string): string => `${rutaDeUnaPeticion(uid, id)}/trozos`;
+
+/** Lo que cabe en un documento de la nube; los trozos de un PDF miden menos (MOVI-9). */
+export { BYTES_POR_MIB } from '../../dominio/comun/unidades.ts';
