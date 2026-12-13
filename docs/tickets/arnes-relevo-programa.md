@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: [arnes-relevo-nota]
 toca: [scripts/arnes/orquestador/marcha.ts, tests/arnes/marcha.test.ts, docs/plan.md, docs/tickets/arnes-relevo-programa.md, scripts/arnes/orquestador/estado-del-relevo.ts, tests/arnes/estado-del-relevo.test.ts]
-estado: abierto
+estado: hecho
 ---
 # Tras un relevo, el orquestador le pasa a la conversación nueva la nota y el estado del carril
 
