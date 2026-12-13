@@ -180,7 +180,7 @@ export function objetivoDeLasTarjetas(entorno: Entorno, situacion: Situacion): s
  * - Si `bucle.tarjetas` es un objetivo, la pantalla son sus tarjetas (recalculadas con `tarjetasDeRetencion`); si
  *   no, las siluetas de `siluetasDeCalibracion` sobre todos los intentos con `minimo_items_calibracion_visual`.
  *   La elección la hace `pantallaDeCalibracion`. El tercer argumento es el bucle y `nombreDe`; el título de cada silueta lleva `nombreDe(objetivo)`, el nombre con
- *   que se enseña el objetivo (D-PANT-47).
+ *   que se enseña el objetivo (CALI-6.4).
  * - `tarjetas` (con su objetivo), `recuento` (solo con tarjetas), `siluetas` y `textos` salen de esa pantalla.
  */
 export function calibracionDelBucle(

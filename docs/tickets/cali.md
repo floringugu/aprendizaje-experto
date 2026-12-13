@@ -2,7 +2,7 @@
 fase: impl
 area: CALI
 depende: [BUCL, RECU, cali-pasos, mate-iconos-datos, pant-pasos-iconos, cali-acept-siluetas, cali-acept-tarjetas]
-toca: [src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/preguntas-abiertas.ts, src/aplicacion/bucl/, src/aplicacion/comun/sesiones.ts, src/dominio/cali/, tests/unidad/aplicacion/bucl/, tests/unidad/aplicacion/recu/, tests/unidad/aplicacion/diag/estado-respuestas.test.ts, tests/unidad/dominio/cali/, config/en-rojo/CALI-[1-6].*, docs/deuda-diseno.md, docs/tickets/cali.md]
+toca: [src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/preguntas-abiertas.ts, src/aplicacion/bucl/, src/aplicacion/comun/sesiones.ts, src/dominio/cali/, tests/unidad/aplicacion/bucl/, tests/unidad/aplicacion/comun/dependencias-de-prueba.ts, tests/unidad/aplicacion/comun/que-hace-cada-contexto.test.ts, tests/unidad/aplicacion/recu/, tests/unidad/aplicacion/diag/estado-respuestas.test.ts, tests/unidad/dominio/cali/, config/en-rojo/CALI-[1-6].*, docs/deuda-diseno.md, docs/tickets/cali.md]
 estado: abierto
 ---
 # CALI: la calibración de la confianza (CALI-1 a CALI-6) y sus dos deudas

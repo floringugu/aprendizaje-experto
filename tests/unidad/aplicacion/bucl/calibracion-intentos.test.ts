@@ -65,7 +65,7 @@ describe('intentosDeCalibracion: lo que no se pasa', () => {
     },
   );
 
-  it('sin intentos no devuelve ninguno', () => {
+  it('@CALI-2.2 sin intentos no devuelve ninguno', () => {
     expect(intentosDeCalibracion(situacionDe(prepararBucle()))).toStrictEqual([]);
   });
 });
@@ -80,7 +80,7 @@ describe('intentosDeCalibracion: reservados y orden', () => {
     expect(reservados).toStrictEqual([false, true, false]);
   });
 
-  it('devuelve todos los intentos que se pasan, en el orden en que se registraron', () => {
+  it('@CALI-12 @CALI-13 devuelve todos los intentos que se pasan, en el orden en que se registraron', () => {
     const preparado = prepararBucle();
     registrarEn(preparado.estado, { item: 'H2', confianza: 10 });
     registrarEn(preparado.estado, { item: 'H1', contexto: 'experimento_prueba', confianza: 20 });

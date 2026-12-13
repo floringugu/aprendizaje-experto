@@ -25,7 +25,7 @@ export interface SiluetaDeCalibracion {
   readonly objetivo: string;
   readonly grupo: GrupoDeSilueta;
   readonly dibujo?: DibujoDeSilueta;
-  /** «Sumas, ítems practicados» o «Sumas, casos nuevos» (los reservados): el nombre del objetivo y el grupo (CALI-6.4, D-PANT-47). */
+  /** «Sumas, ítems practicados» o «Sumas, casos nuevos» (los reservados): el nombre del objetivo y el grupo (CALI-6.4). */
   readonly titulo: string;
   /** Con dibujo, su frase; sin él, «Aún no hay datos suficientes: 4 de 5 ítems» y nada más (CALI-4.5). */
   readonly texto: string;

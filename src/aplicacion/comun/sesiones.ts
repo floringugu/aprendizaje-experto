@@ -36,20 +36,21 @@ interface QueHaceElContexto {
   readonly intentoDelItem: boolean;
   /**
    * Cómo cuenta para la cola de la sesión en curso; `undefined` si no cuenta y el ítem sigue pendiente de
-   * su primer intento. La exploración y las prepreguntas salen de la cola sin volver (`previa`). El de un reservado es siempre `transferencia`, y no vuelve (@RECU-6.8).
+   * su primer intento. La exploración y las prepreguntas salen de la cola sin volver (`previa`).
+   * El de un reservado es siempre `transferencia`, y no vuelve (@RECU-6.8).
    */
   readonly clase: ClaseDeRespuesta | undefined;
   /**
    * Si el intento programa el siguiente repaso del ítem (PLAN). Solo lo programa el primer intento de cada
    * sesión: el reintento no (@PLAN-1.5, @PLAN-2.3, @PLAN-3.4). Tampoco lo que no es intento del ítem, ni un
-   * reservado, que nunca se repasa (@MAST-8.1), ni los experimentos.
+   * reservado, que nunca se repasa (@MAST-8.1).
    */
   readonly programaRepaso: boolean;
   /**
-   * Cómo entra una respuesta en el bucle semanal (D-BUCL-9): `intento` cuenta en el acierto del paso 1, en la
+   * Cómo entra una respuesta en el bucle semanal: `intento` cuenta en el acierto del paso 1, en la
    * calibración del paso 2 y en el ajuste del paso 3; `exploracion`, `prepregunta` y `reintento` los leen la
    * calibración (CALI-2.3) y, los dos primeros, el ajuste (AYUD-5.6, AYUD-8.12); `undefined` si no entra en
-   * ninguno: los intentos de los experimentos no cuentan en ninguna otra pantalla (CALI-12, CALI-13).
+   * ninguno.
    */
   readonly origenEnElBucle: OrigenDelIntento | undefined;
 }
@@ -58,8 +59,8 @@ interface QueHaceElContexto {
  * Qué hace cada contexto, en un solo sitio (D36). Al ser un `Record`, un contexto nuevo no compila hasta
  * que diga qué hace. Que un reservado se registre como `transferencia` no es del contexto sino del ítem, y
  * lo decide `respuestas.ts`. Los dos de los experimentos no son intentos del ítem
- * (no cuentan para el dominio, la fase, la ayuda ni las pantallas de calibración: CALI-12), ni cuentan para la
- * sesión ni programan repasos.
+ * (CALI-12, CALI-13): no cuentan para el dominio, la fase, la ayuda, la sesión ni las pantallas de
+ * calibración, y no programan repasos.
  */
 export const QUE_HACE_CADA_CONTEXTO: Readonly<Record<ContextoRespuesta, QueHaceElContexto>> = {
   diagnostico: { intentoDelItem: true, clase: 'mide', programaRepaso: true, origenEnElBucle: 'intento' },
