@@ -26,6 +26,8 @@ export class NubeEnMemoria {
   private readonly oyentes: Oyente[] = [];
   /** Cuántos lotes se han aplicado: para comprobar que una petición no se manda dos veces. */
   lotesAplicados = 0;
+  /** Cuántas veces se ha escrito un trozo de PDF en la nube, aunque el servicio lo borre después (MOVI-9.6, 9.8). */
+  trozosRecibidos = 0;
 
   /** Un cliente nuevo, conectado, con su propia cola de lotes sin enviar. */
   cliente(): ClienteDeLaNube {
@@ -61,6 +63,9 @@ export class NubeEnMemoria {
       if (cambio.campos === undefined) {
         this.documentos.delete(cambio.ruta);
       } else {
+        if (cambio.ruta.includes('/trozos/')) {
+          this.trozosRecibidos += 1;
+        }
         this.documentos.set(cambio.ruta, cambio.campos);
       }
     });
@@ -121,6 +126,13 @@ export class ClienteDeLaNube implements Nube {
   /** Los lotes que esperan a la conexión. */
   get pendientes(): number {
     return this.lotesSinEnviar.length;
+  }
+
+  /** Simula un proceso que se apaga antes de enviar lo que quedó retenido (MOVI-10.13), y deja el canal listo otra vez. */
+  perderLoNoEnviadoYReconectar(): void {
+    this.lotesSinEnviar = [];
+    this.escriturasHastaElCorte = undefined;
+    this.enLinea = true;
   }
 
   leer(ruta: string): Promise<DocumentoDeLaNube | undefined> {
