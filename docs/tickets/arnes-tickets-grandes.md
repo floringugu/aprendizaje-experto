@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: [arnes-relevo-programa]
-toca: [scripts/arnes/comun/estado-tickets.ts, scripts/arnes/tickets.ts, tests/arnes/tickets.test.ts, tests/arnes/tickets-de-prueba.ts, docs/plan.md, docs/tickets/arnes-tickets-grandes.md]
-estado: abierto
+toca: [scripts/arnes/comun/estado-tickets.ts, scripts/arnes/tickets.ts, scripts/arnes/comun/tablero.ts, tests/arnes/tickets.test.ts, tests/arnes/tickets-grandes.test.ts, tests/arnes/tickets-de-prueba.ts, docs/plan.md, docs/tickets/arnes-tickets-grandes.md]
+estado: hecho
 ---
 # `make tickets` y `npm run tickets` avisan de los tickets con más de 10 rutas en `toca`
 

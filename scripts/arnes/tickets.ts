@@ -1,6 +1,7 @@
 // make tickets | make tablero | npm run tickets (docs/plan.md §6, «Tickets»):
 //   comprobar: los tickets del árbol de trabajo están bien escritos (comun/tickets.ts). Es un paso de
-//     ESTATICOS en el Makefile: un ticket mal escrito no llega a main, en ninguna fase;
+//     ESTATICOS en el Makefile: un ticket mal escrito no llega a main, en ninguna fase. Avisa, sin
+//     fallar, de los tickets abiertos grandes (estado-tickets.ts);
 //   listar (make tickets): trae origin y escribe el tablero en texto (comun/tablero.ts), con las dudas
 //     sin responder al lado de cada ticket;
 //   tablero (make tablero): trae origin, escribe reports/tablero.html y, si lo lanza el dueño, lo abre.
@@ -9,7 +10,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { leerAlcance } from './comun/alcance.ts';
-import { prsAbiertos, situacionDelRepositorio } from './comun/estado-tickets.ts';
+import { avisoDeTicketGrande, prsAbiertos, situacionDelRepositorio } from './comun/estado-tickets.ts';
 import type { Situacion } from './comun/estado-tickets.ts';
 import { traerOrigenAvisando } from './comun/ramas.ts';
 import { RAIZ } from './comun/raiz.ts';
@@ -24,6 +25,10 @@ function comprobar(): number {
   const problemas = problemasDeLosTickets(RAIZ, lectura, leerAlcance(RAIZ));
   for (const problema of problemas) console.error(problema);
   if (problemas.length > 0) return 1;
+  for (const ticket of lectura.tickets) {
+    const aviso = avisoDeTicketGrande(ticket);
+    if (aviso !== undefined) console.warn(`Aviso: ${ticket.id} es ${aviso}`);
+  }
   console.log(`Tickets bien escritos en ${CARPETA_DE_TICKETS}/: ${String(lectura.tickets.length)}.`);
   return 0;
 }
