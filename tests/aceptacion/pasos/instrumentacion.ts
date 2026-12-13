@@ -8,6 +8,7 @@ import { respuestaPara } from '../soporte/contenido.ts';
 import {
   comprobarSoloLaCabecera,
   exportar,
+  comprobarLaFila,
   exportarTexto,
   filasDelDominio,
   ultimaFila,
@@ -18,23 +19,12 @@ import { aceptado, mundo } from '../soporte/mundo.ts';
 import { aPantalla, dominioDe, modeloDePantalla } from '../soporte/pantalla-abierta.ts';
 import { instanteUtc, soloFecha } from '../soporte/reloj.ts';
 
-// Pasos de la instrumentación y la exportación CSV (INST). Los nueve ficheros llevan coma como
+// Pasos de la instrumentación y la exportación CSV (INST). Los ficheros llevan coma como
 // separador, una fila de cabecera y fechas ISO 8601.
 
 const MS_POR_SEGUNDO = 1000;
 const HORA_DE_RESPONDER = '09:00:00';
 const ITEM_DE_PRUEBA = 'I1';
-const FICHEROS_EXPORTABLES = [
-  'respuestas.csv',
-  'cambios_ayuda.csv',
-  'objetivos_dominados.csv',
-  'cambios_fase.csv',
-  'examenes_finales.csv',
-  'autoexplicaciones.csv',
-  'experimentos.csv',
-  'pantallas_calibracion.csv',
-  'tarjetas_abiertas.csv',
-];
 
 // --- Cabeceras (INST-1.1) --------------------------------------------------------------------------
 
@@ -113,13 +103,8 @@ When(
   },
 );
 
-function comprobarLaFila(csv: string, fila: string, fichero: string): void {
-  const lineas = csv.split('\n');
-  assert.ok(lineas.includes(fila), `${fichero} no tiene la fila «${fila}»:\n${lineas.join('\n')}`);
-}
-
-Then('respuestas.csv tiene la fila {texto}', (fila: string) => {
-  comprobarLaFila(exportarTexto(mundo(), 'respuestas.csv'), fila, 'respuestas.csv');
+Then('{fichero} tiene la fila {texto}', (fichero: string, fila: string) => {
+  comprobarLaFila(exportarTexto(mundo(), fichero), fila, fichero);
 });
 
 // --- Lo que tiene el último CSV exportado (INST-1.5 a INST-1.15) -----------------------------------
@@ -202,9 +187,8 @@ When('la persona abre la exportación de la app del móvil', () => {
 Then(/^puede descargar ([a-z_]+\.csv.*)$/, (lista: string) => {
   assert.deepEqual(
     presente(mundo().instrumentacion.exportaciones, 'la lista de exportaciones').toSorted(),
-    FICHEROS_EXPORTABLES.toSorted(),
+    lista.split(/, | y /).toSorted(),
   );
-  assert.deepEqual(lista.split(/, | y /).toSorted(), FICHEROS_EXPORTABLES.toSorted());
 });
 
 // La web del PC no exporta nada (INST-2.4): sus pantallas son Hoy, Progreso y Ajustes (PANT-1).
