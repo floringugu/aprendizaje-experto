@@ -1,7 +1,8 @@
 // Las medidas del sistema de diseño (`src/interfaz/publico/estilo/medidas.css`, docs/areas/PANT/DESIGN.md): iguales en
 // los cuatro temas. Los tamaños están en puntos, que en la app son los px de la web. Solo lo que usa la app hoy: cada
 // ticket de pantallas añade lo que necesite, con el valor de `medidas.css`. `tests/unidad/interfaz/paletas-movil.test.ts`
-// comprueba que los valores fijos siguen siendo los de la web.
+// comprueba los radios, el borde, el alto de las pestañas, la columna y los dos `clamp()` (este y el del título, en
+// `escala-de-texto.ts`); los rellenos y los huecos de abajo salen de `DESIGN.md`, «Maquetación», y no los vigila ningún test.
 
 export const RADIO_CONTROL = 14;
 export const RADIO_BLOQUE = 22;
@@ -17,7 +18,7 @@ export const HUECO_ENTRE_BLOQUES = 16;
 export const MARGEN_SUPERIOR = 24;
 
 /** `clamp(minimo, valor, maximo)` de CSS. */
-function acotar(minimo: number, valor: number, maximo: number): number {
+export function acotar(minimo: number, valor: number, maximo: number): number {
   return Math.min(maximo, Math.max(minimo, valor));
 }
 
@@ -25,18 +26,3 @@ function acotar(minimo: number, valor: number, maximo: number): number {
 export function margen(ancho: number): number {
   return acotar(14, 0.03 * ancho + 8, 20);
 }
-
-/** El título de la pantalla (`h1`), `--texto-h1`: `clamp(26px, 16px + 3.9vw, 32px)`. */
-export function tamanoDelTitulo(ancho: number): number {
-  return acotar(26, 0.039 * ancho + 16, 32);
-}
-
-/** El título: interlineado 1,15 y tracking −0,02 em (DESIGN.md, «Tipografía»). */
-export const INTERLINEADO_DEL_TITULO = 1.15;
-export const TRACKING_DEL_TITULO = -0.02;
-
-/** El cuerpo: 16 con interlineado 1,5. */
-export const TAMANO_DEL_CUERPO = 16;
-export const INTERLINEADO_DEL_CUERPO = 1.5;
-/** Pestañas y etiquetas: 14. */
-export const TAMANO_PEQUENO = 14;
