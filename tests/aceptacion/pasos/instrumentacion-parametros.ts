@@ -64,6 +64,8 @@ When(
     const actual = mundo();
     actual.listo();
     actual.reloj.fijar(instante);
+    // Sin un problema el objetivo no usa la fracción: es el tipo de ítem que la mide (PLAN-6.2).
+    actual.contenido().asegurarProblemas(objetivo, 1);
     forzarValor(actual, { objetivo, parametro: FRACCION_1_SEMANA, valor });
     practicarPorPrimeraVez(actual, { objetivo });
   },
@@ -88,6 +90,8 @@ When(
   },
 );
 
+// Este «Cuando» ejecuta el bucle y lo termina, y exige que el reloj solo avance (INST-5.5). El de `instrumentacion-registros.ts`
+// («el {instante} se ejecuta…», INST-1.10 y 1.11) solo lo ejecuta: no lo termina.
 When('se ejecuta el bucle semanal el {instante}', (instante: Date) => {
   const actual = mundo();
   actual.listo();
