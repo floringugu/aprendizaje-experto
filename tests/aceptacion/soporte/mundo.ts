@@ -14,6 +14,8 @@ import { EscenarioInstrumentacion } from './escenario-instrumentacion.ts';
 import { EscenarioIntercalado } from './escenario-intercalado.ts';
 import { EscenarioMaestria } from './escenario-maestria.ts';
 import { EscenarioMaterial } from './escenario-material.ts';
+import { EscenarioMovil, PERSONA_DEL_PC, PERSONA_OBSERVADORA } from './escenario-movil.ts';
+import type { QuienEsQuien } from './escenario-movil.ts';
 import { EscenarioNombresEIconos } from './escenario-nombres-iconos.ts';
 import { DIRECCION_DE_PRUEBA, EscenarioPantallas } from './escenario-pantallas.ts';
 import { EscenarioPlanificador } from './escenario-planificador.ts';
@@ -97,6 +99,11 @@ export class Mundo {
   readonly intercalado = new EscenarioIntercalado();
   readonly maestria = new EscenarioMaestria();
   readonly material = new EscenarioMaterial(DOMINIO_POR_DEFECTO);
+  readonly movil = new EscenarioMovil(
+    this.reloj,
+    (dominio) => this.contenidos.get(dominio)?.toContenido(),
+    () => [...this.contenidos.keys()],
+  );
   readonly nombresEIconos = new EscenarioNombresEIconos();
   readonly pantallas = new EscenarioPantallas();
   readonly planificador = new EscenarioPlanificador();
@@ -132,12 +139,30 @@ export class Mundo {
       return existente;
     }
     // Solo la persona 0 guarda su progreso (PANT-2): las demás no deben pisarse en los mismos ficheros.
-    const nueva =
-      this.pantallas.persistente && persona === 0
+    const nueva = this.movil.activo
+      ? this.aplicacionDeMovil(persona)
+      : this.pantallas.persistente && persona === 0
         ? aceptado(abrirAplicacion(this.dependencias()))
         : crearAplicacion(this.dependencias());
     this.aplicaciones[persona] = nueva;
     return nueva;
+  }
+
+  /** En un escenario @MOVI: la persona 0 es el móvil, la 1 el PC y la 2 el móvil que mira la nube. */
+  private aplicacionDeMovil(persona: number): Aplicacion {
+    if (persona === PERSONA_DEL_PC) {
+      return crearAplicacion(this.dependenciasDe('pc'));
+    }
+    return aceptado(
+      abrirAplicacionDelMovil(this.dependenciasDe(persona === PERSONA_OBSERVADORA ? 'observador' : 'movil')),
+    );
+  }
+
+  /** Cierra el móvil y lo abre otra vez sobre su almacenamiento (MOVI-4.2): lo que no guardó, se pierde. */
+  reabrirElMovil(): Aplicacion {
+    this.listo();
+    this.aplicaciones[0] = this.aplicacionDeMovil(0);
+    return this.aplicaciones[0];
   }
 
   /** Reinicia el servidor: la persona 0 vuelve a abrirse sobre los mismos ficheros, reloj y planificador. */
@@ -155,8 +180,20 @@ export class Mundo {
     return aceptado(abrirAplicacionDelMovil(this.dependencias()));
   }
 
-  /** Lo externo que se le da a la aplicación. El contenido aprobado lo lee de `externos.ficheros`. */
   private dependencias(): Dependencias {
+    return this.dependenciasDe(this.movil.activo ? 'movil' : 'pc');
+  }
+
+  /** Lo que recibe la app de cada quién: el PC con sus ficheros, el móvil con los suyos y la nube (MOVI). */
+  dependenciasDe(quien: QuienEsQuien): Dependencias {
+    return {
+      ...this.dependenciasCon(quien === 'pc' ? this.externos : this.movil.externosDe(quien)),
+      ...this.movil.puertosDe(quien),
+    };
+  }
+
+  /** Lo externo que se le da a la aplicación. El contenido aprobado lo lee de `externos.ficheros`. */
+  private dependenciasCon(externos: Externos): Dependencias {
     return {
       reloj: this.reloj,
       leerParametros: () => this.parametros,
@@ -164,13 +201,13 @@ export class Mundo {
       planificadorFsrs: this.planificadorFsrs,
       sorteo: this.sorteo,
       optimizadorFsrs: this.optimizadorFsrs,
-      ficheros: this.externos.ficheros,
-      leerIa: () => this.externos.leerIa(),
-      leerIaDeExamenes: () => this.externos.leerIaDeExamenes(),
-      libreOffice: this.externos.libreOffice,
-      web: this.externos.web,
-      claudeCode: this.externos.claudeCode,
-      temporizador: this.externos.temporizador,
+      ficheros: externos.ficheros,
+      leerIa: () => externos.leerIa(),
+      leerIaDeExamenes: () => externos.leerIaDeExamenes(),
+      libreOffice: externos.libreOffice,
+      web: externos.web,
+      claudeCode: externos.claudeCode,
+      temporizador: externos.temporizador,
     };
   }
 
