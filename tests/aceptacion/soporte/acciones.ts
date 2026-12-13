@@ -246,16 +246,17 @@ export function ejecutarBucleSemanal(mundo: Mundo): void {
   mundo.bucle.resultado = aceptado(mundo.aplicacion().ejecutarBucle({ dominio: mundo.dominio }));
 }
 
-/**
- * Ejecuta el bucle semanal y lo termina dejando escrita una intención de implementación, que es lo
- * que hace falta para terminarlo (BUCL-3.1). Sin terminarlo, el siguiente bucle podría no empezar.
- */
+/** Termina el bucle semanal en curso dejando escrita una intención de implementación (BUCL-3.1). */
 export function terminarBucleSemanal(mundo: Mundo, intencion = INTENCION_DE_PRUEBA): void {
   aceptado(
     mundo.aplicacion().terminarBucle({ dominio: mundo.dominio, intencion: { accion: 'nueva', texto: intencion } }),
   );
 }
 
+/**
+ * Ejecuta el bucle semanal y lo termina dejando escrita una intención de implementación, que es lo
+ * que hace falta para terminarlo (BUCL-3.1). Sin terminarlo, el siguiente bucle podría no empezar.
+ */
 export function cerrarBucleSemanal(mundo: Mundo, intencion: string): void {
   ejecutarBucleSemanal(mundo);
   terminarBucleSemanal(mundo, intencion);

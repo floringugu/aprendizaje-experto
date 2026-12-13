@@ -1,7 +1,9 @@
 import { parametroNumerico } from '../../../src/aplicacion/comun/parametros.ts';
-import { INTENCION_DE_PRUEBA, cerrarBucleSemanal, terminarBucleSemanal } from './acciones.ts';
+import { INTENCION_DE_PRUEBA, cerrarBucleSemanal } from './acciones.ts';
 import type { Mundo } from './mundo.ts';
 import { instanteUtc } from './reloj.ts';
+
+export { terminarBucleSemanal as terminarElBucle } from './acciones.ts';
 
 // El bucle semanal que mueve los valores y optimiza los pesos (PLAN-7, PLAN-8): se ejecuta en una fecha y se termina, para que
 // el siguiente no reutilice el que quedó abierto. Lo usan las funciones de preparación que llama también INST-5.
@@ -15,11 +17,6 @@ export type DiaOInstante = string | Date;
 /** El instante que es: un día es ese día a las 9:00 UTC; un `Date` es él mismo. */
 export function instanteDe(fecha: DiaOInstante): Date {
   return typeof fecha === 'string' ? instanteUtc(fecha, HORA_DEL_BUCLE) : fecha;
-}
-
-/** Termina el bucle semanal en curso dejando escrita una intención (BUCL-3.1). */
-export function terminarElBucle(mundo: Mundo): void {
-  terminarBucleSemanal(mundo, INTENCION_DE_PRUEBA);
 }
 
 /** Pasa el tiempo que hace falta para que pueda empezar el siguiente bucle semanal. */
