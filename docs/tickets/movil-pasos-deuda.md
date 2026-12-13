@@ -2,8 +2,8 @@
 fase: aceptacion
 area: MOVI
 depende: [movil-contrato-deuda]
-toca: [tests/aceptacion/pasos/movil-*.ts, tests/aceptacion/pasos/revision.ts, tests/aceptacion/soporte/*movil*.ts, tests/aceptacion/soporte/mundo.ts, tests/aceptacion/soporte/marcas-de-revision.ts, tests/aceptacion/soporte/nube-en-memoria.ts, tests/aceptacion/soporte/tipos-de-parametro.ts, docs/deuda-diseno.md, docs/tickets/movil-pasos-deuda.md]
-estado: abierto
+toca: [tests/aceptacion/pasos/movil-*.ts, tests/aceptacion/pasos/revision.ts, tests/aceptacion/pasos/material-paginas-redactar.ts, tests/aceptacion/soporte/*movil*.ts, tests/aceptacion/soporte/mundo.ts, tests/aceptacion/soporte/marcas-de-revision.ts, tests/aceptacion/soporte/nube-en-memoria.ts, tests/aceptacion/soporte/tipos-de-parametro.ts, docs/deuda-diseno.md, docs/tickets/movil-pasos-deuda.md]
+estado: hecho
 ---
 # MOVI: los pasos del móvil sin copias, sin código muerto y con el estado en un sitio (deudas D-MOVI-8, 9, 11, 16, 18 a 21 y 23)
 
