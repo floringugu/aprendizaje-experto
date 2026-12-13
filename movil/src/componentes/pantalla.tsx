@@ -4,7 +4,15 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FUENTE } from '../tema/tipografia.ts';
-import { ANCHO_DE_COLUMNA, escalaDeTexto, margen } from '../tema/medidas.ts';
+import {
+  ANCHO_DE_COLUMNA,
+  HUECO_ENTRE_BLOQUES,
+  INTERLINEADO_DEL_TITULO,
+  MARGEN_SUPERIOR,
+  margen,
+  tamanoDelTitulo,
+  TRACKING_DEL_TITULO,
+} from '../tema/medidas.ts';
 import { useTema } from '../tema/tema.tsx';
 
 interface PropiedadesDePantalla {
@@ -16,12 +24,13 @@ export function Pantalla({ titulo, children }: PropiedadesDePantalla) {
   const { colores } = useTema();
   const { width } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
+  const tamano = tamanoDelTitulo(width);
   return (
     <View style={[estilos.fondo, { backgroundColor: colores.papel }]}>
       <ScrollView
         contentContainerStyle={[
           estilos.columna,
-          { paddingHorizontal: margen(Math.min(width, ANCHO_DE_COLUMNA)), paddingTop: top + 24 },
+          { paddingHorizontal: margen(width), paddingTop: top + MARGEN_SUPERIOR },
         ]}
       >
         <Text
@@ -29,9 +38,9 @@ export function Pantalla({ titulo, children }: PropiedadesDePantalla) {
           style={{
             color: colores.tinta,
             fontFamily: FUENTE.muyNegrita,
-            fontSize: escalaDeTexto(width).h1,
-            letterSpacing: -0.64,
-            lineHeight: escalaDeTexto(width).h1 * 1.15,
+            fontSize: tamano,
+            letterSpacing: tamano * TRACKING_DEL_TITULO,
+            lineHeight: tamano * INTERLINEADO_DEL_TITULO,
           }}
         >
           {titulo}
@@ -44,5 +53,11 @@ export function Pantalla({ titulo, children }: PropiedadesDePantalla) {
 
 const estilos = StyleSheet.create({
   fondo: { flex: 1 },
-  columna: { alignSelf: 'center', width: '100%', maxWidth: ANCHO_DE_COLUMNA, gap: 16, paddingBottom: 24 },
+  columna: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: ANCHO_DE_COLUMNA,
+    gap: HUECO_ENTRE_BLOQUES,
+    paddingBottom: MARGEN_SUPERIOR,
+  },
 });

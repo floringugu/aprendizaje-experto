@@ -3,7 +3,7 @@
 // cada variable en camelCase. `tests/unidad/interfaz/paletas-movil.test.ts` comprueba que no se separan: si cambia
 // un color de la web, cámbialo aquí también. `veloOpaco` es el velo con «reducir transparencia».
 
-export const NOMBRES_DE_COLOR = [
+const NOMBRES_DE_COLOR = [
   'papel',
   'superficie',
   'tinta',

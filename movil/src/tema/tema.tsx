@@ -16,7 +16,7 @@ interface PropiedadesDelProveedor {
 
 export function ProveedorDeTema({ paleta = 'base', preferencia = 'automatico', children }: PropiedadesDelProveedor) {
   const sistema = useColorScheme();
-  const modo = resolverModo(preferencia, sistema === 'dark' ? 'oscuro' : sistema === 'light' ? 'claro' : null);
+  const modo = resolverModo(preferencia, sistema);
   return <ContextoDeTema value={crearTema(paleta, modo)}>{children}</ContextoDeTema>;
 }
 

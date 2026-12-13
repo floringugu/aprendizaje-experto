@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { NombreDeColor } from '../tema/paletas.ts';
-import { BORDE, RADIO_BLOQUE } from '../tema/medidas.ts';
+import { BORDE, HUECO_EN_BLOQUE, RADIO_BLOQUE, RELLENO_DE_BLOQUE } from '../tema/medidas.ts';
 import { useTema } from '../tema/tema.tsx';
 
 type ColorDeBloque = Extract<
@@ -24,5 +24,5 @@ export function Bloque({ color = 'superficie', children }: PropiedadesDelBloque)
 }
 
 const estilos = StyleSheet.create({
-  caja: { borderWidth: BORDE, borderRadius: RADIO_BLOQUE, padding: 18, gap: 8 },
+  caja: { borderWidth: BORDE, borderRadius: RADIO_BLOQUE, padding: RELLENO_DE_BLOQUE, gap: HUECO_EN_BLOQUE },
 });

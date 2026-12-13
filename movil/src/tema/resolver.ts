@@ -3,10 +3,13 @@ import { PALETAS, type Colores, type ModoDeColor, type NombreDePaleta } from './
 
 export type PreferenciaDeModo = 'automatico' | ModoDeColor;
 
+/** Lo que dice el sistema, como lo da `useColorScheme` de React Native. */
+export type EsquemaDelSistema = 'light' | 'dark' | 'unspecified' | null | undefined;
+
 /** El modo que se ve: el fijado por la persona o, en automático, el del sistema (claro si el sistema no lo dice). */
-export function resolverModo(preferencia: PreferenciaDeModo, sistema: ModoDeColor | null | undefined): ModoDeColor {
+export function resolverModo(preferencia: PreferenciaDeModo, sistema: EsquemaDelSistema): ModoDeColor {
   if (preferencia !== 'automatico') return preferencia;
-  return sistema === 'oscuro' ? 'oscuro' : 'claro';
+  return sistema === 'dark' ? 'oscuro' : 'claro';
 }
 
 export interface Tema {

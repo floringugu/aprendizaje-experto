@@ -27,7 +27,7 @@ La app es Expo (SDK 57) con TypeScript y Expo Router; sus paquetes son los de `m
 - **`src/nube/`**: el puerto por el que entrará Firebase (`puerto.ts`, hoy solo la identidad) y su doble en memoria (`doble.ts`), que `crear.ts` da en Expo web y en las pruebas. `@react-native-firebase` es nativo y no carga en web: `movil-practica` instala la dependencia y escribe `crear.native.ts`, que Expo elige en Android e iOS por la extensión.
 - **Capturas**: `base-claro.png` y `base-oscuro.png` de `docs/areas/MOVI/` son la app en Expo web a 412 px (Hoy, tema Base).
 
-Pendiente de un ticket posterior: los iconos de trazo de las pestañas (piden una librería de iconos, y `movil-base` no instala más de lo que usa), la persistencia de la paleta y del modo, y las animaciones de muelle.
+`src/tema/medidas.ts` lleva solo las medidas que la app usa hoy, y cada ticket de pantallas añade las que necesite (el test las compara con `medidas.css`). Pendiente de un ticket posterior: los iconos de trazo de las pestañas (piden una librería de iconos, y `movil-base` no instala más de lo que usa), la persistencia de la paleta y del modo, y las animaciones de muelle.
 
 ### Entrar en la nube y las reglas de seguridad (MOVI-1)
 
