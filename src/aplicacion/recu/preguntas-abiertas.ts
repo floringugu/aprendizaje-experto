@@ -235,7 +235,7 @@ function respuestaConConfianza(
  * Lo que se le pide a la IA en cada pasada: la rúbrica va sin `nivel_que_basta`, para que la IA no sepa qué nota
  * basta (como en el examen final). La rúbrica entera es con la que se juntan las pasadas.
  */
-function abiertaACorregir(item: ItemAbierto, respuesta: string): AbiertaACorregir {
+export function abiertaACorregir(item: ItemAbierto, respuesta: string): AbiertaACorregir {
   const { rubrica, referencia, ejemplos } = item.respuesta;
   return {
     peticion: {
@@ -261,7 +261,7 @@ async function corregirConLaIa(
   // Las cifras se leen solo si hay IA, y en cada uso: un cambio en la configuración cuenta enseguida (RECU-7.11).
   return ia === undefined
     ? undefined
-    : corregirPregunta(ia, abiertaACorregir(item, respuesta), cifrasDeLaCorreccion(entorno));
+    : corregirPregunta(ia, abiertaACorregir(item, respuesta), cifrasDeLaCorreccion(entorno.dependencias));
 }
 
 /**
@@ -285,7 +285,7 @@ async function corregirYRegistrar(
 }
 
 /** La corrección de la pantalla: la de TARE-4 con el ítem, la referencia y si la nota es dudosa (RECU-7.9). */
-function correccionDeLaAbierta(item: ItemAbierto, corregida: AbiertaCorregida): CorreccionDeAbierta {
+export function correccionDeLaAbierta(item: ItemAbierto, corregida: AbiertaCorregida): CorreccionDeAbierta {
   return {
     item: item.id,
     resultado: corregida.resultado,

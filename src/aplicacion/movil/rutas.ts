@@ -23,15 +23,17 @@ export interface PeticionDeLaNube {
   readonly creada: number;
   /**
    * Lo que pide: en corregir, `dominio`, `item`, `respuesta`, `confianza` y `respondida` (`AAAA-MM-DD`); en redactar, `dominio`,
-   * `documento`, `desde` y `hasta` (los trozos del PDF van en `…/peticiones/{id}/trozos/{n}`); en revisar, `dominio`, `item` y
-   * `decision`.
+   * `documento`, `desde`, `hasta`, `trozos` (cuántos trozos del PDF subió la app, `0` o ausente si el PC ya tiene el documento) y
+   * `huella` (el SHA-256 en hexadecimal de los bytes del PDF entero, `huellaDelPdf`); los trozos van en
+   * `…/peticiones/{id}/trozos/{n}`, de `0` a `trozos - 1`, cada uno con el campo `bytes`; en revisar, `dominio`, `item` (la pieza),
+   * `decision` (`aprobar`, `descartar`, `corregir` o `deshacer`) y, si corrige, `corregida`.
    */
   readonly campos: Readonly<Record<string, unknown>>;
   /**
    * Lo que el servicio dejó; solo lo escribe el servicio del PC. Si no pudo hacerla, `motivo` (uno de los códigos de abajo) y
-   * `texto`, la frase que ve la persona, la misma que la web (MOVI-9.5, MOVI-10.9). En redactar lleva también si el PC ya
-   * tiene el documento, el borrador con sus marcas y avisos, y las páginas sin texto (MOVI-9); en revisar, el rechazo de
-   * `aplicar` si lo hubo (MOVI-10).
+   * `texto`, la frase que ve la persona, la misma que la web (MOVI-9.5, MOVI-10.9). Los tipos de cada resultado están en
+   * `resultados.ts`. Un rechazo de MATE-2.21 (pedir más páginas de las que caben) llega con `motivo` `hasta` o `desde`, el `campo`
+   * que rechazó.
    */
   readonly resultado?: Readonly<Record<string, unknown>>;
 }
@@ -45,6 +47,7 @@ export const TIPO_REVISAR = 'revisar';
 export const MOTIVO_LA_IA_NO_PUDO = 'ia_no_pudo';
 export const MOTIVO_TIPO_DESCONOCIDO = 'tipo_desconocido';
 export const MOTIVO_SIN_TEXTO = 'sin_texto';
+export const MOTIVO_SIN_DOCUMENTO = 'sin_documento';
 export const MOTIVO_PIEZA_YA_NO_ESTA = 'pieza_no_encontrada';
 
 export const UID_DEL_DUENO = 'dueno-de-prueba';
@@ -70,7 +73,8 @@ export const rutaDelMaterial = (uid: string, dominio: string): string =>
   `${COLECCION_DE_USUARIOS}/${uid}/material/${dominio}`;
 export const coleccionDePeticiones = (uid: string): string => `${COLECCION_DE_USUARIOS}/${uid}/peticiones`;
 export const rutaDeUnaPeticion = (uid: string, id: string): string => `${coleccionDePeticiones(uid)}/${id}`;
-const coleccionDeTrozos = (uid: string, id: string): string =>
+/** La colección de los trozos de PDF de una petición de redactar. */
+export const coleccionDeTrozos = (uid: string, id: string): string =>
   `${rutaDeUnaPeticion(uid, id)}/${SUBCOLECCION_DE_TROZOS}`;
 export const rutaDeUnTrozoDeUnaPeticion = (uid: string, id: string, n: number): string =>
   `${coleccionDeTrozos(uid, id)}/${String(n)}`;
@@ -102,6 +106,15 @@ export function huellaDelMaterial(contenido: ContenidoDominio): number {
  */
 export function compararPeticiones(una: PeticionDeLaNube, otra: PeticionDeLaNube): number {
   return sinImplementar(una, otra);
+}
+
+/**
+ * El SHA-256 de los bytes de un PDF, en hexadecimal: el campo `huella` de la petición de redactar. La app lo calcula al partir el
+ * PDF y el servicio lo comprueba contra los trozos juntos, para no redactar de un PDF incompleto. Usa `crypto.subtle`, el global:
+ * no importa `node:`, porque la app del móvil importa este fichero.
+ */
+export function huellaDelPdf(bytes: Uint8Array): Promise<string> {
+  return sinImplementar(bytes);
 }
 
 /** 1 MiB: los trozos de un PDF que pasan por la nube miden menos que esto (MOVI-9). */

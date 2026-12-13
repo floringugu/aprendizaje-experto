@@ -8,6 +8,7 @@ import {
   type CriterioACorregir,
 } from '../../dominio/tare/correccion-abierta.ts';
 import type { ExamenComprobado, PreguntaDelExamen } from '../../dominio/tare/examen-final.ts';
+import type { Dependencias } from '../comun/dependencias.ts';
 import type { Entorno } from '../comun/estado.ts';
 import { parametroNumerico } from '../comun/parametros.ts';
 import type { IaDeExamenes, PeticionDeCorreccion } from '../comun/puertos.ts';
@@ -22,8 +23,8 @@ export interface CifrasDeCorreccion {
 }
 
 /** Las cifras de la corrección de la IA; se leen en cada uso, para que un cambio en la configuración cuente enseguida. */
-export function cifrasDeLaCorreccion(entorno: Entorno): CifrasDeCorreccion {
-  const parametros = entorno.dependencias.leerParametros();
+export function cifrasDeLaCorreccion(dependencias: Pick<Dependencias, 'leerParametros'>): CifrasDeCorreccion {
+  const parametros = dependencias.leerParametros();
   return {
     pasadas: parametroNumerico(parametros, 'correcciones_por_pregunta_abierta'),
     diferenciaMaxima: parametroNumerico(parametros, 'diferencia_maxima_nota_dudosa'),

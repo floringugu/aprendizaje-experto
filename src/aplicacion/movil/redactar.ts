@@ -20,8 +20,11 @@ export interface CasosDeRedactarEnElMovil {
   consultarPdfsDelMovil(): readonly string[];
   /**
    * Parte el PDF en trozos y los sube con la petición de redactar, o, si el PC ya tiene el documento, solo el documento y las
-   * páginas (MOVI-9.6). Si pide más de `maximo_paginas_por_borrador` páginas, rechaza sin salir del móvil (MOVI-9.7), con el
-   * mismo rechazo que MATE-2.21: `campo` `hasta` y un `motivo` que dice el máximo. Es el único canal de rechazo.
+   * páginas (MOVI-9.6). La petición lleva `dominio`, `documento`, `desde`, `hasta`, `trozos` (cuántos subió, ninguno si el PC ya
+   * tiene el documento) y `huella` (`huellaDelPdf` del PDF entero); cada trozo es un documento con el campo `bytes`. Si pide más de
+   * `maximo_paginas_por_borrador` páginas, rechaza sin salir del móvil (MOVI-9.7), con el mismo rechazo que MATE-2.21: `campo`
+   * `hasta` y un `motivo` que dice el máximo. Es el único canal de rechazo de esa petición: un rechazo de MATE-2.21 que el servicio
+   * encuentre después vuelve en el resultado de la petición, con `motivo` `hasta` o `desde` (`PeticionDeLaNube`).
    */
   pedirBorradorEnElMovil(peticion: {
     readonly dominio: string;

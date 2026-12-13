@@ -67,7 +67,9 @@ interface ParaCorregir {
 export function corregirPendiente(entorno: Entorno, peticion: PeticionDominio): Promise<Resultado<null>> {
   const tomado = alDia(entorno, peticion.dominio, ({ estado }) => {
     const { porCorregir } = estado.examen;
-    return aceptar(porCorregir === undefined ? undefined : { porCorregir, cifras: cifrasDeLaCorreccion(entorno) });
+    return aceptar(
+      porCorregir === undefined ? undefined : { porCorregir, cifras: cifrasDeLaCorreccion(entorno.dependencias) },
+    );
   });
   if (!tomado.ok) {
     return Promise.resolve(tomado);
@@ -161,7 +163,11 @@ export async function entregarExamen(
       return rechazar(MOTIVO_SIN_EXAMEN_EN_CURSO);
     }
     // El instante se toma ahora, antes de esperar a la IA: es cuando la persona entregó.
-    return aceptar({ enCurso, entregadoEn: entorno.dependencias.reloj.ahora(), cifras: cifrasDeLaCorreccion(entorno) });
+    return aceptar({
+      enCurso,
+      entregadoEn: entorno.dependencias.reloj.ahora(),
+      cifras: cifrasDeLaCorreccion(entorno.dependencias),
+    });
   });
   return tomado.ok ? entregarCorregido(entorno, peticion.dominio, tomado.valor) : tomado;
 }
