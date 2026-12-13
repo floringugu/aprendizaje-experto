@@ -3,7 +3,17 @@
 // descartar con «Deshacer», la decisión que espera al PC y la pieza que ya se revisó en el PC.
 import { Text, View } from 'react-native';
 import { Bloque } from '../componentes/bloque.tsx';
-import { BarraDeAviso, Boton, Campo, Etiqueta, Fila, Marca, Segmentado, Subtitulo, Texto } from '../componentes/controles.tsx';
+import {
+  BarraDeAviso,
+  Boton,
+  Campo,
+  Etiqueta,
+  Fila,
+  Marca,
+  Segmentado,
+  Subtitulo,
+  Texto,
+} from '../componentes/controles.tsx';
 import { Marco } from '../componentes/marco.tsx';
 import { TAMANO_DEL_CUERPO } from '../tema/escala-de-texto.ts';
 import { useTema } from '../tema/tema.tsx';
@@ -116,7 +126,15 @@ export function BorradorVuelve() {
   );
 }
 
-function Pieza({ enunciado, marcas, fuente = true }: { readonly enunciado: string; readonly marcas: readonly string[]; readonly fuente?: boolean }) {
+function Pieza({
+  enunciado,
+  marcas,
+  fuente = true,
+}: {
+  readonly enunciado: string;
+  readonly marcas: readonly string[];
+  readonly fuente?: boolean;
+}) {
   return (
     <Bloque>
       <Texto negrita>{enunciado}</Texto>
@@ -151,7 +169,10 @@ export function Revision() {
   return (
     <Marco titulo="Revisión" pestana="Material">
       <Etiqueta>Objetivo 1 de 4 · La doble membrana</Etiqueta>
-      <Pieza enunciado="¿Qué forma la membrana interna de la mitocondria?" marcas={['Cita comprobada', 'Sin duplicado']} />
+      <Pieza
+        enunciado="¿Qué forma la membrana interna de la mitocondria?"
+        marcas={['Cita comprobada', 'Sin duplicado']}
+      />
       <Pieza enunciado="La membrana externa es permeable a iones pequeños." marcas={['Cita no encontrada']} />
       <Etiqueta>Objetivo 2 de 4 · La cadena respiratoria</Etiqueta>
       <Pieza enunciado="¿Dónde se sintetiza la mayor parte del ATP?" marcas={['Cita comprobada']} />
@@ -166,8 +187,10 @@ function Fuente() {
       <Subtitulo>Fuente · página 14</Subtitulo>
       <Text style={{ color: colores.tinta, fontFamily: FUENTE.normal, fontSize: TAMANO_DEL_CUERPO, lineHeight: 24 }}>
         Las crestas son pliegues de{' '}
-        <Text style={{ backgroundColor: colores.bloqueLimon, fontFamily: FUENTE.negrita }}>la membrana interna que aumentan su superficie</Text>
-        {' '}y alojan los complejos de la cadena respiratoria.
+        <Text style={{ backgroundColor: colores.bloqueLimon, fontFamily: FUENTE.negrita }}>
+          la membrana interna que aumentan su superficie
+        </Text>{' '}
+        y alojan los complejos de la cadena respiratoria.
       </Text>
       <Boton texto="Cerrar" secundario />
     </>

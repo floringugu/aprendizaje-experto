@@ -79,7 +79,15 @@ const estilos = StyleSheet.create({
   fijo: { alignSelf: 'center', width: '100%', maxWidth: ANCHO_DE_COLUMNA },
   barra: { flexDirection: 'row', height: ALTO_DE_PESTANAS, borderTopWidth: BORDE },
   pestana: { flex: 1, margin: 6, borderRadius: RADIO_CONTROL, alignItems: 'center', justifyContent: 'center' },
-  velo: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.45)', justifyContent: 'flex-end' },
+  velo: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'flex-end',
+  },
   hoja: {
     alignSelf: 'center',
     width: '100%',

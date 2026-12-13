@@ -2,7 +2,17 @@
 // esto lee el material ni la nube.
 import { View } from 'react-native';
 import { Bloque } from '../componentes/bloque.tsx';
-import { Boton, BarraDeAviso, Campo, Etiqueta, FilaConInterruptor, Marca, Segmentado, Subtitulo, Texto } from '../componentes/controles.tsx';
+import {
+  Boton,
+  BarraDeAviso,
+  Campo,
+  Etiqueta,
+  FilaConInterruptor,
+  Marca,
+  Segmentado,
+  Subtitulo,
+  Texto,
+} from '../componentes/controles.tsx';
 import { Marco } from '../componentes/marco.tsx';
 
 const DOMINIOS = [
