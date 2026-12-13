@@ -13,6 +13,10 @@ export class EscenarioInstrumentacion {
   descargasDeLaWeb: readonly string[] | undefined;
   /** Los modelos de las pantallas de la web que abrió la persona (INST-2.4). */
   pantallasDeLaWeb: readonly ModeloDePantalla[] | undefined;
+  /** Las líneas que tenían los CSV antes de que el ajuste de los parámetros hiciera nada (INST-5.4). */
+  filasAntes: ReadonlyMap<string, readonly string[]> | undefined;
+  /** La fila de pesos_fsrs.csv que la persona mira (INST-5.3). */
+  filaDePesos: Readonly<Record<string, string>> | undefined;
   /** El contexto con el que se le presentó el ítem que responde (INST-1.2, INST-1.7). */
   contexto: ContextoRespuesta = 'practica';
   /** El texto de la autoexplicación que escribió la persona, tal cual (INST-1.6). */

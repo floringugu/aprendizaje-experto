@@ -3,7 +3,7 @@ fase: aceptacion
 area: INST
 depende: [specs-web-sin-practica, plan-acept-parametros]
 toca: [tests/aceptacion/pasos/instrumentacion.ts, tests/aceptacion/pasos/instrumentacion-parametros.ts, tests/aceptacion/soporte/instrumentacion.ts, tests/aceptacion/soporte/instrumentacion-parametros.ts, tests/aceptacion/soporte/escenario-instrumentacion.ts, src/aplicacion/inst/exportacion.ts, src/aplicacion/inst/casos-de-exportacion.ts, src/aplicacion/comun/aplicacion.ts, config/en-rojo/INST-5.*, docs/tickets/inst-acept-exportacion-app.md]
-estado: abierto
+estado: hecho
 ---
 # INST: pasos de la exportación desde la app del móvil (INST-2.3 y INST-2.4) y de los CSV de los parámetros (INST-5)
 
