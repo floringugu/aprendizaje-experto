@@ -38,15 +38,11 @@ Given('que el móvil no tiene material', function (this: Mundo) {
   this.movil.quitarElMaterial([...this.contenidos.keys()]);
 });
 
-Given('que la app recogió el material de {texto}', function (this: Mundo) {
-  this.preparar(() => {
-    this.movil.congelarElMaterial(materialDelPc(this));
-  });
-});
-
-Given('que la app recogió el material de {texto} y tiene el progreso de la persona', function (this: Mundo) {
-  this.preparar(() => {
-    this.movil.congelarElMaterial(materialDelPc(this));
+Given('que la app recogió el material de {texto}( y tiene el progreso de la persona)', (dominio: string) => {
+  const actual = mundo();
+  actual.contenido(dominio);
+  actual.preparar(() => {
+    actual.movil.congelarElMaterial(materialDelPc(actual));
   });
 });
 
@@ -67,20 +63,29 @@ Given('que el servicio del PC publicó el material de {texto}', function (this: 
   this.prepararAsincrono(() => publicarElMaterial(this, dominio));
 });
 
-Given('que el servicio del PC publicó el material de {texto} y después se apagó', function (this: Mundo, dominio: string) {
-  this.prepararAsincrono(() => publicarElMaterial(this, dominio));
-});
+Given(
+  'que el servicio del PC publicó el material de {texto} y después se apagó',
+  function (this: Mundo, dominio: string) {
+    this.prepararAsincrono(() => publicarElMaterial(this, dominio));
+  },
+);
 
-When('el servicio del PC arranca', async function (this: Mundo) {
-  await this.listoAsincrono();
-  const servicio = servicioDe(this);
+When('el servicio del PC arranca', async () => {
+  const actual = mundo();
+  await actual.prepararPendientes();
+  const servicio = servicioDe(actual);
   await servicio.arrancar();
   await servicio.esperarAReposo();
 });
 
-Then('el servicio del PC no pide nada a la IA del PC', function (this: Mundo) {
-  assert.equal(this.externos.iaDeExamenes.peticionesDeCorreccion.length, 0, 'el servicio pidió una corrección a la IA');
-  assert.equal(this.externos.ia.peticiones.length, 0, 'el servicio pidió una redacción a la IA');
+Then('el servicio no pide nada a la IA del PC', () => {
+  const actual = mundo();
+  assert.equal(
+    actual.externos.iaDeExamenes.peticionesDeCorreccion.length,
+    0,
+    'el servicio pidió una corrección a la IA',
+  );
+  assert.equal(actual.externos.ia.peticiones.length, 0, 'el servicio pidió una redacción a la IA');
 });
 
 // --- la conexión con la nube ---
@@ -123,12 +128,14 @@ When('se cierra la app y se abre otra vez', async function (this: Mundo) {
 });
 
 // --- lo común de la cola y la nube ---
-Then('la cola de la IA no tiene ninguna petición', async function (this: Mundo) {
-  await this.listoAsincrono();
-  assert.deepEqual(await peticionesDeLaNube(this), [], 'la cola de la IA tiene peticiones');
+Then('la cola de la IA no tiene ninguna petición', async () => {
+  const actual = mundo();
+  await actual.prepararPendientes();
+  assert.deepEqual(await peticionesDeLaNube(actual), [], 'la cola de la IA tiene peticiones');
 });
 
-Then('la nube no tiene ningún trozo de {texto}', async function (this: Mundo) {
-  await this.listoAsincrono();
-  assert.deepEqual(await this.movil.vista.trozos(), [], 'la nube tiene trozos de PDF');
+Then('la nube no tiene ningún trozo de {texto}', async (documento: string) => {
+  const actual = mundo();
+  await actual.prepararPendientes();
+  assert.deepEqual(await actual.movil.vista.trozos(), [], `la nube tiene trozos de «${documento}»`);
 });

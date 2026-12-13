@@ -27,7 +27,9 @@ export function intentosEnLaCopia(texto: string, dominio: string, objetivo: stri
 
 /** El objetivo está dominado en la copia: su último cambio de dominado lo dice. */
 export function dominadoEnLaCopia(texto: string, dominio: string, objetivo: string): boolean {
-  const cambios = (dominioEnLaCopia(texto, dominio).cambiosDominado ?? []).filter((cambio) => cambio.objetivo === objetivo);
+  const cambios = (dominioEnLaCopia(texto, dominio).cambiosDominado ?? []).filter(
+    (cambio) => cambio.objetivo === objetivo,
+  );
   return cambios.at(-1)?.dominado ?? false;
 }
 

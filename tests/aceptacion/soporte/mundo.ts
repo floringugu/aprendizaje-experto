@@ -145,6 +145,9 @@ export class Mundo {
         ? aceptado(abrirAplicacion(this.dependencias()))
         : crearAplicacion(this.dependencias());
     this.aplicaciones[persona] = nueva;
+    if (this.movil.activo && persona === 0 && this.diagnosticoPrevio) {
+      this.terminarDiagnosticoSinItems(0);
+    }
     return nueva;
   }
 
@@ -272,8 +275,8 @@ export class Mundo {
     return this.aplicacion();
   }
 
-  /** Como `listo`, esperando a cada acción asíncrona antes de pasar a la siguiente. */
-  async listoAsincrono(): Promise<Aplicacion> {
+  /** Ejecuta solo la preparación pendiente, sin abrir la app del móvil si ningún paso la ha pedido aún. */
+  async prepararPendientes(): Promise<void> {
     const cola = this.tomarCola();
     if (cola !== undefined) {
       try {
@@ -284,6 +287,11 @@ export class Mundo {
         this.preparando = false;
       }
     }
+  }
+
+  /** Como `listo`, esperando a cada acción asíncrona antes de pasar a la siguiente. */
+  async listoAsincrono(): Promise<Aplicacion> {
+    await this.prepararPendientes();
     return this.aplicacion();
   }
 
@@ -296,7 +304,7 @@ export class Mundo {
       return undefined;
     }
     this.preparando = true;
-    if (this.diagnosticoPrevio) {
+    if (this.diagnosticoPrevio && !this.movil.activo) {
       this.terminarDiagnosticoSinItems();
     }
     const cola = this.pendientes;
