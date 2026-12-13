@@ -2,8 +2,8 @@
 fase: aceptacion
 area: MOVI
 depende: [movil-pasos]
-toca: [src/aplicacion/movil/, src/aplicacion/mate/revision.ts, src/aplicacion/comun/dependencias.ts, src/aplicacion/comun/aplicacion.ts, tests/aceptacion/soporte/*movil*.ts, tests/aceptacion/soporte/nube-en-memoria.ts, tests/aceptacion/soporte/vista-de-la-nube.ts, tests/aceptacion/pasos/movil-*.ts, docs/deuda-diseno.md, docs/tickets/movil-contrato-deuda.md]
-estado: abierto
+toca: [src/aplicacion/movil/, src/aplicacion/mate/revision.ts, src/aplicacion/comun/dependencias.ts, src/aplicacion/comun/aplicacion.ts, tests/aceptacion/soporte/*movil*.ts, tests/aceptacion/soporte/nube-en-memoria.ts, tests/aceptacion/soporte/vista-de-la-nube.ts, tests/aceptacion/soporte/mundo.ts, tests/aceptacion/pasos/movil-*.ts, docs/deuda-diseno.md, docs/tickets/movil-contrato-deuda.md]
+estado: hecho
 ---
 # MOVI: el contrato del móvil, sin fugas ni tipos repetidos, antes del servicio (deudas D-MOVI-5, 6, 7, 17 y 22)
 
