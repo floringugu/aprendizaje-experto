@@ -4,6 +4,9 @@ import {
   ESTADO_EN_CURSO,
   ESTADO_PENDIENTE,
   MOTIVO_LA_IA_NO_PUDO,
+  TIPO_CORREGIR,
+  TIPO_REDACTAR,
+  TIPO_REVISAR,
   UID_DEL_DUENO,
   coleccionDePeticiones,
   rutaDeLaCopia,
@@ -61,26 +64,25 @@ export async function peticionesDeLaNube(actual: Mundo): Promise<readonly Petici
   return documentos.map(comoPeticion).sort((una, otra) => una.creada - otra.creada);
 }
 
-async function peticionesDe(actual: Mundo, tipo: string): Promise<readonly PeticionDeLaNube[]> {
+export async function peticionesDe(actual: Mundo, tipo: string): Promise<readonly PeticionDeLaNube[]> {
   return (await peticionesDeLaNube(actual)).filter((peticion) => peticion.tipo === tipo);
 }
 
 export async function peticionesDeCorregir(actual: Mundo, item: string): Promise<readonly PeticionDeLaNube[]> {
-  return (await peticionesDe(actual, 'corregir')).filter((peticion) => peticion.campos['item'] === item);
+  return (await peticionesDe(actual, TIPO_CORREGIR)).filter((peticion) => peticion.campos['item'] === item);
 }
 
 export async function peticionesDeRedactar(actual: Mundo, documento: string): Promise<readonly PeticionDeLaNube[]> {
-  return (await peticionesDe(actual, 'redactar')).filter((peticion) => peticion.campos['documento'] === documento);
+  return (await peticionesDe(actual, TIPO_REDACTAR)).filter((peticion) => peticion.campos['documento'] === documento);
 }
 
 export async function peticionesDeRevisar(
   actual: Mundo,
   item: string,
-  decision?: string,
+  decision: string,
 ): Promise<readonly PeticionDeLaNube[]> {
-  return (await peticionesDe(actual, 'revisar')).filter(
-    (peticion) =>
-      peticion.campos['item'] === item && (decision === undefined || peticion.campos['decision'] === decision),
+  return (await peticionesDe(actual, TIPO_REVISAR)).filter(
+    (peticion) => peticion.campos['item'] === item && peticion.campos['decision'] === decision,
   );
 }
 
