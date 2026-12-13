@@ -2,7 +2,7 @@
 fase: impl
 area: CALI
 depende: [BUCL, RECU, cali-pasos, mate-iconos-datos, pant-pasos-iconos, cali-acept-siluetas]
-toca: [src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/preguntas-abiertas.ts, src/aplicacion/bucl/, src/aplicacion/comun/sesiones.ts, src/dominio/cali/, tests/unidad/aplicacion/bucl/, tests/unidad/aplicacion/recu/, tests/unidad/dominio/cali/, config/en-rojo/CALI-[1-6].*, docs/deuda-diseno.md, docs/tickets/cali.md]
+toca: [src/aplicacion/recu/respuestas.ts, src/aplicacion/recu/preguntas-abiertas.ts, src/aplicacion/bucl/, src/aplicacion/comun/sesiones.ts, src/dominio/cali/, tests/unidad/aplicacion/bucl/, tests/unidad/aplicacion/recu/, tests/unidad/aplicacion/diag/estado-respuestas.test.ts, tests/unidad/dominio/cali/, config/en-rojo/CALI-[1-6].*, docs/deuda-diseno.md, docs/tickets/cali.md]
 estado: abierto
 ---
 # CALI: la calibración de la confianza (CALI-1 a CALI-6) y sus dos deudas
@@ -45,6 +45,10 @@ El ticket `cali` entero tocaba 11 rutas y 78 escenarios en rojo, y con más de 1
 
 CALI-8.3 y CALI-11.10 nombran el objetivo por su nombre corto. Los pone en verde este ticket, con la respuesta única de `mate-iconos-datos` («con qué nombre y con qué icono se enseña un objetivo») y con los pasos comunes de `tests/aceptacion/pasos/nombres-objetivos.ts` (`pant-pasos-iconos`); por eso depende también de esos dos. El ticket de los nombres en las pantallas, `pant-iconos-nombres`, no toca CALI («El ticket cali (recomendado)», en la entrevista de los tickets de iconos). Desde la división del 12-12-2026, CALI-8.3 lo pone en verde `cali-experimento-estudio` y CALI-11.10, `cali-experimento-prueba`.
 
+## Decisión de ingeniería: el empate de fecha (12-12-2026)
+
+CALI-5.4 («cuenta la confianza del último intento antes de la prueba») y CALI-4 no dicen qué pasa si dos intentos de un ítem tienen la misma fecha. `ultimoIntentoDeCadaItem` (`src/dominio/cali/intentos.ts`) deja ganar el último de la lista, es decir, el más reciente por orden de registro. No está en ningún escenario: si el dueño quiere la regla en la especificación, es un ticket specs aparte.
+
 ## Dudas
 
 **CALI-3.2: ¿se arregla el paso de aceptación o se cambia cómo se programan los repasos?** Respuesta (dueño, 12-12-2026): arreglar el FSRS falso de los tests para que recalcule desde el último repaso, como el adaptador real de ts-fsrs. Va en el ticket de aceptación `cali-acept-tarjetas`, sin tocar `src/`.
@@ -59,3 +63,13 @@ CALI-8.3 y CALI-11.10 nombran el objetivo por su nombre corto. Los pone en verde
   - CALI-6.4: `nombrarObjetivo` (`tests/aceptacion/soporte/nombres-objetivos.ts`) deja solo el `nombre`, y la aplicación solo enseña el del contenido si tiene `nombre` e `icono` (MATE-10.12, `nombreEIconoDelObjetivo`); si no, usa el respaldo «Instrucción de O1». Arreglo: dejar también un icono del catálogo si el objetivo no lo tiene: con eso el escenario pasa.
 - **Propuesta (recomendada).** Un ticket de aceptación `cali-acept-tarjetas` (fase aceptacion, sin `src/`) con estos tres arreglos y el de CALI-3.2 si el dueño elige la primera opción de arriba; este ticket se queda abierto hasta que pasen los cinco y los saque de `config/en-rojo/`.
 - **Alternativa.** Estrechar este ticket y pasar los cinco escenarios al nuevo, dejando este en `hecho`.
+
+**Los textos de «sin datos» de la pantalla de calibración hablan de la persona («tu», «declaraste»): ¿se reformulan?** Respuesta: pendiente.
+- **Hallazgo.** `revisor-evidencia` (12-12-2026) señala `src/interfaz/pantallas/bucl/calibracion.ts:92-93`: «Aún no hay datos suficientes para enseñar tu calibración.» y «Esta semana no declaraste tu confianza en ninguna respuesta…». CALI-6.4 dice que los textos hablan de la tarea y no de la persona, y CALI-2.2 dice «no hay respuestas para calibrar»; el segundo texto sale también cuando solo hubo exploración, prepreguntas o reintentos. Es de `src/interfaz/` y de la spec: fuera del `toca` de este ticket.
+- **Propuesta (recomendada).** Un ticket nuevo que reformule los dos textos hablando de los ítems («No hay respuestas con confianza declarada esta semana») con su test; no cambia `features/`.
+- **Alternativa.** Aclarar en la spec que CALI-6.4 solo cubre siluetas y tarjetas (ticket specs) y dejar los textos.
+
+**La descripción de `config/parametros/minimo_items_calibracion_visual.json` habla de las tarjetas «un mes después»: ¿se corrige?** Respuesta: pendiente.
+- **Hallazgo.** `revisor-evidencia` (12-12-2026): la línea 2 de ese parámetro dice «un mes después», pero CALI-5 define la prueba de retención «de la última de las semanas configuradas». Es de la fase specs (`config/parametros/`).
+- **Propuesta (recomendada).** Un ticket specs que cambie la descripción a «en la última de las semanas de retención configuradas».
+- **Alternativa.** Dejarla: con la configuración por defecto la última semana es la cuarta, y el texto coincide.

@@ -56,8 +56,14 @@ describe('declararConfianza: la escala', () => {
   });
 
   it('@CALI-1.2 la escala se lee de `escala_confianza`, no es fija', () => {
-    const entorno = conRespuestaPendiente({ ...PARAMETROS, escala_confianza: { valor: { minimo: 1, maximo: 5 } } });
-    expect(declararConfianza(entorno, { ...peticion, item: 'I1', confianza: 6 })).toMatchObject({ ok: false });
+    const entorno = conRespuestaPendiente({
+      ...PARAMETROS,
+      escala_confianza: { valor: { minimo: 1, maximo: 5, unidad: 'puntos' } },
+    });
+    expect(declararConfianza(entorno, { ...peticion, item: 'I1', confianza: 6 })).toStrictEqual({
+      ok: false,
+      motivo: 'La confianza va de 1 a 5 puntos.',
+    });
     expect(declararConfianza(entorno, { ...peticion, item: 'I1', confianza: 0 })).toMatchObject({ ok: false });
     aceptado(declararConfianza(entorno, { ...peticion, item: 'I1', confianza: 5 }));
     expect(intentos(entorno)).toHaveLength(1);
