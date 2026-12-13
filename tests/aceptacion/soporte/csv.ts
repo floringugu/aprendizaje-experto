@@ -51,9 +51,14 @@ export function exportarTexto(mundo: Mundo, fichero: string): string {
   return mundo.instrumentacion.csv;
 }
 
+/** Las líneas de un CSV exportado, sin las vacías. */
+export function lineasDe(csv: string): readonly string[] {
+  return csv.split('\n').filter((linea) => linea !== '');
+}
+
 /** Falla el paso si el texto del CSV no tiene esa línea, exactamente. */
 export function comprobarLaFila(csv: string, fila: string, fichero: string): void {
-  const lineas = csv.split('\n');
+  const lineas = lineasDe(csv);
   assert.ok(lineas.includes(fila), `${fichero} no tiene la fila «${fila}»:\n${lineas.join('\n')}`);
 }
 
@@ -67,6 +72,7 @@ export function ultimoCsv(mundo: Mundo): CsvLeido {
   return leerCsv(ultimoCsvTexto(mundo));
 }
 
+/** Exporta el CSV como lo haría la persona y lo devuelve leído. */
 export function exportar(mundo: Mundo, fichero: string): CsvLeido {
   return leerCsv(exportarTexto(mundo, fichero));
 }
