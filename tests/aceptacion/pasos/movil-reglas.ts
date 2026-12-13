@@ -204,10 +204,10 @@ When('pide a la IA que corrija {item}', async (item: string) => {
   await pedirCorreccionEnElMovil(mundo(), item);
 });
 
-Then('la app tiene el material de {texto}', async (dominio: string) => {
+Then(/^(?:la app|el móvil) tiene el material de «([^»]*)»$/, async (dominio: string) => {
   const app = await mundo().listoAsincrono();
   assert.ok(
     app.consultarMaterialDelMovil().some((material) => material.dominio === dominio),
-    `la app no tiene el material de «${dominio}»`,
+    `el móvil no tiene el material de «${dominio}»`,
   );
 });
