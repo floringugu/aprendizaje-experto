@@ -2,6 +2,7 @@
 // `firebase/firestore.rules` (MOVI-1). Todo vive bajo `usuarios/{uid}`: las reglas solo dejan pasar al dueño.
 
 import type { ContenidoDominio } from '../comun/contenido.ts';
+import { sinImplementar } from '../comun/sin-implementar.ts';
 
 /** El estado de una petición: la app la deja `pendiente`; el servicio la reclama con una transacción (`en_curso`). */
 export const ESTADO_PENDIENTE = 'pendiente';
@@ -78,12 +79,29 @@ export const esUnTrozoDeUnaPeticion = (ruta: string): boolean => ruta.includes(`
 
 /**
  * El documento de `rutaDelMaterial`: el contenido aprobado de un dominio, entero, y su `huella`, que identifica la versión
- * publicada: el servicio solo vuelve a publicar un dominio si la suya no es la publicada. No es un hash: en las pruebas es la
- * longitud del JSON del contenido (`documentoDelMaterial`), y qué huella usa el servicio lo decide `movil-servidor`.
+ * publicada: el servicio solo vuelve a publicar un dominio si la suya no es la publicada. Es la de `huellaDelMaterial`, y no la
+ * del PDF de una petición de redactar (esa es un SHA-256 del documento, campo `huella` de la petición).
  */
 export interface MaterialPublicado {
   readonly huella: number;
   readonly contenido: ContenidoDominio;
+}
+
+/**
+ * La huella de la versión publicada de un contenido: un entero de 53 bits sacado de su JSON, `JSON.stringify(contenido)`, que
+ * cambia si cambia cualquier carácter del contenido, aunque su largo no cambie. Es una función pura y no usa `node:`, porque
+ * la app del móvil la importa para comparar con la que ya tiene. El mismo contenido da siempre la misma huella.
+ */
+export function huellaDelMaterial(contenido: ContenidoDominio): number {
+  return sinImplementar(contenido);
+}
+
+/**
+ * El orden de la cola de la IA (MOVI-2.2): de la más antigua a la más nueva por `creada` y, si empatan, por `id`, porque
+ * `Nube.listar` y `Nube.oir` no prometen ningún orden y el empate no puede salir en otro según la nube. Se pasa a `Array.sort`.
+ */
+export function compararPeticiones(una: PeticionDeLaNube, otra: PeticionDeLaNube): number {
+  return sinImplementar(una, otra);
 }
 
 /** 1 MiB: los trozos de un PDF que pasan por la nube miden menos que esto (MOVI-9). */
