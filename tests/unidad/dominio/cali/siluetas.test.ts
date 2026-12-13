@@ -205,7 +205,7 @@ describe('siluetasDeCalibracion', () => {
     expect(resultado?.dibujo).toMatchObject({ contorno: 30, relleno: 0, frecuencia: '0 de 1' });
   });
 
-  it('el contorno y el relleno se redondean al entero más cercano, y la mitad sube', () => {
+  it('@CALI-4.3 el contorno y el relleno se redondean al entero más cercano, y la mitad sube', () => {
     // Confianza media 72,5 (sube a 73) y relleno 1 de 8 = 12,5 (sube a 13).
     const intentos = Array.from({ length: 8 }, (_, i) =>
       intento(`I${String(i)}`, { confianza: i < 4 ? 70 : 75, correcta: i === 0, sinAyuda: i === 0 }),
@@ -215,7 +215,7 @@ describe('siluetasDeCalibracion', () => {
     expect(resultado?.dibujo?.frase).toBe('La confianza supera al acierto en 60 puntos');
   });
 
-  it('el contorno y el relleno bajan cuando la fracción pasa de la mitad por debajo', () => {
+  it('@CALI-4.3 el contorno y el relleno bajan cuando la fracción pasa de la mitad por debajo', () => {
     // Confianza media 492 / 7 = 70,29 (baja a 70) y relleno 1 de 7 = 14,29 (baja a 14).
     const intentos = Array.from({ length: 7 }, (_, i) =>
       intento(`I${String(i)}`, { confianza: i === 0 ? 72 : 70, correcta: i === 0, sinAyuda: i === 0 }),
@@ -238,13 +238,13 @@ describe('siluetasDeCalibracion', () => {
     ]);
   });
 
-  it('el título empieza por el objetivo y el grupo: «O1, ítems practicados» y «O1, casos nuevos»', () => {
+  it('@CALI-6.4 el título empieza por el objetivo y el grupo: «O1, ítems practicados» y «O1, casos nuevos»', () => {
     const reservados = ultimosIntentos({ objetivo: 'O1', total: 1, confianza: 50, aciertos: 1 }, true);
     const siluetas = siluetasDeCalibracion([...deO1(1, 50, 1), ...reservados], 1, ID);
     expect(siluetas.map((s) => s.titulo)).toEqual(['O1, ítems practicados', 'O1, casos nuevos']);
   });
 
-  it('el aviso de datos insuficientes también lleva el título de su grupo', () => {
+  it('@CALI-6.4 el aviso de datos insuficientes también lleva el título de su grupo', () => {
     const reservados = ultimosIntentos({ objetivo: 'O1', total: 1, confianza: 50, aciertos: 1 }, true);
     expect(siluetasDeCalibracion(reservados, MINIMO, ID)[0]?.titulo).toBe('O1, casos nuevos');
   });

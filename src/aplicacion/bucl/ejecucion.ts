@@ -186,7 +186,7 @@ function revisionDelPlan(intencionAnterior: string | undefined): ResultadoBucle[
 function presentar(
   situacion: Situacion,
   bucle: BucleEnCurso,
-  paso2Y4: Pick<ResultadoBucle, 'calibracion' | 'repasos'> & {
+  partesCalculadas: Pick<ResultadoBucle, 'calibracion' | 'repasos'> & {
     readonly cambiosDeRango: Readonly<Record<string, string>>;
     readonly nombres: Readonly<Record<string, string>>;
   },
@@ -200,13 +200,13 @@ function presentar(
     pasoActual: bucle.paso,
     resultados: {
       aciertoSinAyudaPorObjetivo: aciertoPorObjetivo(delItem),
-      cambiosDeRangoPorObjetivo: paso2Y4.cambiosDeRango,
-      nombresPorObjetivo: paso2Y4.nombres,
+      cambiosDeRangoPorObjetivo: partesCalculadas.cambiosDeRango,
+      nombresPorObjetivo: partesCalculadas.nombres,
       pideAutoevaluacion: false,
     },
-    calibracion: paso2Y4.calibracion,
+    calibracion: partesCalculadas.calibracion,
     ajustes: bucle.ajustes,
-    repasos: paso2Y4.repasos,
+    repasos: partesCalculadas.repasos,
     revisionPlan: revisionDelPlan(estado.bucle.intencion),
   };
 }
