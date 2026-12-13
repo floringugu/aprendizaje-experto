@@ -4,7 +4,14 @@ import { Given, Then, When, defineParameterType } from '@cucumber/cucumber';
 import type { ItemContenido } from '../../../src/aplicacion/comun/contenido.ts';
 import { ESTADO_HECHA, MOTIVO_PIEZA_YA_NO_ESTA, TIPO_REVISAR } from '../../../src/aplicacion/movil/rutas.ts';
 import { presente } from '../soporte/comprobar.ts';
-import { APUNTES, PAGINA_CITADA, itemDePrueba, piezaEnElBorrador } from '../soporte/escenario-material.ts';
+import {
+  APUNTES,
+  PAGINA_CITADA,
+  idsDeLaRevision,
+  itemDePrueba,
+  piezaEnElBorrador,
+  sinPropiedad,
+} from '../soporte/escenario-material.ts';
 import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
 import { esperaEnLaCola, materialDeLaNube, peticionesDe, peticionesDeRevisar } from '../soporte/movil-nube.ts';
 import {
@@ -13,6 +20,7 @@ import {
   decidirRevisionEnElMovil,
   encolarBorradorDevueltoAlMovil,
   estadoRevisar,
+  itemInicialDelMovil,
   sincronizarYComprobarItemEnElMovil,
 } from '../soporte/movil-revisar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
@@ -101,31 +109,35 @@ When('la persona abre en el móvil «Ver fuente» de {item}', async (item: strin
 
 // --- MOVI-10.3 a 10.6 y 10.11: aprobar, descartar y corregir en el móvil ---
 When('la persona aprueba {item} en el móvil', async (item: string) => {
-  await decidirRevisionEnElMovil(mundo(), { decision: 'aprobar', item });
+  await decidirRevisionEnElMovil(mundo(), { tipo: 'aprobar', pieza: item });
 });
 
 When('la persona descarta {item} en el móvil', async (item: string) => {
-  await decidirRevisionEnElMovil(mundo(), { decision: 'descartar', item });
+  await decidirRevisionEnElMovil(mundo(), { tipo: 'descartar', pieza: item });
 });
 
 When('la persona corrige el enunciado de {item} y guarda la corrección en el móvil', async (item: string) => {
-  await decidirRevisionEnElMovil(mundo(), {
-    decision: 'corregir',
-    item,
-    enunciado: `Enunciado corregido de ${item}`,
+  const actual = mundo();
+  await decidirRevisionEnElMovil(actual, {
+    tipo: 'corregir',
+    pieza: item,
+    corregida: { ...itemInicialDelMovil(actual, item), enunciado: `Enunciado corregido de ${item}` },
   });
 });
 
 When(
   'la persona corrige en el móvil el fragmento de {item} a {texto} y guarda la corrección',
   async (item: string, fragmento: string) => {
-    await decidirRevisionEnElMovil(mundo(), { decision: 'corregir', item, fragmento });
+    const actual = mundo();
+    const inicial = itemInicialDelMovil(actual, item);
+    const fuente = { ...presente(inicial.fuente, `la fuente de ${item}`), fragmento };
+    await decidirRevisionEnElMovil(actual, { tipo: 'corregir', pieza: item, corregida: { ...inicial, fuente } });
   },
 );
 
 Given('que la persona aprobó {item} en el móvil', (item: string) => {
   const actual = mundo();
-  actual.prepararAsincrono(() => decidirRevisionEnElMovil(actual, { decision: 'aprobar', item }));
+  actual.prepararAsincrono(() => decidirRevisionEnElMovil(actual, { tipo: 'aprobar', pieza: item }));
 });
 
 Then('la petición de revisar que aprueba {item} está en la cola de la IA, sin resultado', async (item: string) => {
@@ -169,7 +181,7 @@ Then('el material de la nube tiene el ítem {item}', async (item: string) => {
 
 Then('la revisión del borrador de {texto} en el móvil ya no tiene {item}', async (dominio: string, item: string) => {
   const revision = await abrirRevisionDelMovil(mundo(), dominio);
-  assert.ok(!revision.piezas.some((pieza) => pieza.id === item), `${item} sigue en la revisión del móvil`);
+  assert.ok(!idsDeLaRevision(revision).includes(item), `${item} sigue en la revisión del móvil`);
 });
 
 Then('tras sincronizar, el material del móvil tiene el ítem {item}', async (item: string) => {
@@ -179,8 +191,8 @@ Then('tras sincronizar, el material del móvil tiene el ítem {item}', async (it
 Then(
   'la revisión del borrador de {texto} en el móvil tiene {item} pendiente, con el enunciado corregido',
   async (dominio: string, item: string) => {
-    const pieza = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
-    assert.equal(pieza.enunciado, `Enunciado corregido de ${item}`);
+    const { ficha } = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
+    assert.equal(ficha.enunciado, `Enunciado corregido de ${item}`);
   },
 );
 
@@ -192,8 +204,8 @@ Then('{item} sigue pendiente en contenido\\/borradores\\/ficticio.json, con el f
 Then(
   'en la revisión del borrador de {texto} en el móvil, {item} ya no tiene la marca {texto}',
   async (dominio: string, item: string, marca: string) => {
-    const pieza = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
-    assert.ok(!pieza.marcas.includes(marca) && !pieza.marcas.includes('cita_no_encontrada'));
+    const { marcas } = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
+    assert.ok(!marcas.includes(marca) && !marcas.includes('cita_no_encontrada'));
   },
 );
 
@@ -203,9 +215,9 @@ When('la persona borra en el móvil el feedback de {item} y guarda la correcció
   const app = await actual.listoAsincrono();
   actual.ultimoResultado = await app.decidirEnElMovil({
     dominio: actual.dominio,
-    decision: 'corregir',
-    item,
-    feedback: '',
+    tipo: 'corregir',
+    pieza: item,
+    corregida: sinPropiedad(itemInicialDelMovil(actual, item), 'feedback'),
   });
 });
 
@@ -230,11 +242,11 @@ Then(
   async (dominio: string, item: string) => {
     const actual = mundo();
     const revision = await abrirRevisionDelMovil(actual, dominio);
-    const pieza = presente(
-      revision.piezas.find((candidata) => candidata.id === item),
+    const ficha = presente(
+      revision.fichas.find((candidata) => candidata.id === item),
       `${item} en la revisión`,
     );
-    assert.equal(pieza.feedback, estadoRevisar(actual).feedbackInicialDe.get(item));
+    assert.equal(ficha.feedback, estadoRevisar(actual).feedbackInicialDe.get(item));
   },
 );
 
@@ -242,13 +254,13 @@ Then(
 Given('que la persona descartó {item} y después aprobó {item} en el móvil', (descartado: string, aprobado: string) => {
   const actual = mundo();
   actual.prepararAsincrono(async () => {
-    await decidirRevisionEnElMovil(actual, { decision: 'descartar', item: descartado });
-    await decidirRevisionEnElMovil(actual, { decision: 'aprobar', item: aprobado });
+    await decidirRevisionEnElMovil(actual, { tipo: 'descartar', pieza: descartado });
+    await decidirRevisionEnElMovil(actual, { tipo: 'aprobar', pieza: aprobado });
   });
 });
 
 When('la persona pulsa «Deshacer» en el móvil', async () => {
-  await decidirRevisionEnElMovil(mundo(), { decision: 'deshacer' });
+  await decidirRevisionEnElMovil(mundo(), { tipo: 'deshacer' });
 });
 
 Given('que después descartó {item} en la web del PC', (item: string) => {

@@ -8,13 +8,14 @@ import {
   TIPO_REDACTAR,
   TIPO_REVISAR,
   UID_DEL_DUENO,
+  VERSION_DE_LA_COPIA,
   coleccionDePeticiones,
   rutaDeLaCopia,
   rutaDelMaterial,
   rutaDeUnaPeticion,
   rutaDeUnTrozoDeLaCopia,
 } from '../../../src/aplicacion/movil/rutas.ts';
-import type { PeticionDeLaNube } from '../../../src/aplicacion/movil/rutas.ts';
+import type { DocumentoDeMaterial, PeticionDeLaNube } from '../../../src/aplicacion/movil/rutas.ts';
 import { crearServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
 import type { ServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
 import type { DocumentoDeLaNube } from '../../../src/aplicacion/movil/nube.ts';
@@ -24,7 +25,6 @@ import { practicarEnElMovil } from './movil-practica.ts';
 import type { Mundo } from './mundo.ts';
 
 const CARACTERES_POR_TROZO = 500_000;
-const VERSION_DE_LA_COPIA = 1;
 
 /** El servicio del PC de este escenario: se crea la primera vez que un paso lo pide y sobre las dependencias del PC. */
 export function servicioDe(actual: Mundo): ServicioDelPc {
@@ -98,11 +98,15 @@ export function falloLaIa(peticion: PeticionDeLaNube): boolean {
   return peticion.estado === ESTADO_CON_ERROR && peticion.resultado?.['motivo'] === MOTIVO_LA_IA_NO_PUDO;
 }
 
+/** El documento de material de la nube de este contenido: la única función que lo construye (la `huella` es el largo de su JSON). */
+export function documentoDelMaterial(contenido: ContenidoDominio): DocumentoDeMaterial {
+  return { huella: JSON.stringify(contenido).length, contenido };
+}
+
 /** El PC publica en la nube el contenido aprobado de un dominio, como al arrancar el servicio. */
 export async function publicarElMaterial(actual: Mundo, dominio: string): Promise<void> {
-  const contenido = actual.contenido(dominio).toContenido();
-  const huella = JSON.stringify(contenido).length;
-  await actual.movil.vista.poner(rutaDelMaterial(UID_DEL_DUENO, dominio), { huella, contenido });
+  const documento = documentoDelMaterial(actual.contenido(dominio).toContenido());
+  await actual.movil.vista.poner(rutaDelMaterial(UID_DEL_DUENO, dominio), { ...documento });
 }
 
 /** Deja en la nube la copia del progreso (el `progreso.json` entero), partida en trozos con su manifiesto. */
@@ -151,7 +155,7 @@ export function prepararCopiaEnLaNube(actual: Mundo, cantidad: number, objetivo:
 /** El contenido del dominio que está publicado en la nube, o `undefined` si no se ha publicado. */
 export async function materialDeLaNube(actual: Mundo, dominio = actual.dominio): Promise<ContenidoDominio | undefined> {
   const documento = await actual.movil.vista.leer(rutaDelMaterial(UID_DEL_DUENO, dominio));
-  return documento?.campos['contenido'] as ContenidoDominio | undefined;
+  return (documento?.campos as DocumentoDeMaterial | undefined)?.contenido;
 }
 
 /** Deja un documento de petición en la cola de la nube, tal como lo habría dejado la app o el servicio. */

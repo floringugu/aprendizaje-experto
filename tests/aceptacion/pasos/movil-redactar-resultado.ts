@@ -29,11 +29,9 @@ Then(
 
 Then('la app no pide ningún borrador e indica que el máximo es de {int} páginas por borrador', (maximo: number) => {
   const pedido = presente(estadoRedactar(mundo()).ultimoPedido, 'la respuesta al pedir el borrador');
-  if (!pedido.ok) {
-    assert.ok(pedido.motivo.includes(String(maximo)), `el rechazo no menciona el máximo de ${String(maximo)}`);
-    return;
-  }
-  assert.deepEqual(pedido.valor, { pedido: false, aviso: 'maximo_de_paginas', maximo });
+  assert.ok(!pedido.ok, 'la app pidió el borrador');
+  assert.equal(pedido.campo, 'hasta');
+  assert.ok(pedido.motivo.includes(String(maximo)), `el rechazo no menciona el máximo de ${String(maximo)}`);
 });
 
 Given(

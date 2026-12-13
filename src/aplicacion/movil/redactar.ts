@@ -1,4 +1,5 @@
 import type { Resultado } from '../comun/resultado.ts';
+import type { ObjetivoConItems } from './movil.ts';
 
 // Redactar material desde el móvil (MOVI-9): el PDF se queda en el móvil y pasa por la nube en trozos de menos de 1 MiB
 // con la petición de redactar. El servicio del PC lo añade al material del PC, redacta y devuelve el borrador.
@@ -8,13 +9,9 @@ interface PdfDelMovil {
   readonly bytes: Uint8Array;
 }
 
-/** Lo que pasa al pedir el borrador: sale de la app, o se queda en ella con el aviso de MATE-2.21 (máximo de páginas). */
-export type ResultadoDePedirBorrador =
-  { readonly pedido: true } | { readonly pedido: false; readonly aviso: 'maximo_de_paginas'; readonly maximo: number };
-
 /** El borrador que volvió al móvil con el resultado de la petición: los objetivos y los ítems que trae. */
 interface BorradorEnElMovil {
-  readonly objetivos: readonly { readonly id: string; readonly items: readonly string[] }[];
+  readonly objetivos: readonly ObjetivoConItems[];
 }
 
 export interface CasosDeRedactarEnElMovil {
@@ -23,14 +20,15 @@ export interface CasosDeRedactarEnElMovil {
   consultarPdfsDelMovil(): readonly string[];
   /**
    * Parte el PDF en trozos y los sube con la petición de redactar, o, si el PC ya tiene el documento, solo el documento y las
-   * páginas (MOVI-9.6). Rechaza más de `maximo_paginas_por_borrador` páginas sin salir del móvil (MOVI-9.7).
+   * páginas (MOVI-9.6). Si pide más de `maximo_paginas_por_borrador` páginas, rechaza sin salir del móvil (MOVI-9.7), con el
+   * mismo rechazo que MATE-2.21: `campo` `hasta` y un `motivo` que dice el máximo. Es el único canal de rechazo.
    */
   pedirBorradorEnElMovil(peticion: {
     readonly dominio: string;
     readonly documento: string;
     readonly desde: number;
     readonly hasta: number;
-  }): Promise<Resultado<ResultadoDePedirBorrador>>;
+  }): Promise<Resultado<null>>;
   /** El borrador que trajo el resultado de la petición de redactar, o `undefined` si aún no volvió. */
   consultarBorradorDelMovil(peticion: { readonly dominio: string }): BorradorEnElMovil | undefined;
 }

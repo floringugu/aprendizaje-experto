@@ -1,17 +1,23 @@
 // El contrato de la nube (Firebase Firestore) entre la app del móvil, el servicio del PC y las reglas de seguridad de
 // `firebase/firestore.rules` (MOVI-1). Todo vive bajo `usuarios/{uid}`: las reglas solo dejan pasar al dueño.
 
+import type { ContenidoDominio } from '../comun/contenido.ts';
+
 /** El estado de una petición: la app la deja `pendiente`; el servicio la reclama con una transacción (`en_curso`). */
 export const ESTADO_PENDIENTE = 'pendiente';
 export const ESTADO_EN_CURSO = 'en_curso';
 export const ESTADO_HECHA = 'hecha';
 export const ESTADO_CON_ERROR = 'error';
 
+/** Los estados que puede tener una petición. */
+type EstadoDePeticion =
+  typeof ESTADO_PENDIENTE | typeof ESTADO_EN_CURSO | typeof ESTADO_HECHA | typeof ESTADO_CON_ERROR;
+
 /** Un documento de la cola de peticiones (`usuarios/{uid}/peticiones/{id}`); el `id` lo genera la app una sola vez. */
 export interface PeticionDeLaNube {
   readonly id: string;
   readonly tipo: string;
-  readonly estado: string;
+  readonly estado: EstadoDePeticion;
   /** Milisegundos desde 1970 en que la app la creó: el servicio las hace de la más antigua a la más nueva. */
   readonly creada: number;
   /**
@@ -42,16 +48,40 @@ export const MOTIVO_PIEZA_YA_NO_ESTA = 'pieza_no_encontrada';
 
 export const UID_DEL_DUENO = 'dueno-de-prueba';
 
+/** La colección raíz: todo lo del dueño cuelga de `usuarios/{uid}`. */
+export const COLECCION_DE_USUARIOS = 'usuarios';
+/** El nombre de la subcolección de los trozos de PDF de una petición: `usuarios/{uid}/peticiones/{id}/trozos/{n}`. */
+export const SUBCOLECCION_DE_TROZOS = 'trozos';
+/** La `version` que lleva el manifiesto de la copia del progreso. */
+export const VERSION_DE_LA_COPIA = 1;
+
 /**
- * La copia del progreso: el manifiesto `{version: 1, trozos: n}` y el `progreso.json` entero partido en los trozos
- * `usuarios/{uid}/copia/trozo-{n}` con `{texto}`, de 0 a n - 1.
+ * La copia del progreso: el manifiesto `{version: VERSION_DE_LA_COPIA, trozos: n}` y el `progreso.json` entero partido en los
+ * trozos `usuarios/{uid}/copia/trozo-{n}` con `{texto}`, de 0 a n - 1.
  */
-export const rutaDeLaCopia = (uid: string): string => `usuarios/${uid}/copia/manifiesto`;
-export const rutaDeUnTrozoDeLaCopia = (uid: string, n: number): string => `usuarios/${uid}/copia/trozo-${String(n)}`;
-export const rutaDelMaterial = (uid: string, dominio: string): string => `usuarios/${uid}/material/${dominio}`;
-export const coleccionDePeticiones = (uid: string): string => `usuarios/${uid}/peticiones`;
+export const rutaDeLaCopia = (uid: string): string => `${COLECCION_DE_USUARIOS}/${uid}/copia/manifiesto`;
+export const rutaDeUnTrozoDeLaCopia = (uid: string, n: number): string =>
+  `${COLECCION_DE_USUARIOS}/${uid}/copia/trozo-${String(n)}`;
+/**
+ * El contenido aprobado de un dominio que el servicio publica: el documento es un `DocumentoDeMaterial`.
+ */
+export const rutaDelMaterial = (uid: string, dominio: string): string =>
+  `${COLECCION_DE_USUARIOS}/${uid}/material/${dominio}`;
+export const coleccionDePeticiones = (uid: string): string => `${COLECCION_DE_USUARIOS}/${uid}/peticiones`;
 export const rutaDeUnaPeticion = (uid: string, id: string): string => `${coleccionDePeticiones(uid)}/${id}`;
-export const coleccionDeTrozos = (uid: string, id: string): string => `${rutaDeUnaPeticion(uid, id)}/trozos`;
+export const coleccionDeTrozos = (uid: string, id: string): string =>
+  `${rutaDeUnaPeticion(uid, id)}/${SUBCOLECCION_DE_TROZOS}`;
+
+/**
+ * El documento de `rutaDelMaterial`: el contenido aprobado de un dominio, entero, y su `huella`. La `huella` es un número que
+ * cambia cuando cambia el contenido: el servicio solo vuelve a publicar un dominio si la suya no es la publicada. No
+ * es un hash: hoy es la longitud del JSON del contenido (`documentoDelMaterial`, en las pruebas), y qué huella usa el servicio
+ * lo decide `movil-servidor`.
+ */
+export interface DocumentoDeMaterial {
+  readonly huella: number;
+  readonly contenido: ContenidoDominio;
+}
 
 /** 1 MiB: los trozos de un PDF que pasan por la nube miden menos que esto (MOVI-9). */
 export { BYTES_POR_MIB } from '../../dominio/comun/unidades.ts';

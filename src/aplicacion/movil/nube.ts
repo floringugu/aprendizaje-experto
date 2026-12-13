@@ -22,12 +22,12 @@ export type ResultadoDeEscribir = 'confirmado' | 'en cola';
 export interface Nube {
   conectada(): boolean;
   leer(ruta: string): Promise<DocumentoDeLaNube | undefined>;
-  /** Los documentos de la colección, de los más antiguos a los más nuevos. */
+  /** Los documentos de la colección, en cualquier orden: quien necesite uno lo ordena (las peticiones, por `creada`). */
   listar(coleccion: string): Promise<readonly DocumentoDeLaNube[]>;
   /** El lote entero o nada: un corte a mitad no deja nada a medias (MOVI-5.5). */
   escribir(cambios: readonly CambioEnLaNube[]): Promise<ResultadoDeEscribir>;
   /** Transacción: si el campo `estado` del documento es `de`, lo pone en `a` y devuelve `true` (el servicio reclama una petición). */
   reclamar(ruta: string, estado: { readonly de: string; readonly a: string }): Promise<boolean>;
-  /** Avisa de cada cambio en la colección, también de lo que ya había; devuelve la función que deja de oír. */
+  /** Avisa de cada cambio en la colección, también de lo que ya había, en cualquier orden; devuelve la función que deja de oír. */
   oir(coleccion: string, oyente: (documentos: readonly DocumentoDeLaNube[]) => void): () => void;
 }

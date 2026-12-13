@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
-import type { ResultadoDePedirBorrador } from '../../../src/aplicacion/movil/redactar.ts';
 import { presente } from './comprobar.ts';
 import { paginasNumeradas } from './documentos-de-prueba.ts';
 import { entregaDeLaIa, fuenteDeLosApuntes, itemDePrueba } from './escenario-material.ts';
@@ -24,7 +23,7 @@ interface PdfPreparado {
 export interface EstadoRedactarMovil {
   pdf?: PdfPreparado;
   bytesGuardados?: Uint8Array;
-  ultimoPedido?: Resultado<ResultadoDePedirBorrador>;
+  ultimoPedido?: Resultado<null>;
   trozosAntesDelPedido: number;
 }
 

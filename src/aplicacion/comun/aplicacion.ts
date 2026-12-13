@@ -28,7 +28,7 @@ import { EstadoPersona } from './estado.ts';
 import type { CasosDeExperimento } from '../cali/experimento.ts';
 import type { CasosDeExportacion } from '../inst/exportacion.ts';
 import type { CasosDeLaWeb } from '../pant/la-web.ts';
-import type { CasosDelMovil } from '../movil/movil.ts';
+import type { CasosDelMovil, DependenciasDelMovil } from '../movil/movil.ts';
 import { crearInicioSesion } from '../mate/inicio-sesion.ts';
 import type { CasosDeMaterial } from '../mate/material.ts';
 import { crearCasosDeNombresEIconos } from '../mate/nombres-e-iconos.ts';
@@ -119,7 +119,7 @@ export function abrirAplicacion(dependencias: Dependencias): Resultado<Aplicacio
  * PANT-2.3). Abrirla otra vez, tras cerrarla, es otra llamada sobre los mismos ficheros. Rechaza, sin pisar nada, si
  * `progreso.json` existe y no cumple el formato.
  */
-export function abrirAplicacionDelMovil(dependencias: Dependencias): Resultado<Aplicacion> {
+export function abrirAplicacionDelMovil(dependencias: DependenciasDelMovil): Resultado<Aplicacion> {
   return sinImplementar(dependencias);
 }
 

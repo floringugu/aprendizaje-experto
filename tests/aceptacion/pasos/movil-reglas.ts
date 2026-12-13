@@ -5,6 +5,7 @@ import {
   ESTADO_PENDIENTE,
   TIPO_CORREGIR,
   UID_DEL_DUENO,
+  VERSION_DE_LA_COPIA,
   coleccionDeTrozos,
   rutaDeLaCopia,
   rutaDelMaterial,
@@ -16,6 +17,7 @@ import { itemDePrueba } from '../soporte/escenario-material.ts';
 import { pedirCorreccionEnElMovil, prepararAbiertaDeMovil } from '../soporte/movil-abiertas.ts';
 import {
   dejarPeticionEnLaNube,
+  documentoDelMaterial,
   leerCopiaDeLaNube,
   materialDeLaNube,
   peticionesDeCorregir,
@@ -79,7 +81,7 @@ async function ejecutarAccionContraLasReglas(actual: Mundo, db: Firestore, accio
     return;
   }
   if (accion === 'mandar su copia del progreso') {
-    await db.doc(rutaDeLaCopia(UID_DEL_DUENO)).set({ version: 1, trozos: 0 });
+    await db.doc(rutaDeLaCopia(UID_DEL_DUENO)).set({ version: VERSION_DE_LA_COPIA, trozos: 0 });
     return;
   }
   if (accion === 'leer el material') {
@@ -106,7 +108,7 @@ async function ejecutarEscrituraProhibidaAlDueno(actual: Mundo, db: Firestore, a
   if (accion === 'añadir el ítem I99 de O1 al material') {
     const base = actual.contenido().toContenido();
     const conI99 = { ...base, items: [...base.items, itemDePrueba('I99', 'O1')] };
-    await db.doc(rutaDelMaterial(UID_DEL_DUENO, actual.dominio)).set({ huella: 99, contenido: conI99 });
+    await db.doc(rutaDelMaterial(UID_DEL_DUENO, actual.dominio)).set({ ...documentoDelMaterial(conI99) });
     return;
   }
   if (accion === 'escribir el resultado de la petición de I8') {

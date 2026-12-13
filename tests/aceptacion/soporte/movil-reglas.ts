@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import type { RulesTestContext, RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import type { DocumentoDeLaNube } from '../../../src/aplicacion/movil/nube.ts';
-import { UID_DEL_DUENO } from '../../../src/aplicacion/movil/rutas.ts';
+import { SUBCOLECCION_DE_TROZOS, UID_DEL_DUENO } from '../../../src/aplicacion/movil/rutas.ts';
 import type { Mundo } from './mundo.ts';
 import type { VistaDeLaNube } from './vista-de-la-nube.ts';
 
@@ -100,7 +100,8 @@ export function vistaDelEmulador(entorno: RulesTestEnvironment): VistaDeLaNube {
       }),
     listar: (coleccion) =>
       sinReglas(entorno, async (db) => comoDocumentos((await db.collection(coleccion).get()).docs)),
-    trozos: () => sinReglas(entorno, async (db) => comoDocumentos((await db.collectionGroup('trozos').get()).docs)),
+    trozos: () =>
+      sinReglas(entorno, async (db) => comoDocumentos((await db.collectionGroup(SUBCOLECCION_DE_TROZOS).get()).docs)),
     poner: (ruta, campos) =>
       sinReglas(entorno, async (db) => {
         await db.doc(ruta).set({ ...campos });

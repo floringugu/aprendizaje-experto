@@ -1,5 +1,4 @@
 import type { ContenidoDominio } from '../../../src/aplicacion/comun/contenido.ts';
-import type { Dependencias } from '../../../src/aplicacion/comun/dependencias.ts';
 import type { Nube } from '../../../src/aplicacion/movil/nube.ts';
 import type { ServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
 import { Externos } from './externos.ts';
@@ -16,8 +15,6 @@ import type { VistaDeLaNube } from './vista-de-la-nube.ts';
 export type QuienEsQuien = 'movil' | 'pc' | 'preparador';
 export const PERSONA_DEL_PC = 1;
 export const PERSONA_PREPARADORA = 3;
-
-type Puertos = Pick<Dependencias, 'nube' | 'notificaciones'>;
 
 /**
  * Lo que comparten los pasos de MOVI: la nube de prueba y el almacenamiento propio del móvil (un `Externos` aparte), con el
@@ -92,13 +89,5 @@ export class EscenarioMovil {
   /** Lo que baja del PC es el de siempre: sin sincronizar, el móvil no lo tiene. */
   externosDe(quien: Exclude<QuienEsQuien, 'pc'>): Externos {
     return quien === 'movil' ? this.externosDelMovil : this.externosDelPreparador;
-  }
-
-  /** Lo que la app recibe además de lo de siempre: la nube con su conexión propia y, en el móvil, los avisos del sistema. */
-  puertosDe(quien: QuienEsQuien): Puertos {
-    if (quien === 'movil') {
-      return { nube: this.nubeDelMovil, notificaciones: this.notificaciones };
-    }
-    return {};
   }
 }
