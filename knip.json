@@ -2,12 +2,13 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "scripts/arnes/*.ts",
+    "scripts/arnes/agy/adaptador.ts",
     ".claude/hooks/*.ts",
     "src/interfaz/servidor.ts",
     "src/interfaz/cliente/principal.ts",
     "tests/aceptacion/**/*.ts"
   ],
   "project": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", ".claude/hooks/**/*.ts"],
-  "ignoreBinaries": ["xdg-open"],
+  "ignoreBinaries": ["xdg-open", "agy"],
   "ignoreDependencies": ["firebase-admin", "firebase-tools", "@firebase/rules-unit-testing"]
 }

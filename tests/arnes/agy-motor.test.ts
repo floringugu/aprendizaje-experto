@@ -6,7 +6,9 @@ import {
   argumentosDeAgy,
   cuentaDeAgy,
   esCuentaDeAgy,
+  esperaSinMotor,
   grupoDeAgy,
+  grupoDeLaCuenta,
   GRUPOS_DE_AGY,
   leerUsoDeAgy,
   MARCA_DE_VUELTA,
@@ -174,6 +176,35 @@ describe('vuelveLaCuotaDeAgy: cuándo vuelve a haber cuota', () => {
   });
 });
 
+describe('esperaSinMotor: espera solo cuando se agotan Claude y los dos grupos de agy', () => {
+  const ANTES = new Date('2026-12-13T21:00:00Z');
+  const DESPUES = new Date('2026-12-13T23:00:00Z');
+  const USO_AGOTADO = usoCon({
+    'gemini-5h': { restante: AGOTADA, reinicio: '2026-12-13T22:00:00Z' },
+    '3p-5h': { restante: AGOTADA, reinicio: '2026-12-13T22:30:00Z' },
+  });
+
+  it('entre Claude y agy, espera al reinicio más temprano', () => {
+    expect(esperaSinMotor({ tipo: 'esperar', hasta: ANTES }, USO_AGOTADO)).toEqual({ tipo: 'esperar', hasta: ANTES });
+    expect(esperaSinMotor({ tipo: 'esperar', hasta: DESPUES }, USO_AGOTADO)).toEqual({
+      tipo: 'esperar',
+      hasta: new Date('2026-12-13T22:00:00Z'),
+    });
+  });
+
+  it('sin cuentas de Claude (caídas o ausentes) pero con reinicio en agy, espera a agy', () => {
+    expect(esperaSinMotor({ tipo: 'sin-cuentas' }, USO_AGOTADO)).toEqual({
+      tipo: 'esperar',
+      hasta: new Date('2026-12-13T22:00:00Z'),
+    });
+  });
+
+  it('sin fecha en agy, conserva la decisión de Claude', () => {
+    expect(esperaSinMotor({ tipo: 'esperar', hasta: ANTES }, undefined)).toEqual({ tipo: 'esperar', hasta: ANTES });
+    expect(esperaSinMotor({ tipo: 'sin-cuentas' }, undefined)).toEqual({ tipo: 'sin-cuentas' });
+  });
+});
+
 describe('modeloDeAgy: el modelo de cada grupo', () => {
   it('Gemini: el ligero para Sonnet y el alto para Opus', () => {
     expect(modeloDeAgy('gemini', 'sonnet')).toBe('gemini-4-carbon-medium');
@@ -211,6 +242,13 @@ describe('la cuenta con que se apunta una sesión de agy', () => {
     expect(esCuentaDeAgy('cuenta-1')).toBe(false);
     expect(esCuentaDeAgy('agy:otro')).toBe(false);
     expect(esCuentaDeAgy(undefined)).toBe(false);
+  });
+
+  it('grupoDeLaCuenta: de «agy:<grupo>» devuelve el grupo; de cualquier otra cuenta, nada', () => {
+    expect(GRUPOS_DE_AGY.map((grupo) => grupoDeLaCuenta(cuentaDeAgy(grupo)))).toEqual(['gemini', 'terceros']);
+    expect(grupoDeLaCuenta('cuenta-1')).toBeUndefined();
+    expect(grupoDeLaCuenta('agy:otro')).toBeUndefined();
+    expect(grupoDeLaCuenta(undefined)).toBeUndefined();
   });
 });
 

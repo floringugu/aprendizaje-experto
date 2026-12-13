@@ -11,8 +11,8 @@ import {
   peticionDelRevisor,
 } from '../../scripts/arnes/orquestador/agy.ts';
 import type { RevisionDeAgy } from '../../scripts/arnes/orquestador/agy.ts';
-import { sinHallazgos } from '../../scripts/arnes/orquestador/revision.ts';
-import type { Revisor } from '../../scripts/arnes/orquestador/revision.ts';
+import { faltasDeLaRevision, revisoresSinRevisar, sinHallazgos } from '../../scripts/arnes/orquestador/revision.ts';
+import type { CambiosDelPr, LlamadaARevisor, Revisor } from '../../scripts/arnes/orquestador/revision.ts';
 
 describe('desdeDondeRevisar: el diff de corrección de revisor-codigo', () => {
   function revision(revisor: Revisor, commit: string, veredicto: string | undefined): RevisionDeAgy {
@@ -165,5 +165,77 @@ describe('informeDelRevisor', () => {
     expect(informeDelRevisor(resultadoCon({ response: ' \n ' }))).toBeUndefined();
     expect(informeDelRevisor(REVISOR.split('\n').slice(0, 2).join('\n'))).toBeUndefined();
     expect(informeDelRevisor('')).toBeUndefined();
+  });
+});
+
+describe('re-revisión acotada y revisoresSinRevisar', () => {
+  const hora = (hh: string): Date => new Date(`2026-12-13T${hh}:00Z`);
+  const cambios = (...commits: { fecha: Date; ficheros: string[] }[]): CambiosDelPr => ({
+    ficheros: [...new Set(commits.flatMap(({ ficheros }) => ficheros))],
+    commits,
+  });
+  const llamada = (
+    revisor: Revisor,
+    hh: string,
+    { veredicto = 'Sin hallazgos.', informe }: { readonly veredicto?: string; readonly informe?: string } = {},
+  ): LlamadaARevisor => ({ revisor, fecha: hora(hh), veredicto, informe });
+
+  it('un arreglo en src/ fuera de interfaz solo caduca revisor-codigo y omite revisor-evidencia', () => {
+    const arreglo = cambios(
+      { fecha: hora('10:00'), ficheros: ['src/dominio/x.ts'] },
+      { fecha: hora('10:20'), ficheros: ['src/dominio/x.ts'] },
+    );
+    const previas = {
+      llamadas: [llamada('revisor-codigo', '10:05'), llamada('revisor-evidencia', '10:05')],
+      capturas: [],
+    };
+    expect(revisoresSinRevisar(arreglo, previas)).toEqual(['revisor-codigo']);
+    expect(faltasDeLaRevision(arreglo, previas)).toEqual([
+      'vuelve a llamar a revisor-codigo: su última llamada es anterior al último commit que toca src/, tests/',
+    ]);
+  });
+
+  it('un arreglo en src/interfaz/, features/, parámetros o peticion-ia sí vuelve a pedir revisor-evidencia', () => {
+    for (const ruta of [
+      'src/interfaz/cliente/a.ts',
+      'features/x.feature',
+      'config/parametros/x.yaml',
+      'config/peticion-ia.md',
+    ]) {
+      const conEvidencia = cambios(
+        { fecha: hora('10:00'), ficheros: ['src/dominio/x.ts'] },
+        { fecha: hora('10:20'), ficheros: [ruta] },
+      );
+      const previas = {
+        llamadas: [llamada('revisor-codigo', '10:30'), llamada('revisor-evidencia', '10:05')],
+        capturas: [],
+      };
+      expect(revisoresSinRevisar(conEvidencia, previas)).toEqual(['revisor-evidencia']);
+      expect(faltasDeLaRevision(conEvidencia, previas)[0]).toContain('vuelve a llamar a revisor-evidencia');
+    }
+  });
+
+  it('una llamada a revisor-evidencia anterior al primer commit que toca sus rutas no vale', () => {
+    const src = cambios({ fecha: hora('10:00'), ficheros: ['src/dominio/x.ts'] });
+    const temprana = {
+      llamadas: [llamada('revisor-codigo', '10:05'), llamada('revisor-evidencia', '09:50')],
+      capturas: [],
+    };
+    expect(revisoresSinRevisar(src, temprana)).toEqual(['revisor-evidencia']);
+    expect(faltasDeLaRevision(src, temprana)[0]).toContain('anterior al primer commit');
+  });
+
+  it('omite un revisor vigente con hallazgos (los arregla el hijo) y cita su informe entero en la falta', () => {
+    const src = cambios({ fecha: hora('10:00'), ficheros: ['src/dominio/x.ts'] });
+    const conHallazgo = llamada('revisor-codigo', '10:05', {
+      veredicto: 'Hallazgos:',
+      informe: '/tmp/revisiones/t-revisor-codigo.md',
+    });
+    expect(revisoresSinRevisar(src, { llamadas: [conHallazgo], capturas: [] })).toEqual(['revisor-evidencia']);
+    expect(
+      faltasDeLaRevision(src, { llamadas: [conHallazgo, llamada('revisor-evidencia', '10:05')], capturas: [] }),
+    ).toEqual([
+      'revisor-codigo trae hallazgos («Hallazgos:»; informe entero en /tmp/revisiones/t-revisor-codigo.md): arréglalos, commitea y vuelve a llamarlo',
+    ]);
   });
 });

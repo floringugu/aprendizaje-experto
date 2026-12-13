@@ -20,6 +20,19 @@ const RUTAS_DE_REVISOR: Readonly<Record<Revisor, readonly string[]>> = {
   'revisor-evidencia': ['features/', 'config/parametros/', 'config/peticion-ia.md', 'src/'],
 };
 
+/**
+ * Lo que vuelve a pedir a revisor-evidencia tras su primera revisión (re-revisión acotada, ticket
+ * arnes-motor-agy, decisión 8): la evidencia, los umbrales y los textos de la interfaz. Un arreglo que solo
+ * toca otro código de src/ no lo vuelve a pedir; su primera llamada sí tiene que ser posterior al primer
+ * commit que toca alguna de sus RUTAS_DE_REVISOR.
+ */
+const RUTAS_DE_EVIDENCIA_TRAS_REVISAR: readonly string[] = [
+  'features/',
+  'config/parametros/',
+  'config/peticion-ia.md',
+  'src/interfaz/',
+];
+
 /** Las pantallas: un PR que las toca no se fusiona sin capturas de agent-browser (plan §17.2.1). */
 const RUTAS_DE_PANTALLAS: readonly string[] = ['src/interfaz/cliente/', 'src/interfaz/publico/'];
 
@@ -40,6 +53,8 @@ export interface LlamadaARevisor {
   readonly fecha: Date;
   /** La primera línea de su informe; undefined si no lo ha devuelto. */
   readonly veredicto: string | undefined;
+  /** El fichero con el informe entero, si lo lanzó el orquestador (motor-agy.ts): la falta lo cita al hijo. */
+  readonly informe?: string | undefined;
 }
 
 /** Lo que hicieron las sesiones del carril, según sus transcripts. */
@@ -70,6 +85,14 @@ function ultimoCommitEn(commits: readonly CommitDelPr[], rutas: readonly string[
   return fechas.length === 0 ? undefined : new Date(Math.max(...fechas));
 }
 
+/** La fecha del primer commit del PR que toca `rutas`; undefined si ninguno las toca. */
+function primerCommitEn(commits: readonly CommitDelPr[], rutas: readonly string[]): Date | undefined {
+  const fechas = commits
+    .filter(({ ficheros }) => ficheros.some((fichero) => tocaAlguna(fichero, rutas)))
+    .map(({ fecha }) => fecha.getTime());
+  return fechas.length === 0 ? undefined : new Date(Math.min(...fechas));
+}
+
 function posterior(fecha: Date, commit: Date | undefined): boolean {
   return commit === undefined || fecha.getTime() > commit.getTime();
 }
@@ -88,22 +111,47 @@ export function faltasDeLaRevision(cambios: CambiosDelPr, sesion: LoQueHizoLaSes
 }
 
 function faltaDelRevisor(revisor: Revisor, { commits }: CambiosDelPr, { llamadas }: LoQueHizoLaSesion): string[] {
-  const rutas = RUTAS_DE_REVISOR[revisor].join(', ');
-  const ultima = llamadas
+  const ultima = ultimaLlamada(revisor, llamadas);
+  if (ultima === undefined) return [`llama a ${revisor}: el PR toca ${RUTAS_DE_REVISOR[revisor].join(', ')}`];
+  const caduca = porQueCaduca(revisor, ultima.fecha, commits);
+  if (caduca !== undefined) return [`vuelve a llamar a ${revisor}: su última llamada es ${caduca}`];
+  if (ultima.veredicto === undefined) return [`${revisor} no ha devuelto su informe: espera a que termine`];
+  if (!sinHallazgos(ultima.veredicto)) {
+    // Si la revisión la lanzó el orquestador (motor-agy.ts), el informe entero está en un fichero y el
+    // hijo lo lee: la primera línea sola no le dice qué arreglar.
+    const informe = ultima.informe === undefined ? '' : `; informe entero en ${ultima.informe}`;
+    return [`${revisor} trae hallazgos («${ultima.veredicto}»${informe}): arréglalos, commitea y vuelve a llamarlo`];
+  }
+  return [];
+}
+
+/** La llamada más reciente a `revisor`; undefined si no lo ha llamado. */
+function ultimaLlamada(revisor: Revisor, llamadas: readonly LlamadaARevisor[]): LlamadaARevisor | undefined {
+  return llamadas
     .filter((llamada) => llamada.revisor === revisor)
     .reduce<LlamadaARevisor | undefined>(
       (antes, llamada) => (antes !== undefined && antes.fecha > llamada.fecha ? antes : llamada),
       undefined,
     );
-  if (ultima === undefined) return [`llama a ${revisor}: el PR toca ${rutas}`];
-  if (!posterior(ultima.fecha, ultimoCommitEn(commits, RUTAS_DE_REVISOR[revisor]))) {
-    return [`vuelve a llamar a ${revisor}: su última llamada es anterior al último commit que toca ${rutas}`];
+}
+
+/**
+ * Por qué una llamada hecha en `fecha` ya no vale (la frase que sigue a «su última llamada es»); undefined
+ * si vale. La comparten faltaDelRevisor y revisoresSinRevisar, para que el orquestador y la falta digan lo
+ * mismo. revisor-codigo caduca con el último commit de sus rutas. revisor-evidencia, solo con el último
+ * commit de RUTAS_DE_EVIDENCIA_TRAS_REVISAR (re-revisión acotada), y su llamada tiene que ser además
+ * posterior al primer commit de sus rutas: una llamada hecha antes de que el PR las toque no revisó nada.
+ */
+function porQueCaduca(revisor: Revisor, fecha: Date, commits: readonly CommitDelPr[]): string | undefined {
+  const rutas = RUTAS_DE_REVISOR[revisor];
+  const caducan = revisor === 'revisor-evidencia' ? RUTAS_DE_EVIDENCIA_TRAS_REVISAR : rutas;
+  if (!posterior(fecha, ultimoCommitEn(commits, caducan))) {
+    return `anterior al último commit que toca ${caducan.join(', ')}`;
   }
-  if (ultima.veredicto === undefined) return [`${revisor} no ha devuelto su informe: espera a que termine`];
-  if (!sinHallazgos(ultima.veredicto)) {
-    return [`${revisor} trae hallazgos («${ultima.veredicto}»): arréglalos, commitea y vuelve a llamarlo`];
+  if (revisor === 'revisor-evidencia' && !posterior(fecha, primerCommitEn(commits, rutas))) {
+    return `anterior al primer commit que toca ${rutas.join(', ')}`;
   }
-  return [];
+  return undefined;
 }
 
 function faltasDeLasCapturas({ ficheros, commits }: CambiosDelPr, { capturas }: LoQueHizoLaSesion): string[] {
@@ -116,6 +164,18 @@ function faltasDeLasCapturas({ ficheros, commits }: CambiosDelPr, { capturas }: 
     faltas.push('haz las capturas de las pantallas que cambia con agent-browser, después de su último commit');
   }
   return faltas;
+}
+
+/**
+ * Los revisores que piden las rutas del PR y no tienen una llamada vigente: ninguna, o la última anterior
+ * al commit que la vuelve a pedir (la misma regla que faltasDeLaRevision). Son los que el orquestador
+ * lanza con agy; uno que trae hallazgos no está aquí: primero lo arregla el hijo.
+ */
+export function revisoresSinRevisar({ ficheros, commits }: CambiosDelPr, { llamadas }: LoQueHizoLaSesion): Revisor[] {
+  return revisoresDelPr(ficheros).filter((revisor) => {
+    const ultima = ultimaLlamada(revisor, llamadas);
+    return ultima === undefined || porQueCaduca(revisor, ultima.fecha, commits) !== undefined;
+  });
 }
 
 /** Lo que el modo en seco con --pr dice de la revisión: revisores, llamadas leídas, capturas y faltas. */
@@ -216,7 +276,8 @@ function leerUso(lectura: Lectura, bloque: Bloque, fecha: Date): void {
   }
 }
 
-function esRevisor(valor: unknown): valor is Revisor {
+/** Si el valor es el nombre de uno de los revisores. */
+export function esRevisor(valor: unknown): valor is Revisor {
   return (REVISORES as readonly unknown[]).includes(valor);
 }
 
@@ -264,7 +325,7 @@ function textoDelContenido(contenido: unknown): string {
 }
 
 /** La primera línea con texto, sin la sangría ni las marcas de Markdown del principio y del final. */
-function primeraLinea(texto: string): string | undefined {
+export function primeraLinea(texto: string): string | undefined {
   const linea = texto.split('\n').find((candidata) => candidata.trim() !== '');
   return linea?.replace(/^[\s#*_>]+/, '').replace(/[\s*_]+$/, '');
 }
