@@ -1,3 +1,4 @@
+import type { ContenidoDominio } from '../../../src/aplicacion/comun/contenido.ts';
 import {
   ESTADO_CON_ERROR,
   ESTADO_EN_CURSO,
@@ -7,12 +8,16 @@ import {
   coleccionDePeticiones,
   rutaDeLaCopia,
   rutaDelMaterial,
+  rutaDeUnaPeticion,
   rutaDeUnTrozoDeLaCopia,
 } from '../../../src/aplicacion/movil/rutas.ts';
 import type { PeticionDeLaNube } from '../../../src/aplicacion/movil/rutas.ts';
 import { crearServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
 import type { ServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
 import type { DocumentoDeLaNube } from '../../../src/aplicacion/movil/nube.ts';
+import { presente } from './comprobar.ts';
+import { PERSONA_PREPARADORA } from './escenario-movil.ts';
+import { practicarEnElMovil } from './movil-practica.ts';
 import type { Mundo } from './mundo.ts';
 
 const CARACTERES_POR_TROZO = 500_000;
@@ -111,4 +116,40 @@ export async function leerCopiaDeLaNube(actual: Mundo): Promise<string | undefin
     texto += typeof trozo?.campos['texto'] === 'string' ? trozo.campos['texto'] : '';
   }
   return texto;
+}
+
+/** Deja en la nube una copia del progreso con `cantidad` intentos del objetivo, practicados en el móvil preparador. */
+export function prepararCopiaEnLaNube(actual: Mundo, cantidad: number, objetivo: string): void {
+  actual.contenido().asegurarItemsPorObjetivo(cantidad);
+  actual.prepararAsincrono(async () => {
+    actual.terminarDiagnosticoSinItems(PERSONA_PREPARADORA);
+    practicarEnElMovil(actual, { cantidad, objetivo, persona: PERSONA_PREPARADORA });
+    const bytes = presente(
+      actual.movil.externosDelPreparador.ficheros.leer('progreso.json'),
+      'el progreso.json del móvil preparador',
+    );
+    await dejarCopiaEnLaNube(actual, new TextDecoder().decode(bytes));
+  });
+}
+
+/** El contenido del dominio que está publicado en la nube, o `undefined` si no se ha publicado. */
+export async function materialDeLaNube(actual: Mundo, dominio = actual.dominio): Promise<ContenidoDominio | undefined> {
+  const documento = await actual.movil.vista.leer(rutaDelMaterial(UID_DEL_DUENO, dominio));
+  return documento?.campos['contenido'] as ContenidoDominio | undefined;
+}
+
+/** Deja un documento de petición en la cola de la nube, tal como lo habría dejado la app o el servicio. */
+export async function dejarPeticionEnLaNube(
+  actual: Mundo,
+  peticion: Omit<PeticionDeLaNube, 'creada'> & { readonly creada?: number },
+): Promise<void> {
+  const { id, tipo, estado, campos, resultado } = peticion;
+  const creada = peticion.creada ?? actual.reloj.ahora().getTime();
+  await actual.movil.vista.poner(rutaDeUnaPeticion(UID_DEL_DUENO, id), {
+    tipo,
+    estado,
+    creada,
+    campos,
+    ...(resultado === undefined ? {} : { resultado }),
+  });
 }

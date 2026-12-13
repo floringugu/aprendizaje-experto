@@ -1,5 +1,6 @@
 import type { ContenidoDominio } from '../../../src/aplicacion/comun/contenido.ts';
 import type { Dependencias } from '../../../src/aplicacion/comun/dependencias.ts';
+import type { Nube } from '../../../src/aplicacion/movil/nube.ts';
 import type { ServicioDelPc } from '../../../src/aplicacion/movil/servicio.ts';
 import { Externos } from './externos.ts';
 import { NotificacionesDePrueba } from './notificaciones-de-prueba.ts';
@@ -33,6 +34,8 @@ export class EscenarioMovil {
   /** Cómo miran la nube los pasos: la de memoria, salvo en MOVI-1, que usa el emulador. */
   vista: VistaDeLaNube = vistaEnMemoria(this.nube);
   readonly clienteDelMovil = this.nube.cliente();
+  /** El puerto `Nube` que recibe la app del móvil: el cliente en memoria, o `NubeDelEmulador` en MOVI-1. */
+  nubeDelMovil: Nube = this.clienteDelMovil;
   readonly clienteDelPreparador = this.nube.cliente();
   readonly clienteDelServicio = this.nube.cliente();
   readonly notificaciones = new NotificacionesDePrueba();
@@ -90,7 +93,7 @@ export class EscenarioMovil {
   /** Lo que la app recibe además de lo de siempre: la nube con su conexión propia y, en el móvil, los avisos del sistema. */
   puertosDe(quien: QuienEsQuien): Puertos {
     if (quien === 'movil') {
-      return { nube: this.clienteDelMovil, notificaciones: this.notificaciones };
+      return { nube: this.nubeDelMovil, notificaciones: this.notificaciones };
     }
     return {};
   }
