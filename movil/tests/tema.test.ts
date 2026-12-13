@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { NOMBRES_DE_PALETA, PALETAS, type ModoDeColor } from '../src/tema/paletas.ts';
 import { crearTema, resolverModo } from '../src/tema/resolver.ts';
-import { margen, tamanoDelTitulo } from '../src/tema/medidas.ts';
+import { tamanoDelTitulo } from '../src/tema/escala-de-texto.ts';
+import { margen } from '../src/tema/medidas.ts';
 
 const MODOS: readonly ModoDeColor[] = ['claro', 'oscuro'];
 

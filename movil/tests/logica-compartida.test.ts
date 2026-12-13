@@ -6,4 +6,11 @@ describe('la lógica de siempre, importada de src/', () => {
     expect(aciertoCalculadoPorElDominio(7, 8)).toEqual({ ok: true, valor: 88 });
     expect(aciertoCalculadoPorElDominio(0, 0)).toEqual({ ok: true, valor: 0 });
   });
+
+  it('rechaza más aciertos que preguntas', () => {
+    expect(aciertoCalculadoPorElDominio(3, 2)).toEqual({
+      ok: false,
+      motivo: 'No puede haber más aciertos que preguntas.',
+    });
+  });
 });

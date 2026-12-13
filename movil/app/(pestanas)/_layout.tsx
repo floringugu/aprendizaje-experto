@@ -1,7 +1,8 @@
 // La barra de pestañas de abajo: Hoy · Material · Ajustes (DESIGN.md, «Barra de pestañas»). Los iconos de trazo los
 // pone el ticket de las pantallas; aquí, el nombre.
 import { Tabs } from 'expo-router';
-import { ALTO_DE_PESTANAS, BORDE, RADIO_CONTROL, TAMANO_PEQUENO } from '../../src/tema/medidas.ts';
+import { TAMANO_PEQUENO } from '../../src/tema/escala-de-texto.ts';
+import { ALTO_DE_PESTANAS, BORDE, RADIO_CONTROL } from '../../src/tema/medidas.ts';
 import { useTema } from '../../src/tema/tema.tsx';
 import { FUENTE } from '../../src/tema/tipografia.ts';
 

@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 import { FUENTE } from '../tema/tipografia.ts';
-import { INTERLINEADO_DEL_CUERPO, TAMANO_DEL_CUERPO } from '../tema/medidas.ts';
+import { INTERLINEADO_DEL_CUERPO, TAMANO_DEL_CUERPO } from '../tema/escala-de-texto.ts';
 import { useTema } from '../tema/tema.tsx';
 
 export function Cuerpo({ children }: { readonly children: ReactNode }) {

@@ -4,15 +4,8 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FUENTE } from '../tema/tipografia.ts';
-import {
-  ANCHO_DE_COLUMNA,
-  HUECO_ENTRE_BLOQUES,
-  INTERLINEADO_DEL_TITULO,
-  MARGEN_SUPERIOR,
-  margen,
-  tamanoDelTitulo,
-  TRACKING_DEL_TITULO,
-} from '../tema/medidas.ts';
+import { ANCHO_DE_COLUMNA, HUECO_ENTRE_BLOQUES, MARGEN_SUPERIOR, margen } from '../tema/medidas.ts';
+import { INTERLINEADO_DEL_TITULO, tamanoDelTitulo, TRACKING_DEL_TITULO } from '../tema/escala-de-texto.ts';
 import { useTema } from '../tema/tema.tsx';
 
 interface PropiedadesDePantalla {
