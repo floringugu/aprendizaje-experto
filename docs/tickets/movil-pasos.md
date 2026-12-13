@@ -20,3 +20,17 @@ Lo pide el orden de fases (plan §6): los escenarios de `specs-movil` necesitan 
 ## Decisiones del dueño (08-12-2026)
 
 1. **Las pantallas del móvil no se prueban con Cucumber**: lo nativo se revisa en Expo web y en el móvil del dueño (decisión 6 de `docs/tickets/arnes-movil.md`). Los pasos prueban la lógica compartida y el servicio del PC. _(11-12-2026: «el servidor» pasa a ser el servicio del PC que oye la cola de Firestore; decisiones del 11-12-2026 de `docs/tickets/specs-movil.md`.)_
+
+## Dudas
+
+**¿Quién instala Java y el jar del emulador de Firestore en la CI y en la carpeta del dueño?** Respuesta: pendiente.
+
+- **Hallazgo.** Los pasos de MOVI-1 (`tests/aceptacion/soporte/movil-reglas.ts`) abren el emulador de Firestore con las reglas reales de `firebase/firestore.rules`. En esta máquina Java 25 está instalado, pero el jar `cloud-firestore-emulator-v1.22.0.jar` no se pudo bajar, y `.github/workflows/puerta.yml` no instala Java ni cachea el jar. Sin eso, los escenarios MOVI-1 no pueden pasar en la CI cuando `movil-reglas` los lleve a verde.
+- **Propuesta (recomendada).** Un ticket `ARNES` (`arnes-emulador-firestore`) que añada a `puerta.yml` `actions/setup-java` y la caché del jar, y a `make check` el arranque del emulador con `firebase emulators:exec`. Los escenarios de MOVI-1 se quedan en `config/en-rojo/` hasta entonces.
+- **Alternativa.** Probar las reglas con un doble en memoria que lea `firestore.rules`: no hace falta Java, pero no prueba las reglas de verdad, que es lo que pide MOVI-1.
+
+**¿Está bien el diseño de apagar el servicio del PC antes de responder una pregunta abierta y arrancarlo al «llegar su resultado» (MOVI-3.5)?** Respuesta: pendiente.
+
+- **Hallazgo.** Para que la corrección llegue «cuando vuelve el PC», `tests/aceptacion/pasos/movil-preguntas-abiertas.ts` deja el servicio apagado mientras la persona responde y lo arranca en el paso de «su resultado llega», de modo que la corrección sale por la cola de la nube y no por el camino directo.
+- **Propuesta (recomendada).** Dejarlo así: es la única forma de que el escenario distinga la cola de la corrección directa sin tocar el doble de la nube.
+- **Alternativa.** Un doble de la nube con la bandera «PC apagado» propia, más explícita pero con más código en `soporte/`.
