@@ -3,7 +3,7 @@ fase: aceptacion
 area: CALI
 depende: [cali-acept-siluetas]
 toca: [tests/aceptacion/soporte/planificador.ts, tests/aceptacion/soporte/tarjetas.ts, tests/aceptacion/soporte/instrumentacion.ts, tests/aceptacion/soporte/nombres-objetivos.ts, config/en-rojo/CALI-3.2, config/en-rojo/CALI-5.5, config/en-rojo/CALI-5.6, config/en-rojo/CALI-5.10, config/en-rojo/CALI-6.4, docs/tickets/cali-acept-tarjetas.md]
-estado: abierto
+estado: hecho
 ---
 # CALI: el soporte de aceptación de CALI-3.2, 5.5, 5.6, 5.10 y 6.4
 
