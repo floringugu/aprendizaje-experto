@@ -7,7 +7,7 @@ import { pedirBorradorDesdeElMovil } from '../soporte/movil-redactar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { paginasConHuecos } from '../soporte/pdf.ts';
-import type { RangoDePaginas, Trozo } from '../soporte/tipos-de-parametro.ts';
+import type { RangoDePaginas, PaginasDeUnDocumento } from '../soporte/tipos-de-parametro.ts';
 
 // Pasos de MOVI-9 sobre lo que queda en el PC y en la app tras pedir el borrador: páginas redactadas, máximo de páginas,
 // reintento sin resubir y páginas sin texto.
@@ -36,7 +36,7 @@ Then('la app no pide ningún borrador e indica que el máximo es de {int} págin
 
 Given(
   'que la petición de redactar {trozo} para {texto} tiene un resultado que dice que la IA no pudo hacerla',
-  (trozo: Trozo, dominio: string) => {
+  (trozo: PaginasDeUnDocumento, dominio: string) => {
     const actual = mundo();
     actual.prepararAsincrono(async () => {
       actual.externos.iaConfigurada = false;

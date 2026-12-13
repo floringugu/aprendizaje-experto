@@ -6,7 +6,7 @@ import { aBytes, aTexto } from './externos.ts';
 import { esperarAlServicioYRecoger } from './movil-nube.ts';
 import type { Mundo } from './mundo.ts';
 import { pdfDePrueba } from './pdf.ts';
-import type { Trozo } from './tipos-de-parametro.ts';
+import type { PaginasDeUnDocumento } from './tipos-de-parametro.ts';
 
 // Ayudas de MOVI-9: armar un PDF válido del peso pedido (5,4 MB) que Poppler lee en milisegundos, guardarlo en el móvil y
 // pedir un borrador por la cola.
@@ -59,7 +59,11 @@ export function prepararPdfEnElMovil(
 }
 
 /** Pide en el móvil el borrador de un trozo, espera al servicio si está en marcha y recoge los resultados si hay conexión. */
-export async function pedirBorradorDesdeElMovil(actual: Mundo, trozo: Trozo, dominio = actual.dominio): Promise<void> {
+export async function pedirBorradorDesdeElMovil(
+  actual: Mundo,
+  trozo: PaginasDeUnDocumento,
+  dominio = actual.dominio,
+): Promise<void> {
   const app = await actual.listoAsincrono();
   const estado = actual.movil.redactar;
   estado.trozosAntesDelPedido = actual.movil.nube.trozosRecibidos;

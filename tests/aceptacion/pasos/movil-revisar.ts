@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { DataTable } from '@cucumber/cucumber';
-import { Given, Then, When, defineParameterType } from '@cucumber/cucumber';
+import { Given, Then, When } from '@cucumber/cucumber';
 import type { ItemContenido } from '../../../src/aplicacion/comun/contenido.ts';
 import { ESTADO_HECHA, MOTIVO_PIEZA_YA_NO_ESTA, TIPO_REVISAR } from '../../../src/aplicacion/movil/rutas.ts';
 import { presente } from '../soporte/comprobar.ts';
@@ -25,31 +25,15 @@ import {
 } from '../soporte/movil-revisar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import { leerFuente } from '../soporte/tipos-de-parametro.ts';
+import type { DocumentoYDominio } from '../soporte/tipos-de-parametro.ts';
 
 // Pasos de MOVI-10: revisar en el móvil los borradores que volvieron por la cola, con cada decisión enviada como una
 // petición de tipo `revisar` que el servicio del PC aplica sin la IA.
 
-interface DocumentoEnDominio {
-  readonly documento: string;
-  readonly dominio: string;
-}
-
-defineParameterType({
-  name: 'documento_en_dominio',
-  regexp: /«([^»]+)» al material de «([^»]+)»/,
-  transformer: (documento: string, dominio: string): DocumentoEnDominio => ({ documento, dominio }),
-});
-
-defineParameterType({
-  name: 'documento_para_dominio',
-  regexp: /«([^»]+)» para «([^»]+)»/,
-  transformer: (documento: string, dominio: string): DocumentoEnDominio => ({ documento, dominio }),
-});
-
 // --- Antecedentes de MOVI-10 ---
 Given(
-  'que el PC añadió {documento_en_dominio}, pedido desde el móvil, y su página {int} dice {texto}',
-  ({ documento, dominio }: DocumentoEnDominio, pagina: number, frase: string) => {
+  'que el PC añadió {documento_y_dominio}, pedido desde el móvil, y su página {int} dice {texto}',
+  ({ documento, dominio }: DocumentoYDominio, pagina: number, frase: string) => {
     const actual = mundo();
     assert.equal(documento, APUNTES);
     assert.equal(pagina, PAGINA_CITADA);
@@ -60,8 +44,8 @@ Given(
 );
 
 Given(
-  'que la petición de redactar {documento_para_dominio} devolvió al móvil estos ítems pendientes de {objetivo}:',
-  ({ documento, dominio }: DocumentoEnDominio, objetivo: string, tabla: DataTable) => {
+  'que la petición de redactar {documento_y_dominio} devolvió al móvil estos ítems pendientes de {objetivo}:',
+  ({ documento, dominio }: DocumentoYDominio, objetivo: string, tabla: DataTable) => {
     const actual = mundo();
     const estado = actual.movil.revisar;
     estado.itemsDelBorrador = tabla.hashes().map((fila) => {
