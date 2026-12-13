@@ -126,21 +126,23 @@ export function BorradorVuelve() {
   );
 }
 
+const CITA_COMPROBADA = { texto: 'Cita comprobada', color: 'bloqueMenta' } as const;
+const CITA_NO_ENCONTRADA = { texto: 'Cita no encontrada', color: 'bloqueMelocoton' } as const;
+const SIN_DUPLICADO = { texto: 'Sin duplicado', color: 'bloqueMenta' } as const;
+
 function Pieza({
   enunciado,
   marcas,
-  fuente = true,
 }: {
   readonly enunciado: string;
-  readonly marcas: readonly string[];
-  readonly fuente?: boolean;
+  readonly marcas: readonly (typeof CITA_COMPROBADA | typeof CITA_NO_ENCONTRADA | typeof SIN_DUPLICADO)[];
 }) {
   return (
     <Bloque>
       <Texto negrita>{enunciado}</Texto>
       <Fila>
         {marcas.map((marca) => (
-          <Marca key={marca} texto={marca} color={marca.startsWith('Cita') ? 'bloqueLimon' : 'bloqueMenta'} />
+          <Marca key={marca.texto} texto={marca.texto} color={marca.color} />
         ))}
       </Fila>
       <Fila>
@@ -152,11 +154,9 @@ function Pieza({
         </View>
       </Fila>
       <Fila>
-        {fuente ? (
-          <View style={{ flex: 1 }}>
-            <Boton texto="Ver fuente" secundario />
-          </View>
-        ) : null}
+        <View style={{ flex: 1 }}>
+          <Boton texto="Ver fuente" secundario />
+        </View>
         <View style={{ flex: 1 }}>
           <Boton texto="Descartar" secundario />
         </View>
@@ -169,13 +169,10 @@ export function Revision() {
   return (
     <Marco titulo="Revisión" pestana="Material">
       <Etiqueta>Objetivo 1 de 4 · La doble membrana</Etiqueta>
-      <Pieza
-        enunciado="¿Qué forma la membrana interna de la mitocondria?"
-        marcas={['Cita comprobada', 'Sin duplicado']}
-      />
-      <Pieza enunciado="La membrana externa es permeable a iones pequeños." marcas={['Cita no encontrada']} />
+      <Pieza enunciado="¿Qué forma la membrana interna de la mitocondria?" marcas={[CITA_COMPROBADA, SIN_DUPLICADO]} />
+      <Pieza enunciado="La membrana externa es permeable a iones pequeños." marcas={[CITA_NO_ENCONTRADA]} />
       <Etiqueta>Objetivo 2 de 4 · La cadena respiratoria</Etiqueta>
-      <Pieza enunciado="¿Dónde se sintetiza la mayor parte del ATP?" marcas={['Cita comprobada']} />
+      <Pieza enunciado="¿Dónde se sintetiza la mayor parte del ATP?" marcas={[CITA_COMPROBADA]} />
     </Marco>
   );
 }
@@ -201,7 +198,7 @@ export function RevisionVerFuente() {
   return (
     <Marco titulo="Revisión" pestana="Material" hoja={<Fuente />}>
       <Etiqueta>Objetivo 1 de 4 · La doble membrana</Etiqueta>
-      <Pieza enunciado="¿Qué forma la membrana interna de la mitocondria?" marcas={['Cita comprobada']} />
+      <Pieza enunciado="¿Qué forma la membrana interna de la mitocondria?" marcas={[CITA_COMPROBADA]} />
     </Marco>
   );
 }
@@ -223,7 +220,7 @@ export function RevisionCorregir() {
       }
     >
       <Etiqueta>Objetivo 1 de 4 · La doble membrana</Etiqueta>
-      <Pieza enunciado="La membrana externa es permeable a iones pequeños." marcas={['Cita no encontrada']} />
+      <Pieza enunciado="La membrana externa es permeable a iones pequeños." marcas={[CITA_NO_ENCONTRADA]} />
     </Marco>
   );
 }
@@ -237,9 +234,9 @@ export function RevisionDescartada() {
       huecoFijo={80}
     >
       <Etiqueta>Objetivo 1 de 4 · La doble membrana</Etiqueta>
-      <Pieza enunciado="¿Qué forma la membrana interna de la mitocondria?" marcas={['Cita comprobada']} />
+      <Pieza enunciado="¿Qué forma la membrana interna de la mitocondria?" marcas={[CITA_COMPROBADA]} />
       <Etiqueta>Objetivo 2 de 4 · La cadena respiratoria</Etiqueta>
-      <Pieza enunciado="¿Dónde se sintetiza la mayor parte del ATP?" marcas={['Cita comprobada']} />
+      <Pieza enunciado="¿Dónde se sintetiza la mayor parte del ATP?" marcas={[CITA_COMPROBADA]} />
     </Marco>
   );
 }
@@ -254,7 +251,7 @@ export function RevisionEsperaAlPc() {
         <Texto>Se aplicará cuando el PC esté encendido.</Texto>
         <Boton texto="Deshacer" secundario />
       </Bloque>
-      <Pieza enunciado="La membrana externa es permeable a iones pequeños." marcas={['Cita no encontrada']} />
+      <Pieza enunciado="La membrana externa es permeable a iones pequeños." marcas={[CITA_NO_ENCONTRADA]} />
     </Marco>
   );
 }
@@ -268,7 +265,7 @@ export function RevisionYaEnElPc() {
         <Marca texto="Ya revisada en el PC" color="superficie" />
         <Texto>Esta pieza se aprobó en el PC. No hay nada que hacer aquí.</Texto>
       </Bloque>
-      <Pieza enunciado="La membrana externa es permeable a iones pequeños." marcas={['Cita no encontrada']} />
+      <Pieza enunciado="La membrana externa es permeable a iones pequeños." marcas={[CITA_NO_ENCONTRADA]} />
     </Marco>
   );
 }
