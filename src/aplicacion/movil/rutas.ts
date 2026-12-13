@@ -1,10 +1,6 @@
 // El contrato de la nube (Firebase Firestore) entre la app del móvil, el servicio del PC y las reglas de seguridad de
 // `firebase/firestore.rules` (MOVI-1). Todo vive bajo `usuarios/{uid}`: las reglas solo dejan pasar al dueño.
 
-/** Los tipos de petición que el servicio del PC conoce en la versión 1 (MOVI-2.8). */
-export const TIPOS_DE_PETICION = ['corregir', 'redactar', 'revisar'] as const;
-export type TipoDePeticion = (typeof TIPOS_DE_PETICION)[number];
-
 /** El estado de una petición: la app la deja `pendiente`; el servicio la reclama con una transacción (`en_curso`). */
 export const ESTADO_PENDIENTE = 'pendiente';
 export const ESTADO_EN_CURSO = 'en_curso';
