@@ -26,6 +26,8 @@ Entrevista del orquestador con `/grill-tickets`, tras la revisión de `movil-pas
 3. **D-MOVI-10 no va aquí**: la paga `deuda-hora-escenarios`, después de este.
 4. **Sonnet.**
 5. **Las partidas de la cuarta revisión de `movil-pasos` que solo están en las pruebas vienen aquí** (D-MOVI-16 y 18 a 21 y 23), por la misma regla. El dueño decidió fusionar el PR #353 sin más rondas de revisión. D-MOVI-13 y 14 salen de este ticket porque ya las pagó `movil-pasos`.
+6. **D-MOVI-20: solo los campos.** `EscenarioMovil` guarda `contenidoDelPc` y `dominiosDelPc`. El móvil de las pruebas sigue empezando con datos, no con el almacenamiento vacío, porque hoy ningún escenario de MOVI pasa de su primer paso y el cambio no se podría comprobar. Lo demás queda en la fila de D-MOVI-20, reescrita. Esto sustituye lo que dice el «Detalle» sobre esa partida.
+7. **D-MOVI-9: el corte de conexión de MOVI-9.4 se queda en el `Before`**, con una constante con nombre. La tabla de acciones, la comprobación observable del puerto y `NubeDelEmulador` con `comoDocumentos` sí se hacen. Lo que no se hace queda en la fila de D-MOVI-9, reescrita.
 
 ## Detalle
 
