@@ -6,6 +6,7 @@ import {
   formatearResumen,
   leerRegistro,
   parsearRegistro,
+  relevoBloqueado,
   relevoPasado,
   resumirArea,
 } from '../../scripts/arnes/comun/registro-stop.ts';
@@ -34,9 +35,12 @@ function nueva(cambios: Partial<ParadaStop> = {}): ParadaStop {
   return { fecha, sesion, fase, resultado: 'con-cambios', areasCerradas: ['DIAG'], areaEnCurso: 'MATE', ...cambios };
 }
 
+const con = (resultado: ParadaStop['resultado']): ParadaStop => nueva({ resultado });
+
 const SIN_ANOTACIONES = {
   decision: 0,
   relevo: 0,
+  'relevo-bloqueo': 0,
   espera: 0,
   'sin-cambios': 0,
   'con-cambios': 0,
@@ -124,9 +128,15 @@ describe('relevoPasado', () => {
   });
 
   it('un bloqueo, una decisión o una espera no son un relevo', () => {
-    expect(
-      relevoPasado([bloqueo('unidad'), parada({ resultado: 'decision' }), nueva({ resultado: 'espera' })], 'a'),
-    ).toBe(false);
+    const otras = [bloqueo('unidad'), con('decision'), con('espera'), con('relevo-bloqueo')];
+    expect(relevoPasado(otras, 'a')).toBe(false);
+  });
+
+  it('cuenta el relevo aceptado con nota incompleta y distingue el bloqueo previo', () => {
+    const bloqueoRelevo = con('relevo-bloqueo');
+    expect(relevoBloqueado([bloqueoRelevo], 'a')).toBe(true);
+    expect(relevoBloqueado([bloqueoRelevo], 'b')).toBe(false);
+    expect(relevoPasado([nueva({ resultado: 'relevo', notaIncompleta: true })], 'a')).toBe(true);
   });
 });
 
@@ -156,6 +166,7 @@ describe('resumirArea', () => {
       carriles: ['principal'],
       anotaciones: 7,
       porResultado: { ...SIN_ANOTACIONES, decision: 1, relevo: 1, verde: 1, bloqueo: 4 },
+      relevosIncompletos: 0,
       pasos: {
         'push-bloqueo': [],
         'implementador-bloqueo': [],
@@ -299,6 +310,13 @@ describe('formatearResumen', () => {
         '  - Comprobación en el Stop, ya retirada: 1 en verde y 1 bloqueos (aceptacion 1).',
       ].join('\n'),
     );
+  });
+
+  it('distingue en el resumen los relevos aceptados con la nota incompleta', () => {
+    const paradas = [con('relevo'), con('relevo-bloqueo'), nueva({ resultado: 'relevo', notaIncompleta: true })];
+    const resumen = resumirArea(paradas, 'MATE');
+    expect(resumen).toMatchObject({ relevosIncompletos: 1, porResultado: { relevo: 2, 'relevo-bloqueo': 1 } });
+    expect(formatearResumen(resumen)).toContain('2 con [RELEVO] (1 con nota incompleta)');
   });
 
   it('avisa si el registro no tiene anotaciones del área', () => {

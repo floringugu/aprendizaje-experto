@@ -22,6 +22,7 @@ const RUTA_REGISTRO_STOP = '.claude/registro-stop.jsonl';
 const RESULTADOS = [
   'decision',
   'relevo',
+  'relevo-bloqueo',
   'espera',
   'sin-cambios',
   'con-cambios',
@@ -33,8 +34,10 @@ const RESULTADOS = [
 ] as const;
 /**
  * Del hook Stop: decision, Claude para con [DECISIÓN PENDIENTE]; relevo, para con [RELEVO] porque el
- * contexto ha pasado del umbral; espera, quedan subagentes en segundo plano; sin-cambios y con-cambios,
- * cualquier otra parada, según el árbol de trabajo del checkout difiera o no del último commit.
+ * contexto ha pasado del umbral (lleva `notaIncompleta: true` si se aceptó a la segunda con la nota
+ * incompleta); relevo-bloqueo, el primer [RELEVO] rechazado porque a reports/relevo.md le faltaba algo;
+ * espera, quedan subagentes en segundo plano; sin-cambios y con-cambios, cualquier otra parada, según
+ * el árbol de trabajo del checkout difiera o no del último commit.
  * Del hook del push: push-verde y push-bloqueo. Del SubagentStop: implementador-bloqueo.
  * verde y bloqueo, solo en las líneas antiguas: la comprobación que hacía el hook Stop hasta el 31-10-2026.
  */
@@ -47,6 +50,8 @@ export interface ParadaStop {
   readonly sesion: string;
   readonly fase: Fase;
   readonly resultado: ResultadoParada;
+  /** Solo en los relevos aceptados a la segunda con la nota de relevo incompleta. */
+  readonly notaIncompleta?: true;
   /** Solo en los bloqueos: el paso de make que falla. */
   readonly paso?: string;
   /** Solo en las paradas del hook Stop: los tokens de contexto de la última llamada al modelo. */
@@ -117,6 +122,11 @@ export function relevoPasado(registro: readonly ParadaStop[], sesion: string): b
   return registro.some((parada) => parada.sesion === sesion && parada.resultado === 'relevo');
 }
 
+/** ¿El hook Stop ya rechazó una vez un [RELEVO] de esta conversación por nota incompleta? */
+export function relevoBloqueado(registro: readonly ParadaStop[], sesion: string): boolean {
+  return registro.some((parada) => parada.sesion === sesion && parada.resultado === 'relevo-bloqueo');
+}
+
 // ---------------------------------------------------------------------------
 // Resumen por área (make bloqueos A=<ÁREA>)
 // ---------------------------------------------------------------------------
@@ -134,6 +144,8 @@ export interface ResumenDeArea {
   readonly anotaciones: number;
   /** Cuántas anotaciones tiene cada resultado. */
   readonly porResultado: Readonly<Record<ResultadoParada, number>>;
+  /** De los relevos aceptados, cuántos lo fueron a la segunda con la nota incompleta. */
+  readonly relevosIncompletos: number;
   /** Los bloqueos de cada hook por paso de make, de más a menos. */
   readonly pasos: Readonly<Record<ResultadoDeBloqueo, readonly (readonly [string, number])[]>>;
   /** Mediana de lo que tarda la comprobación del push, en milisegundos; undefined si no hay ninguna. */
@@ -156,6 +168,7 @@ export function resumirArea(registro: readonly ParadaStop[], area: string): Resu
     porResultado: Object.fromEntries(
       RESULTADOS.map((resultado) => [resultado, deResultado(resultado).length]),
     ) as Record<ResultadoParada, number>,
+    relevosIncompletos: deResultado('relevo').filter((parada) => parada.notaIncompleta === true).length,
     pasos: {
       'push-bloqueo': contarPorPaso(deResultado('push-bloqueo')),
       'implementador-bloqueo': contarPorPaso(deResultado('implementador-bloqueo')),
@@ -218,6 +231,8 @@ export function formatearResumen(resumen: ResumenDeArea): string {
     resumen.medianaDelPush === undefined
       ? ''
       : `; la comprobación tarda ${String(Math.round(resumen.medianaDelPush / 1000))} s de mediana`;
+  const detalleRelevo =
+    resumen.relevosIncompletos === 0 ? '' : ` (${String(resumen.relevosIncompletos)} con nota incompleta)`;
   return [
     `${resumen.area}: ${String(resumen.anotaciones)} anotaciones en ${String(resumen.sesiones)} conversaciones, ` +
       `desde ${resumen.desde ?? '?'}.`,
@@ -225,7 +240,7 @@ export function formatearResumen(resumen: ResumenDeArea): string {
     `  - Push: ${String(cuenta['push-verde'])} en verde y ${bloqueos(pasos['push-bloqueo'])}${tarda}.`,
     `  - Implementador: ${bloqueos(pasos['implementador-bloqueo'])}.`,
     `  - Paradas del hook Stop: ${String(cuenta.decision)} con [DECISIÓN PENDIENTE], ${String(cuenta.relevo)} con ` +
-      `[RELEVO], ${String(cuenta.espera)} esperando a subagentes, ${String(cuenta['sin-cambios'])} sin cambios y ` +
+      `[RELEVO]${detalleRelevo}, ${String(cuenta.espera)} esperando a subagentes, ${String(cuenta['sin-cambios'])} sin cambios y ` +
       `${String(cuenta['con-cambios'])} con cambios sin commitear.`,
     ...(cuenta.verde + cuenta.bloqueo === 0
       ? []

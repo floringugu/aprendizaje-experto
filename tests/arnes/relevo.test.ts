@@ -1,20 +1,25 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { git } from '../../scripts/arnes/comun/git.ts';
 import {
   anotarTramo,
+  avisoDeRelevoPasado,
   avisoDeRelevoPendiente,
   avisoParaClaude,
   carrilesConRelevo,
+  comprobarNotaDeRelevo,
+  comprobarTextoDeRelevo,
   leerRegistroContexto,
   MARCA_RELEVO,
   MOTIVO_EDICION_TRAS_RELEVO,
+  motivoDeRelevoIncompleto,
   puedePasarElRelevo,
   tokensDeContexto,
   tramoDeContexto,
   ultimoTramo,
 } from '../../scripts/arnes/comun/relevo.ts';
 import type { TramoAnotado } from '../../scripts/arnes/comun/relevo.ts';
-import { directorioTemporal, escribirFicheros } from './temporal.ts';
+import { directorioTemporal, escribirFicheros, repositorioConWorktree } from './temporal.ts';
 
 /** Una línea del transcript con la respuesta de una llamada al modelo. */
 function respuesta(entrada: number, cacheLeida: number, extra: Record<string, unknown> = {}): string {
@@ -131,9 +136,24 @@ describe('avisoParaClaude', () => {
     expect(aviso).toMatch(/búsquedas que ya has hecho y lo que dieron/);
   });
 
+  it('nombra los siete apartados de la nota de relevo', () => {
+    const aviso = avisoParaClaude(151_400, '/repo');
+    for (const apartado of [
+      'Hecho',
+      'Falta',
+      'Paso siguiente',
+      'Leer primero',
+      'Búsquedas',
+      'Estado comprobado',
+      'No hace falta releer',
+    ]) {
+      expect(aviso).toContain(`«${apartado}»`);
+    }
+  });
+
   it('pide escribir el relevo en la ruta absoluta del checkout de la conversación', () => {
     expect(avisoParaClaude(151_400, '/repo-mate-pasos')).toContain(
-      `en ${path.join('/repo-mate-pasos', 'reports/relevo.md')}:`,
+      `en ${path.join('/repo-mate-pasos', 'reports/relevo.md')}`,
     );
   });
 });
@@ -146,5 +166,84 @@ describe('después del relevo', () => {
   it('al editar, Claude ve que el relevo está pasado y cómo acabar', () => {
     expect(MOTIVO_EDICION_TRAS_RELEVO).toContain(MARCA_RELEVO);
     expect(MOTIVO_EDICION_TRAS_RELEVO).toContain('[DECISIÓN PENDIENTE]');
+  });
+
+  it('el aviso al dueño distingue el relevo aceptado con nota incompleta', () => {
+    expect(avisoDeRelevoPasado(150_000)).not.toContain('incompleta');
+    expect(avisoDeRelevoPasado(150_000, true)).toContain('nota de relevo incompleta');
+  });
+
+  it('el motivo de bloqueo nombra la ruta del relevo y cada falta', () => {
+    const motivo = motivoDeRelevoIncompleto(['falta el apartado «Falta»'], '/repo-carril');
+    expect(motivo).toContain(path.join('/repo-carril', 'reports/relevo.md'));
+    expect(motivo).toContain('falta el apartado «Falta»');
+    expect(motivo).toContain(MARCA_RELEVO);
+  });
+});
+
+/** Nota de relevo completa de ejemplo; permite omitir o cambiar apartados para probar cada regla. */
+function notaDeRelevo(secciones: Partial<Record<string, string | undefined>> = {}): string {
+  const base: Record<string, string | undefined> = {
+    Hecho: 'Implementada la comprobación.',
+    Falta: 'Añadir tests del hook.',
+    'Paso siguiente': 'Editar tests/arnes/hooks.test.ts.',
+    'Leer primero': '- `scripts/arnes/comun/relevo.ts:130-160`',
+    Búsquedas: '`git grep relevoPasado` → 3 sitios.',
+    'Estado comprobado': 'Último commit `abc1234`; `make check` en verde en `abc1234`; sin PR aún.',
+    'No hace falta releer': '`docs/plan.md` ya revisado.',
+    ...secciones,
+  };
+  return Object.entries(base)
+    .flatMap(([titulo, cuerpo]) => (cuerpo === undefined ? [] : [`## ${titulo}\n\n${cuerpo}`]))
+    .join('\n\n');
+}
+
+describe('comprobarTextoDeRelevo', () => {
+  const existe = (hash: string): boolean => hash === 'abc1234';
+
+  it('acepta una nota completa con los siete apartados, rango fichero:líneas y commit existente', () => {
+    expect(comprobarTextoDeRelevo(notaDeRelevo(), existe)).toEqual([]);
+  });
+
+  it('señala cada apartado ausente o vacío', () => {
+    const sinFalta = notaDeRelevo({ Falta: undefined, 'No hace falta releer': '   ' });
+    expect(comprobarTextoDeRelevo(sinFalta, existe)).toEqual([
+      'falta el apartado «Falta»',
+      'el apartado «No hace falta releer» está vacío',
+    ]);
+  });
+
+  it('exige al menos un rango fichero:líneas en «Leer primero» y no confunde horas ni URLs', () => {
+    const sinRango = notaDeRelevo({ 'Leer primero': 'Leer relevo.ts a las 02:20 o https://ejemplo.com/a:80.' });
+    expect(comprobarTextoDeRelevo(sinRango, existe)).toEqual(['«Leer primero» no tiene ningún rango fichero:líneas']);
+  });
+
+  it('exige un commit en «Estado comprobado» y que exista', () => {
+    expect(comprobarTextoDeRelevo(notaDeRelevo({ 'Estado comprobado': 'make check en verde.' }), existe)).toEqual([
+      '«Estado comprobado» no cita ningún commit',
+    ]);
+    expect(comprobarTextoDeRelevo(notaDeRelevo({ 'Estado comprobado': 'Último commit deadbee.' }), existe)).toEqual([
+      'el commit deadbee de «Estado comprobado» no existe',
+    ]);
+  });
+});
+
+describe('comprobarNotaDeRelevo', () => {
+  it('avisa si falta reports/relevo.md', () => {
+    expect(comprobarNotaDeRelevo(directorioTemporal())).toEqual(['falta el fichero reports/relevo.md']);
+  });
+
+  it('comprueba contra git del checkout que el commit de «Estado comprobado» exista', () => {
+    const { worktree } = repositorioConWorktree((carpeta) => `${path.basename(carpeta)}-relevo`);
+    const head = git(worktree, ['rev-parse', '--short', 'HEAD']).salida.trim();
+    escribirFicheros(worktree, {
+      'reports/relevo.md': notaDeRelevo({ 'Estado comprobado': `Commit ${head}; sin PR.` }),
+    });
+    expect(comprobarNotaDeRelevo(worktree)).toEqual([]);
+
+    escribirFicheros(worktree, {
+      'reports/relevo.md': notaDeRelevo({ 'Estado comprobado': 'Commit deadbee; sin PR.' }),
+    });
+    expect(comprobarNotaDeRelevo(worktree)).toEqual(['el commit deadbee de «Estado comprobado» no existe']);
   });
 });

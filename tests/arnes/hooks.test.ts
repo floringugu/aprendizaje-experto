@@ -6,6 +6,7 @@ import { cpSync, readdirSync, readFileSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RUTA_AJUSTES_LOCALES } from '../../scripts/arnes/comun/ajustes-locales.ts';
+import { git } from '../../scripts/arnes/comun/git.ts';
 import { RAIZ } from '../../scripts/arnes/comun/raiz.ts';
 import { leerRegistro } from '../../scripts/arnes/comun/registro-stop.ts';
 import { escribirFicheros, gitEn, repositorioConWorktree } from './temporal.ts';
@@ -119,5 +120,80 @@ describe('un hook de la carpeta principal en una conversación de carril', () =>
       });
     expect(escribirEnElCarril(carril)).toBe('');
     expect(escribirEnElCarril(principal)).toContain('"permissionDecision":"deny"');
+  });
+
+  /** Transcript con el contexto por encima del umbral de relevo (145 k). */
+  function escribirTranscriptDeRelevo(carpeta: string): string {
+    const ruta = path.join(carpeta, 'transcript.jsonl');
+    escribirFicheros(carpeta, {
+      'transcript.jsonl': JSON.stringify({
+        type: 'assistant',
+        message: { usage: { input_tokens: 150_000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } },
+      }),
+    });
+    return ruta;
+  }
+
+  function notaCompleta(commit: string): string {
+    return [
+      '## Hecho\n\nPaso 1.',
+      '## Falta\n\nPaso 2.',
+      '## Paso siguiente\n\nAbrir PR.',
+      '## Leer primero\n\n- `CLAUDE.md:53`',
+      '## Búsquedas\n\nNinguna más.',
+      `## Estado comprobado\n\nÚltimo commit ${commit}; make check en verde.`,
+      '## No hace falta releer\n\n`docs/plan.md`.',
+    ].join('\n\n');
+  }
+
+  it('anotar-parada rechaza el primer [RELEVO] con nota incompleta y acepta el segundo anotándolo', () => {
+    const { principal, carril } = principalConCarril();
+    const transcript = escribirTranscriptDeRelevo(principal);
+    escribirFicheros(carril, { 'reports/relevo.md': '## Hecho\n\nSolo esto.\n' });
+
+    const primera = JSON.parse(
+      ejecutar(principal, 'anotar-parada', {
+        cwd: carril,
+        transcript_path: transcript,
+        last_assistant_message: 'Paso el relevo. [RELEVO]',
+      }),
+    ) as { decision?: string; reason?: string };
+    expect(primera.decision).toBe('block');
+    expect(primera.reason).toContain('falta el apartado «Estado comprobado»');
+
+    const segunda = JSON.parse(
+      ejecutar(principal, 'anotar-parada', {
+        cwd: carril,
+        transcript_path: transcript,
+        last_assistant_message: 'Vuelvo a parar. [RELEVO]',
+      }),
+    ) as { decision?: string; systemMessage?: string };
+    expect(segunda.decision).toBeUndefined();
+    expect(segunda.systemMessage).toContain('nota de relevo incompleta');
+
+    expect(leerRegistro(principal)).toEqual([
+      expect.objectContaining({ sesion: 'en-el-carril', resultado: 'relevo-bloqueo' }),
+      expect.objectContaining({ sesion: 'en-el-carril', resultado: 'relevo', notaIncompleta: true }),
+    ]);
+  });
+
+  it('anotar-parada acepta [RELEVO] a la primera cuando la nota está completa', () => {
+    const { principal, carril } = principalConCarril();
+    const transcript = escribirTranscriptDeRelevo(principal);
+    const head = git(carril, ['rev-parse', '--short', 'HEAD']).salida.trim();
+    escribirFicheros(carril, { 'reports/relevo.md': notaCompleta(head) });
+
+    const salida = JSON.parse(
+      ejecutar(principal, 'anotar-parada', {
+        cwd: carril,
+        transcript_path: transcript,
+        last_assistant_message: 'Nota lista. [RELEVO]',
+      }),
+    ) as { decision?: string; systemMessage?: string };
+    expect(salida.decision).toBeUndefined();
+    expect(salida.systemMessage).not.toContain('incompleta');
+    const [anotada] = leerRegistro(principal);
+    expect(anotada).toMatchObject({ sesion: 'en-el-carril', resultado: 'relevo' });
+    expect(anotada?.notaIncompleta).toBeUndefined();
   });
 });
