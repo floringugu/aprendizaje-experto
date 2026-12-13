@@ -18,7 +18,11 @@ export interface PeticionDeLaNube {
   readonly estado: string;
   /** Milisegundos desde 1970 en que la app la creó: el servicio las hace de la más antigua a la más nueva. */
   readonly creada: number;
-  /** Lo que pide: `item` y `dominio` en corregir, `documento` y `paginas` en redactar, `pieza` y `decision` en revisar. */
+  /**
+   * Lo que pide: en corregir, `dominio`, `item`, `respuesta`, `confianza` y `respondida` (`AAAA-MM-DD`); en redactar, `dominio`,
+   * `documento`, `desde` y `hasta` (los trozos del PDF van en `…/peticiones/{id}/trozos/{n}`); en revisar, `dominio`, `item` y
+   * `decision`.
+   */
   readonly campos: Readonly<Record<string, unknown>>;
   /** Lo que el servicio dejó: `motivo` si no pudo hacerla; solo lo escribe el servicio del PC. */
   readonly resultado?: Readonly<Record<string, unknown>>;
@@ -32,7 +36,12 @@ export const MOTIVO_PIEZA_YA_NO_ESTA = 'pieza_ya_no_esta';
 
 export const UID_DEL_DUENO = 'dueno-de-prueba';
 
+/**
+ * La copia del progreso: el manifiesto `{version: 1, trozos: n}` y el `progreso.json` entero partido en los trozos
+ * `usuarios/{uid}/copia/trozo-{n}` con `{texto}`, de 0 a n - 1.
+ */
 export const rutaDeLaCopia = (uid: string): string => `usuarios/${uid}/copia/manifiesto`;
+export const rutaDeUnTrozoDeLaCopia = (uid: string, n: number): string => `usuarios/${uid}/copia/trozo-${String(n)}`;
 export const rutaDelMaterial = (uid: string, dominio: string): string => `usuarios/${uid}/material/${dominio}`;
 export const coleccionDePeticiones = (uid: string): string => `usuarios/${uid}/peticiones`;
 export const rutaDeUnaPeticion = (uid: string, id: string): string => `${coleccionDePeticiones(uid)}/${id}`;
