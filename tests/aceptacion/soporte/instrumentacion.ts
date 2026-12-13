@@ -5,7 +5,7 @@ import { hayResultado, pedirEtapa, plan, recuperar, responderEnLaPrueba } from '
 import { estadoDeLaEtiqueta } from './experimento-resultado.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
-import { anotarAntesDeAbrir, verLaPantalla } from './pantalla-de-calibracion.ts';
+import { anotarAntesDeAbrir, pantallasVistas, verLaPantalla } from './pantalla-de-calibracion.ts';
 import { responderReintento } from './reintentos.ts';
 
 // Cómo se llega a responder un ítem en cada contexto de respuestas.csv (INST-1.3).
@@ -125,14 +125,14 @@ export const DONDE_SE_RESPONDE: readonly DondeResponde[] = [
 
 /**
  * La persona abre la tarjeta de un ítem, en el instante dicho si lo hay. Con un resultado de experimento que
- * enseñar (CALI-11.9), la tarjeta es la de ese resultado y no la del bucle; si no, antes ve la pantalla del bucle.
+ * enseñar (CALI-11.9), la tarjeta es la de ese resultado y no la del bucle; si no, la primera vez antes ve la pantalla del bucle.
  */
 export function abrirLaTarjeta(actual: Mundo, peticion: { readonly item: string; readonly en?: Date }): void {
   actual.listo();
   if (peticion.en !== undefined) {
     actual.reloj.fijar(peticion.en);
   }
-  if (!hayResultado(actual)) {
+  if (!hayResultado(actual) && pantallasVistas(actual).length === 0) {
     verLaPantalla(actual, false);
   }
   anotarAntesDeAbrir(actual);
