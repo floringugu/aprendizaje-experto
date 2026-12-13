@@ -73,10 +73,9 @@ export const coleccionDeTrozos = (uid: string, id: string): string =>
   `${rutaDeUnaPeticion(uid, id)}/${SUBCOLECCION_DE_TROZOS}`;
 
 /**
- * El documento de `rutaDelMaterial`: el contenido aprobado de un dominio, entero, y su `huella`. La `huella` es un número que
- * cambia cuando cambia el contenido: el servicio solo vuelve a publicar un dominio si la suya no es la publicada. No
- * es un hash: hoy es la longitud del JSON del contenido (`documentoDelMaterial`, en las pruebas), y qué huella usa el servicio
- * lo decide `movil-servidor`.
+ * El documento de `rutaDelMaterial`: el contenido aprobado de un dominio, entero, y su `huella`, que identifica la versión
+ * publicada: el servicio solo vuelve a publicar un dominio si la suya no es la publicada. No es un hash: en las pruebas es la
+ * longitud del JSON del contenido (`documentoDelMaterial`), y qué huella usa el servicio lo decide `movil-servidor`.
  */
 export interface DocumentoDeMaterial {
   readonly huella: number;
