@@ -1,7 +1,7 @@
 ---
 fase: impl
 area: INST
-depende: [AYUD, INTE, CALI, TARE, BUCL, inst-pasos]
+depende: [AYUD, INTE, CALI, TARE, BUCL, inst-pasos, inst-acept-exportacion-app]
 toca: [src/aplicacion/inst/exportacion.ts, src/aplicacion/inst/csv.ts, src/aplicacion/inst/casos-de-exportacion.ts, src/interfaz/pantallas/inst-*.ts, tests/unidad/interfaz/pantallas/inst-*.test.ts, tests/unidad/aplicacion/inst/exportacion*.test.ts, tests/unidad/aplicacion/inst/csv*.test.ts, config/cerradas/INST, config/en-rojo/INST-*, docs/areas/INST.md, docs/deuda-diseno.md]
 estado: abierto
 ---
@@ -11,7 +11,7 @@ estado: abierto
 
 **Hecho cuando:** `make cerrar-area A=INST` da verde y el área está cerrada (plan §16), con `make check` en verde.
 
-**Leer primero:** `features/instrumentacion.feature`; `tests/aceptacion/pasos/instrumentacion.ts`; `src/aplicacion/inst/exportacion.ts` y `csv.ts`; `docs/areas/PANT.md`.
+**Leer primero:** `features/instrumentacion.feature`; `tests/aceptacion/pasos/instrumentacion.ts`; `src/aplicacion/inst/exportacion.ts` y `csv.ts`; `docs/areas/PANT.md`; `docs/tickets/inst-acept-exportacion-app.md`, sección «Para el impl de INST».
 
 ## Decisiones del dueño (11-12-2026)
 
