@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // La app del móvil (`movil/`) repite los colores y las medidas de la web: sus temas son `movil/src/tema/paletas.ts` y
-// los de la web, `tokens.css`; sus medidas, `movil/src/tema/medidas.ts` (y `escala-de-texto.ts`) y `medidas.css`. Se leen como texto (con el
+// los de la web, `tokens.css`; sus medidas, `movil/src/tema/medidas.ts` y `medidas.css`. Se leen como texto (con el
 // formato de Prettier, que es el del repositorio), porque src/ y tests/ no importan de movil/. Si cambia un valor en un
 // lado, este test avisa de que falta el otro.
 
@@ -12,7 +12,6 @@ const TOKENS = readFileSync(path.join(RAIZ, 'src', 'interfaz', 'publico', 'estil
 const MEDIDAS_WEB = readFileSync(path.join(RAIZ, 'src', 'interfaz', 'publico', 'estilo', 'medidas.css'), 'utf8');
 const PALETAS = readFileSync(path.join(RAIZ, 'movil', 'src', 'tema', 'paletas.ts'), 'utf8');
 const MEDIDAS_APP = readFileSync(path.join(RAIZ, 'movil', 'src', 'tema', 'medidas.ts'), 'utf8');
-const ESCALA_DE_TEXTO_APP = readFileSync(path.join(RAIZ, 'movil', 'src', 'tema', 'escala-de-texto.ts'), 'utf8');
 
 type Colores = ReadonlyMap<string, string>;
 type Modos = Readonly<{ claro: Colores; oscuro: Colores }>;
@@ -118,10 +117,8 @@ describe('las medidas de la app del móvil y las de la web', () => {
     expect(medidaDeLaApp('ANCHO_DE_COLUMNA')).toBe(30 * 16);
   });
 
-  it('el margen y el título fluidos usan los límites del clamp() de la web', () => {
+  it('el margen y el título fluidos son los clamp() de la web (`movil/tests/tema.test.ts` prueba sus valores)', () => {
     expect(MEDIDAS_WEB).toContain('--margen: clamp(14px, 3vw + 8px, 20px);');
-    expect(MEDIDAS_APP).toContain('acotar(14, 0.03 * ancho + 8, 20)');
     expect(MEDIDAS_WEB).toContain('--texto-h1: clamp(1.625rem, 1rem + 3.9vw, 2rem);');
-    expect(ESCALA_DE_TEXTO_APP).toContain('acotar(26, 0.039 * ancho + 16, 32)');
   });
 });

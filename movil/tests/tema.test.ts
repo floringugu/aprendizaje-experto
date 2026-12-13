@@ -1,24 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import contrasteMinimoDelTexto from '../../config/parametros/contraste_minimo_texto.json';
+import { contraste } from '../../src/dominio/pant/color.ts';
 import { NOMBRES_DE_PALETA, PALETAS, type ModoDeColor } from '../src/tema/paletas.ts';
 import { crearTema, resolverModo } from '../src/tema/resolver.ts';
 import { tamanoDelTitulo } from '../src/tema/escala-de-texto.ts';
 import { margen } from '../src/tema/medidas.ts';
 
 const MODOS: readonly ModoDeColor[] = ['claro', 'oscuro'];
-
-/** La luminancia relativa de WCAG 2.2 de un color `#rrggbb`. */
-function luminancia(color: string): number {
-  const [rojo = 0, verde = 0, azul = 0] = [1, 3, 5].map((inicio) => {
-    const canal = parseInt(color.slice(inicio, inicio + 2), 16) / 255;
-    return canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * rojo + 0.7152 * verde + 0.0722 * azul;
-}
-
-function contraste(a: string, b: string): number {
-  const [claro = 0, oscuro = 0] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
-  return (claro + 0.05) / (oscuro + 0.05);
-}
 
 describe('las paletas', () => {
   it('hay cuatro temas, cada uno con todos los colores en claro y en oscuro', () => {
@@ -40,7 +28,7 @@ describe('las paletas', () => {
     }
   });
 
-  it('el texto llega a 4,5:1 sobre sus fondos en los cuatro temas y los dos modos (WCAG 1.4.3)', () => {
+  it('el texto llega al contraste mínimo de config/parametros sobre sus fondos en los cuatro temas y los dos modos', () => {
     for (const paleta of NOMBRES_DE_PALETA) {
       for (const modo of MODOS) {
         const c = PALETAS[paleta][modo];
@@ -53,7 +41,9 @@ describe('las paletas', () => {
           [c.aciertoTinta, c.acierto],
           [c.falloTinta, c.fallo],
         ] as const) {
-          expect(contraste(texto, fondo), `${paleta} ${modo}: ${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
+          expect(contraste(texto, fondo), `${paleta} ${modo}: ${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(
+            contrasteMinimoDelTexto.valor,
+          );
         }
       }
     }
