@@ -6,8 +6,8 @@ import {
   TIPO_CORREGIR,
   UID_DEL_DUENO,
   VERSION_DE_LA_COPIA,
-  coleccionDeTrozos,
-  rutaDeLaCopia,
+  rutaDelManifiestoDeLaCopia,
+  rutaDeUnTrozoDeUnaPeticion,
   rutaDelMaterial,
   rutaDeUnaPeticion,
 } from '../../../src/aplicacion/movil/rutas.ts';
@@ -77,11 +77,11 @@ After({ tags: '@MOVI-1' }, async function (this: Mundo) {
 
 async function ejecutarAccionContraLasReglas(actual: Mundo, db: Firestore, accion: string): Promise<void> {
   if (accion === 'leer la copia del progreso') {
-    await db.doc(rutaDeLaCopia(UID_DEL_DUENO)).get();
+    await db.doc(rutaDelManifiestoDeLaCopia(UID_DEL_DUENO)).get();
     return;
   }
   if (accion === 'mandar su copia del progreso') {
-    await db.doc(rutaDeLaCopia(UID_DEL_DUENO)).set({ version: VERSION_DE_LA_COPIA, trozos: 0 });
+    await db.doc(rutaDelManifiestoDeLaCopia(UID_DEL_DUENO)).set({ version: VERSION_DE_LA_COPIA, trozos: 0 });
     return;
   }
   if (accion === 'leer el material') {
@@ -98,7 +98,9 @@ async function ejecutarAccionContraLasReglas(actual: Mundo, db: Firestore, accio
     return;
   }
   if (accion === 'subir un trozo de «libro.pdf»') {
-    await db.doc(`${coleccionDeTrozos(UID_DEL_DUENO, 'peticion-libro')}/0`).set({ bytes: new Uint8Array([1, 2, 3]) });
+    await db
+      .doc(rutaDeUnTrozoDeUnaPeticion(UID_DEL_DUENO, 'peticion-libro', 0))
+      .set({ bytes: new Uint8Array([1, 2, 3]) });
     return;
   }
   await ejecutarEscrituraProhibidaAlDueno(actual, db, accion);

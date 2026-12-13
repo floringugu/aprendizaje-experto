@@ -4,7 +4,7 @@ import type {
   Nube,
   ResultadoDeEscribir,
 } from '../../../src/aplicacion/movil/nube.ts';
-import { SUBCOLECCION_DE_TROZOS } from '../../../src/aplicacion/movil/rutas.ts';
+import { esUnTrozoDeUnaPeticion } from '../../../src/aplicacion/movil/rutas.ts';
 
 // La nube de prueba (Firestore en memoria): un almacén de documentos que comparten varios clientes, el móvil y el servicio del
 // PC, cada uno con su propia conexión. Un cliente sin conexión guarda sus lotes y los manda una sola vez al volver, como el
@@ -64,7 +64,7 @@ export class NubeEnMemoria {
       if (cambio.campos === undefined) {
         this.documentos.delete(cambio.ruta);
       } else {
-        if (cambio.ruta.includes(`/${SUBCOLECCION_DE_TROZOS}/`)) {
+        if (esUnTrozoDeUnaPeticion(cambio.ruta)) {
           this.trozosRecibidos += 1;
         }
         this.documentos.set(cambio.ruta, cambio.campos);

@@ -59,25 +59,29 @@ export const VERSION_DE_LA_COPIA = 1;
  * La copia del progreso: el manifiesto `{version: VERSION_DE_LA_COPIA, trozos: n}` y el `progreso.json` entero partido en los
  * trozos `usuarios/{uid}/copia/trozo-{n}` con `{texto}`, de 0 a n - 1.
  */
-export const rutaDeLaCopia = (uid: string): string => `${COLECCION_DE_USUARIOS}/${uid}/copia/manifiesto`;
+export const rutaDelManifiestoDeLaCopia = (uid: string): string => `${COLECCION_DE_USUARIOS}/${uid}/copia/manifiesto`;
 export const rutaDeUnTrozoDeLaCopia = (uid: string, n: number): string =>
   `${COLECCION_DE_USUARIOS}/${uid}/copia/trozo-${String(n)}`;
 /**
- * El contenido aprobado de un dominio que el servicio publica: el documento es un `DocumentoDeMaterial`.
+ * El contenido aprobado de un dominio que el servicio publica: el documento es un `MaterialPublicado`.
  */
 export const rutaDelMaterial = (uid: string, dominio: string): string =>
   `${COLECCION_DE_USUARIOS}/${uid}/material/${dominio}`;
 export const coleccionDePeticiones = (uid: string): string => `${COLECCION_DE_USUARIOS}/${uid}/peticiones`;
 export const rutaDeUnaPeticion = (uid: string, id: string): string => `${coleccionDePeticiones(uid)}/${id}`;
-export const coleccionDeTrozos = (uid: string, id: string): string =>
+const coleccionDeTrozos = (uid: string, id: string): string =>
   `${rutaDeUnaPeticion(uid, id)}/${SUBCOLECCION_DE_TROZOS}`;
+export const rutaDeUnTrozoDeUnaPeticion = (uid: string, id: string, n: number): string =>
+  `${coleccionDeTrozos(uid, id)}/${String(n)}`;
+/** Si el documento de esa ruta es un trozo de PDF de una petición. */
+export const esUnTrozoDeUnaPeticion = (ruta: string): boolean => ruta.includes(`/${SUBCOLECCION_DE_TROZOS}/`);
 
 /**
  * El documento de `rutaDelMaterial`: el contenido aprobado de un dominio, entero, y su `huella`, que identifica la versión
  * publicada: el servicio solo vuelve a publicar un dominio si la suya no es la publicada. No es un hash: en las pruebas es la
  * longitud del JSON del contenido (`documentoDelMaterial`), y qué huella usa el servicio lo decide `movil-servidor`.
  */
-export interface DocumentoDeMaterial {
+export interface MaterialPublicado {
   readonly huella: number;
   readonly contenido: ContenidoDominio;
 }
