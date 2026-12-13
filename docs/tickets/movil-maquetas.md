@@ -3,7 +3,7 @@ fase: impl
 area: MOVI
 depende: [movil-base]
 toca: [movil/, docs/areas/MOVI/maquetas/, docs/tickets/movil-maquetas.md]
-estado: abierto
+estado: hecho
 ---
 # MOVI: las maquetas de la versión 1 en Expo, con datos de prueba, para que el dueño las apruebe
 

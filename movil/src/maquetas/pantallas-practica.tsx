@@ -4,7 +4,17 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Bloque } from '../componentes/bloque.tsx';
-import { Boton, BotonDeIcono, Campo, Etiqueta, Fila, Marca, Opcion, Subtitulo, Texto } from '../componentes/controles.tsx';
+import {
+  Boton,
+  BotonDeIcono,
+  Campo,
+  Etiqueta,
+  Fila,
+  Marca,
+  Opcion,
+  Subtitulo,
+  Texto,
+} from '../componentes/controles.tsx';
 import { Marco } from '../componentes/marco.tsx';
 import { TAMANO_DEL_CUERPO } from '../tema/escala-de-texto.ts';
 import { BORDE, RADIO_BLOQUE } from '../tema/medidas.ts';
@@ -13,7 +23,8 @@ import { FUENTE } from '../tema/tipografia.ts';
 
 const ENUNCIADO_CERRADA = '¿Qué opción cumple la regla R1?';
 const ENUNCIADO_ABIERTA = 'Explica con tus palabras por qué la mitocondria tiene doble membrana.';
-const RESPUESTA_ABIERTA = 'Porque la interna forma las crestas y concentra la cadena respiratoria; la externa la separa del citosol.';
+const RESPUESTA_ABIERTA =
+  'Porque la interna forma las crestas y concentra la cadena respiratoria; la externa la separa del citosol.';
 
 function Cabecera({ progreso }: { readonly progreso: string }) {
   return (
@@ -25,7 +36,11 @@ function Cabecera({ progreso }: { readonly progreso: string }) {
 }
 
 function Opciones({ elegida, correcta }: { readonly elegida?: string; readonly correcta?: string }) {
-  const textos = ['a) Si llueve, el suelo se moja', 'b) El suelo está mojado, luego llueve', 'c) No llueve, luego no se moja'];
+  const textos = [
+    'a) Si llueve, el suelo se moja',
+    'b) El suelo está mojado, luego llueve',
+    'c) No llueve, luego no se moja',
+  ];
   return (
     <View style={{ gap: 8 }}>
       {textos.map((texto) => {
@@ -76,12 +91,19 @@ function Deslizador({ valor }: { readonly valor?: number }) {
   const { colores } = useTema();
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ color: colores.tinta, fontFamily: FUENTE.muyNegrita, fontSize: 28, fontVariant: ['tabular-nums'] }}>
+      <Text
+        style={{ color: colores.tinta, fontFamily: FUENTE.muyNegrita, fontSize: 28, fontVariant: ['tabular-nums'] }}
+      >
         {valor === undefined ? 'Sin declarar' : `${valor} %`}
       </Text>
       <View style={[estilos.pista, { backgroundColor: colores.pista, borderColor: colores.pistaBorde }]}>
         {valor === undefined ? null : (
-          <View style={[estilos.pulgar, { left: `${valor}%`, backgroundColor: colores.pistaBorde, borderColor: colores.pista }]} />
+          <View
+            style={[
+              estilos.pulgar,
+              { left: `${valor}%`, backgroundColor: colores.pistaBorde, borderColor: colores.pista },
+            ]}
+          />
         )}
       </View>
       <Fila>
@@ -236,7 +258,13 @@ export function AbiertaFalloDeLaIa() {
 const estilos = StyleSheet.create({
   pista: { height: 44, borderWidth: BORDE, borderRadius: 22, justifyContent: 'center' },
   pulgar: { position: 'absolute', width: 28, height: 28, borderRadius: 14, borderWidth: 4 },
-  banda: { borderTopLeftRadius: RADIO_BLOQUE, borderTopRightRadius: RADIO_BLOQUE, borderWidth: BORDE, padding: 18, gap: 12 },
+  banda: {
+    borderTopLeftRadius: RADIO_BLOQUE,
+    borderTopRightRadius: RADIO_BLOQUE,
+    borderWidth: BORDE,
+    padding: 18,
+    gap: 12,
+  },
   circulo: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   aviso: { margin: 12, borderRadius: 14, padding: 14 },
 });

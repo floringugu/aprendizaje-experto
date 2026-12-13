@@ -21,7 +21,11 @@ export function Etiqueta({ children }: { readonly children: ReactNode }) {
 
 export function Subtitulo({ children }: { readonly children: ReactNode }) {
   const { colores } = useTema();
-  return <Text style={{ color: colores.tinta, fontFamily: FUENTE.muyNegrita, fontSize: 20, lineHeight: 26 }}>{children}</Text>;
+  return (
+    <Text style={{ color: colores.tinta, fontFamily: FUENTE.muyNegrita, fontSize: 20, lineHeight: 26 }}>
+      {children}
+    </Text>
+  );
 }
 
 interface PropiedadesDelTexto {
@@ -96,7 +100,10 @@ export function BotonDeIcono({ nombre, glifo }: { readonly nombre: string; reado
   );
 }
 
-type ColorDeMarca = Extract<NombreDeColor, 'bloqueMelocoton' | 'bloqueMenta' | 'bloqueCielo' | 'bloqueLimon' | 'superficie'>;
+type ColorDeMarca = Extract<
+  NombreDeColor,
+  'bloqueMelocoton' | 'bloqueMenta' | 'bloqueCielo' | 'bloqueLimon' | 'superficie'
+>;
 
 /** La marca: una pastilla que dice un estado («Dominado», «Espera al PC»). */
 export function Marca({ texto, color = 'bloqueCielo' }: { readonly texto: string; readonly color?: ColorDeMarca }) {
@@ -113,7 +120,15 @@ export function Fila({ children }: { readonly children: ReactNode }) {
 }
 
 /** Un campo de 52 de alto con su etiqueta siempre a la vista. */
-export function Campo({ etiqueta, valor, error }: { readonly etiqueta: string; readonly valor: string; readonly error?: string }) {
+export function Campo({
+  etiqueta,
+  valor,
+  error,
+}: {
+  readonly etiqueta: string;
+  readonly valor: string;
+  readonly error?: string;
+}) {
   const { colores } = useTema();
   return (
     <View style={{ gap: 6 }}>
@@ -149,12 +164,7 @@ export function Interruptor({ encendido }: { readonly encendido: boolean }) {
         },
       ]}
     >
-      <View
-        style={[
-          estilos.pulgar,
-          { backgroundColor: encendido ? colores.botonTexto : colores.pistaBorde },
-        ]}
-      />
+      <View style={[estilos.pulgar, { backgroundColor: encendido ? colores.botonTexto : colores.pistaBorde }]} />
     </View>
   );
 }
@@ -210,13 +220,37 @@ export type EstadoDeOpcion = 'libre' | 'elegida' | 'correcta' | 'incorrecta';
 export function Opcion({ texto, estado = 'libre' }: { readonly texto: string; readonly estado?: EstadoDeOpcion }) {
   const { colores } = useTema();
   const fondo =
-    estado === 'correcta' ? colores.acierto : estado === 'incorrecta' ? colores.fallo : estado === 'elegida' ? colores.elegida : colores.superficie;
+    estado === 'correcta'
+      ? colores.acierto
+      : estado === 'incorrecta'
+        ? colores.fallo
+        : estado === 'elegida'
+          ? colores.elegida
+          : colores.superficie;
   const tinta =
-    estado === 'correcta' ? colores.aciertoTinta : estado === 'incorrecta' ? colores.falloTinta : estado === 'elegida' ? colores.elegidaTinta : colores.tinta;
+    estado === 'correcta'
+      ? colores.aciertoTinta
+      : estado === 'incorrecta'
+        ? colores.falloTinta
+        : estado === 'elegida'
+          ? colores.elegidaTinta
+          : colores.tinta;
   return (
     <View style={[estilos.opcion, { backgroundColor: fondo, borderColor: colores.linea }]}>
-      <View style={[estilos.marcaDeOpcion, { borderColor: tinta, backgroundColor: estado === 'libre' ? 'transparent' : tinta }]} />
-      <Text style={{ flex: 1, color: tinta, fontFamily: estado === 'libre' ? FUENTE.normal : FUENTE.negrita, fontSize: TAMANO_DEL_CUERPO }}>
+      <View
+        style={[
+          estilos.marcaDeOpcion,
+          { borderColor: tinta, backgroundColor: estado === 'libre' ? 'transparent' : tinta },
+        ]}
+      />
+      <Text
+        style={{
+          flex: 1,
+          color: tinta,
+          fontFamily: estado === 'libre' ? FUENTE.normal : FUENTE.negrita,
+          fontSize: TAMANO_DEL_CUERPO,
+        }}
+      >
         {texto}
       </Text>
     </View>
@@ -228,22 +262,61 @@ export function BarraDeAviso({ texto, accion }: { readonly texto: string; readon
   const { colores } = useTema();
   return (
     <View style={[estilos.aviso, { backgroundColor: colores.tinta }]}>
-      <Text style={{ flex: 1, color: colores.papel, fontFamily: FUENTE.normal, fontSize: TAMANO_DEL_CUERPO }}>{texto}</Text>
+      <Text style={{ flex: 1, color: colores.papel, fontFamily: FUENTE.normal, fontSize: TAMANO_DEL_CUERPO }}>
+        {texto}
+      </Text>
       <Text style={{ color: colores.papel, fontFamily: FUENTE.muyNegrita, fontSize: TAMANO_DEL_CUERPO }}>{accion}</Text>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  boton: { minHeight: ALTO_DE_BOTON, borderRadius: RADIO_CONTROL, borderWidth: BORDE, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  redondo: { width: ALTO_TACTIL, height: ALTO_TACTIL, borderRadius: ALTO_TACTIL / 2, borderWidth: BORDE, alignItems: 'center', justifyContent: 'center' },
+  boton: {
+    minHeight: ALTO_DE_BOTON,
+    borderRadius: RADIO_CONTROL,
+    borderWidth: BORDE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  redondo: {
+    width: ALTO_TACTIL,
+    height: ALTO_TACTIL,
+    borderRadius: ALTO_TACTIL / 2,
+    borderWidth: BORDE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   marca: { alignSelf: 'flex-start', borderWidth: BORDE, borderRadius: 13, paddingHorizontal: 10, paddingVertical: 3 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  campo: { height: 52, borderWidth: BORDE, borderRadius: RADIO_CONTROL, paddingHorizontal: 14, justifyContent: 'center' },
+  campo: {
+    height: 52,
+    borderWidth: BORDE,
+    borderRadius: RADIO_CONTROL,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+  },
   interruptor: { width: 60, height: 36, borderRadius: 18, borderWidth: BORDE, padding: 3, justifyContent: 'center' },
   pulgar: { width: 26, height: 26, borderRadius: 13 },
-  segmento: { flex: 1, height: ALTO_TACTIL, borderWidth: BORDE, borderRadius: RADIO_CONTROL, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  opcion: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderWidth: BORDE, borderRadius: RADIO_CONTROL, paddingHorizontal: 14, paddingVertical: 8 },
+  segmento: {
+    flex: 1,
+    height: ALTO_TACTIL,
+    borderWidth: BORDE,
+    borderRadius: RADIO_CONTROL,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  opcion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
+    borderWidth: BORDE,
+    borderRadius: RADIO_CONTROL,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
   marcaDeOpcion: { width: 20, height: 20, borderRadius: 10, borderWidth: BORDE },
   aviso: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: RADIO_CONTROL, padding: 14, margin: 12 },
 });
