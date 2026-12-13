@@ -202,6 +202,12 @@ export interface Trozo {
   readonly documento: string;
 }
 
+/** Un rango de páginas: «de la 21 a la 40». */
+export interface RangoDePaginas {
+  readonly desde: number;
+  readonly hasta: number;
+}
+
 defineParameterType({
   name: 'trozo',
   regexp: /las páginas (\d+) a (\d+) de «([^»]+)»/,

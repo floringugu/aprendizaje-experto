@@ -7,8 +7,7 @@ import { estadoRedactar, pedirBorradorDesdeElMovil } from '../soporte/movil-reda
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { paginasConHuecos } from '../soporte/pdf.ts';
-import type { Trozo } from '../soporte/tipos-de-parametro.ts';
-import type { RangoDePaginas } from './movil-redactar.ts';
+import type { RangoDePaginas, Trozo } from '../soporte/tipos-de-parametro.ts';
 
 // Pasos de MOVI-9 sobre lo que queda en el PC y en la app tras pedir el borrador: páginas redactadas, máximo de páginas,
 // reintento sin resubir y páginas sin texto.

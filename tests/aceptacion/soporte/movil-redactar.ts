@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import type { Resultado } from '../../../src/aplicacion/comun/resultado.ts';
 import type { ResultadoDePedirBorrador } from '../../../src/aplicacion/movil/redactar.ts';
-import { BYTES_POR_MIB } from '../../../src/aplicacion/movil/rutas.ts';
 import { presente } from './comprobar.ts';
 import { paginasNumeradas } from './documentos-de-prueba.ts';
 import { entregaDeLaIa, fuenteDeLosApuntes, itemDePrueba } from './escenario-material.ts';
@@ -116,5 +115,3 @@ export function tamanoDelDocumentoEnBytes(campos: Readonly<Record<string, unknow
   }
   return total;
 }
-
-export { BYTES_POR_MIB };

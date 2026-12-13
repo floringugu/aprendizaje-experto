@@ -4,7 +4,7 @@ import type { Marca, Revision } from '../../../src/aplicacion/mate/revision.ts';
 import type { DecisionEnElMovil, RevisionEnElMovil } from '../../../src/aplicacion/movil/revisar.ts';
 import { presente } from './comprobar.ts';
 import type { ItemDePrueba } from './contenido.ts';
-import { APUNTES, PAGINA_CITADA, borradorEnDisco, entregaDeLaIa, idsDe } from './escenario-material.ts';
+import { PAGINA_CITADA, borradorEnDisco, entregaDeLaIa, idsDe } from './escenario-material.ts';
 import { PERSONA_DEL_PC } from './escenario-movil.ts';
 import { apagarElServicio, arrancarElServicio, servicioDe } from './movil-nube.ts';
 import { pdfConPeso } from './movil-redactar.ts';
@@ -155,5 +155,3 @@ export async function sincronizarYComprobarItemEnElMovil(actual: Mundo, item: st
     `el móvil no tiene ${item}`,
   );
 }
-
-export { APUNTES, PAGINA_CITADA };

@@ -3,6 +3,7 @@ import { After, Before, Given, Then, When, defineParameterType } from '@cucumber
 import {
   ESTADO_HECHA,
   ESTADO_PENDIENTE,
+  TIPO_CORREGIR,
   UID_DEL_DUENO,
   coleccionDeTrozos,
   rutaDeLaCopia,
@@ -87,7 +88,7 @@ async function ejecutarAccionContraLasReglas(actual: Mundo, db: Firestore, accio
   }
   if (accion === 'pedir a la IA que corrija I8') {
     await db.doc(rutaDeUnaPeticion(UID_DEL_DUENO, ID_PETICION_I8)).set({
-      tipo: 'corregir',
+      tipo: TIPO_CORREGIR,
       estado: ESTADO_PENDIENTE,
       creada: actual.reloj.ahora().getTime(),
       campos: { dominio: actual.dominio, item: 'I8', respuesta: 'Respuesta', confianza: actual.confianza },
@@ -147,7 +148,7 @@ Given('que la petición de corregir {item} está en la cola de la IA, sin result
   actual.prepararAsincrono(() =>
     dejarPeticionEnLaNube(actual, {
       id: ID_PETICION_I8,
-      tipo: 'corregir',
+      tipo: TIPO_CORREGIR,
       estado: ESTADO_PENDIENTE,
       campos: {
         dominio: actual.dominio,

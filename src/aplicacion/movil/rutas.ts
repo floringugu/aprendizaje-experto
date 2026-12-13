@@ -29,6 +29,11 @@ export interface PeticionDeLaNube {
   readonly resultado?: Readonly<Record<string, unknown>>;
 }
 
+/** Los tipos de petición que la app deja en la cola. */
+export const TIPO_CORREGIR = 'corregir';
+export const TIPO_REDACTAR = 'redactar';
+export const TIPO_REVISAR = 'revisar';
+
 /** Los motivos con los que el resultado de una petición dice que no pudo hacerse. */
 export const MOTIVO_LA_IA_NO_PUDO = 'ia_no_pudo';
 export const MOTIVO_TIPO_DESCONOCIDO = 'tipo_desconocido';

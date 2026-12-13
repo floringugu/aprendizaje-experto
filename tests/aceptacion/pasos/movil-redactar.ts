@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { Before, Given, Then, When, defineParameterType } from '@cucumber/cucumber';
-import { ESTADO_CON_ERROR, ESTADO_HECHA, MOTIVO_SIN_TEXTO } from '../../../src/aplicacion/movil/rutas.ts';
+import {
+  BYTES_POR_MIB,
+  ESTADO_CON_ERROR,
+  ESTADO_HECHA,
+  MOTIVO_SIN_TEXTO,
+} from '../../../src/aplicacion/movil/rutas.ts';
 import { presente } from '../soporte/comprobar.ts';
 import {
   aprobadoEnDisco,
@@ -14,7 +19,6 @@ import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
 import { aTexto } from '../soporte/externos.ts';
 import { esperaEnLaCola, falloLaIa, peticionesDeLaNube, peticionesDeRedactar } from '../soporte/movil-nube.ts';
 import {
-  BYTES_POR_MIB,
   estadoRedactar,
   pedirBorradorDesdeElMovil,
   prepararPdfEnElMovil,
@@ -23,15 +27,10 @@ import {
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { paginasConHuecos } from '../soporte/pdf.ts';
-import type { Trozo } from '../soporte/tipos-de-parametro.ts';
+import type { RangoDePaginas, Trozo } from '../soporte/tipos-de-parametro.ts';
 
 // Pasos de MOVI-9: para redactar desde el móvil, el PDF pasa por la nube en trozos de menos de 1 MiB, el PC lo añade y
 // redacta, y el borrador vuelve al móvil.
-
-export interface RangoDePaginas {
-  readonly desde: number;
-  readonly hasta: number;
-}
 
 interface ItemDeObjetivo {
   readonly item: string;

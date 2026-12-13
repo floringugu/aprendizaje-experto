@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { Given, Then } from '@cucumber/cucumber';
 import { presente } from '../soporte/comprobar.ts';
-import { aprobadoEnDisco } from '../soporte/escenario-material.ts';
+import { APUNTES, aprobadoEnDisco } from '../soporte/escenario-material.ts';
 import { apagarElServicio, arrancarElServicio } from '../soporte/movil-nube.ts';
 import {
-  APUNTES,
   abrirRevisionDelMovil,
   piezaDeLaRevisionDelMovil,
   decidirRevisionEnElMovil,

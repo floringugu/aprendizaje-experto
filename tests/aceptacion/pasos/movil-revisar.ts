@@ -2,14 +2,12 @@ import assert from 'node:assert/strict';
 import type { DataTable } from '@cucumber/cucumber';
 import { Given, Then, When, defineParameterType } from '@cucumber/cucumber';
 import type { ItemContenido } from '../../../src/aplicacion/comun/contenido.ts';
-import { ESTADO_HECHA, MOTIVO_PIEZA_YA_NO_ESTA } from '../../../src/aplicacion/movil/rutas.ts';
+import { ESTADO_HECHA, MOTIVO_PIEZA_YA_NO_ESTA, TIPO_REVISAR } from '../../../src/aplicacion/movil/rutas.ts';
 import { presente } from '../soporte/comprobar.ts';
-import { itemDePrueba, piezaEnElBorrador } from '../soporte/escenario-material.ts';
+import { APUNTES, PAGINA_CITADA, itemDePrueba, piezaEnElBorrador } from '../soporte/escenario-material.ts';
 import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
-import { esperaEnLaCola, materialDeLaNube, peticionesDeLaNube, peticionesDeRevisar } from '../soporte/movil-nube.ts';
+import { esperaEnLaCola, materialDeLaNube, peticionesDe, peticionesDeRevisar } from '../soporte/movil-nube.ts';
 import {
-  APUNTES,
-  PAGINA_CITADA,
   abrirRevisionDelMovil,
   piezaDeLaRevisionDelMovil,
   decidirRevisionEnElMovil,
@@ -223,7 +221,7 @@ Then('la app no guarda la corrección e indica que falta {falta}', (falta: strin
 Then('la cola de la IA no tiene ninguna petición de revisar', async () => {
   const actual = mundo();
   await actual.prepararPendientes();
-  const deRevisar = (await peticionesDeLaNube(actual)).filter((peticion) => peticion.tipo === 'revisar');
+  const deRevisar = await peticionesDe(actual, TIPO_REVISAR);
   assert.deepEqual(deRevisar, []);
 });
 

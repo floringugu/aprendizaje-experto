@@ -6,6 +6,7 @@ import {
   ESTADO_HECHA,
   ESTADO_PENDIENTE,
   MOTIVO_TIPO_DESCONOCIDO,
+  TIPO_CORREGIR,
 } from '../../../src/aplicacion/movil/rutas.ts';
 import { presente } from '../soporte/comprobar.ts';
 import {
@@ -139,7 +140,7 @@ Given(
       correccionesPrevias.set(actual, vecesCorregida(actual, item));
       await dejarPeticionEnLaNube(actual, {
         id: `en-curso-${item}`,
-        tipo: 'corregir',
+        tipo: TIPO_CORREGIR,
         estado: ESTADO_EN_CURSO,
         campos: {
           dominio: actual.dominio,
@@ -170,7 +171,7 @@ Given('que la petición de corregir {item} ya tiene su resultado en la nube', (i
   actual.prepararAsincrono(() =>
     dejarPeticionEnLaNube(actual, {
       id: `hecha-${item}`,
-      tipo: 'corregir',
+      tipo: TIPO_CORREGIR,
       estado: ESTADO_HECHA,
       campos: {
         dominio: actual.dominio,
