@@ -33,9 +33,11 @@ Given('que la app acaba de entrar con la cuenta del dueño en un móvil sin prog
   this.diagnosticoPrevio = false;
 });
 
-Given('que el móvil no tiene material', function (this: Mundo) {
-  this.diagnosticoPrevio = false;
-  this.movil.quitarElMaterial([...this.contenidos.keys()]);
+Given('que el móvil no tiene material', () => {
+  const actual = mundo();
+  actual.preparar(() => {
+    actual.movil.quitarElMaterial([...actual.contenidos.keys()]);
+  });
 });
 
 Given('que la app recogió el material de {texto}( y tiene el progreso de la persona)', (dominio: string) => {
