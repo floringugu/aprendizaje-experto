@@ -12,8 +12,6 @@ import type {
   Temporizador,
   Web,
 } from './puertos.ts';
-import type { Nube } from '../movil/nube.ts';
-import type { Notificaciones } from '../movil/movil.ts';
 
 /**
  * Todo lo que la aplicación necesita del exterior. Lo aporta quien la arranca: el servidor, con el
@@ -43,8 +41,4 @@ export interface Dependencias {
   readonly web: Web;
   readonly claudeCode: ClaudeCode;
   readonly temporizador: Temporizador;
-  /** La nube con la cuenta del dueño ya dentro. Solo la tienen la app del móvil y el servicio del PC (MOVI). */
-  readonly nube?: Nube;
-  /** Los avisos del sistema del móvil (MOVI-6 a MOVI-8). Solo la app del móvil. */
-  readonly notificaciones?: Notificaciones;
 }

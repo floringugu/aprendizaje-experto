@@ -1,27 +1,16 @@
 import assert from 'node:assert/strict';
-import type { AvisoDeReservados } from '../../../src/aplicacion/mate/avisos-de-reservados.ts';
-import type { Marca, Revision } from '../../../src/aplicacion/mate/revision.ts';
 import type { DecisionEnElMovil, RevisionEnElMovil } from '../../../src/aplicacion/movil/revisar.ts';
 import { presente } from './comprobar.ts';
 import type { ItemDePrueba } from './contenido.ts';
-import { PAGINA_CITADA, borradorEnDisco, entregaDeLaIa, idsDe } from './escenario-material.ts';
+import { PAGINA_CITADA, borradorEnDisco, entregaDeLaIa, idsDe, marcasEnLaRevision } from './escenario-material.ts';
 import { PERSONA_DEL_PC } from './escenario-movil.ts';
 import { apagarElServicio, arrancarElServicio, servicioDe } from './movil-nube.ts';
 import { pdfConPeso } from './movil-redactar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 
-// Ayudas de MOVI-10: preparar el borrador que volvió de `redactar` al móvil, adaptar `RevisionEnElMovil` a `Revision` para
-// reutilizar los pasos «Entonces» de MATE-3 y MATE-4, y enviar decisiones de revisión por la cola.
-
-const MARCAS_DE_TEXTO: Readonly<Record<string, Marca>> = {
-  'No está en tu material': 'sin_fuente',
-  'Cita no encontrada': 'cita_no_encontrada',
-  'Un solo paso': 'un_solo_paso',
-  sin_fuente: 'sin_fuente',
-  cita_no_encontrada: 'cita_no_encontrada',
-  un_solo_paso: 'un_solo_paso',
-};
+// Ayudas de MOVI-10: preparar el borrador que volvió de `redactar` al móvil, enseñar `RevisionEnElMovil` (que es una
+// `Revision` de MATE, así que valen los «Entonces» de MATE-3 y MATE-4) y enviar decisiones de revisión por la cola.
 
 export interface EstadoRevisarMovil {
   itemsDelBorrador: ItemDePrueba[];
@@ -39,40 +28,6 @@ export function estadoRevisar(actual: Mundo): EstadoRevisarMovil {
     estados.set(actual, estado);
   }
   return estado;
-}
-
-function normalizarMarca(marca: string): Marca {
-  return presente(MARCAS_DE_TEXTO[marca], `la marca «${marca}»`);
-}
-
-function avisosComoEnMate(avisos: RevisionEnElMovil['avisos']): readonly AvisoDeReservados[] {
-  return avisos.flatMap((aviso): AvisoDeReservados[] => {
-    const coincidencia = /^(C\d+) no tiene ningún problema reservado$/.exec(aviso.texto);
-    if (coincidencia?.[1] !== undefined) {
-      return [{ tipo: 'categoria_sin_reservado', objetivo: aviso.objetivo, categoria: coincidencia[1] }];
-    }
-    return [];
-  });
-}
-
-/** Convierte `RevisionEnElMovil` al `Revision` de MATE para que los «Entonces» de `revision.ts` y `aprobacion.ts` valgan igual. */
-export function adaptarRevisionDelMovil(revision: RevisionEnElMovil): Revision {
-  const porObjetivo = new Map<string, Revision['grupos'][number]['piezas'][number][]>();
-  revision.piezas.forEach((pieza) => {
-    const lista = porObjetivo.get(pieza.objetivo) ?? [];
-    lista.push({
-      id: pieza.id,
-      tipo: 'item',
-      marcas: pieza.marcas.map(normalizarMarca),
-      reservado: false,
-    });
-    porObjetivo.set(pieza.objetivo, lista);
-  });
-  const base: Revision = {
-    grupos: [...porObjetivo].map(([objetivo, piezas]) => ({ objetivo, piezas })),
-    avisos: avisosComoEnMate(revision.avisos),
-  };
-  return revision.ofreceAprobarEnBloque ? Object.assign({}, base, { aprobablesEnBloque: 1 }) : base;
 }
 
 /**
@@ -119,16 +74,27 @@ export async function abrirRevisionDelMovil(
   const peticion = filtro === undefined ? { dominio } : { dominio, filtro };
   const revision = aceptado(app.abrirRevisionEnElMovil(peticion));
   estadoRevisar(actual).ultimaRevision = revision;
-  actual.material.revision = adaptarRevisionDelMovil(revision);
+  actual.material.revision = revision;
   return revision;
 }
 
-/** Abre la revisión del móvil y devuelve la pieza de `item`. */
+/** Abre la revisión del móvil y devuelve las marcas de la pieza de `item` y su ficha (lo que la pantalla enseña de ella). */
 export async function piezaDeLaRevisionDelMovil(actual: Mundo, dominio: string, item: string) {
   const revision = await abrirRevisionDelMovil(actual, dominio);
+  return {
+    marcas: marcasEnLaRevision(revision, item),
+    ficha: presente(
+      revision.fichas.find((candidata) => candidata.id === item),
+      `la ficha de ${item} en la revisión`,
+    ),
+  };
+}
+
+/** El ítem del borrador tal como volvió de redactar, antes de que la persona lo corrija en el móvil. */
+export function itemInicialDelMovil(actual: Mundo, item: string): ItemDePrueba {
   return presente(
-    revision.piezas.find((candidata) => candidata.id === item),
-    `${item} en la revisión`,
+    estadoRevisar(actual).itemsDelBorrador.find((candidato) => candidato.id === item),
+    `${item} en el borrador que volvió al móvil`,
   );
 }
 

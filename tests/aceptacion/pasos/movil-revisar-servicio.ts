@@ -40,7 +40,7 @@ Then('bajo {objetivo} ya no ve ningún aviso de problemas reservados', async (ob
   const actual = mundo();
   const revision = await abrirRevisionDelMovil(actual, actual.dominio);
   assert.deepEqual(
-    revision.avisos.filter((aviso) => aviso.objetivo === objetivo),
+    revision.avisos.filter((aviso) => 'objetivo' in aviso && aviso.objetivo === objetivo),
     [],
   );
 });
@@ -50,7 +50,7 @@ Given(
   (item: string) => {
     const actual = mundo();
     actual.prepararAsincrono(async () => {
-      await decidirRevisionEnElMovil(actual, { decision: 'aprobar', item });
+      await decidirRevisionEnElMovil(actual, { tipo: 'aprobar', pieza: item });
       actual.movil.clienteDelServicio.cortarTras(0);
       const servicio = await arrancarElServicio(actual);
       await servicio.esperarAReposo();
@@ -69,8 +69,8 @@ Then('contenido\\/ficticio.json tiene {item} una sola vez', (item: string) => {
 Then(
   'la revisión del borrador de {texto} en el móvil no ofrece aprobar, corregir ni descartar {item}',
   async (dominio: string, item: string) => {
-    const pieza = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
-    const prohibidas = pieza.acciones.filter((accion) => ['aprobar', 'corregir', 'descartar'].includes(accion));
+    const { ficha } = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
+    const prohibidas = ficha.acciones.filter((accion) => ['aprobar', 'corregir', 'descartar'].includes(accion));
     assert.deepEqual(prohibidas, []);
   },
 );

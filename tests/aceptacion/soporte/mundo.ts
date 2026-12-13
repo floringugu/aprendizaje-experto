@@ -1,5 +1,6 @@
 import { Before, BeforeStep, setWorldConstructor } from '@cucumber/cucumber';
 import { abrirAplicacion, abrirAplicacionDelMovil, crearAplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
+import type { DependenciasDelMovil } from '../../../src/aplicacion/movil/movil.ts';
 import type { Aplicacion } from '../../../src/aplicacion/comun/aplicacion.ts';
 import type { Dependencias } from '../../../src/aplicacion/comun/dependencias.ts';
 import type { ParametrosJson } from '../../../src/aplicacion/comun/puertos.ts';
@@ -162,7 +163,7 @@ export class Mundo {
     if (persona === PERSONA_PREPARADORA) {
       return aceptado(abrirAplicacion(this.dependenciasDe('preparador')));
     }
-    const app = aceptado(abrirAplicacionDelMovil(this.dependenciasDe('movil')));
+    const app = aceptado(abrirAplicacionDelMovil(this.dependenciasDelMovil(this.movil.externosDe('movil'))));
     this.pantallas.app = app;
     return app;
   }
@@ -186,18 +187,29 @@ export class Mundo {
    * ejecuta antes con `listo()`.
    */
   abrirLaApp(): Aplicacion {
-    return aceptado(abrirAplicacionDelMovil(this.dependencias()));
+    return aceptado(abrirAplicacionDelMovil(this.dependenciasDelMovil(this.externosDeLaApp())));
+  }
+
+  /** Los ficheros de la app que se abre sin más: los del móvil en un escenario @MOVI y, si no, los de siempre. */
+  private externosDeLaApp(): Externos {
+    return this.movil.activo ? this.movil.externosDe('movil') : this.externos;
   }
 
   private dependencias(): Dependencias {
-    return this.dependenciasDe(this.movil.activo ? 'movil' : 'pc');
+    return this.dependenciasCon(this.externosDeLaApp());
   }
 
-  /** Lo que recibe la app de cada quién: el PC con sus ficheros, el móvil con los suyos y la nube (MOVI). */
-  dependenciasDe(quien: QuienEsQuien): Dependencias {
+  /** Lo que recibe la app del PC y la del preparador: sus ficheros, sin nube ni avisos. */
+  dependenciasDe(quien: Exclude<QuienEsQuien, 'movil'>): Dependencias {
+    return this.dependenciasCon(quien === 'pc' ? this.externos : this.movil.externosDe(quien));
+  }
+
+  /** Lo que recibe la app del móvil: sus ficheros, la nube con su conexión propia y los avisos del sistema (MOVI). */
+  private dependenciasDelMovil(externos: Externos): DependenciasDelMovil {
     return {
-      ...this.dependenciasCon(quien === 'pc' ? this.externos : this.movil.externosDe(quien)),
-      ...this.movil.puertosDe(quien),
+      ...this.dependenciasCon(externos),
+      nube: this.movil.nubeDelMovil,
+      notificaciones: this.movil.notificaciones,
     };
   }
 

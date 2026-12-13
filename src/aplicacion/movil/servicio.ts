@@ -7,7 +7,10 @@ import { sinImplementar } from '../comun/sin-implementar.ts';
  * hace cada petición con la IA del PC y los casos de MATE. Publica en la nube el material aprobado al arrancar y cuando cambia.
  */
 export interface ServicioDelPc {
-  /** Publica el material, hace las peticiones que esperaban, de la más antigua a la más nueva, y oye la cola. */
+  /**
+   * Publica el material, hace las peticiones que esperaban y oye la cola. Las peticiones las ordena él por `creada`, de la más
+   * antigua a la más nueva: `Nube.listar` y `Nube.oir` no prometen ningún orden.
+   */
   arrancar(): Promise<void>;
   /** Deja de oír: lo que llegue después espera en la cola. */
   apagar(): Promise<void>;
@@ -17,7 +20,10 @@ export interface ServicioDelPc {
   alCambiarElMaterial(): Promise<void>;
 }
 
-/** El servicio sobre las mismas dependencias que el PC (`ficheros`, `leerIa`, `leerIaDeExamenes`…) y la nube del servicio. */
+/**
+ * El servicio sobre las mismas dependencias que el PC (`ficheros`, `leerIa`, `leerIaDeExamenes`…) y la nube del servicio, que
+ * recibe por argumento: `Dependencias` no lleva nube, solo `DependenciasDelMovil`.
+ */
 export function crearServicioDelPc(dependencias: Dependencias, nube: Nube): ServicioDelPc {
   return sinImplementar(dependencias, nube);
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { Tema } from '../../../src/aplicacion/pant/preferencias.ts';
-import { MOTIVO_SIN_MATERIAL } from '../../../src/aplicacion/movil/movil.ts';
+import { CAUSA_SIN_MATERIAL } from '../../../src/aplicacion/movil/movil.ts';
 import { aModo } from '../soporte/acciones-de-temas.ts';
 import { presente, rechazadoCon } from '../soporte/comprobar.ts';
 import {
@@ -129,7 +129,7 @@ Then('el tema es {texto}, el modo es {texto} y la vibración está apagada', asy
 // --- MOVI-4.5: sin haber recogido nunca el material hace falta conectarse una vez ---
 Then('la app dice que para empezar tiene que conectarse a internet una vez', () => {
   const actual = mundo();
-  rechazadoCon(actual.ultimoResultado, MOTIVO_SIN_MATERIAL);
+  rechazadoCon(actual.ultimoResultado, CAUSA_SIN_MATERIAL);
   const rechazo = presente(actual.ultimoResultado, 'ninguna respuesta de la app');
   assert.ok(
     !rechazo.ok && rechazo.motivo.includes(FRASE_DE_CONECTARSE),

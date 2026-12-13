@@ -1,23 +1,42 @@
+import type { Dependencias } from '../comun/dependencias.ts';
 import type { Resultado } from '../comun/resultado.ts';
+import type { Nube } from './nube.ts';
 
 // Los casos de uso de la app del móvil que no existen en el PC (MOVI-2 a MOVI-8). Se suman a los de siempre en `Aplicacion`
 // y solo funcionan en la que abre `abrirAplicacionDelMovil`, que recibe la nube y las notificaciones del móvil.
 
-/** Lo que dice la pantalla de sincronizar (MOVI-5.12): la fecha de la última vez, como `AAAA-MM-DD`, y qué pasó. */
-export interface EstadoDeSincronizacion {
-  readonly fecha: string;
-  readonly resultado: string;
+/**
+ * Lo que recibe la app del móvil: lo de siempre y, además, la nube con la cuenta del dueño ya dentro y los avisos del sistema.
+ * Sin ellas no hay app del móvil, así que no son opcionales. El PC no las tiene en `Dependencias`: el servicio del PC recibe
+ * la nube por argumento (`crearServicioDelPc`).
+ */
+export interface DependenciasDelMovil extends Dependencias {
+  readonly nube: Nube;
+  readonly notificaciones: Notificaciones;
 }
 
 export const RESULTADO_TERMINO = 'terminó';
 export const RESULTADO_SIN_CONEXION = 'sin conexión: la copia se subirá al volver';
-/** Por qué se rechaza abrir una sesión sin haber recogido nunca el material (MOVI-4.5): hay que conectarse una vez. */
-export const MOTIVO_SIN_MATERIAL = 'hay_que_conectarse_una_vez';
+
+/** Lo que dice la pantalla de sincronizar (MOVI-5.12): la fecha de la última vez, como `AAAA-MM-DD`, y qué pasó. */
+export interface EstadoDeSincronizacion {
+  readonly fecha: string;
+  readonly resultado: typeof RESULTADO_TERMINO | typeof RESULTADO_SIN_CONEXION;
+}
+
+/** La `causa` con la que se rechaza abrir una sesión sin haber recogido nunca el material (MOVI-4.5): hay que conectarse una vez. */
+export const CAUSA_SIN_MATERIAL = 'hay_que_conectarse_una_vez';
+
+/** Un objetivo con los ids de sus ítems: lo que el móvil sabe de cada objetivo del material y del borrador que le volvió. */
+export interface ObjetivoConItems {
+  readonly id: string;
+  readonly items: readonly string[];
+}
 
 /** Un dominio del material que tiene el móvil, con los ítems de cada objetivo. */
 export interface MaterialDelMovil {
   readonly dominio: string;
-  readonly objetivos: readonly { readonly id: string; readonly items: readonly string[] }[];
+  readonly objetivos: readonly ObjetivoConItems[];
 }
 
 /** Un aviso local programado en el móvil (MOVI-6 a MOVI-8). `cuando` es la fecha y la hora locales, `AAAA-MM-DDTHH:MM`. */

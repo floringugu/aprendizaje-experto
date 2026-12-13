@@ -1,37 +1,28 @@
 import type { Resultado } from '../comun/resultado.ts';
+import type { Accion, Revision } from '../mate/revision.ts';
 
 // Revisar en el móvil (MOVI-10): la misma lógica de MATE-4 y MATE-5 sobre el borrador que volvió con el resultado de redactar;
-// cada decisión sale como una petición de tipo `revisar`, que el servicio aplica sin la IA.
+// cada decisión sale como una petición de tipo `revisar`, que el servicio aplica sin la IA. Los tipos son los de MATE
+// (`Revision` y `Accion`): el móvil solo añade lo que la pantalla necesita enseñar.
 
-/** Una pieza del borrador tal como la ve la persona en el móvil. */
-interface PiezaEnElMovil {
+/** Lo que la pantalla del móvil enseña de una pieza, además de lo que dice `Revision`: el texto y lo que ofrece hacer con ella. */
+interface FichaEnElMovil {
+  /** El id de la pieza de `Revision` a la que corresponde. */
   readonly id: string;
-  readonly objetivo: string;
   readonly enunciado: string;
   readonly feedback: string;
-  readonly marcas: readonly string[];
   /** Lo que la app ofrece hacer con ella: `aprobar`, `corregir`, `descartar`. Tras decidir, ninguna. */
-  readonly acciones: readonly string[];
+  readonly acciones: readonly Accion['tipo'][];
 }
 
-export interface RevisionEnElMovil {
-  readonly piezas: readonly PiezaEnElMovil[];
-  /** Los avisos por objetivo de los problemas reservados (MATE-3.6, 3.7). */
-  readonly avisos: readonly { readonly objetivo: string; readonly texto: string }[];
+/** La revisión de MATE (grupos, marcas y avisos de reservados, MATE-3.6 y 3.7) con una ficha por cada pieza. */
+export interface RevisionEnElMovil extends Revision {
+  readonly fichas: readonly FichaEnElMovil[];
   readonly ofreceDeshacer: boolean;
-  readonly ofreceAprobarEnBloque: boolean;
 }
 
-export type DecisionEnElMovil =
-  | { readonly decision: 'aprobar' | 'descartar'; readonly item: string }
-  | {
-      readonly decision: 'corregir';
-      readonly item: string;
-      readonly enunciado?: string;
-      readonly feedback?: string;
-      readonly fragmento?: string;
-    }
-  | { readonly decision: 'deshacer' };
+/** Lo que decide la persona: una acción de MATE sobre una pieza, o deshacer la última (MATE-4.9). */
+export type DecisionEnElMovil = Accion | { readonly tipo: 'deshacer' };
 
 export interface CasosDeRevisarEnElMovil {
   /** La revisión del borrador, con filtros como en MATE-4.2 (`filtro`: «Pendientes» o el nombre de una marca). */

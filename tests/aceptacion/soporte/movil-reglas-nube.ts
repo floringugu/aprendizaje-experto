@@ -15,11 +15,6 @@ function comoDocumento(ruta: string, campos: Campos | undefined): DocumentoDeLaN
   return campos === undefined ? undefined : { ruta, campos };
 }
 
-function masAntiguosAntes(una: DocumentoDeLaNube, otra: DocumentoDeLaNube): number {
-  const [antes, despues] = [una.campos['creada'], otra.campos['creada']];
-  return typeof antes === 'number' && typeof despues === 'number' ? antes - despues : 0;
-}
-
 export class NubeDelEmulador implements Nube {
   private readonly db: Firestore;
 
@@ -38,9 +33,7 @@ export class NubeDelEmulador implements Nube {
 
   async listar(coleccion: string): Promise<readonly DocumentoDeLaNube[]> {
     const documentos = await this.db.collection(coleccion).get();
-    return documentos.docs
-      .map((documento) => ({ ruta: documento.ref.path, campos: documento.data() }))
-      .sort(masAntiguosAntes);
+    return documentos.docs.map((documento) => ({ ruta: documento.ref.path, campos: documento.data() }));
   }
 
   async escribir(cambios: readonly CambioEnLaNube[]): Promise<ResultadoDeEscribir> {
