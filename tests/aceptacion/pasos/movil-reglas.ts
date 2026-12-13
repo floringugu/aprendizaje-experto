@@ -75,54 +75,44 @@ After({ tags: '@MOVI-1' }, async function (this: Mundo) {
   await cerrarLasReglas(this);
 });
 
-async function ejecutarAccionContraLasReglas(actual: Mundo, db: Firestore, accion: string): Promise<void> {
-  if (accion === 'leer la copia del progreso') {
+type AccionContraLasReglas = (actual: Mundo, db: Firestore) => Promise<void>;
+
+/** Lo que «intenta» una app contra la nube en MOVI-1: el texto del esquema → lo que hace sobre la base de datos. */
+const ACCIONES_CONTRA_LAS_REGLAS: Readonly<Record<string, AccionContraLasReglas>> = {
+  'leer la copia del progreso': async (_actual, db) => {
     await db.doc(rutaDelManifiestoDeLaCopia(UID_DEL_DUENO)).get();
-    return;
-  }
-  if (accion === 'mandar su copia del progreso') {
+  },
+  'mandar su copia del progreso': async (_actual, db) => {
     await db.doc(rutaDelManifiestoDeLaCopia(UID_DEL_DUENO)).set({ version: VERSION_DE_LA_COPIA, trozos: 0 });
-    return;
-  }
-  if (accion === 'leer el material') {
+  },
+  'leer el material': async (actual, db) => {
     await db.doc(rutaDelMaterial(UID_DEL_DUENO, actual.dominio)).get();
-    return;
-  }
-  if (accion === 'pedir a la IA que corrija I8') {
+  },
+  'pedir a la IA que corrija I8': async (actual, db) => {
     await db.doc(rutaDeUnaPeticion(UID_DEL_DUENO, ID_PETICION_I8)).set({
       tipo: TIPO_CORREGIR,
       estado: ESTADO_PENDIENTE,
       creada: actual.reloj.ahora().getTime(),
       campos: { dominio: actual.dominio, item: 'I8', respuesta: 'Respuesta', confianza: actual.confianza },
     });
-    return;
-  }
-  if (accion === 'subir un trozo de «libro.pdf»') {
+  },
+  'subir un trozo de «libro.pdf»': async (_actual, db) => {
     await db
       .doc(rutaDeUnTrozoDeUnaPeticion(UID_DEL_DUENO, 'peticion-libro', 0))
       .set({ bytes: new Uint8Array([1, 2, 3]) });
-    return;
-  }
-  await ejecutarEscrituraProhibidaAlDueno(actual, db, accion);
-}
-
-async function ejecutarEscrituraProhibidaAlDueno(actual: Mundo, db: Firestore, accion: string): Promise<void> {
-  if (accion === 'añadir el ítem I99 de O1 al material') {
+  },
+  'añadir el ítem I99 de O1 al material': async (actual, db) => {
     const base = actual.contenido().toContenido();
     const conI99 = { ...base, items: [...base.items, itemDePrueba('I99', 'O1')] };
     await db.doc(rutaDelMaterial(UID_DEL_DUENO, actual.dominio)).set({ ...documentoDelMaterial(conI99) });
-    return;
-  }
-  if (accion === 'escribir el resultado de la petición de I8') {
+  },
+  'escribir el resultado de la petición de I8': async (_actual, db) => {
     await db.doc(rutaDeUnaPeticion(UID_DEL_DUENO, ID_PETICION_I8)).update({ resultado: { corregida: true } });
-    return;
-  }
-  if (accion === 'marcar como hecha la petición de I8') {
+  },
+  'marcar como hecha la petición de I8': async (_actual, db) => {
     await db.doc(rutaDeUnaPeticion(UID_DEL_DUENO, ID_PETICION_I8)).update({ estado: ESTADO_HECHA });
-    return;
-  }
-  throw new Error(`Acción contra las reglas no reconocida: «${accion}»`);
-}
+  },
+};
 
 // --- la copia del progreso en la nube (compartida con MOVI-5) ---
 Given(
@@ -163,7 +153,8 @@ When('{quien_en_la_nube} intenta {intento_en_la_nube}', async (cuenta: Cuenta, a
   await actual.prepararPendientes();
   const sesion = sesionDeLasReglas(actual);
   const db = baseDeDatosDe(sesion.entorno, cuenta);
-  await intentar(sesion, () => ejecutarAccionContraLasReglas(actual, db, accion));
+  const hacer = presente(ACCIONES_CONTRA_LAS_REGLAS[accion], `la acción contra las reglas «${accion}»`);
+  await intentar(sesion, () => hacer(actual, db));
 });
 
 Then('la nube no se lo permite', () => {

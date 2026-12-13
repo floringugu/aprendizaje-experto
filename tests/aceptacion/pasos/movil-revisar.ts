@@ -13,6 +13,7 @@ import {
   sinPropiedad,
 } from '../soporte/escenario-material.ts';
 import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
+import { aMarca } from '../soporte/marcas-de-revision.ts';
 import { esperaEnLaCola, materialDeLaNube, peticionesDe, peticionesDeRevisar } from '../soporte/movil-nube.ts';
 import {
   abrirRevisionDelMovil,
@@ -204,7 +205,7 @@ Then(
   'en la revisión del borrador de {texto} en el móvil, {item} ya no tiene la marca {texto}',
   async (dominio: string, item: string, marca: string) => {
     const { marcas } = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
-    assert.ok(!marcas.includes(marca) && !marcas.includes('cita_no_encontrada'));
+    assert.ok(!marcas.includes(aMarca(marca)), `${item} sigue con la marca «${marca}»`);
   },
 );
 

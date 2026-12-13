@@ -22,6 +22,7 @@ import {
   falloLaIa,
   peticionesDeCorregir,
   peticionesDeLaNube,
+  servidoresEscuchando,
 } from '../soporte/movil-nube.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import { enunciadoDeAbierta, sinRespuestaDeLaIa, vecesCorregida } from '../soporte/preguntas-abiertas.ts';
@@ -230,6 +231,7 @@ Then('la petición tiene un resultado que dice que su tipo no existe', async () 
 });
 
 Then('el servicio del PC no escucha en ningún puerto', () => {
-  const servicio = presente(mundo().movil.servicio, 'el servicio del PC');
-  assert.equal('puerto' in servicio || 'escuchar' in servicio, false, 'el servicio del PC expone un puerto');
+  const actual = mundo();
+  presente(actual.movil.servicio, 'el servicio del PC');
+  assert.equal(servidoresEscuchando(), actual.movil.servidoresAlEmpezar, 'el servicio del PC abrió un puerto');
 });

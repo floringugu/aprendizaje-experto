@@ -46,6 +46,8 @@ export class EscenarioMovil {
   /** El servicio que ya se creó (aunque esté parado); `servicioEnMarcha` dice si está oyendo la cola. */
   servicio: ServicioDelPc | undefined;
   servicioEnMarcha = false;
+  /** Cuántos servidores de red escuchaban al empezar el escenario: el servicio del PC no debe añadir ninguno (MOVI-2.9). */
+  servidoresAlEmpezar = 0;
   // Lo que sigue es el estado que los pasos de MOVI guardan además de la app: vive y muere con el escenario, no en `WeakMap` de módulo.
   /** El emulador de las reglas de seguridad, abierto solo en MOVI-1. */
   reglas: SesionDeLasReglas | undefined;

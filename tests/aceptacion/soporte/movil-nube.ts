@@ -198,6 +198,11 @@ export function camposDePeticionDeCorregir(actual: Mundo, item: string): Peticio
   };
 }
 
+/** Cuántos servidores de red escuchan ahora en este proceso: lo único observable de que algo abrió un puerto. */
+export function servidoresEscuchando(): number {
+  return process.getActiveResourcesInfo().filter((recurso) => recurso === 'TCPServerWrap').length;
+}
+
 /** Vuelve la conexión del móvil: la app sube lo que esperaba y, si hay servicio, se espera a que quede en reposo. */
 export async function volverLaConexion(actual: Mundo): Promise<void> {
   const app = await actual.listoAsincrono();

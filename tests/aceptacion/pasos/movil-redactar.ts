@@ -48,10 +48,14 @@ defineParameterType({
   transformer: (item: string, objetivo: string): ItemDeObjetivo => ({ item, objetivo }),
 });
 
-// En MOVI-9.4 la conexión se corta cuando solo ha subido una parte de los trozos del PDF.
+/** Cuántos trozos del PDF llegan a la nube en MOVI-9.4 antes de que se corte la conexión: solo una parte de ellos. */
+const TROZOS_SUBIDOS_ANTES_DEL_CORTE = 2;
+
+// El corte se declara antes de preparar porque lo hace la subida del `When` de pedir el borrador, que es el mismo de los demás
+// escenarios de MOVI-9 (decisión del dueño, 13-12-2026: se queda aquí, no en un `When`).
 Before({ tags: '@MOVI-9.4' }, function (this: Mundo) {
   this.preparar(() => {
-    this.movil.clienteDelMovil.cortarTras(2);
+    this.movil.clienteDelMovil.cortarTras(TROZOS_SUBIDOS_ANTES_DEL_CORTE);
   });
 });
 
