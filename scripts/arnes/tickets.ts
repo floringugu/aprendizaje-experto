@@ -10,13 +10,13 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { leerAlcance } from './comun/alcance.ts';
-import { avisoDeTicketGrande, prsAbiertos, situacionDelRepositorio } from './comun/estado-tickets.ts';
+import { prsAbiertos, situacionDelRepositorio } from './comun/estado-tickets.ts';
 import type { Situacion } from './comun/estado-tickets.ts';
 import { traerOrigenAvisando } from './comun/ramas.ts';
 import { RAIZ } from './comun/raiz.ts';
 import { motivoSiNoEsElDueno } from './comun/solo-dueno.ts';
 import { tableroEnHtml, tableroEnTexto } from './comun/tablero.ts';
-import { CARPETA_DE_TICKETS, problemasDeLosTickets, ticketsDe } from './comun/tickets.ts';
+import { avisoDeTicketGrande, CARPETA_DE_TICKETS, problemasDeLosTickets, ticketsDe } from './comun/tickets.ts';
 
 const RUTA_DEL_TABLERO = path.join(RAIZ, 'reports', 'tablero.html');
 
@@ -27,7 +27,7 @@ function comprobar(): number {
   if (problemas.length > 0) return 1;
   for (const ticket of lectura.tickets) {
     const aviso = avisoDeTicketGrande(ticket);
-    if (aviso !== undefined) console.warn(`Aviso: ${ticket.id} es ${aviso}`);
+    if (aviso !== undefined) console.warn(`Aviso: ${ticket.id} es grande: ${aviso}`);
   }
   console.log(`Tickets bien escritos en ${CARPETA_DE_TICKETS}/: ${String(lectura.tickets.length)}.`);
   return 0;
