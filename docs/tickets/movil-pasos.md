@@ -2,7 +2,7 @@
 fase: aceptacion
 area: MOVI
 depende: [specs-movil, arnes-movil]
-toca: [tests/aceptacion/pasos/movil*.ts, tests/aceptacion/soporte/, config/en-rojo/MOVI-*, docs/tickets/movil-pasos.md]
+toca: [tests/aceptacion/pasos/movil*.ts, tests/aceptacion/soporte/, config/en-rojo/MOVI-*, docs/tickets/movil-pasos.md, src/aplicacion/movil/, src/aplicacion/comun/, src/aplicacion/recu/preguntas-abiertas.ts, src/dominio/comun/unidades.ts]
 estado: abierto
 ---
 # MOVI: los pasos de los escenarios de la app del móvil
