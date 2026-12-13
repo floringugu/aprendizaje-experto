@@ -218,13 +218,35 @@ describe('comprobarTextoDeRelevo', () => {
     expect(comprobarTextoDeRelevo(sinRango, existe)).toEqual(['«Leer primero» no tiene ningún rango fichero:líneas']);
   });
 
-  it('exige un commit en «Estado comprobado» y que exista', () => {
-    expect(comprobarTextoDeRelevo(notaDeRelevo({ 'Estado comprobado': 'make check en verde.' }), existe)).toEqual([
-      '«Estado comprobado» no cita ningún commit',
-    ]);
+  it('exige un commit en «Estado comprobado» y que exista, ignorando URLs y cifras sueltas', () => {
+    expect(
+      comprobarTextoDeRelevo(notaDeRelevo({ 'Estado comprobado': 'make check en verde; 1000000 tokens.' }), existe),
+    ).toEqual(['«Estado comprobado» no cita ningún commit']);
     expect(comprobarTextoDeRelevo(notaDeRelevo({ 'Estado comprobado': 'Último commit deadbee.' }), existe)).toEqual([
       'el commit deadbee de «Estado comprobado» no existe',
     ]);
+    expect(
+      comprobarTextoDeRelevo(
+        notaDeRelevo({
+          'Estado comprobado': 'Commit abc1234; 1000000 tokens; CI https://github.com/a/b/actions/runs/49046806459.',
+        }),
+        existe,
+      ),
+    ).toEqual([]);
+  });
+
+  it('conserva subencabezados, bloques de código con # y títulos numerados o en negrita', () => {
+    const nota = [
+      '# Relevo del carril',
+      '## 1. Hecho\n\n```sh\n# comentario que no corta la sección\necho ok\n```',
+      '## 2. **Falta**\n\nPaso final.',
+      '## Paso siguiente\n\nAbrir PR.',
+      '## Leer primero\n\n### Código\n- `scripts/arnes/comun/relevo.ts:200-260`',
+      '## Búsquedas\n\nNinguna.',
+      '## Estado comprobado\n\n### Git\nÚltimo commit abc1234.',
+      '## No hace falta releer\n\n`docs/plan.md`.',
+    ].join('\n\n');
+    expect(comprobarTextoDeRelevo(nota, existe)).toEqual([]);
   });
 });
 
