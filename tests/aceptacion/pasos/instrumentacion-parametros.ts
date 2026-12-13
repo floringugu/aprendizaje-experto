@@ -35,12 +35,17 @@ function numero(texto: string): number {
 /** Las cifras de la frase de un paso (el valor, cuántas pruebas hay y el acierto, de cada valor) → un valor por terna. */
 function valoresDe(frase: string): readonly PruebasDeUnValorDelEscenario[] {
   const cifras = [...frase.matchAll(/\d+(?:,\d+)?/g)].map(([cifra]) => numero(cifra));
+  assert.equal(
+    cifras.length % CIFRAS_POR_VALOR,
+    0,
+    `El feature trae ${String(cifras.length)} cifras y cada valor lleva ${String(CIFRAS_POR_VALOR)}: «${frase}»`,
+  );
   const valores: PruebasDeUnValorDelEscenario[] = [];
   for (let desde = 0; desde < cifras.length; desde += CIFRAS_POR_VALOR) {
     valores.push({
-      valor: presente(cifras[desde], 'el valor'),
-      pruebas: presente(cifras[desde + 1], 'las pruebas del valor'),
-      acierto: presente(cifras[desde + 2], 'el acierto del valor'),
+      valor: cifras[desde] ?? 0,
+      pruebas: cifras[desde + 1] ?? 0,
+      acierto: cifras[desde + 2] ?? 0,
     });
   }
   return valores;
@@ -90,8 +95,9 @@ When(
   },
 );
 
-// Este «Cuando» ejecuta el bucle y lo termina, y exige que el reloj solo avance (INST-5.5). El de `instrumentacion-registros.ts`
-// («el {instante} se ejecuta…», INST-1.10 y 1.11) solo lo ejecuta: no lo termina.
+// Este «Cuando» ejecuta el bucle y lo termina (INST-5.5): `ejecutarYTerminarElBucle` valida que el reloj solo avance. El de
+// `instrumentacion-registros.ts` («el {instante} se ejecuta…», INST-1.10 y 1.11) solo lo ejecuta y no lo necesita. Las dos frases
+// solo se distinguen por el orden de las palabras porque así están en el feature.
 When('se ejecuta el bucle semanal el {instante}', (instante: Date) => {
   const actual = mundo();
   actual.listo();
@@ -118,9 +124,13 @@ Then('pesos_fsrs.csv tiene una fila con la fecha {texto} y {int} repasos', (fech
 });
 
 Then('sus columnas pesos_antes y pesos_despues tienen cada una {int} números separados por «;»', (cantidad: number) => {
-  const fila = presente(mundo().instrumentacion.filaDePesos, 'la fila de pesos_fsrs.csv');
+  const fila = mundo().instrumentacion.filaDePesos;
+  if (fila === undefined) {
+    throw new Error('El escenario no buscó antes la fila de pesos_fsrs.csv: falta el «Entonces» que la encuentra');
+  }
+  const pesosDe = (columna: string): string[] => (fila[columna] ?? '').split(SEPARADOR_DE_PESOS);
   for (const columna of ['pesos_antes', 'pesos_despues']) {
-    const pesos = (fila[columna] ?? '').split(SEPARADOR_DE_PESOS);
+    const pesos = pesosDe(columna);
     assert.equal(
       pesos.length,
       cantidad,

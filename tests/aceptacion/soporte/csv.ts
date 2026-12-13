@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { presente } from './comprobar.ts';
 import { aceptado } from './mundo.ts';
 import type { Mundo } from './mundo.ts';
 
@@ -45,7 +44,10 @@ export function comprobarSoloLaCabecera(csv: CsvLeido): void {
   assert.deepEqual(csv.filas, []);
 }
 
-/** Exporta el CSV como lo haría la persona y devuelve su texto tal cual. */
+/**
+ * Exporta el CSV como lo haría la persona y devuelve su texto tal cual. Efecto: lo guarda como «el último CSV exportado», así
+ * que pisa al de un `Cuando … exporta` anterior; quien lo llame y luego lea `ultimoCsv` recibe este fichero, no aquel.
+ */
 export function exportarTexto(mundo: Mundo, fichero: string): string {
   mundo.instrumentacion.csv = aceptado(mundo.listo().exportarCsv({ fichero }));
   return mundo.instrumentacion.csv;
@@ -64,7 +66,11 @@ export function comprobarLaFila(csv: string, fila: string, fichero: string): voi
 
 /** El texto del último CSV que exportó la persona; falla el paso si todavía no exportó ninguno. */
 export function ultimoCsvTexto(mundo: Mundo): string {
-  return presente(mundo.instrumentacion.csv, 'el CSV exportado');
+  const csv = mundo.instrumentacion.csv;
+  if (csv === undefined) {
+    throw new Error('El escenario no exportó ningún CSV antes de este paso: falta su «Cuando … exporta»');
+  }
+  return csv;
 }
 
 /** El último CSV que exportó la persona, leído. */
