@@ -8,8 +8,8 @@ import {
 import type { Situacion } from '../../scripts/arnes/comun/estado-tickets.ts';
 import { apartado, leerTicket, problemasDeLosTickets, ticketsDe } from '../../scripts/arnes/comun/tickets.ts';
 import { commit, gitBien, principalConOrigen } from './origen.ts';
-import { escribirFicheros, ficherosDeAlcance, repositorioConCommit } from './temporal.ts';
-import { carril, conDudas, situacion, texto, ticket } from './tickets-de-prueba.ts';
+import { escribirFicheros, ficherosDeAlcance } from './temporal.ts';
+import { carril, conDudas, repositorioConTickets, situacion, texto, ticket } from './tickets-de-prueba.ts';
 
 function problemaAlLeer(contenido: string): string {
   const leido = leerTicket('uno', contenido);
@@ -61,20 +61,6 @@ describe('apartado', () => {
     expect(apartado(ticket('uno'), 'Leer primero')).toBeUndefined();
   });
 });
-
-/** Repositorio con las áreas MATE y MAST en features/ y los tickets `ficheros` (id → texto). */
-function repositorioConTickets(ficheros: Readonly<Record<string, string>>): string {
-  const feature = (area: string): string =>
-    `# language: es\n@${area}\nCaracterística: ${area}\n\n  @${area}-1.1\n  Escenario: E\n    Dado algo\n`;
-  const tickets = Object.fromEntries(Object.entries(ficheros).map(([id, t]) => [`docs/tickets/${id}.md`, t]));
-  return repositorioConCommit({
-    'features/MATE.feature': feature('MATE'),
-    'features/MAST.feature': feature('MAST'),
-    'src/carpeta/a.ts': '',
-    'docs/tickets/_plantilla.md': 'no es un ticket',
-    ...tickets,
-  });
-}
 
 function problemasDe(
   ficheros: Readonly<Record<string, string>>,

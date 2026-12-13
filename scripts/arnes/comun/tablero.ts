@@ -4,8 +4,9 @@
 // Mermaid se carga de jsdelivr con la versión fijada: sin red se ven las columnas, pero no el grafo.
 import { areaCumplida } from './alcance.ts';
 import { esArea } from './checkout.ts';
-import { avisoDeTicketGrande, detalle, dudasDelTicket, estadoDeLosTickets } from './estado-tickets.ts';
+import { detalle, dudasDelTicket, estadoDeLosTickets } from './estado-tickets.ts';
 import type { Estado, Situacion } from './estado-tickets.ts';
+import { avisoDeTicketGrande } from './tickets.ts';
 import type { Ticket } from './tickets.ts';
 
 const MERMAID = 'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.esm.min.mjs';
@@ -61,7 +62,8 @@ export function tableroEnTexto(situacion: Situacion): string {
     if (deLaColumna.length === 0) return [];
     const lineas = deLaColumna.map(({ ticket, estado, dudas }) => {
       const final = tipo === 'listo' ? `make abrir N=${ticket.id}` : detalle(estado);
-      const grande = avisoDeTicketGrande(ticket) ?? '';
+      const motivo = avisoDeTicketGrande(ticket);
+      const grande = motivo === undefined ? '' : `grande: ${motivo}`;
       const notas = [final, grande, ...dudas.map((pregunta) => `${DUDA}${pregunta}`)].filter((nota) => nota !== '');
       return [
         `  ${ticket.id} (${ticket.fase}/${ticket.area}): ${ticket.titulo}`,

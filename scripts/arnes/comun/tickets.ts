@@ -314,3 +314,20 @@ function cicloDeDependencias(tickets: readonly Ticket[], alcance: AreasCerradas)
   };
   return abiertos.reduce<string[] | undefined>((hallado, ticket) => hallado ?? visitar(ticket), undefined);
 }
+
+/**
+ * Un ticket abierto con más de tantas rutas en «toca» es «grande». Dato: del 22-10 al 11-12-2026,
+ * más de la mitad de los tickets de más de 10 rutas (54 % de 11 a 15, 73 % de 16 a 25) acabaron en
+ * relevo; de 6 a 10, el 36 %. Solo avisa, no bloquea: el dueño decide al diseñar (docs/plan.md §6, «Tickets»).
+ * No va en config/parametros/, que es para los parámetros del producto.
+ */
+const LIMITE_DE_RUTAS_DEL_TOCA = 10;
+
+/** Por qué es grande un ticket abierto con más de LIMITE_DE_RUTAS_DEL_TOCA rutas en «toca»; undefined si no lo es. */
+export function avisoDeTicketGrande(ticket: Ticket): string | undefined {
+  if (ticket.estado !== 'abierto' || ticket.toca.length <= LIMITE_DE_RUTAS_DEL_TOCA) return undefined;
+  return (
+    `${String(ticket.toca.length)} rutas en «toca» (más de ${String(LIMITE_DE_RUTAS_DEL_TOCA)}); ` +
+    'más de la mitad de los tickets de ese tamaño acabaron en relevo. Valora dividirlo.'
+  );
+}

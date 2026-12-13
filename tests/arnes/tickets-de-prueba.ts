@@ -2,6 +2,7 @@
 import type { CarrilAbierto, Situacion } from '../../scripts/arnes/comun/estado-tickets.ts';
 import { leerTicket } from '../../scripts/arnes/comun/tickets.ts';
 import type { Ticket } from '../../scripts/arnes/comun/tickets.ts';
+import { repositorioConCommit } from './temporal.ts';
 
 export interface Frontmatter {
   fase?: string;
@@ -52,4 +53,18 @@ export function situacion(campos: Partial<Situacion>): Situacion {
     ficheros: ['src/a.ts', 'config/cerradas/DIAG'],
     ...campos,
   };
+}
+
+/** Repositorio con las áreas MATE y MAST en features/ y los tickets `ficheros` (id → texto). */
+export function repositorioConTickets(ficheros: Readonly<Record<string, string>>): string {
+  const feature = (area: string): string =>
+    `# language: es\n@${area}\nCaracterística: ${area}\n\n  @${area}-1.1\n  Escenario: E\n    Dado algo\n`;
+  const tickets = Object.fromEntries(Object.entries(ficheros).map(([id, t]) => [`docs/tickets/${id}.md`, t]));
+  return repositorioConCommit({
+    'features/MATE.feature': feature('MATE'),
+    'features/MAST.feature': feature('MAST'),
+    'src/carpeta/a.ts': '',
+    'docs/tickets/_plantilla.md': 'no es un ticket',
+    ...tickets,
+  });
 }
