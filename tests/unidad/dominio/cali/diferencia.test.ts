@@ -112,16 +112,16 @@ describe('diferenciaDeLaSemana', () => {
     expect(diferenciaDeLaSemana(intentos, SEMANA)).toBeUndefined();
   });
 
-  it('la semana excluye el instante del bucle anterior', () => {
+  it('@CALI-2.1 la semana excluye el instante del bucle anterior', () => {
     expect(diferenciaDeLaSemana([intentoEl(SEMANA.desde)], SEMANA)).toBeUndefined();
   });
 
-  it('la semana incluye el instante del bucle actual', () => {
+  it('@CALI-2.1 la semana incluye el instante del bucle actual', () => {
     const resultado = diferenciaDeLaSemana([intentoEl(SEMANA.hasta)], SEMANA);
     expect(resultado?.confianzaMedia).toBe(80);
   });
 
-  it('lo anterior al bucle anterior y lo posterior al actual quedan fuera', () => {
+  it('@CALI-2.1 lo anterior al bucle anterior y lo posterior al actual quedan fuera', () => {
     const antes = intentoEl(new Date(SEMANA.desde.getTime() - 1), 10);
     const despues = intentoEl(new Date(SEMANA.hasta.getTime() + 1), 20);
     const dentro = intentoEl(DENTRO_DE_LA_SEMANA, 60);
