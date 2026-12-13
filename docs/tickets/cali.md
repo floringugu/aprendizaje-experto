@@ -64,12 +64,12 @@ CALI-5.4 («cuenta la confianza del último intento antes de la prueba») y CALI
 - **Propuesta (recomendada).** Un ticket de aceptación `cali-acept-tarjetas` (fase aceptacion, sin `src/`) con estos tres arreglos y el de CALI-3.2 si el dueño elige la primera opción de arriba; este ticket se queda abierto hasta que pasen los cinco y los saque de `config/en-rojo/`.
 - **Alternativa.** Estrechar este ticket y pasar los cinco escenarios al nuevo, dejando este en `hecho`.
 
-**Los textos de «sin datos» de la pantalla de calibración hablan de la persona («tu», «declaraste»): ¿se reformulan?** Respuesta: pendiente.
+**Los textos de «sin datos» de la pantalla de calibración hablan de la persona («tu», «declaraste»): ¿se reformulan?** Respuesta (dueño, 13-12-2026): no se toca la web; lo arreglan las pantallas del móvil, cuyo ticket de maquetas (`movil-calibracion-maquetas`) ya exige textos sobre los ítems. No hace falta ticket nuevo.
 - **Hallazgo.** `revisor-evidencia` (12-12-2026) señala `src/interfaz/pantallas/bucl/calibracion.ts:92-93`: «Aún no hay datos suficientes para enseñar tu calibración.» y «Esta semana no declaraste tu confianza en ninguna respuesta…». CALI-6.4 dice que los textos hablan de la tarea y no de la persona, y CALI-2.2 dice «no hay respuestas para calibrar»; el segundo texto sale también cuando solo hubo exploración, prepreguntas o reintentos. Es de `src/interfaz/` y de la spec: fuera del `toca` de este ticket.
 - **Propuesta (recomendada).** Un ticket nuevo que reformule los dos textos hablando de los ítems («No hay respuestas con confianza declarada esta semana») con su test; no cambia `features/`.
 - **Alternativa.** Aclarar en la spec que CALI-6.4 solo cubre siluetas y tarjetas (ticket specs) y dejar los textos.
 
-**La descripción de `config/parametros/minimo_items_calibracion_visual.json` habla de las tarjetas «un mes después»: ¿se corrige?** Respuesta: pendiente.
+**La descripción de `config/parametros/minimo_items_calibracion_visual.json` habla de las tarjetas «un mes después»: ¿se corrige?** Respuesta (dueño, 13-12-2026): sí. Un ticket specs pequeño, `specs-minimo-items-descripcion` (PR #346, receta «Ticket nuevo»), que solo cambia la descripción de `config/parametros/minimo_items_calibracion_visual.json` a «las tarjetas de la prueba de retención de la última de las semanas configuradas»; el valor (5) y las reglas no cambian.
 - **Hallazgo.** `revisor-evidencia` (12-12-2026): la línea 2 de ese parámetro dice «un mes después», pero CALI-5 define la prueba de retención «de la última de las semanas configuradas». Es de la fase specs (`config/parametros/`).
 - **Propuesta (recomendada).** Un ticket specs que cambie la descripción a «en la última de las semanas de retención configuradas».
 - **Alternativa.** Dejarla: con la configuración por defecto la última semana es la cuarta, y el texto coincide.
