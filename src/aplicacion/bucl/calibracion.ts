@@ -25,9 +25,8 @@ import type { BucleEnCurso } from './estado-bucle.ts';
 
 /**
  * Los intentos de `estado.respuestas.intentos` como `IntentoDeCalibracion`, todos, en su orden:
- * - `origen`: `exploracion` y `prepregunta` por su contexto, `reintento` por el suyo, y los demás contextos
- *   (diagnóstico, práctica, repaso, intercalado, retención, transferencia) `intento`. Los dos contextos de
- *   experimento (`experimento_estudio`, `experimento_prueba`) no se pasan (CALI-12, CALI-13).
+ * - `origen`: el que da `origenEnElBucle` en `QUE_HACE_CADA_CONTEXTO`; los que no tienen (los de los
+ *   experimentos) no se pasan (CALI-12, CALI-13).
  * - Un intento que no es reintento y no tiene `confianza` no se pasa (no puede contar).
  * - `sinAyuda` es siempre `true`; `reservado` es el del ítem en el contenido (`esReservado`; `false` si el ítem ya
  *   no está en el contenido); `fecha`, `correcta`, `item`, `objetivo` los del intento.
@@ -151,14 +150,9 @@ function tarjetasDelObjetivo(objetivo: string, lectura: DatosDeCalibracion): Tar
 
 /**
  * El objetivo del contenido, el primero en su orden, con tarjetas por enseñar que aún no están en
- * `estado.bucle.ultimo.tarjetasEnsenadas` (CALI-5.9); `undefined` si no hay ninguno.
- * Las tarjetas de un objetivo salen de su prueba de retención de la última semana configurada: se mira, en
- * todo el historial, el contexto `retencion` del objetivo; la semana de cada intento es la posición en
- * `retencion_diferida_semanas` que da `pruebaDeRetencionEnCurso(fechasDeRetencion(dominadoDesde, semanas), fecha)`, con el
- * `dominadoDesde` de cuando se respondió;
- * la prueba son los intentos de la semana mayor, el primero de cada ítem, y se pasa a `tarjetasDeRetencion`
- * con `confianza_alta_minima` y `minimo_items_calibracion_visual`. Un objetivo cuya prueba da `undefined`
- * (otra semana, o menos tarjetas que el mínimo) no tiene tarjetas.
+ * `estado.bucle.ultimo.tarjetasEnsenadas` (CALI-5.9); `undefined` si no hay ninguno. Las tarjetas de un
+ * objetivo salen de su prueba de retención de la última semana (`pruebaDeLaUltimaSemana`); sin prueba o con
+ * menos tarjetas que el mínimo, no tiene.
  */
 export function objetivoDeLasTarjetas(entorno: Entorno, situacion: Situacion): string | undefined {
   const lectura = datosDeCalibracion(entorno, situacion);
@@ -179,8 +173,8 @@ export function objetivoDeLasTarjetas(entorno: Entorno, situacion: Situacion): s
  *   `false` (CALI-2.2, CALI-2.3): `hayRespuestas === (confianzaMedia !== undefined)`.
  * - Si `bucle.tarjetas` es un objetivo, la pantalla son sus tarjetas (recalculadas con `tarjetasDeRetencion`); si
  *   no, las siluetas de `siluetasDeCalibracion` sobre todos los intentos con `minimo_items_calibracion_visual`.
- *   La elección la hace `pantallaDeCalibracion`. El tercer argumento es el bucle y `nombreDe`; el título de cada silueta lleva `nombreDe(objetivo)`, el nombre con
- *   que se enseña el objetivo (CALI-6.4).
+ *   La elección la hace `pantallaDeCalibracion`. El título de cada silueta lleva `nombreDe(objetivo)`, el
+ *   nombre con que se enseña el objetivo (CALI-6.4).
  * - `tarjetas` (con su objetivo), `recuento` (solo con tarjetas), `siluetas` y `textos` salen de esa pantalla.
  */
 export function calibracionDelBucle(
