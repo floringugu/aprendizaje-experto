@@ -23,7 +23,7 @@ import {
 } from './rutas.ts';
 import type { PeticionDeLaNube } from './rutas.ts';
 
-/** Lo que dice el resultado de una petición cuyo `tipo` el servicio no conoce (MOVI-2.6). */
+/** Lo que dice el resultado de una petición cuyo `tipo` el servicio no conoce (MOVI-2.8). */
 const textoTipoDesconocido = (tipo: string): string => `El servicio no conoce el tipo de petición «${tipo}».`;
 
 /** Lo que dice el resultado cuando un hacedor lanza una excepción inesperada: la petición acaba en `error` y el servicio sigue. */
@@ -182,7 +182,8 @@ async function atenderPeticion(estado: EstadoDelServicio, peticion: PeticionDeLa
     }
     return;
   }
-  if (peticion.tipo === TIPO_REDACTAR) {
+  // Una en_curso que dejó a medias el servicio ya borró sus trozos (MOVI-2.5): no hay nada que esperar, se rehace.
+  if (peticion.tipo === TIPO_REDACTAR && peticion.estado === ESTADO_PENDIENTE) {
     if (!(await estaListaParaRedactar(nube, peticion))) {
       vigilarTrozos(estado, peticion.id);
       return;
@@ -259,7 +260,7 @@ async function apagarServicio(estado: EstadoDelServicio): Promise<void> {
  * vez y `esperarAReposo` espera a esa cadena. En cada pase ordena las peticiones con `compararPeticiones` y, por cada una `pendiente`
  * (o `en_curso`, en el primer pase):
  * 1. Si su tipo no es corregir, redactar ni revisar: la reclama y escribe `error` con `motivo` `tipo_desconocido` y un `texto`, sin
- *    llamar a ningún hacedor ni a la IA (MOVI-2.6).
+ *    llamar a ningún hacedor ni a la IA (MOVI-2.8).
  * 2. Si es de redactar y no está lista (`estaListaParaRedactar`), la deja sin reclamar y vigila sus trozos con `Nube.oir` hasta que lo esté.
  * 3. La reclama con `Nube.reclamar(ruta, {de: pendiente, a: en_curso})`; si da `false`, otro la reclamó y la salta. Una `en_curso` del
  *    primer pase ya está reclamada.

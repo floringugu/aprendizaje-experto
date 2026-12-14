@@ -11,7 +11,7 @@ import type { ObjetivoConItems } from './movil.ts';
  * Por qué no se pudo hacer una petición: `motivo` es uno de los códigos de `rutas.ts` (`ia_no_pudo`, `tipo_desconocido`,
  * `sin_texto`, `pieza_no_encontrada`) o, si es un rechazo de los casos de MATE, su `causa` o su `campo` (`hasta`, `desde`…); `texto`
  * es la frase que ve la persona, la misma que la web. Todo resultado de una petición de redactar lleva además
- * `documentoEnElPc`, también el de un error (MOVI-9.9).
+ * `documentoEnElPc`, también el de un error (MOVI-9.8).
  */
 export interface ResultadoConRechazo {
   readonly motivo: string;
@@ -31,7 +31,7 @@ export interface FichaDelBorrador {
   readonly feedback: string;
 }
 
-/** Una página citada por el borrador, con su texto entero, para «Ver fuente» en el móvil sin el PC (MOVI-10.4). */
+/** Una página citada por el borrador, con su texto entero, para «Ver fuente» en el móvil sin el PC (MOVI-10.2). */
 export interface PaginaCitada {
   readonly documento: string;
   readonly lugar: string;
@@ -51,7 +51,7 @@ export interface EstadoDeLaRevisionEnLaNube {
 /** El resultado de redactar (MOVI-9): el borrador pendiente del dominio, tras añadir el documento y redactar. */
 export interface ResultadoDeRedactarEnLaNube extends EstadoDeLaRevisionEnLaNube {
   readonly documento: string;
-  /** Verdadero si el PC ya tenía el documento o lo añadió con esta petición (MOVI-9.6, MOVI-9.9). */
+  /** Verdadero si el PC ya tenía el documento o lo añadió con esta petición (MOVI-9.6, MOVI-9.8). */
   readonly documentoEnElPc: true;
   readonly paginasSinTexto: readonly number[];
   readonly apartadas: readonly Apartada[];

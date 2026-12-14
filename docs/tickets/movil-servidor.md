@@ -62,3 +62,27 @@ Respuesta del dueño del 11-12-2026 a la duda «¿Qué pasos hace el dueño en l
 - **Hallazgo.** Las reglas de `firebase/firestore.rules` y el servicio (que escribe bajo `usuarios/{uid}`) necesitan el uid real del dueño. Hoy `UID_DEL_DUENO` de `src/aplicacion/movil/rutas.ts` vale `dueno-de-prueba`.
 - **Propuesta (recomendada).** Tras el paso 3 de «Pasos del dueño», el dueño copia su uid de la consola de Firebase (Authentication → Usuarios, tras entrar una vez con Google) y lo da aquí; el carril lo escribe en `rutas.ts` y en las reglas.
 - **Alternativa.** Reglas por correo (`request.auth.token.email == '<correo>'`) y un uid leído de la configuración del servicio: más flexible si el servicio pasa a un servidor, pero el correo queda escrito en el repositorio.
+
+**¿El servicio debe filtrar una respuesta en blanco al corregir una pregunta abierta (RECU-7.2)?** Respuesta: pendiente.
+
+- **Hallazgo.** `src/aplicacion/movil/hacer-corregir.ts` lee la `respuesta` con `textoDe`, que da `''` si no es texto, y la pasa a `corregirPregunta`: una respuesta vacía llega a la IA, que puede devolver un fallo que cuenta para el dominio. RECU-7.2 dice que una respuesta en blanco no se envía ni se corrige.
+- **Propuesta (recomendada).** Dejar el filtro en la app (que ya no envía respuestas en blanco) y que el servicio no haga nada más: una sola regla en un solo sitio.
+- **Alternativa.** El servicio devuelve un `error` sin llamar a la IA si la respuesta está en blanco: defensa doble, con un motivo nuevo en `rutas.ts`.
+
+**¿Qué pasa con el aviso de páginas sin texto si la IA falla después de añadir el documento?** Respuesta: pendiente.
+
+- **Hallazgo.** En `hacer-redactar.ts` (`prepararElDocumento` y `redactarEnElPc`), si el documento se añade con páginas sin texto pero la IA falla, el resultado de error no lleva `paginasSinTexto`; el reintento ya tiene el documento y devuelve `[]`, así que el aviso (MATE-1.7) se pierde. MOVI-9.9 solo prueba el caso con éxito.
+- **Propuesta (recomendada).** Darlo por perdido: el error ya dice `documentoEnElPc` y quien lo necesite lo ve al reabrir el material.
+- **Alternativa.** Añadir `paginasSinTexto` al resultado de error de redactar (cambia `ResultadoDeRedactarEnLaNube` y su spec).
+
+**¿Un fallo al publicar el material debe cambiar el resultado de una revisión ya aplicada?** Respuesta: pendiente.
+
+- **Hallazgo.** En `hacer-revisar.ts` con `servicio.ts` (`ejecutarHacedor`), si `publicarElMaterial()` lanza (sin red) después de aplicar y guardar la decisión, la petición queda en `error` con `ia_no_pudo`, aunque revisar no usa la IA; reintentar daría `pieza_no_encontrada`. MOVI-10.13 pide un solo resultado, que diga que I7 quedó aprobada.
+- **Propuesta (recomendada).** Que la publicación falle aparte del resultado: la revisión queda `hecha` y la publicación se reintenta en el siguiente `alCambiarElMaterial`.
+- **Alternativa.** Dejar el `error` actual y cambiar su motivo a uno propio (`publicacion_fallida`), con el texto que lo explique.
+
+**¿Se publica al móvil la rúbrica y el nivel que basta de las preguntas abiertas?** Respuesta: pendiente.
+
+- **Hallazgo.** `src/aplicacion/movil/publicar-material.ts` publica el contenido aprobado entero, también con `rubrica`, `referencia`, `ejemplos` y `nivel_que_basta` de las abiertas; `MaterialPublicado.contenido` no las declara. RECU-7.1: no se enseñan antes de responder. MOVI-3 corrige en el PC, así que el móvil no las necesita.
+- **Propuesta (recomendada).** Publicar solo el enunciado de las abiertas (quitar los cuatro campos y ajustar el tipo): la rúbrica no sale del PC.
+- **Alternativa.** Publicarlas, si la app va a corregir sin el PC alguna vez (cambia MOVI-3).

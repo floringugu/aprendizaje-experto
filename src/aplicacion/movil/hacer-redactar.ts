@@ -33,7 +33,7 @@ const TEXTO_LA_IA_FALLO =
 const textoSinDocumento = (documento: string): string =>
   `El PC no tiene «${documento}» y la petición no trae su PDF: vuelve a pedir el borrador.`;
 
-/** Lo que el resultado de un error dice del documento: la app lo lee para no volver a subir el PDF (MOVI-9.9). */
+/** Lo que el resultado de un error dice del documento: la app lo lee para no volver a subir el PDF (MOVI-9.8). */
 const EN_EL_PC = { documentoEnElPc: true } as const;
 const FUERA_DEL_PC = { documentoEnElPc: false } as const;
 
@@ -137,7 +137,7 @@ function pedidoDe(peticion: PeticionDeLaNube): Pedido {
  *    y llama a `anadirMaterial({dominio, nombre: documento, bytes})`.
  * 2. Un rechazo de `anadirMaterial` es un `error`: `documento_sin_texto` con `motivo` `sin_texto` (`MOTIVO_SIN_TEXTO`) y el texto de
  *    MATE-1.6; otro rechazo, `desenlaceDeUnRechazo`. El resultado de un error lleva `documentoEnElPc` (verdadero si el documento ya
- *    estaba o se añadió, aunque la IA fallara después: MOVI-9.9).
+ *    estaba o se añadió, aunque la IA fallara después: MOVI-9.8).
  * 3. Borra los trozos de la nube en un lote, también si algo falló.
  * 4. Redacta con `redactarBorrador({dominio, documento, desde, hasta})`: sus rechazos (MATE-2.21 por `hasta` o `desde`, la IA que no
  *    pudo, `sin_ia`) son un `error`; el de la IA, con `motivo` `ia_no_pudo`.

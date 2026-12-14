@@ -5,6 +5,7 @@ import {
   ESTADO_HECHA,
   ESTADO_PENDIENTE,
   MOTIVO_LA_IA_NO_PUDO,
+  MOTIVO_SIN_DOCUMENTO,
   MOTIVO_TIPO_DESCONOCIDO,
   TIPO_CORREGIR,
   TIPO_REDACTAR,
@@ -238,5 +239,26 @@ describe('crearServicioDelPc cola y casos límite', () => {
     expect(orden).toEqual(['Pregunta A1']);
     expect(reactiva.documentos.get(rutaDeUnaPeticion(UID_DEL_DUENO, 'p1'))?.['estado']).toBe(ESTADO_HECHA);
     expect(reactiva.documentos.get(rutaDeUnaPeticion(UID_DEL_DUENO, 'p2'))?.['estado']).toBe(ESTADO_PENDIENTE);
+  });
+
+  it('rehace una petición de redactar en_curso aunque ya no queden sus trozos (el servicio los borró antes de caerse)', async () => {
+    const { contexto } = contextoDePrueba({ parametros: () => PARAMETROS });
+    const reactiva = nubeEnMemoria({
+      [rutaDeUnaPeticion(UID_DEL_DUENO, 'p-redactar')]: {
+        tipo: TIPO_REDACTAR,
+        estado: ESTADO_EN_CURSO,
+        creada: 100,
+        campos: { dominio: DOMINIO, documento: 'apuntes.pdf', desde: 1, hasta: 1, trozos: 2, huella: 'x' },
+      },
+    });
+
+    const servicio = crearServicioDelPc(contexto.dependencias, reactiva.nube);
+    await servicio.arrancar();
+    await servicio.esperarAReposo();
+
+    const doc = reactiva.documentos.get(rutaDeUnaPeticion(UID_DEL_DUENO, 'p-redactar'));
+    expect(doc?.['estado']).toBe(ESTADO_CON_ERROR);
+    expect((doc?.['resultado'] as Record<string, unknown>)['motivo']).toBe(MOTIVO_SIN_DOCUMENTO);
+    await servicio.apagar();
   });
 });
