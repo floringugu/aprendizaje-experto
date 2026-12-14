@@ -3,7 +3,7 @@ fase: impl
 area: MOVI
 depende: [movil-base]
 toca: [movil/app.json, docs/tickets/movil-periciapp.md]
-estado: abierto
+estado: hecho
 ---
 # MOVI: la app del móvil se llama Periciapp, con el paquete `com.periciapp.app`
 

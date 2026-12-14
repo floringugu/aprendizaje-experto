@@ -1,14 +1,15 @@
 {
   "expo": {
-    "name": "Aprendizaje experto",
-    "slug": "aprendizaje-experto",
+    "name": "Periciapp",
+    "slug": "periciapp",
     "version": "0.0.0",
     "orientation": "portrait",
-    "scheme": "aprendizaje-experto",
+    "scheme": "periciapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "plugins": ["expo-router"],
     "experiments": { "typedRoutes": true },
+    "android": { "package": "com.periciapp.app" },
     "web": { "bundler": "metro", "output": "single" }
   }
 }
