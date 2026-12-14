@@ -68,16 +68,21 @@ const camposCorregir = (item: string) => ({
   respondida: '2026-12-13',
 });
 
+function entornoConAbiertas(ids: readonly string[]) {
+  const memoria = ficherosEnMemoria();
+  const contenido = guardarAbiertas(memoria, ids);
+  const orden: string[] = [];
+  const { contexto } = contextoDePrueba({
+    ficheros: memoria,
+    ia: iaDeCorreccion(orden),
+    parametros: () => PARAMETROS,
+  });
+  return { memoria, contenido, orden, contexto };
+}
+
 describe('crearServicioDelPc', () => {
   it('publica el material al arrancar y atiende las peticiones pendientes de más antigua a más nueva', async () => {
-    const memoria = ficherosEnMemoria();
-    const contenido = guardarAbiertas(memoria, ['A1', 'A2']);
-    const orden: string[] = [];
-    const { contexto } = contextoDePrueba({
-      ficheros: memoria,
-      ia: iaDeCorreccion(orden),
-      parametros: () => PARAMETROS,
-    });
+    const { contenido, orden, contexto } = entornoConAbiertas(['A1', 'A2']);
     const { nube, documentos } = nubeEnMemoria({
       [rutaDeUnaPeticion(UID_DEL_DUENO, 'p-nueva')]: {
         tipo: TIPO_CORREGIR,
@@ -104,14 +109,7 @@ describe('crearServicioDelPc', () => {
   });
 
   it('rehace las peticiones en_curso en el primer pase y no toca las hechas ni las que tienen error', async () => {
-    const memoria = ficherosEnMemoria();
-    guardarAbiertas(memoria, ['A1', 'A2', 'A3']);
-    const orden: string[] = [];
-    const { contexto } = contextoDePrueba({
-      ficheros: memoria,
-      ia: iaDeCorreccion(orden),
-      parametros: () => PARAMETROS,
-    });
+    const { orden, contexto } = entornoConAbiertas(['A1', 'A2', 'A3']);
     const { nube, documentos } = nubeEnMemoria({
       [rutaDeUnaPeticion(UID_DEL_DUENO, 'p-curso')]: {
         tipo: TIPO_CORREGIR,
