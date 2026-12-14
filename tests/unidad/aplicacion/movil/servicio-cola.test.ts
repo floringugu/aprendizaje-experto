@@ -293,10 +293,13 @@ describe('crearServicioDelPc cola y casos límite', () => {
     const reactiva = nubeEnMemoria();
     const nubeRota = { ...reactiva.nube, escribir: () => Promise.reject(new Error('sin red')) };
 
-    const servicio = crearServicioDelPc(contexto.dependencias, nubeRota);
+    const errores: unknown[] = [];
+    const servicio = crearServicioDelPc(contexto.dependencias, nubeRota, (error) => errores.push(error));
 
     await expect(servicio.arrancar()).rejects.toThrow('sin red');
+    // Parado: `alCambiarElMaterial` no publica ni informa de nada.
     await servicio.alCambiarElMaterial();
+    expect(errores).toEqual([]);
     expect(reactiva.oyentes).toHaveLength(0);
   });
 });

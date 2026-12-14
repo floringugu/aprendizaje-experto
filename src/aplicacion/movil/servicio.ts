@@ -45,6 +45,7 @@ export interface ServicioDelPc {
    * Publica el material (`publicarElMaterial`), hace las peticiones que esperaban y oye la cola (`Nube.oir`). Las peticiones las
    * ordena él con `compararPeticiones`: `Nube.listar` y `Nube.oir` no prometen ningún orden. El primer aviso de la cola rehace
    * también las `en_curso`, las que dejó a medias un servicio que se apagó (MOVI-2.5); los siguientes, solo las `pendiente`.
+   * Rechaza, y el servicio queda parado, si falla esa primera publicación.
    */
   arrancar(): Promise<void>;
   /** Deja de oír la cola y los trozos: lo que llegue después espera en la cola. */
@@ -95,9 +96,7 @@ function esAtendible(peticion: PeticionDeLaNube, incluirEnCurso: boolean): boole
 
 /** Encadena una tarea al final de la cadena en serie del servicio: cada petición se hace una tras otra. */
 function encolar(estado: EstadoDelServicio, tarea: () => Promise<void>): Promise<void> {
-  // Un fallo de la nube (sin red, permiso denegado) no rechaza la cadena: nadie espera a los `void encolar(...)` de los oyentes y
-  // sería un `unhandledRejection` que tira el proceso. Según dónde falle, la petición queda `pendiente` (al reclamar) o `en_curso`
-  // (al escribir el resultado), y el siguiente arranque la rehace (MOVI-2.5).
+  // Nadie espera el rechazo de los `void encolar(...)` de los oyentes: sería un `unhandledRejection` que tira el proceso.
   const protegida = async (): Promise<void> => {
     try {
       await tarea();
@@ -290,7 +289,9 @@ async function apagarServicio(estado: EstadoDelServicio): Promise<void> {
  *    `resultado` del desenlace. Una excepción del hacedor deja la petición en `error` con `motivo` `ia_no_pudo`, no tumba el servicio.
  * Una petición `hecha` o con `error` no se toca nunca.
  *
- * Un fallo de la nube al reclamar, escribir o publicar no tumba el servicio: se entrega a `alError` y la cadena sigue.
+ * Un fallo de la nube al reclamar o escribir una petición no tumba el servicio: se entrega a `alError` y siguen las demás. Según
+ * dónde falle, la petición queda `pendiente` (al reclamar) o `en_curso` (al escribir el resultado) y el siguiente arranque la rehace
+ * (MOVI-2.5). Lo mismo vale para publicar después de arrancar; la primera publicación, en cambio, hace rechazar `arrancar`.
  *
  * El contexto de los hacedores lleva una sola `crearRevisionDelMaterial`, que guarda en memoria el hueco de deshacer.
  */
