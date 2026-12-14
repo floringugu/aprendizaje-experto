@@ -43,11 +43,11 @@ import {
   prActual,
   prPorNumero,
   usarLaCuentaDeGitHubDeClaude,
-  transcriptsDelCarril,
   tokensDeLosHijos,
 } from './orquestador/procesos.ts';
+import { sesionDelCarril, usoDeAgy } from './orquestador/motor-agy.ts';
 import { queHacer } from './orquestador/reglas-de-parada.ts';
-import { faltasDeLaRevision, leerLaSesion, textoDeLaRevision } from './orquestador/revision.ts';
+import { faltasDeLaRevision, textoDeLaRevision } from './orquestador/revision.ts';
 import { politicaDeBateria } from './orquestador/seleccion.ts';
 import { instalarServicio } from './orquestador/servicio.ts';
 import {
@@ -218,7 +218,7 @@ function enSeco(): number {
   console.log(
     `En seco, con origin/main en ${commitDeOrigen(PRINCIPAL).slice(0, 7)}; batería: ${politicaDeBateria(leerBateria())}.`,
   );
-  console.log(textoEnSeco(plan, estado, { cuentas, ahora: new Date() }));
+  console.log(textoEnSeco(plan, estado, { cuentas, ahora: new Date(), usoAgy: usoDeAgy() }));
   return 0;
 }
 
@@ -253,7 +253,7 @@ function enSecoConPr(numero: number): number {
     return 1;
   }
   const cambios = cambiosDelPr(RAIZ, { base: RAMA_DE_ORIGEN, cabeza });
-  const sesion = leerLaSesion(transcriptsDelCarril(directorioDeWorktree(PRINCIPAL, carril)));
+  const sesion = sesionDelCarril(carpetaDelOrquestador(), carril, directorioDeWorktree(PRINCIPAL, carril));
   const faltas = pr.estado === 'abierto' ? faltasDeLaRevision(cambios, sesion) : [];
   const dudas = dudasDelCarril(directorioDeWorktree(PRINCIPAL, carril), carril);
   const base = { parada: 'sin-cambios', pr, fallo: undefined, dudas, faltas, esperado: false } as const;

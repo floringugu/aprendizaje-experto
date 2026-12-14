@@ -68,6 +68,8 @@ export interface Lanzamiento {
   readonly entorno: NodeJS.ProcessEnv;
   /** Donde se guarda el stream, cada evento con su hora delante. */
   readonly stream: string;
+  /** El programa que se lanza; «claude» si falta. «agy» es el motor de reserva (motor-agy.ts). */
+  readonly programa?: 'claude' | 'agy';
 }
 
 /**
@@ -82,7 +84,7 @@ export async function lanzarClaude(
 ): Promise<LecturaDelStream> {
   let vista = false;
   const argumentos = [...lanzamiento.argumentos, '--output-format', 'stream-json', '--verbose'];
-  await correrClaude(
+  await correrProceso(
     { ...lanzamiento, argumentos },
     {
       procesos,
@@ -97,7 +99,7 @@ export async function lanzarClaude(
   return leerStream(readFileSync(lanzamiento.stream, 'utf8'));
 }
 
-interface Corrida {
+export interface Corrida {
   /** Donde está el proceso mientras corre; sale al terminar, también si algo falla. */
   readonly procesos: Set<ChildProcess>;
   readonly alLeer: (linea: string) => void;
@@ -106,18 +108,19 @@ interface Corrida {
 }
 
 /**
- * Corre «claude» en el directorio del lanzamiento hasta que termina: cada línea de su salida va a su
- * stream con su hora delante y a `alLeer`; sus errores, a `<stream>.err`.
+ * Corre «claude» (o «agy», si el lanzamiento lo pide) en su directorio hasta que termina: cada línea de
+ * su salida va a su stream con su hora delante y a `alLeer`; sus errores, a `<stream>.err`. Es el único
+ * bucle de lectura: lanzarClaude y lanzarAgy no lo repiten.
  */
-async function correrClaude(
-  { directorio, argumentos, entorno, stream }: Lanzamiento,
+export async function correrProceso(
+  { directorio, argumentos, entorno, stream, programa = 'claude' }: Lanzamiento,
   { procesos, alLeer, topeMs }: Corrida,
 ): Promise<void> {
   const errores = openSync(`${stream}.err`, 'a');
   let proceso: ChildProcess | undefined;
   let tope: NodeJS.Timeout | undefined;
   try {
-    const lanzado = spawn('claude', [...argumentos], {
+    const lanzado = spawn(programa, [...argumentos], {
       cwd: directorio,
       env: entorno,
       stdio: ['ignore', 'pipe', errores],
@@ -126,7 +129,7 @@ async function correrClaude(
     procesos.add(lanzado);
     if (topeMs !== undefined) tope = setTimeout(() => lanzado.kill('SIGTERM'), topeMs);
     const final = once(lanzado, 'close').catch(() => undefined);
-    if (lanzado.stdout === null) throw new Error('claude se ha lanzado sin salida que leer.');
+    if (lanzado.stdout === null) throw new Error(`${programa} se ha lanzado sin salida que leer.`);
     for await (const linea of createInterface({ input: lanzado.stdout })) {
       appendFileSync(stream, `${new Date().toISOString()}\t${linea}\n`);
       alLeer(linea);
@@ -164,7 +167,7 @@ const TOPE_DE_LA_PREPARACION_MS = 15 * MINUTO;
  */
 export async function prepararConClaude(lanzamiento: Lanzamiento, procesos: Set<ChildProcess>): Promise<string> {
   const lineas: string[] = [];
-  await correrClaude(lanzamiento, {
+  await correrProceso(lanzamiento, {
     procesos,
     alLeer: (linea) => lineas.push(linea),
     topeMs: TOPE_DE_LA_PREPARACION_MS,

@@ -155,13 +155,13 @@ function itemDePlan(
 
 /** Un ítem con nombre que la persona respondió con estos intentos antes de la prueba (la última del plan). */
 export function intentosPrevios(mundo: Mundo, peticion: { item: string; previos: readonly Intento[] }): void {
-  const confianzaFinal = peticion.previos.at(-1)?.confianza ?? 0;
-  ultimoPlan(mundo).items.push(
-    itemDePlan(peticion.item, {
-      seguro: confianzaFinal >= CONFIANZA_SEGURA,
-      previos: [...peticion.previos],
-    }),
-  );
+  // Una exploración o una prepregunta no es intento del ítem: sin uno de práctica el objetivo no se domina y la prueba de
+  // retención no se acepta. El intento que se añade es de confianza baja, y es el último que ve la aplicación.
+  const previos: Intento[] = peticion.previos.some((previo) => previo.contexto === 'practica')
+    ? [...peticion.previos]
+    : [...peticion.previos, { contexto: 'practica', confianza: CONFIANZA_BAJA }];
+  const confianzaFinal = previos.at(-1)?.confianza ?? 0;
+  ultimoPlan(mundo).items.push(itemDePlan(peticion.item, { seguro: confianzaFinal >= CONFIANZA_SEGURA, previos }));
 }
 
 /** Un ítem con nombre, reservado de la prueba, que se responde en ella con esta confianza. */

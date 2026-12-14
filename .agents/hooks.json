@@ -1,0 +1,30 @@
+{
+  "arnes": {
+    "SessionStart": [
+      { "command": "node \"/home/florin/aprendizaje-experto/scripts/arnes/agy/adaptador.ts\" SessionStart" }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "command": "node \"/home/florin/aprendizaje-experto/scripts/arnes/agy/adaptador.ts\" PreToolUse",
+            "timeout": 900
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "command": "node \"/home/florin/aprendizaje-experto/scripts/arnes/agy/adaptador.ts\" PostToolUse",
+            "timeout": 180
+          }
+        ]
+      }
+    ],
+    "Stop": [{ "command": "node \"/home/florin/aprendizaje-experto/scripts/arnes/agy/adaptador.ts\" Stop" }]
+  }
+}

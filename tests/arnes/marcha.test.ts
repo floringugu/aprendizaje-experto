@@ -86,11 +86,14 @@ describe('argumentosDeLaSesion', () => {
     expect(peticion?.endsWith(frase)).toBe(true);
   });
 
-  it('la petición lleva las decisiones del dueño como dudas del ticket, no como una marca de parada', () => {
+  it('la petición lleva las decisiones del dueño como dudas del ticket y las tres pautas de ahorro de cuota', () => {
     expect(PETICION).toContain('duda en tu ticket');
     expect(PETICION).toContain('no preguntes');
     expect(PETICION).toContain('sin activar la fusión automática');
     expect(PETICION).not.toContain('DECISIÓN PENDIENTE');
+    expect(PETICION).toContain('prettier, tsc, eslint, knip');
+    expect(PETICION).toContain('fichero:línea');
+    expect(PETICION).toContain('agrupa lecturas y ediciones');
   });
 
   it.each(MODELOS)('pasa el modelo «%s» tal cual, también el de la escalada a Opus', (modelo) => {
