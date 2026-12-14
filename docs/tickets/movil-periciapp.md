@@ -3,7 +3,7 @@ fase: impl
 area: MOVI
 depende: [movil-base]
 toca: [movil/app.json, docs/tickets/movil-periciapp.md]
-estado: abierto
+estado: hecho
 ---
 # MOVI: la app del móvil se llama Periciapp, con el paquete `com.periciapp.app`
 
@@ -26,7 +26,7 @@ El 14-12-2026 el dueño eligió el proyecto de Firebase Periciapp (`periciapp-72
 
 ## Dudas
 
-**¿Cómo pasa `make check` este carril, si el hook niega `npm ci` dentro de `movil/`?** Respuesta: pendiente.
+**¿Cómo pasa `make check` este carril, si el hook niega `npm ci` dentro de `movil/`?** Respuesta (dueño, 14-12-2026): opción 1, la recomendada; cada carril instala su `movil/node_modules` con `npm ci --prefix movil` (`docs/tickets/arnes-plan-sin-qr.md:26`). Ejecutada sola en su Bash, el hook la dejó pasar y `make check` quedó en verde.
 
 - **Hallazgo.** `movil/app.json` ya lleva los cuatro valores y `git grep -n -i "aprendizaje experto" -- movil/` no encuentra nada (commit del carril). Pero `make check` falla en el paso «movil-tipos» porque `movil/` no tiene `node_modules`, y el hook de dependencias niega tanto `npm ci --prefix movil` como `cd movil && npm ci` (14-12-2026), aunque `CLAUDE.md` los da por buenos. Sin `make check` en verde, el hook de la entrega no deja subir la rama ni abrir el PR.
 - **Propuesta (recomendada).** El dueño ejecuta `npm ci --prefix movil` en este carril (o ajusta el hook para permitir `npm ci` dentro de `movil/`); el carril reanuda, pasa `make check`, abre el PR y pone `estado: hecho`.
