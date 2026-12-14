@@ -34,22 +34,16 @@ describe('ejecutarConEmulador', () => {
     expect(ejecutarConEmulador(raiz, 'aceptacion', { java: ordenFalsa(raiz, 'java', 0), firebase }).codigo).toBe(3);
   });
 
-  it('sin Java dice qué falta y no arranca el emulador', () => {
+  it.each([
+    ['sin Java', (raiz: string) => path.join(raiz, 'no-hay-java')],
+    ['con un Java que falla', (raiz: string) => ordenFalsa(raiz, 'java', 1)],
+  ])('%s dice qué falta y no arranca el emulador', (_caso, java) => {
     const raiz = directorioTemporal();
     const firebase = ordenFalsa(raiz, 'firebase', 0);
-    const resultado = ejecutarConEmulador(raiz, 'aceptacion', { java: path.join(raiz, 'no-hay-java'), firebase });
+    const resultado = ejecutarConEmulador(raiz, 'aceptacion', { java: java(raiz), firebase });
     expect(resultado.codigo).toBe(1);
     expect(resultado.mensaje).toMatch(/Falta Java/);
     expect(existsSync(`${firebase}.args`)).toBe(false);
-  });
-
-  it('un Java que falla cuenta como Java que falta', () => {
-    const raiz = directorioTemporal();
-    const resultado = ejecutarConEmulador(raiz, 'aceptacion', {
-      java: ordenFalsa(raiz, 'java', 1),
-      firebase: ordenFalsa(raiz, 'firebase', 0),
-    });
-    expect(resultado.mensaje).toMatch(/Falta Java/);
   });
 
   it('dice si no puede lanzar firebase-tools', () => {
