@@ -16,6 +16,10 @@ import type { CasosDeRevision, FuenteAbierta, PeticionPieza } from './revision-d
 import { textoDelHtml } from './texto-html.ts';
 import { paginasSinTexto, textoDelPdf } from './texto-pdf.ts';
 
+/** Las `causa` con las que `anadirMaterial` y `redactarBorrador` rechazan; el servicio del móvil las traduce a sus motivos. */
+export const CAUSA_DOCUMENTO_SIN_TEXTO = 'documento_sin_texto';
+export const CAUSA_SIN_IA = 'sin_ia';
+
 // Material del dominio y borradores que redacta una IA (MATE, plan §17.6). Nada de lo que está en el
 // borrador llega a una sesión: las sesiones solo leen `contenido/<dominio>.json` (MATE-6).
 
@@ -211,7 +215,7 @@ const MOTIVO_PAGINA_WEB_SIN_TEXTO = 'La página no tiene texto: no se ha añadid
 function aceptarSiHayTexto(paginas: readonly string[], motivo: string): Resultado<MaterialAnadido> {
   const sinTexto = paginasSinTexto(paginas);
   if (sinTexto.length === paginas.length) {
-    return rechazarPorCausa('documento_sin_texto', motivo);
+    return rechazarPorCausa(CAUSA_DOCUMENTO_SIN_TEXTO, motivo);
   }
   return aceptar({ paginasSinTexto: sinTexto });
 }
@@ -368,7 +372,7 @@ async function redactarConLaIa(
   }
   const ia = externos.leerIa();
   if (ia === undefined) {
-    return rechazarPorCausa('sin_ia', MOTIVO_SIN_IA);
+    return rechazarPorCausa(CAUSA_SIN_IA, MOTIVO_SIN_IA);
   }
   const paraLaIa = await peticionParaLaIa(externos, peticion, objetivo);
   if (!paraLaIa.ok) {

@@ -205,15 +205,15 @@ describe('cifrasDeLaCorreccion', () => {
       diferencia_maxima_nota_dudosa: { valor: 2 },
     };
     const { entorno } = prepararExamen(INICIO, parametros);
-    expect(cifrasDeLaCorreccion(entorno)).toStrictEqual({ pasadas: 5, diferenciaMaxima: 2 });
+    expect(cifrasDeLaCorreccion(entorno.dependencias)).toStrictEqual({ pasadas: 5, diferenciaMaxima: 2 });
     parametros['correcciones_por_pregunta_abierta'] = { valor: 7 };
     parametros['diferencia_maxima_nota_dudosa'] = { valor: 0 };
-    expect(cifrasDeLaCorreccion(entorno)).toStrictEqual({ pasadas: 7, diferenciaMaxima: 0 });
+    expect(cifrasDeLaCorreccion(entorno.dependencias)).toStrictEqual({ pasadas: 7, diferenciaMaxima: 0 });
   });
 
   it('@TARE-4.2 si falta una cifra, falla diciendo cuál', () => {
     const { entorno } = prepararExamen(INICIO, { correcciones_por_pregunta_abierta: { valor: 'tres' } });
-    expect(() => cifrasDeLaCorreccion(entorno)).toThrow('correcciones_por_pregunta_abierta');
+    expect(() => cifrasDeLaCorreccion(entorno.dependencias)).toThrow('correcciones_por_pregunta_abierta');
   });
 });
 

@@ -135,7 +135,7 @@ function tareaACorregir(tarea: TareaContenido, trabajo: string): AbiertaACorregi
 async function corregirConLaIa(entorno: Entorno, aCorregir: AbiertaACorregir): Promise<AbiertaCorregida | undefined> {
   const ia = entorno.dependencias.leerIaDeExamenes();
   // Las cifras se leen solo si hay IA, y en cada uso: un cambio en la configuración cuenta enseguida.
-  return ia === undefined ? undefined : corregirPregunta(ia, aCorregir, cifrasDeLaCorreccion(entorno));
+  return ia === undefined ? undefined : corregirPregunta(ia, aCorregir, cifrasDeLaCorreccion(entorno.dependencias));
 }
 
 /** La corrección que ve la persona; sin criterios si la IA no pudo corregir. No lleva nota en conjunto (TARE-1.10). */
