@@ -80,8 +80,11 @@ export type Accion =
 /** Lo que la marcha aplica: «fusionar» y «esperar» se resuelven antes, mirando otra vez. */
 export type AccionFinal = Exclude<Accion, { readonly tipo: 'fusionar' } | { readonly tipo: 'esperar' }>;
 
-/** Lo que se le dice al hijo cada vez que vuelve a su PR: la fusión automática no es cosa suya. */
-export const SIN_ACTIVAR_LA_FUSION = 'sin activar la fusión automática: la activa el orquestador';
+/**
+ * Lo que se le dice al hijo cada vez que vuelve a su PR: la fusión automática del PR del carril no
+ * es cosa suya. El PR de un ticket nuevo, que solo añade tickets, sí la activa él (CLAUDE.md).
+ */
+export const SIN_ACTIVAR_LA_FUSION = 'sin activar la fusión automática del PR del carril: la activa el orquestador';
 
 /** La frase con que vuelve al hijo una sesión que paró sin cambios y sin PR. */
 export const FRASE_SIN_PR =
