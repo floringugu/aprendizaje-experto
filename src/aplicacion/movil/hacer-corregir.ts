@@ -30,7 +30,7 @@ const textoDe = (campo: unknown): string => (typeof campo === 'string' ? campo :
  * un `ItemAbierto` del aprobado (`leerAprobado`). Corrige con `corregirPregunta(leerIaDeExamenes(), abiertaACorregir(item, respuesta), cifras)`
  * y las cifras de `cifrasDeLaCorreccion`, que se leen en cada petición.
  *
- * - `error` con `motivo` `respuesta_en_blanco` (`MOTIVO_RESPUESTA_EN_BLANCO`) y el texto de RECU-7.2 si la respuesta está en blanco: no se
+ * - `error` con `motivo` `respuesta_en_blanco` (`MOTIVO_RESPUESTA_EN_BLANCO`) y el texto de `EN_BLANCO` (RECU-7.2) si la respuesta está en blanco: no se
  *   llama a la IA.
  * - `hecha` con un `ResultadoDeCorregirEnLaNube`: la `CorreccionDeAbierta` de RECU (`correccionDeLaAbierta`), no el intento.
  * - `error` con `motivo` `ia_no_pudo` y el texto de RECU-7.8 («La IA no ha podido corregir el ítem X.») si no hay IA configurada o

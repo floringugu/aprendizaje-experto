@@ -36,7 +36,7 @@ Entrevista del orquestador con `/grill-tickets`, tras la revisión de `movil-pas
 ## Decisiones del dueño (14-12-2026)
 
 1. **El uid real llega con `movil-practica`; hasta entonces, `dueno-de-prueba`.** El uid en Firebase Authentication solo existe cuando el dueño entra una vez con Google desde la app, y eso llega con `movil-practica` (la app aún no tiene login y el paso 3, Google en Authentication, sigue sin activar). Hasta entonces, `firebase/firestore.rules` y `UID_DEL_DUENO` de `src/aplicacion/movil/rutas.ts` siguen con `dueno-de-prueba`.
-2. **Respuesta en blanco (RECU-7.2).** El servicio también la rechaza: `error` con `respuesta_en_blanco` y el texto de RECU-7.2, sin llamar a la IA.
+2. **Respuesta en blanco (RECU-7.2).** El servicio también la rechaza: `error` con `respuesta_en_blanco` y el texto de `EN_BLANCO` (RECU-7.2), sin llamar a la IA.
 3. **Aviso de páginas sin texto.** Tanto al añadir el documento como en el reintento sin trozos, avisa de las páginas sin texto del tramo pedido (en el reintento, leídas del texto guardado del documento); el resultado de error no cambia.
 4. **Fallo al publicar tras revisar.** La revisión queda `hecha`; el fallo va a `alError` y se reintenta al arrancar y en la siguiente revisión que cambie el aprobado.
 5. **Rúbrica al móvil.** Se publican la rúbrica (con el nivel que basta de cada criterio) y la respuesta de referencia de las preguntas abiertas; los `ejemplos` por nivel, no.
@@ -69,7 +69,7 @@ Respuesta del dueño del 11-12-2026 a la duda «¿Qué pasos hace el dueño en l
 - **Propuesta (recomendada).** Tras el paso 3 de «Pasos del dueño», el dueño copia su uid de la consola de Firebase (Authentication → Usuarios, tras entrar una vez con Google) y lo da aquí; el carril lo escribe en `rutas.ts` y en las reglas.
 - **Alternativa.** Reglas por correo (`request.auth.token.email == '<correo>'`) y un uid leído de la configuración del servicio: más flexible si el servicio pasa a un servidor, pero el correo queda escrito en el repositorio.
 
-**¿El servicio debe filtrar una respuesta en blanco al corregir una pregunta abierta (RECU-7.2)?** Respuesta (dueño, 14-12-2026): opción 1, delegada en el orquestador: el servicio también rechaza una respuesta en blanco: `hacerCorregir` devuelve `error` con el motivo nuevo `respuesta_en_blanco` (`MOTIVO_RESPUESTA_EN_BLANCO`, con el texto de RECU-7.2) sin llamar a la IA. Hecho en este PR.
+**¿El servicio debe filtrar una respuesta en blanco al corregir una pregunta abierta (RECU-7.2)?** Respuesta (dueño, 14-12-2026): opción 1, delegada en el orquestador: el servicio también rechaza una respuesta en blanco: `hacerCorregir` devuelve `error` con el motivo nuevo `respuesta_en_blanco` (`MOTIVO_RESPUESTA_EN_BLANCO`, con el texto de `EN_BLANCO`) sin llamar a la IA. Hecho en este PR.
 
 - **Hallazgo.** `src/aplicacion/movil/hacer-corregir.ts` lee la `respuesta` con `textoDe`, que da `''` si no es texto, y la pasa a `corregirPregunta`: una respuesta vacía llega a la IA, que puede devolver un fallo que cuenta para el dominio. RECU-7.2 dice que una respuesta en blanco no se envía ni se corrige.
 - **Propuesta (recomendada).** Dejar el filtro en la app (que ya no envía respuestas en blanco) y que el servicio no haga nada más: una sola regla en un solo sitio.
@@ -87,7 +87,7 @@ Respuesta del dueño del 11-12-2026 a la duda «¿Qué pasos hace el dueño en l
 - **Propuesta (recomendada).** Que la publicación falle aparte del resultado: la revisión queda `hecha` y la publicación se reintenta en el siguiente `alCambiarElMaterial`.
 - **Alternativa.** Dejar el `error` actual y cambiar su motivo a uno propio (`publicacion_fallida`), con el texto que lo explique.
 
-**¿Se publica al móvil la rúbrica y el nivel que basta de las preguntas abiertas?** Respuesta (dueño, 14-12-2026): opción 1, delegada en el orquestador: se publican la rúbrica (con el nivel que basta de cada criterio) y la respuesta de referencia; los `ejemplos` por nivel no. Hecho en este PR en `publicar-material.ts`. Falta declararlo en el tipo (ver «Dudas» más abajo, «¿Quién cambia `MaterialPublicado.contenido`…?»).
+**¿Se publica al móvil la rúbrica y el nivel que basta de las preguntas abiertas?** Respuesta (dueño, 14-12-2026): opción 1, delegada en el orquestador (lo decidido es publicarlas, que en esta duda es la «Alternativa»): se publican la rúbrica (con el nivel que basta de cada criterio) y la respuesta de referencia; los `ejemplos` por nivel no. Hecho en este PR en `publicar-material.ts`. Falta declararlo en el tipo (ver «Dudas» más abajo, «¿Quién cambia `MaterialPublicado.contenido`…?»).
 
 - **Hallazgo.** `src/aplicacion/movil/publicar-material.ts` publica el contenido aprobado entero, también con `rubrica`, `referencia`, `ejemplos` y `nivel_que_basta` de las abiertas; `MaterialPublicado.contenido` no las declara. RECU-7.1: no se enseñan antes de responder. MOVI-3 corrige en el PC, así que el móvil no las necesita.
 - **Propuesta (recomendada).** Publicar solo el enunciado de las abiertas (quitar los cuatro campos y ajustar el tipo): la rúbrica no sale del PC.
@@ -104,3 +104,9 @@ Respuesta del dueño del 11-12-2026 a la duda «¿Qué pasos hace el dueño en l
 - **Hallazgo.** Publicar la rúbrica y la referencia sin los `ejemplos` (decisión del 14-12-2026, punto 5) pide que `MaterialPublicado.contenido` (`src/aplicacion/movil/rutas.ts`) deje de ser un `ContenidoDominio` y declare las abiertas sin `ejemplos`, y quitar así el `as` de `publicar-material.ts` (parte de D-MOVI-32). Ese cambio de tipo rompe `tests/aceptacion/soporte/movil-nube.ts` (`documentoDelMaterial` y `materialDeLaNube` usan `MaterialPublicado['contenido']` como `ContenidoDominio`), y un carril impl no toca `tests/aceptacion/`. Por eso este PR deja el tipo como estaba, quita los `ejemplos` al publicar y mantiene el `as`.
 - **Propuesta (recomendada).** Un ticket de aceptación que adapte `tests/aceptacion/soporte/movil-nube.ts` al tipo nuevo, y después un impl que cambie el tipo y quite el `as`.
 - **Alternativa.** Dejar el tipo y el `as` como están y bajar la prioridad de D-MOVI-32.
+
+**¿Debe la app tener la rúbrica y la respuesta de referencia de las abiertas en el dispositivo antes de que la persona responda?** Respuesta: pendiente.
+
+- **Hallazgo** (`revisor-evidencia`, 14-12-2026). Este PR publica la rúbrica y la referencia de las preguntas abiertas en el material (`publicar-material.ts`, decisión 5). RECU-7.1 pide que la persona no vea la rúbrica ni la referencia hasta haber respondido. Ninguna regla de `features/movil.feature` pide que viajen como material: la corrección que devuelve el PC (`correccionDeLaAbierta`) ya lleva la referencia, los descriptores y `nivelQueBasta` después de responder. De MOVI-3 solo se apoya `nivel_que_basta`.
+- **Propuesta (recomendada).** Mantener lo decidido (publicarlas) y añadir en el ticket de la spec de MOVI un escenario de que la app no enseña la rúbrica ni la referencia antes de responder (RECU-7.1 en el móvil).
+- **Alternativa.** Publicar solo `nivel_que_basta` y quitar la referencia y los descriptores del material.
