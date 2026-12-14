@@ -11,12 +11,7 @@ import {
   responderAbiertaEnElMovil,
   resolverCorreccionEnElPc,
 } from '../soporte/movil-abiertas.ts';
-import {
-  apagarElServicio,
-  arrancarElServicio,
-  esperarAlServicioYRecoger,
-  peticionesDeCorregir,
-} from '../soporte/movil-nube.ts';
+import { dejarQueElServicioResuelva, esperarAlServicioYRecoger, peticionesDeCorregir } from '../soporte/movil-nube.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import {
   corregirConNiveles,
@@ -120,9 +115,7 @@ When(
     const actual = mundo();
     const app = await actual.listoAsincrono();
     sinRespuestaDeLaIa(actual);
-    const servicio = await arrancarElServicio(actual);
-    await servicio.esperarAReposo();
-    await apagarElServicio(actual);
+    await dejarQueElServicioResuelva(actual);
     await app.recogerResultados();
     actual.recuperacion.ultimaAbierta = item;
   },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then } from '@cucumber/cucumber';
 import { aprobadoEnDisco } from '../soporte/escenario-material.ts';
-import { apagarElServicio, arrancarElServicio } from '../soporte/movil-nube.ts';
+import { dejarQueElServicioResuelva } from '../soporte/movil-nube.ts';
 import { decidirRevisionEnElMovil } from '../soporte/movil-revisar.ts';
 import { mundo } from '../soporte/mundo.ts';
 
@@ -14,9 +14,7 @@ Given(
     actual.prepararAsincrono(async () => {
       await decidirRevisionEnElMovil(actual, { tipo: 'aprobar', pieza: item });
       actual.movil.clienteDelServicio.cortarTras(0);
-      const servicio = await arrancarElServicio(actual);
-      await servicio.esperarAReposo();
-      await apagarElServicio(actual);
+      await dejarQueElServicioResuelva(actual);
       actual.movil.clienteDelServicio.perderLoNoEnviadoYReconectar();
       actual.movil.servicio = undefined;
     });

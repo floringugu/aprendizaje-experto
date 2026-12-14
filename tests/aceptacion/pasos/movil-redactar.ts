@@ -51,8 +51,7 @@ defineParameterType({
 /** Cuántos trozos del PDF llegan a la nube en MOVI-9.4 antes de que se corte la conexión: solo una parte de ellos. */
 const TROZOS_SUBIDOS_ANTES_DEL_CORTE = 2;
 
-// El corte se declara antes de preparar porque lo hace la subida del `When` de pedir el borrador, que es el mismo de los demás
-// escenarios de MOVI-9 (decisión del dueño, 13-12-2026: se queda aquí, no en un `When`).
+// El corte se hace aquí porque el escenario no tiene un paso donde cortar (D-MOVI-9).
 Before({ tags: '@MOVI-9.4' }, function (this: Mundo) {
   this.preparar(() => {
     this.movil.clienteDelMovil.cortarTras(TROZOS_SUBIDOS_ANTES_DEL_CORTE);
