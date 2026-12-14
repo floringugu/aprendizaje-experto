@@ -94,7 +94,7 @@ Las dudas pendientes de `docs/tickets/specs-movil.md`, «## Dudas».
 
 ## Deuda pagada
 
-Ninguna todavía.
+- `D-MOVI-12` (`movil-servidor`, 14-12-2026): completados los comentarios de `PeticionDeLaNube` (`src/aplicacion/movil/rutas.ts`) y `pedirBorradorEnElMovil` (`src/aplicacion/movil/redactar.ts`) con los campos `trozos` y `huella` y los rechazos de MATE-2.21. También la parte de `src/` de `D-MOVI-25` (`huellaDelMaterial`) y `D-MOVI-26` (`compararPeticiones`).
 
 ## Mutación
 
