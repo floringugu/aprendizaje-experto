@@ -38,8 +38,18 @@ const GESTOR = /\b(npm|pnpm|yarn)\b/g;
 
 /** movil, ./movil o movil/, sin comillas o con un par de ellas: una comilla suelta no vale. */
 const DIRECTORIO_MOVIL = String.raw`(?:"(?:\.\/)?movil\/?"|'(?:\.\/)?movil\/?'|(?:\.\/)?movil\/?)`;
-const CD_A_MOVIL = new RegExp(String.raw`^cd\s+${DIRECTORIO_MOVIL}$`);
 const ES_MOVIL = new RegExp(`^${DIRECTORIO_MOVIL}$`);
+
+/** La ruta absoluta de movil/ del checkout, con o sin barra final y con un par de comillas o sin ellas. */
+function rutaAbsolutaDeMovil(checkout: string): string {
+  const ruta = path.join(checkout, 'movil').replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  return String.raw`(?:"${ruta}\/?"|'${ruta}\/?'|${ruta}\/?)`;
+}
+
+/** «cd» a movil/: relativo, o con la ruta absoluta de movil/ del checkout (la de otro carril no vale). */
+function cdAMovil(checkout: string): RegExp {
+  return new RegExp(String.raw`^cd\s+(?:${DIRECTORIO_MOVIL}|${rutaAbsolutaDeMovil(checkout)})$`);
+}
 
 /** El directorio de --prefix, --prefix=<dir> o -C <dir> de npm: dónde instala, sea cual sea el directorio actual. */
 const PREFIJO_DE_NPM = /(?:^|\s)(?:--prefix(?:=|\s+)|-C\s+)(\S+)/g;
@@ -73,8 +83,9 @@ const MOTIVO =
   'Propón la dependencia (tamaño, licencia y beneficio) y espera su aprobación. ' +
   'Ci, prune, dedupe y rebuild también rehacen el node_modules compartido de la carpeta principal: ' +
   'el npm ci tras una fusión lo ejecuta el dueño. ' +
-  'Solo dentro de movil/ se instala desde el carril, con npm (npm install --prefix movil <paquete> o ' +
-  'cd movil && npm install <paquete>): cada carril tiene el node_modules de movil/ para él.';
+  'Solo dentro de movil/ se instala desde el carril, con npm: pasan npm install --prefix movil <paquete>, ' +
+  'npm ci --prefix movil, cd movil && npm install <paquete> y cd <ruta absoluta de movil/ de este carril> && npm ci ' +
+  '(sin subshells ni otros directorios): cada carril tiene el node_modules de movil/ para él.';
 
 /**
  * Por qué se niega el comando, o undefined si no cambia dependencias o solo lo hace dentro de movil/.
@@ -84,6 +95,7 @@ export function motivoDeLasDependencias(comando: string, checkout: string): stri
   // 2>&1 y >&2 no separan órdenes.
   const limpio = comando.replace(/\d*>&(\d+|-)/g, ' ');
   const hayExcepcion = !ALTERA_EL_DIRECTORIO.test(sinTextos(limpio)) && !comillasDesbalanceadas(limpio);
+  const cdAMovilDelCheckout = cdAMovil(checkout);
   const movilListo = existsSync(path.join(checkout, 'movil', 'package.json'));
   // split con grupo de captura alterna orden y separador: los pares son órdenes, los impares, separadores.
   const partes = limpio.split(/(&&|\|\||[;|&\n])/);
@@ -97,18 +109,18 @@ export function motivoDeLasDependencias(comando: string, checkout: string): stri
     // Un cd que no va el primero de un pipeline corre en un subshell: no cambia el directorio.
     // Una comilla suelta en la orden delata que el separador cortó dentro de un texto: «echo "; cd movil" && …».
     const puedeEntrar = hayExcepcion && movilListo && separador !== '|' && !comillasDesbalanceadas(orden);
-    enMovil = directorioTrasLaOrden(orden, heredado, puedeEntrar);
+    enMovil = directorioTrasLaOrden(orden, heredado, cdAMovilDelCheckout.test(orden) ? puedeEntrar : undefined);
     if (niegaLaOrden(orden, enMovil, hayExcepcion)) return MOTIVO;
   }
   return undefined;
 }
 
 /**
- * Si la orden siguiente corre en movil/: «cd movil» entra y solo una orden conocida, que no cambia de directorio,
- * lo deja como estaba. Con cualquier otra (cd, builtin cd, eval, env -C, bash -c…), se da por perdido.
+ * Si la orden siguiente corre en movil/: «cd movil» entra (`entrada` dice si puede; undefined si la orden no es un
+ * cd a movil/) y solo una orden conocida, que no cambia de directorio, lo deja como estaba. Con cualquier otra (cd, builtin cd, eval, env -C, bash -c…), se da por perdido.
  */
-function directorioTrasLaOrden(orden: string, enMovil: boolean, puedeEntrar: boolean): boolean {
-  if (CD_A_MOVIL.test(orden)) return puedeEntrar;
+function directorioTrasLaOrden(orden: string, enMovil: boolean, entrada: boolean | undefined): boolean {
+  if (entrada !== undefined) return entrada;
   return enMovil && ORDEN_QUE_NO_CAMBIA_DE_DIRECTORIO.test(orden);
 }
 
