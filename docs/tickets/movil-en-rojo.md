@@ -3,7 +3,7 @@ fase: aceptacion
 area: MOVI
 depende: [movil-pasos]
 toca: [config/en-rojo/MOVI-*, docs/tickets/movil-en-rojo.md]
-estado: abierto
+estado: hecho
 ---
 # MOVI: la lista de escenarios en rojo, para que los tickets de impl vayan sacándolos uno a uno
 
