@@ -40,12 +40,17 @@ ESTATICOS := tipos lint formato duplicacion codigo-muerto capas unidad tickets
 MOVIL := movil-tipos movil-unidad
 # Lo que check-aceptacion pasa y make check no.
 SOLO_ACEPTACION := estado-aceptacion
+# Los pasos que corren los escenarios de Cucumber: los de MOVI-1 (las reglas de seguridad de la nube) usan el emulador de
+# Firestore, que scripts/arnes/emulador.ts arranca alrededor del paso (firebase emulators:exec, con FIRESTORE_EMULATOR_HOST)
+# y necesita Java; sin Java, el paso dice qué falta.
+CON_EMULADOR := aceptacion aceptacion-area estado-aceptacion
 
 # Ejecuta los pasos en orden y dice cuál falla.
 define ejecutar_pasos
 	@for paso in $(1); do \
 		printf '\n▶ %s\n' "$$paso"; \
-		npm run --silent "$$paso" || { printf '\n✗ Falla el paso «%s».\n' "$$paso"; exit 1; }; \
+		case " $(CON_EMULADOR) " in *" $$paso "*) lanzar="node scripts/arnes/emulador.ts";; *) lanzar="npm run --silent";; esac; \
+		$$lanzar "$$paso" || { printf '\n✗ Falla el paso «%s».\n' "$$paso"; exit 1; }; \
 	done; \
 	printf '\n✓ Todo en verde.\n'
 endef
