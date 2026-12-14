@@ -176,14 +176,14 @@ const errorDeRedactar = (motivo: string, texto: string, documentoEnElPc: boolean
   resultado: { motivo, texto, documentoEnElPc },
 });
 
-/** Las páginas sin texto de las `paginas` de un documento que caen en el tramo pedido (`desde` y `hasta`, contados desde 1; `undefined` es sin límite). */
-function paginasSinTextoDelTramo(paginas: readonly string[], { desde, hasta }: Pedido): readonly number[] {
-  return paginasSinTexto(paginas).filter((numero) => numero >= (desde ?? 1) && numero <= (hasta ?? Infinity));
+/** Las páginas `sinTexto` de un documento que caen en el tramo pedido (`desde` y `hasta`, contados desde 1; `undefined` es sin límite). */
+function paginasSinTextoDelTramo(sinTexto: readonly number[], { desde, hasta }: Pedido): readonly number[] {
+  return sinTexto.filter((numero) => numero >= (desde ?? 1) && numero <= (hasta ?? Infinity));
 }
 
 /**
- * Los pasos 1 y 2: deja el documento en el material del PC. Devuelve las páginas sin texto del tramo pedido (las de su texto guardado si
- * el documento ya estaba, así el reintento sigue avisando de ellas), o el desenlace de error que lo explica.
+ * Los pasos 1 y 2: deja el documento en el material del PC. Devuelve las páginas sin texto del tramo pedido (si el documento ya estaba, las de su texto
+ * guardado: así el reintento sigue avisando de ellas), o el desenlace de error que lo explica.
  */
 async function prepararElDocumento(
   contexto: ContextoDelServicio,
@@ -198,7 +198,8 @@ async function prepararElDocumento(
   }
   // @MOVI-9.6: si el PC ya tiene el documento, no se vuelve a añadir (volver a añadirlo vacía lo redactado, MATE-2.29).
   if (material.valor.includes(documento)) {
-    return paginasSinTextoDelTramo(textosDelMaterial(dependencias.ficheros, dominio).get(documento) ?? [], pedido);
+    const textos = textosDelMaterial(dependencias.ficheros, dominio).get(documento) ?? [];
+    return paginasSinTextoDelTramo(paginasSinTexto(textos), pedido);
   }
   // Sin trozos no hay PDF que añadir (`juntarLosTrozos` de cero trozos daría un PDF vacío, no su ausencia).
   const bytes = pedido.trozos === 0 ? undefined : juntarLosTrozos(trozos, pedido.id, pedido.trozos);
@@ -207,7 +208,7 @@ async function prepararElDocumento(
   }
   const anadido = await anadirMaterial(dependencias, { dominio, nombre: documento, bytes });
   if (anadido.ok) {
-    return anadido.valor.paginasSinTexto;
+    return paginasSinTextoDelTramo(anadido.valor.paginasSinTexto, pedido);
   }
   // @MOVI-9.5: ninguna página con texto es un motivo propio de la nube (`sin_texto`), con el texto de MATE-1.6.
   return anadido.causa === CAUSA_DOCUMENTO_SIN_TEXTO

@@ -225,6 +225,11 @@ describe('hacerRedactar con los trozos en la nube', () => {
     const resultado = resultadoDe((await hacerRedactar(prueba.contexto, redactar())).resultado);
 
     expect(resultado.paginasSinTexto).toEqual([2, 3]);
+    // Solo las del tramo pedido (el otro PDF de la prueba tiene las mismas páginas vacías).
+    const tramo = entornoConElPdf(pdfDe([2, 3]));
+    expect(
+      resultadoDe((await hacerRedactar(tramo.contexto, redactar(ID, { hasta: 2 }))).resultado).paginasSinTexto,
+    ).toEqual([2]);
   });
 
   it('@MOVI-9.5 si ninguna página tiene texto, error con motivo sin_texto y el texto de MATE-1.6, y la nube sin trozos', async () => {
@@ -345,15 +350,10 @@ describe('hacerRedactar de un documento que el PC ya tiene', () => {
   it('@MOVI-9.9 el reintento sin trozos avisa de las páginas sin texto del tramo pedido, no de las de fuera', async () => {
     const prueba = entornoConElPdf(pdfDe([2, 3]));
     await hacerRedactar(prueba.contexto, redactar());
+    const siguiente = () => contextoDePrueba({ ficheros: prueba.memoria, redactor: iaQueEntrega(ENTREGA).ia }).contexto;
     const reintento = async (extra: Record<string, unknown>) =>
-      resultadoDe(
-        (
-          await hacerRedactar(
-            contextoDePrueba({ ficheros: prueba.memoria, redactor: iaQueEntrega(ENTREGA).ia }).contexto,
-            redactar('p2', { trozos: 0, ...extra }),
-          )
-        ).resultado,
-      ).paginasSinTexto;
+      resultadoDe((await hacerRedactar(siguiente(), redactar('p2', { trozos: 0, ...extra }))).resultado)
+        .paginasSinTexto;
 
     expect(await reintento({ desde: 1, hasta: 3 })).toEqual([2, 3]);
     expect(await reintento({ desde: 1, hasta: 1 })).toEqual([]);

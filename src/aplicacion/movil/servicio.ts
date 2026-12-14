@@ -59,7 +59,6 @@ export interface ServicioDelPc {
 /** Estado mutable de una instancia del servicio: los oyentes activos, el último aviso de la cola y la cadena en serie. */
 interface EstadoDelServicio {
   readonly contexto: ContextoDelServicio;
-  readonly alError: (error: unknown) => void;
   readonly vigilantesDeTrozos: Map<string, () => void>;
   enMarcha: boolean;
   dejarDeOirCola: (() => void) | undefined;
@@ -101,7 +100,7 @@ function encolar(estado: EstadoDelServicio, tarea: () => Promise<void>): Promise
     try {
       await tarea();
     } catch (error) {
-      estado.alError(error);
+      estado.contexto.alError(error);
     }
   };
   const siguiente = estado.cadena.then(protegida);
@@ -233,7 +232,7 @@ async function procesarCola(estado: EstadoDelServicio, incluirEnCurso: boolean):
     try {
       await atenderPeticion(estado, peticion);
     } catch (error) {
-      estado.alError(error);
+      estado.contexto.alError(error);
     }
   }
 }
@@ -301,7 +300,6 @@ export function crearServicioDelPc(
   alError: (error: unknown) => void = () => undefined,
 ): ServicioDelPc {
   const estado: EstadoDelServicio = {
-    alError,
     contexto: {
       dependencias,
       nube,
