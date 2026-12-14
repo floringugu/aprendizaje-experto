@@ -36,14 +36,19 @@ const OPCION_CON_VALOR_SUELTO =
 
 const GESTOR = /\b(npm|pnpm|yarn)\b/g;
 
-/** movil, ./movil o movil/, sin comillas o con un par de ellas: una comilla suelta no vale. */
-const DIRECTORIO_MOVIL = String.raw`(?:"(?:\.\/)?movil\/?"|'(?:\.\/)?movil\/?'|(?:\.\/)?movil\/?)`;
+/** El cuerpo, sin comillas o con un par de ellas: una comilla suelta no vale. */
+function conComillasOpcionales(cuerpo: string): string {
+  return `(?:"${cuerpo}"|'${cuerpo}'|${cuerpo})`;
+}
+
+/** movil, ./movil o movil/, con comillas o sin ellas. */
+const DIRECTORIO_MOVIL = conComillasOpcionales(String.raw`(?:\.\/)?movil\/?`);
 const ES_MOVIL = new RegExp(`^${DIRECTORIO_MOVIL}$`);
 
 /** La ruta absoluta de movil/ del checkout, con o sin barra final y con un par de comillas o sin ellas. */
 function rutaAbsolutaDeMovil(checkout: string): string {
   const ruta = path.join(checkout, 'movil').replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-  return String.raw`(?:"${ruta}\/?"|'${ruta}\/?'|${ruta}\/?)`;
+  return conComillasOpcionales(`${ruta}\\/?`);
 }
 
 /** «cd» a movil/: relativo, o con la ruta absoluta de movil/ del checkout (la de otro carril no vale). */
@@ -89,7 +94,7 @@ const MOTIVO =
 
 /**
  * Por qué se niega el comando, o undefined si no cambia dependencias o solo lo hace dentro de movil/.
- * `checkout` es el del carril: «cd movil» solo vale si ya tiene su package.json (sin él, npm subiría al de la raíz).
+ * `checkout` es el del carril: «cd movil» (o el cd a su ruta absoluta) solo vale si ya tiene su package.json (sin él, npm subiría al de la raíz).
  */
 export function motivoDeLasDependencias(comando: string, checkout: string): string | undefined {
   // 2>&1 y >&2 no separan órdenes.
