@@ -107,6 +107,23 @@ jobs:
       # src/aplicacion/mate/texto-pdf.ts llama al pdftotext de Poppler, un programa del sistema (plan §0, «Texto
       # de un PDF»): sin él fallan los tests y los escenarios que leen un PDF.
       - run: sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+      # Los escenarios de MOVI-1 (las reglas de seguridad de la nube) corren contra el emulador de Firestore, que es un
+      # .jar y necesita Java: make check lo arranca con firebase emulators:exec (scripts/arnes/emulador.ts). El .jar va
+      # en la caché de Actions, con una clave que lleva la versión de firebase-tools de package-lock.json; sin caché, se
+      # baja con setup:emulators:firestore.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - id: firebase-tools
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/firebase-tools'].version")" >> "$GITHUB_OUTPUT"
+      - id: emulador
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: emulador-firestore-${{ runner.os }}-firebase-tools${{ steps.firebase-tools.outputs.version }}
+      - if: steps.emulador.outputs.cache-hit != 'true'
+        run: npx firebase setup:emulators:firestore
       # En un push a main GITHUB_HEAD_REF está vacío: queda la fase impl sin área en curso.
       - run: node scripts/arnes/ci.ts ajustes "$GITHUB_HEAD_REF"
       - run: make check

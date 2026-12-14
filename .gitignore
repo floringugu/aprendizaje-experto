@@ -6,3 +6,7 @@ reports/
 .claude/registro-contexto.jsonl
 # Lo baja el dueño de la consola de Firebase para el build de la app del móvil: no se commitea.
 movil/google-services.json
+
+# El registro que escribe el emulador de Firestore al arrancar make check (scripts/arnes/emulador.ts).
+firestore-debug.log
+ui-debug.log

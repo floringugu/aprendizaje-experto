@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: []
-toca: [.github/workflows/puerta.yml, Makefile, scripts/arnes/, tests/arnes/, docs/plan.md, docs/tickets/arnes-emulador-firestore.md]
-estado: abierto
+toca: [.github/workflows/puerta.yml, Makefile, scripts/arnes/, tests/arnes/, docs/plan.md, docs/tickets/arnes-emulador-firestore.md, .gitignore]
+estado: hecho
 ---
 # ARNES: la CI y `make check` arrancan el emulador de Firestore
 
@@ -21,3 +21,24 @@ El carril `movil-pasos` (PR #353) escribió los pasos de MOVI-1 contra el emulad
 
 1. Se abre este ticket del arnés; la CI instala Java y guarda el `.jar` en caché, y `make check` arranca el emulador.
 2. En el PC del dueño, Java 17 ya está instalado (`~/.bashrc.d/android.sh`). El carril que haga este ticket le da en un bloque `sh` la orden que descarga el `.jar`.
+
+## Pasos del dueño
+
+Baja el `.jar` del emulador de Firestore:
+
+```sh
+cd /home/florin/aprendizaje-experto && npx firebase setup:emulators:firestore
+```
+
+## Dudas
+
+### ¿Bajas el `.jar` y habilitas Node en el carril?
+
+El carril no tiene red ni `node`/`npx` en el PATH (mise no tiene node instalado en este entorno), así que no se han podido pasar prettier, tsc, eslint, knip, vitest ni `make check`. Además, `aceptacion` necesita el `.jar` en `~/.cache/firebase/emulators/`.
+
+Opciones:
+
+- A) Bajas el `.jar` con la orden de arriba y dejas node disponible para el carril; se reanuda, se pasa la comprobación y se abre el PR.
+- B) Revisas el código a mano y se abre el PR sin `make check` local (la CI lo comprobará).
+
+Respuesta (orquestador, 14-12-2026): el carril ya tiene node y red; el `.jar` se bajó solo con `firebase emulators:exec` y `make check` pasó con el emulador (724 escenarios en verde). Se sigue por A.
