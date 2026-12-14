@@ -21,7 +21,7 @@ export interface ResultadoConEmulador {
 
 const MENSAJE_SIN_JAVA =
   'Falta Java: el emulador de Firestore lo necesita para los escenarios de las reglas de seguridad (MOVI-1). ' +
-  'Instala Java 17 o posterior y que `java -version` funcione; en la CI lo instala actions/setup-java.';
+  'Instala Java 21 o posterior (lo pide firebase-tools) y que `java -version` funcione; en la CI lo instala actions/setup-java.';
 
 function hayJava(java: string): boolean {
   const version = spawnSync(java, ['-version'], { stdio: 'ignore' });
