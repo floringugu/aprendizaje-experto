@@ -52,6 +52,7 @@ describe('servicio-movil', () => {
     const { contexto } = contextoDePrueba();
     const { nube } = nubeEnMemoria();
     const errores: string[] = [];
+    let perdidas = 0;
     let alErrorCapturado: ((error: Error) => void) | undefined;
 
     const servicio = await iniciarServicioMovil({
@@ -66,10 +67,14 @@ describe('servicio-movil', () => {
       escribirError: (linea) => {
         errores.push(linea);
       },
+      alPerderLaCola: () => {
+        perdidas += 1;
+      },
     });
 
     alErrorCapturado?.(new Error('fallo de red'));
     expect(errores).toEqual(['Error oyendo Firestore: fallo de red']);
+    expect(perdidas).toBe(1);
     await servicio?.apagar();
   });
 

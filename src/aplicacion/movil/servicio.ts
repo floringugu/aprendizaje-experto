@@ -58,6 +58,7 @@ export interface ServicioDelPc {
 /** Estado mutable de una instancia del servicio: los oyentes activos, el último aviso de la cola y la cadena en serie. */
 interface EstadoDelServicio {
   readonly contexto: ContextoDelServicio;
+  readonly alError: (error: unknown) => void;
   readonly vigilantesDeTrozos: Map<string, () => void>;
   enMarcha: boolean;
   dejarDeOirCola: (() => void) | undefined;
@@ -94,7 +95,16 @@ function esAtendible(peticion: PeticionDeLaNube, incluirEnCurso: boolean): boole
 
 /** Encadena una tarea al final de la cadena en serie del servicio: cada petición se hace una tras otra. */
 function encolar(estado: EstadoDelServicio, tarea: () => Promise<void>): Promise<void> {
-  const siguiente = estado.cadena.then(tarea, tarea);
+  // Un fallo de la nube (sin red, permiso denegado) no rechaza la cadena: nadie espera a los `void encolar(...)` de los oyentes y
+  // sería un `unhandledRejection` que tira el proceso. La petición queda `en_curso` y el siguiente arranque la rehace (MOVI-2.5).
+  const protegida = async (): Promise<void> => {
+    try {
+      await tarea();
+    } catch (error) {
+      estado.alError(error);
+    }
+  };
+  const siguiente = estado.cadena.then(protegida);
   estado.cadena = siguiente;
   return siguiente;
 }
@@ -268,10 +278,17 @@ async function apagarServicio(estado: EstadoDelServicio): Promise<void> {
  *    `resultado` del desenlace. Una excepción del hacedor deja la petición en `error` con `motivo` `ia_no_pudo`, no tumba el servicio.
  * Una petición `hecha` o con `error` no se toca nunca.
  *
+ * Un fallo de la nube al reclamar, escribir o publicar no tumba el servicio: se entrega a `alError` y la cadena sigue.
+ *
  * El contexto de los hacedores lleva una sola `crearRevisionDelMaterial`, que guarda en memoria el hueco de deshacer.
  */
-export function crearServicioDelPc(dependencias: Dependencias, nube: Nube): ServicioDelPc {
+export function crearServicioDelPc(
+  dependencias: Dependencias,
+  nube: Nube,
+  alError: (error: unknown) => void = () => undefined,
+): ServicioDelPc {
   const estado: EstadoDelServicio = {
+    alError,
     contexto: {
       dependencias,
       nube,

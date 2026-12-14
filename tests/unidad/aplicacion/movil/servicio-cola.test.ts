@@ -261,4 +261,23 @@ describe('crearServicioDelPc cola y casos límite', () => {
     expect((doc?.['resultado'] as Record<string, unknown>)['motivo']).toBe(MOTIVO_SIN_DOCUMENTO);
     await servicio.apagar();
   });
+
+  it('un fallo de la nube al escribir el resultado no rechaza la cadena ni tumba el servicio: va a alError', async () => {
+    const { contexto } = entornoConAbiertas(['A1']);
+    const reactiva = nubeEnMemoria({
+      [rutaDeUnaPeticion(UID_DEL_DUENO, 'p-sin-red')]: docCorregir('A1', ESTADO_PENDIENTE, 100),
+    });
+    const nubeRota = { ...reactiva.nube, escribir: () => Promise.reject(new Error('sin red')) };
+    const errores: unknown[] = [];
+
+    const servicio = crearServicioDelPc(contexto.dependencias, nubeRota, (error) => errores.push(error));
+    await servicio.arrancar();
+    await servicio.esperarAReposo();
+
+    expect(errores.length).toBeGreaterThan(0);
+    expect((errores[0] as Error).message).toBe('sin red');
+    // Reclamada pero sin resultado: el siguiente arranque la rehace (MOVI-2.5).
+    expect(reactiva.documentos.get(rutaDeUnaPeticion(UID_DEL_DUENO, 'p-sin-red'))?.['estado']).toBe(ESTADO_EN_CURSO);
+    await servicio.apagar();
+  });
 });

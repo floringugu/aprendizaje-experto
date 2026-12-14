@@ -33,8 +33,6 @@ export async function publicarElMaterial(contexto: Pick<ContextoDelServicio, 'de
   }
 }
 
-/** Dónde guarda MATE el contenido aprobado de un dominio (`mesa-guardada.ts` no lo exporta). */
-
 /**
  * Lo que se publica de un dominio, o `undefined` si no se publica. `leerAprobado` da un contenido vacío si no hay fichero, y un
  * dominio sin aprobar no tiene que aparecer en el móvil, así que primero se mira si el fichero existe.

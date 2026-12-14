@@ -86,3 +86,9 @@ Respuesta del dueño del 11-12-2026 a la duda «¿Qué pasos hace el dueño en l
 - **Hallazgo.** `src/aplicacion/movil/publicar-material.ts` publica el contenido aprobado entero, también con `rubrica`, `referencia`, `ejemplos` y `nivel_que_basta` de las abiertas; `MaterialPublicado.contenido` no las declara. RECU-7.1: no se enseñan antes de responder. MOVI-3 corrige en el PC, así que el móvil no las necesita.
 - **Propuesta (recomendada).** Publicar solo el enunciado de las abiertas (quitar los cuatro campos y ajustar el tipo): la rúbrica no sale del PC.
 - **Alternativa.** Publicarlas, si la app va a corregir sin el PC alguna vez (cambia MOVI-3).
+
+**¿Quién llama a `alCambiarElMaterial` cuando el dueño aprueba desde la web del PC (MOVI-5.10)?** Respuesta: pendiente.
+
+- **Hallazgo.** `ServicioDelPc.alCambiarElMaterial` no tiene ningún llamador de producción: solo lo usan tests. El servicio (`src/interfaz/servicio-movil.ts`) y la web del PC son procesos distintos, así que aprobar en la web no publica nada en la nube hasta el siguiente arranque o una petición `revisar`.
+- **Propuesta (recomendada).** El servicio vigila `contenido/` con `fs.watch` y publica solo cuando cambia el aprobado; es un ticket aparte, con su spec.
+- **Alternativa.** Dejarlo sin cablear, anotarlo en MOVI-5.10 y quitar el método del puerto hasta que haya llamador.

@@ -3,7 +3,14 @@ import { contextoDeLaCita, type TextosDelMaterial } from '../../dominio/mate/cit
 import type { Resultado } from '../comun/resultado.ts';
 import { rechazarPorCausa } from '../comun/resultado.ts';
 import { textosDelMaterial } from '../mate/material-guardado.ts';
-import { anadirMaterial, listarMaterial, redactarBorrador, type BorradorRedactado } from '../mate/material.ts';
+import {
+  anadirMaterial,
+  CAUSA_DOCUMENTO_SIN_TEXTO,
+  CAUSA_SIN_IA,
+  listarMaterial,
+  redactarBorrador,
+  type BorradorRedactado,
+} from '../mate/material.ts';
 import { leerMesa } from '../mate/mesa-guardada.ts';
 import { pendientesDelBorrador, type BorradorDominio } from '../mate/mesa.ts';
 import { estadoDeLaRevision } from './estado-de-la-revision.ts';
@@ -21,11 +28,6 @@ import {
   UID_DEL_DUENO,
   type PeticionDeLaNube,
 } from './rutas.ts';
-
-/** La `causa` con la que MATE rechaza redactar sin IA configurada; el hacedor la cuenta como «la IA no pudo» (`ia_no_pudo`). */
-const CAUSA_SIN_IA = 'sin_ia';
-/** La `causa` con la que MATE rechaza añadir un documento en el que ninguna página tiene texto (MATE-1.6). */
-const CAUSA_DOCUMENTO_SIN_TEXTO = 'documento_sin_texto';
 
 /** Lo que dice la persona cuando la IA falló al redactar sin decir por qué (rechazó la promesa: sin sesión, sin red). */
 const TEXTO_LA_IA_FALLO =

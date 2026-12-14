@@ -16,6 +16,8 @@ export interface ArranqueDelServicio {
   readonly crearDependencias?: (entorno: NodeJS.ProcessEnv) => Promise<Dependencias>;
   readonly escribirSalida?: (linea: string) => void;
   readonly escribirError?: (linea: string) => void;
+  /** Se llama tras un error de la suscripción a la cola: Firestore la cancela y el servicio ya no oiría nada. */
+  readonly alPerderLaCola?: () => void;
 }
 
 /**
@@ -33,12 +35,15 @@ export async function iniciarServicioMovil(opciones: ArranqueDelServicio): Promi
   const abrir = opciones.abrirNube ?? abrirNubeDeFirestore;
   const nube = abrir(rutaClave, (error) => {
     escribirError(`Error oyendo Firestore: ${error.message}`);
+    opciones.alPerderLaCola?.();
   });
   const crearDependencias =
     opciones.crearDependencias ??
     ((entorno) => componerDependenciasEnPc({ carpeta: carpetaDeDatos(entorno), direccion: '' }));
   const dependencias = await crearDependencias(opciones.entorno);
-  const servicio = crearServicioDelPc(dependencias, nube);
+  const servicio = crearServicioDelPc(dependencias, nube, (error) => {
+    escribirError(`Error atendiendo la cola: ${error instanceof Error ? error.message : String(error)}`);
+  });
   await servicio.arrancar();
   const escribirSalida = opciones.escribirSalida ?? ((linea) => process.stdout.write(`${linea}\n`));
   escribirSalida(`Servicio del móvil en marcha (clave: ${rutaClave}).`);
@@ -48,16 +53,27 @@ export async function iniciarServicioMovil(opciones: ArranqueDelServicio): Promi
 const ejecutadoDirectamente = process.argv[1] !== undefined && path.resolve(process.argv[1]) === import.meta.filename;
 
 if (ejecutadoDirectamente) {
-  const servicio = await iniciarServicioMovil({ entorno: process.env });
-  if (servicio === undefined) {
+  const marcha: { servicio?: ServicioDelPc | undefined } = {};
+  const parar = (codigo: number): void => {
+    void (marcha.servicio?.apagar() ?? Promise.resolve()).finally(() => {
+      process.exit(codigo);
+    });
+  };
+  // Sin la suscripción el servicio sigue vivo pero sordo: mejor que se pare con un código de error y lo reinicie quien lo lanzó.
+  marcha.servicio = await iniciarServicioMovil({
+    entorno: process.env,
+    alPerderLaCola: () => {
+      parar(1);
+    },
+  });
+  if (marcha.servicio === undefined) {
     process.exitCode = 1;
   } else {
-    const parar = (): void => {
-      void servicio.apagar().finally(() => {
-        process.exit(0);
-      });
-    };
-    process.once('SIGINT', parar);
-    process.once('SIGTERM', parar);
+    process.once('SIGINT', () => {
+      parar(0);
+    });
+    process.once('SIGTERM', () => {
+      parar(0);
+    });
   }
 }

@@ -62,6 +62,10 @@ export const MOTIVO_TIPO_DESCONOCIDO = 'tipo_desconocido';
 export const MOTIVO_SIN_TEXTO = 'sin_texto';
 export const MOTIVO_SIN_DOCUMENTO = 'sin_documento';
 export const MOTIVO_PIEZA_YA_NO_ESTA = 'pieza_no_encontrada';
+/** Una decisión de revisar que no es una de las cuatro, o que no dice sobre qué pieza. */
+export const MOTIVO_DECISION = 'decision';
+/** El de un rechazo que no trae ni `causa` ni `campo`. */
+export const MOTIVO_POR_DEFECTO = 'rechazada';
 
 export const UID_DEL_DUENO = 'dueno-de-prueba';
 

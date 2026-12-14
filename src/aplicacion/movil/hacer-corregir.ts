@@ -1,11 +1,10 @@
 import { dominioValido } from '../comun/dominio-valido.ts';
 import { esAbierto, type ItemAbierto } from '../comun/contenido.ts';
 import { leerAprobado } from '../mate/mesa-guardada.ts';
-import { abiertaACorregir, correccionDeLaAbierta } from '../recu/preguntas-abiertas.ts';
+import { abiertaACorregir, correccionDeLaAbierta, NO_SE_HA_PODIDO_CORREGIR } from '../recu/preguntas-abiertas.ts';
 import { cifrasDeLaCorreccion, corregirPregunta } from '../tare/corregir-examen.ts';
 import { desenlaceDeUnRechazo, type ContextoDelServicio, type Desenlace } from './hacedores.ts';
 import type { ResultadoDeCorregirEnLaNube } from './resultados.ts';
-import { NO_SE_HA_PODIDO_CORREGIR } from '../recu/preguntas-abiertas.ts';
 import { MOTIVO_LA_IA_NO_PUDO, MOTIVO_PIEZA_YA_NO_ESTA, type PeticionDeLaNube } from './rutas.ts';
 
 const NO_ES_UNA_ABIERTA = (item: string): string => `El ítem ${item} no existe o no es una pregunta abierta.`;

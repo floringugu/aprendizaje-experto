@@ -6,10 +6,8 @@ import type { CasosDeRevision } from '../mate/revision-del-material.ts';
 import { estadoDeLaRevision } from './estado-de-la-revision.ts';
 import { desenlaceDeUnRechazo, type ContextoDelServicio, type Desenlace } from './hacedores.ts';
 import type { ResultadoDeRevisarEnLaNube } from './resultados.ts';
-import type { PeticionDeLaNube } from './rutas.ts';
+import { MOTIVO_DECISION, type PeticionDeLaNube } from './rutas.ts';
 
-/** El `motivo` de una decisión que no es una de las cuatro, o que no dice sobre qué pieza (no está en `rutas.ts`: solo lo usa este hacedor). */
-const MOTIVO_DECISION = 'decision';
 const TEXTO_DE_LA_DECISION =
   'La decisión no es una de las que se pueden aplicar: aprobar, descartar, corregir o deshacer una pieza.';
 
@@ -112,7 +110,7 @@ function aplicarLaDecision(contexto: ContextoDelServicio, campos: PeticionDeLaNu
     return { estado: 'error', resultado: { motivo: MOTIVO_DECISION, texto: TEXTO_DE_LA_DECISION } };
   }
   const dominio = textoDe(campos['dominio']);
-  const aplicada = ejecutar(contexto.revision, { decision, dominio, pieza, corregida: campos['corregida'] });
+  const aplicada = aplicarEnMate(contexto.revision, { decision, dominio, pieza, corregida: campos['corregida'] });
   if (!aplicada.ok) {
     return desenlaceDeUnRechazo(aplicada);
   }
@@ -126,7 +124,10 @@ function aplicarLaDecision(contexto: ContextoDelServicio, campos: PeticionDeLaNu
   return { estado: 'hecha', resultado };
 }
 
-function ejecutar(revision: CasosDeRevision, { decision, dominio, pieza, corregida }: DecisionPedida): Resultado<null> {
+function aplicarEnMate(
+  revision: CasosDeRevision,
+  { decision, dominio, pieza, corregida }: DecisionPedida,
+): Resultado<null> {
   switch (decision) {
     case 'aprobar':
       return revision.aprobarPieza({ dominio, pieza });

@@ -3,7 +3,7 @@ import type { Resultado } from '../comun/resultado.ts';
 import type { CasosDeRevision } from '../mate/revision-del-material.ts';
 import type { Nube } from './nube.ts';
 import type { ResultadoConRechazo } from './resultados.ts';
-import type { PeticionDeLaNube } from './rutas.ts';
+import { MOTIVO_POR_DEFECTO, type PeticionDeLaNube } from './rutas.ts';
 
 // Lo que comparten los hacedores del servicio del PC (`hacer-corregir.ts`, `hacer-redactar.ts`, `hacer-revisar.ts`): cada uno
 // hace un tipo de petición y devuelve cómo acabó; escribirlo en la nube lo hace el servicio, siempre igual.
@@ -26,9 +26,6 @@ export interface Desenlace {
 
 /** Hace una petición ya reclamada. No lanza por lo que pueda salir mal con la IA o con los ficheros: lo devuelve como `error`. */
 export type Hacedor = (contexto: ContextoDelServicio, peticion: PeticionDeLaNube) => Promise<Desenlace>;
-
-/** El `motivo` de un rechazo que no trae ni `causa` ni `campo`. */
-const MOTIVO_POR_DEFECTO = 'rechazada';
 
 /**
  * El desenlace `error` de un rechazo de los casos de MATE o de RECU: `motivo` es su `causa` o, si no la tiene, su `campo`; `texto` es
