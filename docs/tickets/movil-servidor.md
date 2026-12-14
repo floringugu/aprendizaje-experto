@@ -63,32 +63,38 @@ Respuesta del dueño del 11-12-2026 a la duda «¿Qué pasos hace el dueño en l
 - **Propuesta (recomendada).** Tras el paso 3 de «Pasos del dueño», el dueño copia su uid de la consola de Firebase (Authentication → Usuarios, tras entrar una vez con Google) y lo da aquí; el carril lo escribe en `rutas.ts` y en las reglas.
 - **Alternativa.** Reglas por correo (`request.auth.token.email == '<correo>'`) y un uid leído de la configuración del servicio: más flexible si el servicio pasa a un servidor, pero el correo queda escrito en el repositorio.
 
-**¿El servicio debe filtrar una respuesta en blanco al corregir una pregunta abierta (RECU-7.2)?** Respuesta: pendiente.
+**¿El servicio debe filtrar una respuesta en blanco al corregir una pregunta abierta (RECU-7.2)?** Respuesta (dueño, 14-12-2026): opción 1, delegada en el orquestador: el servicio también rechaza una respuesta en blanco: `hacerCorregir` devuelve `error` con el motivo nuevo `respuesta_en_blanco` (`MOTIVO_RESPUESTA_EN_BLANCO`, con el texto de RECU-7.2) sin llamar a la IA. Hecho en este PR.
 
 - **Hallazgo.** `src/aplicacion/movil/hacer-corregir.ts` lee la `respuesta` con `textoDe`, que da `''` si no es texto, y la pasa a `corregirPregunta`: una respuesta vacía llega a la IA, que puede devolver un fallo que cuenta para el dominio. RECU-7.2 dice que una respuesta en blanco no se envía ni se corrige.
 - **Propuesta (recomendada).** Dejar el filtro en la app (que ya no envía respuestas en blanco) y que el servicio no haga nada más: una sola regla en un solo sitio.
 - **Alternativa.** El servicio devuelve un `error` sin llamar a la IA si la respuesta está en blanco: defensa doble, con un motivo nuevo en `rutas.ts`.
 
-**¿Qué pasa con el aviso de páginas sin texto si la IA falla después de añadir el documento?** Respuesta: pendiente.
+**¿Qué pasa con el aviso de páginas sin texto si la IA falla después de añadir el documento?** Respuesta (dueño, 14-12-2026): opción 1, delegada en el orquestador: el reintento sin trozos, con el documento ya en el PC, avisa de las páginas sin texto del tramo pedido (las lee de su texto guardado). El resultado de error no cambia ni `ResultadoDeRedactarEnLaNube` ni su spec. Hecho en este PR.
 
 - **Hallazgo.** En `hacer-redactar.ts` (`prepararElDocumento` y `redactarEnElPc`), si el documento se añade con páginas sin texto pero la IA falla, el resultado de error no lleva `paginasSinTexto`; el reintento ya tiene el documento y devuelve `[]`, así que el aviso (MATE-1.7) se pierde. MOVI-9.9 solo prueba el caso con éxito.
 - **Propuesta (recomendada).** Darlo por perdido: el error ya dice `documentoEnElPc` y quien lo necesite lo ve al reabrir el material.
 - **Alternativa.** Añadir `paginasSinTexto` al resultado de error de redactar (cambia `ResultadoDeRedactarEnLaNube` y su spec).
 
-**¿Un fallo al publicar el material debe cambiar el resultado de una revisión ya aplicada?** Respuesta: pendiente.
+**¿Un fallo al publicar el material debe cambiar el resultado de una revisión ya aplicada?** Respuesta (dueño, 14-12-2026): opción 1, delegada en el orquestador: no: la revisión queda `hecha` y el fallo de publicar va a `alError` (`ContextoDelServicio.alError`); se reintenta al arrancar (compara la huella) y en la siguiente revisión que cambie el aprobado. Hecho en este PR.
 
 - **Hallazgo.** En `hacer-revisar.ts` con `servicio.ts` (`ejecutarHacedor`), si `publicarElMaterial()` lanza (sin red) después de aplicar y guardar la decisión, la petición queda en `error` con `ia_no_pudo`, aunque revisar no usa la IA; reintentar daría `pieza_no_encontrada`. MOVI-10.13 pide un solo resultado, que diga que I7 quedó aprobada.
 - **Propuesta (recomendada).** Que la publicación falle aparte del resultado: la revisión queda `hecha` y la publicación se reintenta en el siguiente `alCambiarElMaterial`.
 - **Alternativa.** Dejar el `error` actual y cambiar su motivo a uno propio (`publicacion_fallida`), con el texto que lo explique.
 
-**¿Se publica al móvil la rúbrica y el nivel que basta de las preguntas abiertas?** Respuesta: pendiente.
+**¿Se publica al móvil la rúbrica y el nivel que basta de las preguntas abiertas?** Respuesta (dueño, 14-12-2026): opción 1, delegada en el orquestador: se publican la rúbrica (con el nivel que basta de cada criterio) y la respuesta de referencia; los `ejemplos` por nivel no. Hecho en este PR en `publicar-material.ts`. Falta declararlo en el tipo (ver «Dudas» más abajo, «¿Quién cambia `MaterialPublicado.contenido`…?»).
 
 - **Hallazgo.** `src/aplicacion/movil/publicar-material.ts` publica el contenido aprobado entero, también con `rubrica`, `referencia`, `ejemplos` y `nivel_que_basta` de las abiertas; `MaterialPublicado.contenido` no las declara. RECU-7.1: no se enseñan antes de responder. MOVI-3 corrige en el PC, así que el móvil no las necesita.
 - **Propuesta (recomendada).** Publicar solo el enunciado de las abiertas (quitar los cuatro campos y ajustar el tipo): la rúbrica no sale del PC.
 - **Alternativa.** Publicarlas, si la app va a corregir sin el PC alguna vez (cambia MOVI-3).
 
-**¿Quién llama a `alCambiarElMaterial` cuando el dueño aprueba desde la web del PC (MOVI-5.10)?** Respuesta: pendiente.
+**¿Quién llama a `alCambiarElMaterial` cuando el dueño aprueba desde la web del PC (MOVI-5.10)?** Respuesta (dueño, 14-12-2026): opción 1, delegada en el orquestador: no se implementa aquí; va a un ticket aparte con su spec (ver «Decisiones del dueño (14-12-2026)», punto 6). MOVI-5.10 sigue en `config/en-rojo/`.
 
 - **Hallazgo.** `ServicioDelPc.alCambiarElMaterial` no tiene ningún llamador de producción: solo lo usan tests. El servicio (`src/interfaz/servicio-movil.ts`) y la web del PC son procesos distintos, así que aprobar en la web no publica nada en la nube hasta el siguiente arranque o una petición `revisar`.
 - **Propuesta (recomendada).** El servicio vigila `contenido/` con `fs.watch` y publica solo cuando cambia el aprobado; es un ticket aparte, con su spec.
 - **Alternativa.** Dejarlo sin cablear, anotarlo en MOVI-5.10 y quitar el método del puerto hasta que haya llamador.
+
+**¿Quién cambia `MaterialPublicado.contenido` a un tipo que declare las abiertas sin `ejemplos`?** Respuesta: pendiente.
+
+- **Hallazgo.** Publicar la rúbrica y la referencia sin los `ejemplos` (decisión del 14-12-2026, punto 5) pide que `MaterialPublicado.contenido` (`src/aplicacion/movil/rutas.ts`) deje de ser un `ContenidoDominio` y declare las abiertas sin `ejemplos`, y quitar así el `as` de `publicar-material.ts` (parte de D-MOVI-32). Ese cambio de tipo rompe `tests/aceptacion/soporte/movil-nube.ts` (`documentoDelMaterial` y `materialDeLaNube` usan `MaterialPublicado['contenido']` como `ContenidoDominio`), y un carril impl no toca `tests/aceptacion/`. Por eso este PR deja el tipo como estaba, quita los `ejemplos` al publicar y mantiene el `as`.
+- **Propuesta (recomendada).** Un ticket de aceptación que adapte `tests/aceptacion/soporte/movil-nube.ts` al tipo nuevo, y después un impl que cambie el tipo y quite el `as`.
+- **Alternativa.** Dejar el tipo y el `as` como están y bajar la prioridad de D-MOVI-32.

@@ -90,6 +90,24 @@ describe('hacerCorregir', () => {
     expect(ia.peticiones).toHaveLength(4);
   });
 
+  it('@RECU-7.2 una respuesta en blanco es un error respuesta_en_blanco y no llama a la IA', async () => {
+    const ia = iaQueDa(2, 2, 2);
+    const { contexto } = contextoDePrueba({ ficheros: ficherosConAbierta(), ia, parametros: () => PARAMETROS });
+
+    for (const respuesta of ['', '  \n\t ', 7]) {
+      const desenlace = await hacerCorregir(contexto, corregir({ respuesta }));
+
+      expect(desenlace).toEqual({
+        estado: 'error',
+        resultado: {
+          motivo: 'respuesta_en_blanco',
+          texto: 'La respuesta al ítem A1 está en blanco: escribe algo antes de enviarla.',
+        },
+      });
+    }
+    expect(ia.peticiones).toHaveLength(0);
+  });
+
   it('@MOVI-3.3 sin IA configurada, error ia_no_pudo con la frase de RECU-7.8', async () => {
     const { contexto } = contextoDePrueba({ ficheros: ficherosConAbierta(), parametros: () => PARAMETROS });
 

@@ -6,7 +6,8 @@ import { huellaDelMaterial, rutaDelMaterial, UID_DEL_DUENO } from '../../../../s
 import type { ContenidoDominio } from '../../../../src/aplicacion/comun/contenido.ts';
 import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
-import { codificar, escribirMesa, objetivo } from '../comun/revision-fabricas.ts';
+import { codificar, escribirMesa, objetivo, problema } from '../comun/revision-fabricas.ts';
+import { ABIERTA, RESPUESTA_DE_LA_ABIERTA } from '../recu/preguntas-abiertas-ayudantes.ts';
 import { mesaDe } from '../comun/revision-fabricas.ts';
 
 // Publicar el material aprobado en la nube solo si cambió (MOVI-5.10).
@@ -136,5 +137,31 @@ describe('publicarElMaterial @MOVI-5.10', () => {
     await publicarElMaterial(contexto);
     const publicado = documentos.get(rutaDelMaterial(UID_DEL_DUENO, 'algebra'));
     expect(JSON.parse(JSON.stringify(publicado))).toStrictEqual(publicado);
+  });
+
+  it('una pregunta abierta se publica con su rúbrica y su referencia, sin los ejemplos, y lo demás igual', async () => {
+    const { ficheros, contexto, documentos } = entorno();
+    apuntarDominio(ficheros, 'algebra');
+    const cerrado = problema('X1');
+    const contenido = {
+      dominio: 'algebra',
+      objetivos: [objetivo('O1')],
+      categorias: [],
+      items: [{ ...problema(ABIERTA), respuesta: RESPUESTA_DE_LA_ABIERTA }, cerrado],
+      tareas: [],
+    };
+    ficheros.escribir('contenido/algebra.json', codificar(contenido));
+    await publicarElMaterial(contexto);
+    const publicado = documentos.get(rutaDelMaterial(UID_DEL_DUENO, 'algebra'));
+    const { rubrica, referencia } = RESPUESTA_DE_LA_ABIERTA;
+    const esperado = { ...contenido, items: [{ ...problema(ABIERTA), respuesta: { rubrica, referencia } }, cerrado] };
+    expect(publicado).toStrictEqual({
+      huella: huellaDelMaterial(esperado as unknown as ContenidoDominio),
+      contenido: esperado,
+    });
+    expect(JSON.stringify(publicado)).not.toContain('Ejemplo de nivel');
+    // El nivel que basta de cada criterio y la referencia llegan al móvil (RECU-7).
+    expect(JSON.stringify(publicado)).toContain('nivel_que_basta');
+    expect(JSON.stringify(publicado)).toContain(RESPUESTA_DE_LA_ABIERTA.referencia);
   });
 });

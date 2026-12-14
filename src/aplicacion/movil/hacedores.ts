@@ -8,7 +8,7 @@ import { MOTIVO_POR_DEFECTO, type PeticionDeLaNube } from './rutas.ts';
 // Lo que comparten los hacedores del servicio del PC (`hacer-corregir.ts`, `hacer-redactar.ts`, `hacer-revisar.ts`): cada uno
 // hace un tipo de petición y devuelve cómo acabó; escribirlo en la nube lo hace el servicio, siempre igual.
 
-/** Lo que un hacedor necesita del servicio: las dependencias del PC, la nube, la revisión y cómo publicar el material. */
+/** Lo que un hacedor necesita del servicio: las dependencias del PC, la nube, la revisión, cómo publicar el material y a dónde van sus fallos. */
 export interface ContextoDelServicio {
   readonly dependencias: Dependencias;
   readonly nube: Nube;
@@ -16,6 +16,8 @@ export interface ContextoDelServicio {
   readonly revision: CasosDeRevision;
   /** Publica en la nube el material aprobado que cambió desde la última vez (`publicar-material.ts`). */
   publicarElMaterial(): Promise<void>;
+  /** A dónde va un fallo que no debe cambiar el desenlace de la petición (publicar tras revisar): el del servicio. */
+  readonly alError: (error: unknown) => void;
 }
 
 /** Cómo acabó una petición: `hecha` con su resultado, o `error` con un `ResultadoConRechazo`. */

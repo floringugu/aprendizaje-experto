@@ -107,6 +107,8 @@ export interface ContextoDePrueba {
   readonly contenidos: ReadonlyMap<string, Uint8Array>;
   /** Cuántas veces pidió el hacedor publicar el material. */
   publicaciones(): number;
+  /** Los fallos que el hacedor mandó a `alError`. */
+  readonly errores: readonly unknown[];
 }
 
 /**
@@ -123,21 +125,27 @@ export function contextoDePrueba(
     /** La IA que redacta borradores (`leerIa`); sin ella, no hay IA configurada. */
     readonly redactor?: RedactorIa;
     readonly parametros?: () => ParametrosJson;
+    /** Si publicar el material falla: la promesa rechaza con este error. */
+    readonly fallaAlPublicar?: Error;
   } = {},
 ): ContextoDePrueba {
   const { ficheros, contenidos } = opciones.ficheros ?? ficherosEnMemoria();
   const base = dependenciasDePrueba(ficheros, opciones.parametros ?? (() => ({})));
   let publicadas = 0;
+  const errores: unknown[] = [];
   const contexto: ContextoDelServicio = {
     dependencias: { ...base, leerIaDeExamenes: () => opciones.ia, leerIa: () => opciones.redactor },
     nube: opciones.nube ?? NUBE_SIN_USO,
     revision: crearRevisionDelMaterial(externosDe(ficheros)),
     publicarElMaterial: () => {
       publicadas += 1;
-      return Promise.resolve();
+      return opciones.fallaAlPublicar === undefined ? Promise.resolve() : Promise.reject(opciones.fallaAlPublicar);
+    },
+    alError: (error) => {
+      errores.push(error);
     },
   };
-  return { contexto, contenidos, publicaciones: () => publicadas };
+  return { contexto, contenidos, publicaciones: () => publicadas, errores };
 }
 
 /** Una petición de la cola, ya reclamada, con esos campos. */

@@ -51,6 +51,18 @@ describe('hacerRevisar aplica la decisión', () => {
     expect(itemsAprobados(prueba)).toEqual(['I7']);
   });
 
+  it('@MOVI-5.10 si publicar el material falla, la decisión sigue hecha y el fallo va a alError', async () => {
+    const fallo = new Error('sin red');
+    const prueba = contextoDePrueba({ ficheros: ficherosConBorrador(), fallaAlPublicar: fallo });
+
+    const desenlace = await hacerRevisar(prueba.contexto, aprobar('I7'));
+
+    expect(desenlace.estado).toBe('hecha');
+    expect(itemsAprobados(prueba)).toEqual(['I7']);
+    expect(prueba.publicaciones()).toBe(1);
+    expect(prueba.errores).toEqual([fallo]);
+  });
+
   it('@MOVI-10.2 descartar saca la pieza del borrador sin tocar el aprobado ni publicar', async () => {
     const prueba = contextoDePrueba({ ficheros: ficherosConBorrador() });
 

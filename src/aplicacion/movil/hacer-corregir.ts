@@ -1,11 +1,22 @@
 import { dominioValido } from '../comun/dominio-valido.ts';
 import { esAbierto, type ItemAbierto } from '../comun/contenido.ts';
 import { leerAprobado } from '../mate/mesa-guardada.ts';
-import { abiertaACorregir, correccionDeLaAbierta, NO_SE_HA_PODIDO_CORREGIR } from '../recu/preguntas-abiertas.ts';
+import { estaEnBlanco } from '../../dominio/recu/abiertas.ts';
+import {
+  abiertaACorregir,
+  correccionDeLaAbierta,
+  EN_BLANCO,
+  NO_SE_HA_PODIDO_CORREGIR,
+} from '../recu/preguntas-abiertas.ts';
 import { cifrasDeLaCorreccion, corregirPregunta } from '../tare/corregir-examen.ts';
 import { desenlaceDeUnRechazo, type ContextoDelServicio, type Desenlace } from './hacedores.ts';
 import type { ResultadoDeCorregirEnLaNube } from './resultados.ts';
-import { MOTIVO_LA_IA_NO_PUDO, MOTIVO_PIEZA_YA_NO_ESTA, type PeticionDeLaNube } from './rutas.ts';
+import {
+  MOTIVO_LA_IA_NO_PUDO,
+  MOTIVO_PIEZA_YA_NO_ESTA,
+  MOTIVO_RESPUESTA_EN_BLANCO,
+  type PeticionDeLaNube,
+} from './rutas.ts';
 
 const NO_ES_UNA_ABIERTA = (item: string): string => `El ítem ${item} no existe o no es una pregunta abierta.`;
 
@@ -19,6 +30,8 @@ const textoDe = (campo: unknown): string => (typeof campo === 'string' ? campo :
  * un `ItemAbierto` del aprobado (`leerAprobado`). Corrige con `corregirPregunta(leerIaDeExamenes(), abiertaACorregir(item, respuesta), cifras)`
  * y las cifras de `cifrasDeLaCorreccion`, que se leen en cada petición.
  *
+ * - `error` con `motivo` `respuesta_en_blanco` (`MOTIVO_RESPUESTA_EN_BLANCO`) y el texto de RECU-7.2 si la respuesta está en blanco: no se
+ *   llama a la IA.
  * - `hecha` con un `ResultadoDeCorregirEnLaNube`: la `CorreccionDeAbierta` de RECU (`correccionDeLaAbierta`), no el intento.
  * - `error` con `motivo` `ia_no_pudo` y el texto de RECU-7.8 («La IA no ha podido corregir el ítem X.») si no hay IA configurada o
  *   no se leyó ninguna pasada.
@@ -33,6 +46,11 @@ export async function hacerCorregir(contexto: ContextoDelServicio, peticion: Pet
   if ('estado' in buscada) {
     return buscada;
   }
+  const respuesta = textoDe(peticion.campos['respuesta']);
+  // Una respuesta en blanco se rechaza sin llamar a la IA (RECU-7.2).
+  if (estaEnBlanco(respuesta)) {
+    return errorDe(MOTIVO_RESPUESTA_EN_BLANCO, EN_BLANCO(idDelItem));
+  }
   const ia = dependencias.leerIaDeExamenes();
   // Sin IA no hay corrección (RECU-7.8): las cifras ni se leen, como en la práctica.
   if (ia === undefined) {
@@ -41,7 +59,7 @@ export async function hacerCorregir(contexto: ContextoDelServicio, peticion: Pet
   // Las cifras se leen en cada petición: un cambio en la configuración cuenta enseguida (RECU-7.11).
   const corregida = await corregirPregunta(
     ia,
-    abiertaACorregir(buscada, textoDe(peticion.campos['respuesta'])),
+    abiertaACorregir(buscada, respuesta),
     cifrasDeLaCorreccion(dependencias),
   );
   if (corregida === undefined) {

@@ -35,7 +35,9 @@ const esDecision = (texto: string): texto is Decision => DECISIONES.some((decisi
  *   (`abrirRevision` sin filtro). `ofreceDeshacer` es verdadero tras aprobar, descartar o corregir, y falso tras deshacer.
  * - `error` con el rechazo de MATE tal cual (`desenlaceDeUnRechazo`: `pieza_no_encontrada`, `objetivo_pendiente`, `nada_que_deshacer`, el
  *   `campo` de una corrección sin el formato del contenido). Una decisión que no es una de las cuatro, o sin pieza, da `error` con `motivo` `decision`.
- * - Si el aprobado cambió, llama a `contexto.publicarElMaterial()` antes de devolver (MOVI-5.10).
+ * - Si el aprobado cambió, llama a `contexto.publicarElMaterial()` antes de devolver (MOVI-5.10). Si publicar falla, la decisión ya está
+ *   aplicada y guardada: el desenlace no cambia y el fallo va a `contexto.alError`; se reintenta al arrancar el servicio (compara la huella) y
+ *   en la siguiente revisión que cambie el aprobado.
  */
 export async function hacerRevisar(contexto: ContextoDelServicio, peticion: PeticionDeLaNube): Promise<Desenlace> {
   const { ficheros } = contexto.dependencias;
@@ -50,9 +52,18 @@ export async function hacerRevisar(contexto: ContextoDelServicio, peticion: Peti
   // Se guarda también un error: la petición, una vez hecha, da siempre la misma respuesta. Primero el fichero y luego el resultado en la nube.
   ficheros.escribir(rutaDelDesenlace(peticion.id), codificarJson(desenlace));
   if (textoDelAprobado(ficheros, dominio) !== aprobadoAntes) {
-    await contexto.publicarElMaterial();
+    await publicarSinCambiarElDesenlace(contexto);
   }
   return desenlace;
+}
+
+/** Publica el material; un fallo de la nube no convierte en error una decisión que ya está aplicada: va a `contexto.alError`. */
+async function publicarSinCambiarElDesenlace(contexto: ContextoDelServicio): Promise<void> {
+  try {
+    await contexto.publicarElMaterial();
+  } catch (error) {
+    contexto.alError(error);
+  }
 }
 
 /** El desenlace que el PC guardó de esta petición, o `undefined` si no hay ninguno o el fichero no se puede leer (se aplica entonces). */

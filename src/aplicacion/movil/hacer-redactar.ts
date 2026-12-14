@@ -3,6 +3,7 @@ import { contextoDeLaCita, type TextosDelMaterial } from '../../dominio/mate/cit
 import type { Resultado } from '../comun/resultado.ts';
 import { rechazarPorCausa } from '../comun/resultado.ts';
 import { textosDelMaterial } from '../mate/material-guardado.ts';
+import { paginasSinTexto } from '../mate/texto-pdf.ts';
 import {
   anadirMaterial,
   CAUSA_DOCUMENTO_SIN_TEXTO,
@@ -134,7 +135,8 @@ function pedidoDe(peticion: PeticionDeLaNube): Pedido {
 /**
  * Redacta material de un PDF que subió el móvil (MOVI-9). Lee `campos.dominio`, `campos.documento`, `campos.desde` y `campos.hasta`.
  *
- * 1. Si `listarMaterial` dice que el PC ya tiene el documento, no lo añade (MOVI-9.6). Si no lo tiene y la petición no lleva trozos,
+ * 1. Si `listarMaterial` dice que el PC ya tiene el documento, no lo añade (MOVI-9.6) y avisa de las páginas sin texto del tramo pedido,
+ *    leídas de su texto guardado. Si no lo tiene y la petición no lleva trozos,
  *    `error` con `motivo` `sin_documento` (`MOTIVO_SIN_DOCUMENTO`). Si lo tiene que añadir, junta los `bytes` de los trozos en orden
  *    y llama a `anadirMaterial({dominio, nombre: documento, bytes})`.
  * 2. Un rechazo de `anadirMaterial` es un `error`: `documento_sin_texto` con `motivo` `sin_texto` (`MOTIVO_SIN_TEXTO`) y el texto de
@@ -174,9 +176,14 @@ const errorDeRedactar = (motivo: string, texto: string, documentoEnElPc: boolean
   resultado: { motivo, texto, documentoEnElPc },
 });
 
+/** Las páginas sin texto de las `paginas` de un documento que caen en el tramo pedido (`desde` y `hasta`, contados desde 1; `undefined` es sin límite). */
+function paginasSinTextoDelTramo(paginas: readonly string[], { desde, hasta }: Pedido): readonly number[] {
+  return paginasSinTexto(paginas).filter((numero) => numero >= (desde ?? 1) && numero <= (hasta ?? Infinity));
+}
+
 /**
- * Los pasos 1 y 2: deja el documento en el material del PC. Devuelve las páginas sin texto del documento (vacías si ya estaba), o el
- * desenlace de error que lo explica.
+ * Los pasos 1 y 2: deja el documento en el material del PC. Devuelve las páginas sin texto del tramo pedido (las de su texto guardado si
+ * el documento ya estaba, así el reintento sigue avisando de ellas), o el desenlace de error que lo explica.
  */
 async function prepararElDocumento(
   contexto: ContextoDelServicio,
@@ -191,7 +198,7 @@ async function prepararElDocumento(
   }
   // @MOVI-9.6: si el PC ya tiene el documento, no se vuelve a añadir (volver a añadirlo vacía lo redactado, MATE-2.29).
   if (material.valor.includes(documento)) {
-    return [];
+    return paginasSinTextoDelTramo(textosDelMaterial(dependencias.ficheros, dominio).get(documento) ?? [], pedido);
   }
   // Sin trozos no hay PDF que añadir (`juntarLosTrozos` de cero trozos daría un PDF vacío, no su ausencia).
   const bytes = pedido.trozos === 0 ? undefined : juntarLosTrozos(trozos, pedido.id, pedido.trozos);

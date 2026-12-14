@@ -342,6 +342,26 @@ describe('hacerRedactar de un documento que el PC ya tiene', () => {
     expect(peticiones[0]?.paginas).toEqual({ desde: 2, hasta: 3 });
   });
 
+  it('@MOVI-9.9 el reintento sin trozos avisa de las páginas sin texto del tramo pedido, no de las de fuera', async () => {
+    const prueba = entornoConElPdf(pdfDe([2, 3]));
+    await hacerRedactar(prueba.contexto, redactar());
+    const reintento = async (extra: Record<string, unknown>) =>
+      resultadoDe(
+        (
+          await hacerRedactar(
+            contextoDePrueba({ ficheros: prueba.memoria, redactor: iaQueEntrega(ENTREGA).ia }).contexto,
+            redactar('p2', { trozos: 0, ...extra }),
+          )
+        ).resultado,
+      ).paginasSinTexto;
+
+    expect(await reintento({ desde: 1, hasta: 3 })).toEqual([2, 3]);
+    expect(await reintento({ desde: 1, hasta: 1 })).toEqual([]);
+    expect(await reintento({ desde: 3, hasta: 3 })).toEqual([3]);
+    // Sin límites (`desde` y `hasta` ausentes), cuentan todas.
+    expect(await reintento({ desde: undefined, hasta: undefined })).toEqual([2, 3]);
+  });
+
   it('@MOVI-9.6 sin trozos y sin el documento, error sin_documento con documentoEnElPc falso', async () => {
     const { contexto } = contextoDePrueba();
 

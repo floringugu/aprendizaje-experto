@@ -153,7 +153,7 @@ export function consultarCorreccionDePreguntaAbierta(
 // --- Lo que comparten los tres casos ---
 
 const NO_ES_ABIERTA = (item: string): string => `El ítem ${item} no es una pregunta abierta.`;
-const EN_BLANCO = (item: string): string =>
+export const EN_BLANCO = (item: string): string =>
   `La respuesta al ítem ${item} está en blanco: escribe algo antes de enviarla.`;
 export const NO_SE_HA_PODIDO_CORREGIR = (item: string): string => `La IA no ha podido corregir el ítem ${item}.`;
 

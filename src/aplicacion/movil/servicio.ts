@@ -307,6 +307,7 @@ export function crearServicioDelPc(
       nube,
       revision: crearRevisionDelMaterial(dependencias),
       publicarElMaterial: () => publicarElMaterial({ dependencias, nube }),
+      alError,
     },
     vigilantesDeTrozos: new Map(),
     enMarcha: false,

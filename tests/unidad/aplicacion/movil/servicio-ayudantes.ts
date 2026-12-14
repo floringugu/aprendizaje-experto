@@ -16,6 +16,7 @@ export const PARAMETROS: ParametrosJson = {
   diferencia_maxima_nota_dudosa: { valor: 1 },
 };
 
+/** Guarda las preguntas abiertas como aprobado y devuelve el contenido tal como se publica: sin los `ejemplos` de cada abierta. */
 export function guardarAbiertas(
   memoria: ReturnType<typeof ficherosEnMemoria>,
   ids: readonly string[],
@@ -29,7 +30,12 @@ export function guardarAbiertas(
   };
   apuntarDominio(memoria.ficheros, DOMINIO);
   memoria.ficheros.escribir(`contenido/${DOMINIO}.json`, codificar(contenido));
-  return JSON.parse(JSON.stringify(contenido)) as ContenidoDominio;
+  const { rubrica, referencia } = RESPUESTA_DE_LA_ABIERTA;
+  const publicado = {
+    ...contenido,
+    items: contenido.items.map((item) => ({ ...item, respuesta: { rubrica, referencia } })),
+  };
+  return JSON.parse(JSON.stringify(publicado)) as ContenidoDominio;
 }
 
 /** Una IA que corrige y anota la pregunta en `registro`; `alCorregir` deja hacer algo mientras corrige. */

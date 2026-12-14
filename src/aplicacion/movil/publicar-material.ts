@@ -1,3 +1,4 @@
+import { esAbierto, type ItemValidado } from '../comun/contenido.ts';
 import type { CambioEnLaNube } from './nube.ts';
 import type { ContextoDelServicio } from './hacedores.ts';
 import { leerDominios } from '../mate/indice-de-dominios.ts';
@@ -34,6 +35,18 @@ export async function publicarElMaterial(contexto: Pick<ContextoDelServicio, 'de
 }
 
 /**
+ * El ítem tal como se publica: una pregunta abierta va con su rúbrica y su respuesta de referencia, que la app enseña tras corregir, y
+ * sin los ejemplos por nivel, que son de la IA. Un ítem cerrado va igual.
+ */
+function sinLosEjemplos(item: ItemValidado): object {
+  if (!esAbierto(item)) {
+    return item;
+  }
+  const { rubrica, referencia } = item.respuesta;
+  return { ...item, respuesta: { rubrica, referencia } };
+}
+
+/**
  * Lo que se publica de un dominio, o `undefined` si no se publica. `leerAprobado` da un contenido vacío si no hay fichero, y un
  * dominio sin aprobar no tiene que aparecer en el móvil, así que primero se mira si el fichero existe.
  */
@@ -50,7 +63,9 @@ function materialAprobado(
     return undefined;
   }
   // Se publica la copia que sale del JSON, que ya no tiene `undefined` (Firestore no los admite), y se huella esa misma copia.
-  // `MaterialPublicado.contenido` es un `ContenidoDominio` sin preguntas abiertas, y el aprobado puede llevarlas: de ahí el `as`.
-  const contenido = JSON.parse(JSON.stringify(aprobado.valor)) as MaterialPublicado['contenido'];
+  // `MaterialPublicado.contenido` es un `ContenidoDominio` sin preguntas abiertas, y el aprobado puede llevarlas: de ahí el `as` (D-MOVI-32).
+  const contenido = JSON.parse(
+    JSON.stringify({ ...aprobado.valor, items: aprobado.valor.items.map(sinLosEjemplos) }),
+  ) as MaterialPublicado['contenido'];
   return { huella: huellaDelMaterial(contenido), contenido };
 }

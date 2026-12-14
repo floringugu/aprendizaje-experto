@@ -62,6 +62,8 @@ export const MOTIVO_TIPO_DESCONOCIDO = 'tipo_desconocido';
 export const MOTIVO_SIN_TEXTO = 'sin_texto';
 export const MOTIVO_SIN_DOCUMENTO = 'sin_documento';
 export const MOTIVO_PIEZA_YA_NO_ESTA = 'pieza_no_encontrada';
+/** Una respuesta abierta en blanco: se rechaza sin llamar a la IA (RECU-7.2). */
+export const MOTIVO_RESPUESTA_EN_BLANCO = 'respuesta_en_blanco';
 /** Una decisión de revisar que no es una de las cuatro, o que no dice sobre qué pieza. */
 export const MOTIVO_DECISION = 'decision';
 /** El de un rechazo que no trae ni `causa` ni `campo`. */
