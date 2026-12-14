@@ -267,7 +267,14 @@ describe('crearServicioDelPc cola y casos límite', () => {
     const reactiva = nubeEnMemoria({
       [rutaDeUnaPeticion(UID_DEL_DUENO, 'p-sin-red')]: docCorregir('A1', ESTADO_PENDIENTE, 100),
     });
-    const nubeRota = { ...reactiva.nube, escribir: () => Promise.reject(new Error('sin red')) };
+    // Publicar el material (en `usuarios/<uid>/material`) funciona; guardar el resultado de la petición, no.
+    const nubeRota = {
+      ...reactiva.nube,
+      escribir: (lote: Parameters<typeof reactiva.nube.escribir>[0]) =>
+        lote.some(({ ruta }) => ruta.includes('/peticiones/'))
+          ? Promise.reject(new Error('sin red'))
+          : reactiva.nube.escribir(lote),
+    };
     const errores: unknown[] = [];
 
     const servicio = crearServicioDelPc(contexto.dependencias, nubeRota, (error) => errores.push(error));
@@ -279,5 +286,17 @@ describe('crearServicioDelPc cola y casos límite', () => {
     // Reclamada pero sin resultado: el siguiente arranque la rehace (MOVI-2.5).
     expect(reactiva.documentos.get(rutaDeUnaPeticion(UID_DEL_DUENO, 'p-sin-red'))?.['estado']).toBe(ESTADO_EN_CURSO);
     await servicio.apagar();
+  });
+
+  it('si falla la primera publicación del material, arrancar rechaza y el servicio queda parado', async () => {
+    const { contexto } = entornoConAbiertas(['A1']);
+    const reactiva = nubeEnMemoria();
+    const nubeRota = { ...reactiva.nube, escribir: () => Promise.reject(new Error('sin red')) };
+
+    const servicio = crearServicioDelPc(contexto.dependencias, nubeRota);
+
+    await expect(servicio.arrancar()).rejects.toThrow('sin red');
+    await servicio.alCambiarElMaterial();
+    expect(reactiva.oyentes).toHaveLength(0);
   });
 });

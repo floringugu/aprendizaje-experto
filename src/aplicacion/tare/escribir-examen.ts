@@ -10,6 +10,7 @@ import type {
   PeticionDeExamen,
 } from '../comun/puertos.ts';
 import { aceptar, rechazar, rechazarPorCausa, type Resultado } from '../comun/resultado.ts';
+import { CAUSA_SIN_IA } from '../mate/material.ts';
 import { documentosDelMaterial, lecturaDelDocumento } from '../mate/material-guardado.ts';
 import {
   entregarSiSeAcabo,
@@ -95,7 +96,7 @@ function quienPuedeEmpezar(entorno: Entorno, dominio: string): Resultado<PuedeEm
     }
     const ia = entorno.dependencias.leerIaDeExamenes();
     return ia === undefined
-      ? rechazarPorCausa('sin_ia', MOTIVO_SIN_IA)
+      ? rechazarPorCausa(CAUSA_SIN_IA, MOTIVO_SIN_IA)
       : aceptar({ dominio, situacion, ia, contexto: contextoDelExamen(situacion) });
   });
 }

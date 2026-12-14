@@ -16,7 +16,7 @@ export interface ArranqueDelServicio {
   readonly crearDependencias?: (entorno: NodeJS.ProcessEnv) => Promise<Dependencias>;
   readonly escribirSalida?: (linea: string) => void;
   readonly escribirError?: (linea: string) => void;
-  /** Se llama tras un error de la suscripción a la cola: Firestore la cancela y el servicio ya no oiría nada. */
+  /** Se llama tras un error de cualquier suscripción (la cola o los trozos): Firestore la cancela y el servicio ya no oiría nada. */
   readonly alPerderLaCola?: () => void;
 }
 

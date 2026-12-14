@@ -96,7 +96,8 @@ function esAtendible(peticion: PeticionDeLaNube, incluirEnCurso: boolean): boole
 /** Encadena una tarea al final de la cadena en serie del servicio: cada petición se hace una tras otra. */
 function encolar(estado: EstadoDelServicio, tarea: () => Promise<void>): Promise<void> {
   // Un fallo de la nube (sin red, permiso denegado) no rechaza la cadena: nadie espera a los `void encolar(...)` de los oyentes y
-  // sería un `unhandledRejection` que tira el proceso. La petición queda `en_curso` y el siguiente arranque la rehace (MOVI-2.5).
+  // sería un `unhandledRejection` que tira el proceso. Según dónde falle, la petición queda `pendiente` (al reclamar) o `en_curso`
+  // (al escribir el resultado), y el siguiente arranque la rehace (MOVI-2.5).
   const protegida = async (): Promise<void> => {
     try {
       await tarea();
@@ -229,7 +230,12 @@ async function procesarCola(estado: EstadoDelServicio, incluirEnCurso: boolean):
     if (!sigueEnMarcha(estado)) {
       return;
     }
-    await atenderPeticion(estado, peticion);
+    // Una petición que falla por la nube no deja sin atender a las demás del pase: Firestore no avisaría hasta el siguiente cambio.
+    try {
+      await atenderPeticion(estado, peticion);
+    } catch (error) {
+      estado.alError(error);
+    }
   }
 }
 
@@ -238,7 +244,13 @@ async function arrancarServicio(estado: EstadoDelServicio): Promise<void> {
     return;
   }
   estado.enMarcha = true;
-  await encolar(estado, () => estado.contexto.publicarElMaterial());
+  try {
+    // Sin `encolar`: la cadena está vacía hasta oír la cola, y un fallo de publicar tiene que rechazar `arrancar`.
+    await estado.contexto.publicarElMaterial();
+  } catch (error) {
+    estado.enMarcha = false;
+    throw error;
+  }
   let esPrimerPase = true;
   estado.dejarDeOirCola = estado.contexto.nube.oir(coleccionDePeticiones(UID_DEL_DUENO), (documentos) => {
     estado.ultimosDocumentos = documentos;

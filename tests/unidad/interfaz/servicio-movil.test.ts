@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { rutaDeUnaPeticion, UID_DEL_DUENO } from '../../../src/aplicacion/movil/rutas.ts';
 import { carpetaDeDatos, componerDependenciasEnPc } from '../../../src/interfaz/dependencias-en-pc.ts';
 import { iniciarServicioMovil } from '../../../src/interfaz/servicio-movil.ts';
 import { contextoDePrueba, nubeEnMemoria } from '../aplicacion/movil/contexto-de-prueba.ts';
@@ -75,6 +76,28 @@ describe('servicio-movil', () => {
     alErrorCapturado?.(new Error('fallo de red'));
     expect(errores).toEqual(['Error oyendo Firestore: fallo de red']);
     expect(perdidas).toBe(1);
+    await servicio?.apagar();
+  });
+
+  it('escribe en escribirError el fallo de la nube que el servicio no pudo atender, sea o no un Error', async () => {
+    const { contexto } = contextoDePrueba();
+    const reactiva = nubeEnMemoria({
+      [rutaDeUnaPeticion(UID_DEL_DUENO, 'p-1')]: { tipo: 'inventado', estado: 'pendiente', creada: 1, campos: {} },
+    });
+    const errores: string[] = [];
+    const nubeRota = { ...reactiva.nube, reclamar: () => Promise.reject(new Error('sin red')) };
+    const servicio = await iniciarServicioMovil({
+      entorno: { FIREBASE_SERVICIO: '/tmp/clave-prueba.json' },
+      existeFichero: () => true,
+      abrirNube: () => nubeRota,
+      crearDependencias: () => Promise.resolve(contexto.dependencias),
+      escribirSalida: () => undefined,
+      escribirError: (linea) => {
+        errores.push(linea);
+      },
+    });
+    await servicio?.esperarAReposo();
+    expect(errores).toEqual(['Error atendiendo la cola: sin red']);
     await servicio?.apagar();
   });
 
