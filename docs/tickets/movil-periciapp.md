@@ -3,7 +3,7 @@ fase: impl
 area: MOVI
 depende: [movil-base]
 toca: [movil/app.json, docs/tickets/movil-periciapp.md]
-estado: hecho
+estado: abierto
 ---
 # MOVI: la app del móvil se llama Periciapp, con el paquete `com.periciapp.app`
 
@@ -23,3 +23,11 @@ El 14-12-2026 el dueño eligió el proyecto de Firebase Periciapp (`periciapp-72
 2. **El nombre de paquete de Android es `com.periciapp.app`.** Sigue la convención del dominio al revés y no lleva el nombre del dueño, que quedaría público dentro del APK. Ya está registrado en Firebase y no se puede cambiar después.
 3. **`slug` y `scheme` pasan a `periciapp`.** Hoy ningún enlace usa el esquema `aprendizaje-experto://` (`git grep` en `movil/`, 14-12-2026).
 4. **`google-services.json` no entra en el repositorio** (`.gitignore:8`). El de Periciapp está en `~/.config/aprendizaje-experto/google-services.json`. Lo copia a `movil/` quien compile la app de desarrollo, con `movil-practica`.
+
+## Dudas
+
+**¿Cómo pasa `make check` este carril, si el hook niega `npm ci` dentro de `movil/`?** Respuesta: pendiente.
+
+- **Hallazgo.** `movil/app.json` ya lleva los cuatro valores y `git grep -n -i "aprendizaje experto" -- movil/` no encuentra nada (commit del carril). Pero `make check` falla en el paso «movil-tipos» porque `movil/` no tiene `node_modules`, y el hook de dependencias niega tanto `npm ci --prefix movil` como `cd movil && npm ci` (14-12-2026), aunque `CLAUDE.md` los da por buenos. Sin `make check` en verde, el hook de la entrega no deja subir la rama ni abrir el PR.
+- **Propuesta (recomendada).** El dueño ejecuta `npm ci --prefix movil` en este carril (o ajusta el hook para permitir `npm ci` dentro de `movil/`); el carril reanuda, pasa `make check`, abre el PR y pone `estado: hecho`.
+- **Alternativa.** Usar `cd movil && npm install` sin paquete, que el hook sí permite pero puede reescribir `movil/package-lock.json`, que tiene dueño y haría esperar el PR al visto bueno.
