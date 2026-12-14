@@ -17,9 +17,14 @@ import {
 } from '../soporte/escenario-material.ts';
 import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
 import { aTexto } from '../soporte/externos.ts';
-import { esperaEnLaCola, falloLaIa, peticionesDeLaNube, peticionesDeRedactar } from '../soporte/movil-nube.ts';
 import {
-  estadoRedactar,
+  esperaEnLaCola,
+  falloLaIa,
+  peticionesDeLaNube,
+  peticionesDeRedactar,
+  volverLaConexion,
+} from '../soporte/movil-nube.ts';
+import {
   pedirBorradorDesdeElMovil,
   prepararPdfEnElMovil,
   tamanoDelDocumentoEnBytes,
@@ -27,7 +32,7 @@ import {
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { paginasConHuecos } from '../soporte/pdf.ts';
-import type { RangoDePaginas, Trozo } from '../soporte/tipos-de-parametro.ts';
+import type { RangoDePaginas, PaginasDeUnDocumento } from '../soporte/tipos-de-parametro.ts';
 
 // Pasos de MOVI-9: para redactar desde el móvil, el PDF pasa por la nube en trozos de menos de 1 MiB, el PC lo añade y
 // redacta, y el borrador vuelve al móvil.
@@ -43,10 +48,13 @@ defineParameterType({
   transformer: (item: string, objetivo: string): ItemDeObjetivo => ({ item, objetivo }),
 });
 
-// En MOVI-9.4 la conexión se corta cuando solo ha subido una parte de los trozos del PDF.
+/** Cuántos trozos del PDF llegan a la nube en MOVI-9.4 antes de que se corte la conexión: solo una parte de ellos. */
+const TROZOS_SUBIDOS_ANTES_DEL_CORTE = 2;
+
+// El corte se hace aquí porque el escenario no tiene un paso donde cortar (D-MOVI-9).
 Before({ tags: '@MOVI-9.4' }, function (this: Mundo) {
   this.preparar(() => {
-    this.movil.clienteDelMovil.cortarTras(2);
+    this.movil.clienteDelMovil.cortarTras(TROZOS_SUBIDOS_ANTES_DEL_CORTE);
   });
 });
 
@@ -59,15 +67,18 @@ Given(
 );
 
 // --- MOVI-9.1: pedir un borrador sube el PDF en trozos de menos de 1 MiB y lo deja en el móvil ---
-When('la persona pide en el móvil un borrador de {trozo} para {texto}', async (trozo: Trozo, dominio: string) => {
-  await pedirBorradorDesdeElMovil(mundo(), trozo, dominio);
-});
+When(
+  'la persona pide en el móvil un borrador de {trozo} para {texto}',
+  async (trozo: PaginasDeUnDocumento, dominio: string) => {
+    await pedirBorradorDesdeElMovil(mundo(), trozo, dominio);
+  },
+);
 
-When('la persona pide en el móvil un borrador de {trozo}', async (trozo: Trozo) => {
+When('la persona pide en el móvil un borrador de {trozo}', async (trozo: PaginasDeUnDocumento) => {
   await pedirBorradorDesdeElMovil(mundo(), trozo);
 });
 
-When('la persona vuelve a pedir en el móvil el borrador de {trozo}', async (trozo: Trozo) => {
+When('la persona vuelve a pedir en el móvil el borrador de {trozo}', async (trozo: PaginasDeUnDocumento) => {
   await pedirBorradorDesdeElMovil(mundo(), trozo);
 });
 
@@ -93,7 +104,7 @@ Then('la nube tiene los trozos de {texto}, cada uno de menos de 1 MiB', async (d
 Then('ningún documento de la nube tiene {texto} entero', async (documento: string) => {
   const actual = mundo();
   await actual.prepararPendientes();
-  const pesoTotal = presente(estadoRedactar(actual).bytesGuardados, `los bytes de «${documento}»`).byteLength;
+  const pesoTotal = presente(actual.movil.redactar.bytesGuardados, `los bytes de «${documento}»`).byteLength;
   const peticiones = await peticionesDeLaNube(actual);
   const trozos = await actual.movil.vista.trozos();
   peticiones.forEach((peticion) => {
@@ -111,10 +122,13 @@ Then('el móvil sigue teniendo {texto}', async (documento: string) => {
 });
 
 // --- MOVI-9.2 y MOVI-9.3: el servicio junta los trozos, añade el documento, redacta y devuelve el borrador ---
-Given('que la persona pidió en el móvil un borrador de {trozo} para {texto}', (trozo: Trozo, dominio: string) => {
-  const actual = mundo();
-  actual.prepararAsincrono(() => pedirBorradorDesdeElMovil(actual, trozo, dominio));
-});
+Given(
+  'que la persona pidió en el móvil un borrador de {trozo} para {texto}',
+  (trozo: PaginasDeUnDocumento, dominio: string) => {
+    const actual = mundo();
+    actual.prepararAsincrono(() => pedirBorradorDesdeElMovil(actual, trozo, dominio));
+  },
+);
 
 Then(
   'el material de {texto} del PC incluye {texto}, con su texto, como si se hubiera añadido en el PC',
@@ -131,7 +145,7 @@ Then(
   },
 );
 
-Then('el servicio pide a la IA del PC el borrador de {trozo}', (trozo: Trozo) => {
+Then('el servicio pide a la IA del PC el borrador de {trozo}', (trozo: PaginasDeUnDocumento) => {
   const encontrada = mundo().externos.ia.peticiones.find(
     (peticion) =>
       peticion.documento === trozo.documento &&
@@ -146,7 +160,7 @@ Then('el servicio pide a la IA del PC el borrador de {trozo}', (trozo: Trozo) =>
 
 Given(
   'que la IA del PC redacta de {trozo} el objetivo {objetivo} y el ítem {item_de_objetivo}',
-  (trozo: Trozo, nuevoObjetivo: string, { item, objetivo }: ItemDeObjetivo) => {
+  (trozo: PaginasDeUnDocumento, nuevoObjetivo: string, { item, objetivo }: ItemDeObjetivo) => {
     const actual = mundo();
     const fuente = {
       documento: trozo.documento,
@@ -213,10 +227,7 @@ Then('la petición de redactar {texto} sigue esperando en la cola', async (docum
 
 Then('al volver la conexión, la petición de redactar {texto} tiene un solo resultado', async (documento: string) => {
   const actual = mundo();
-  const app = await actual.listoAsincrono();
-  actual.movil.clienteDelMovil.conectar();
-  await app.alVolverLaConexion();
-  await actual.movil.servicio?.esperarAReposo();
+  await volverLaConexion(actual);
   const peticiones = await peticionesDeRedactar(actual, documento);
   assert.equal(peticiones.length, 1, `peticiones de redactar «${documento}»`);
   assert.equal(peticiones[0]?.estado, ESTADO_HECHA);
@@ -224,7 +235,7 @@ Then('al volver la conexión, la petición de redactar {texto} tiene un solo res
 });
 
 Given('que ninguna página de {texto} tiene texto', (documento: string) => {
-  const pdf = presente(estadoRedactar(mundo()).pdf, `el PDF «${documento}»`);
+  const pdf = presente(mundo().movil.redactar.pdf, `el PDF «${documento}»`);
   assert.equal(pdf.nombre, documento);
   pdf.paginas = paginasConHuecos(
     pdf.totalPaginas,
@@ -260,7 +271,7 @@ Then('la nube no recibe ningún trozo de {texto}', (documento: string) => {
   const actual = mundo();
   assert.equal(
     actual.movil.nube.trozosRecibidos,
-    estadoRedactar(actual).trozosAntesDelPedido,
+    actual.movil.redactar.trozosAntesDelPedido,
     `la nube recibió trozos de «${documento}»`,
   );
 });

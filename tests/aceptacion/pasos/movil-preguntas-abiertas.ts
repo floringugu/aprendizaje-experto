@@ -11,10 +11,8 @@ import {
   responderAbiertaEnElMovil,
   resolverCorreccionEnElPc,
 } from '../soporte/movil-abiertas.ts';
-import type { CorreccionEnEspera } from '../soporte/movil-abiertas.ts';
-import { apagarElServicio, arrancarElServicio, peticionesDeCorregir } from '../soporte/movil-nube.ts';
+import { dejarQueElServicioResuelva, esperarAlServicioYRecoger, peticionesDeCorregir } from '../soporte/movil-nube.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
-import type { Mundo } from '../soporte/mundo.ts';
 import {
   corregirConNiveles,
   declararAbierta,
@@ -28,8 +26,6 @@ import { iniciarSesionDePractica, itemsDe } from '../soporte/sesion.ts';
 // Pasos de MOVI-3: la corrección de una pregunta abierta llega por la cola, y su intento cuenta cuando llega.
 
 const HORA_DE_LLEGADA = '09:00:00';
-const enEsperaPorMundo = new WeakMap<Mundo, CorreccionEnEspera>();
-const peticionesAntesDelReintento = new WeakMap<Mundo, number>();
 
 type CabeceraDeAbierta = Pick<AbiertaDePractica, 'id' | 'objetivo' | 'criterio'>;
 
@@ -42,7 +38,7 @@ Given(
       ...abierta,
       niveles: niveles.map((nivel) => ({ nivel, descriptor: `Descriptor del nivel ${String(nivel)}` })),
     });
-    enEsperaPorMundo.set(actual, prepararCorreccionEnEspera(actual));
+    actual.movil.correccionEnEspera = prepararCorreccionEnEspera(actual);
   },
 );
 
@@ -119,9 +115,7 @@ When(
     const actual = mundo();
     const app = await actual.listoAsincrono();
     sinRespuestaDeLaIa(actual);
-    const servicio = await arrancarElServicio(actual);
-    await servicio.esperarAReposo();
-    await apagarElServicio(actual);
+    await dejarQueElServicioResuelva(actual);
     await app.recogerResultados();
     actual.recuperacion.ultimaAbierta = item;
   },
@@ -182,9 +176,8 @@ When(
         respuesta: respuestaPara(contenido, true),
       }),
     );
-    presente(enEsperaPorMundo.get(actual), 'la corrección en espera').entregar(criterio, niveles);
-    await actual.movil.servicio?.esperarAReposo();
-    await app.recogerResultados();
+    presente(actual.movil.correccionEnEspera, 'la corrección en espera').entregar(criterio, niveles);
+    await esperarAlServicioYRecoger(actual, app);
     aceptado(app.declararConfianza({ dominio: actual.dominio, item: mientras, confianza: actual.confianza }));
   },
 );
@@ -213,7 +206,7 @@ Given(
       await pedirCorreccionEnElMovil(actual, item);
       await app.recogerResultados();
       llegarAlReintento(actual, item);
-      peticionesAntesDelReintento.set(actual, (await peticionesDeCorregir(actual, item)).length);
+      actual.movil.peticionesAntesDelReintento = (await peticionesDeCorregir(actual, item)).length;
     });
   },
 );
@@ -229,7 +222,7 @@ When('se le presenta {item} otra vez y responde de nuevo', async (item: string) 
 Then('la cola de la IA tiene una petición nueva de corregir {item}', async (item: string) => {
   const actual = mundo();
   await actual.prepararPendientes();
-  const previas = peticionesAntesDelReintento.get(actual) ?? 1;
+  const previas = actual.movil.peticionesAntesDelReintento ?? 1;
   assert.ok(
     (await peticionesDeCorregir(actual, item)).length > previas,
     `la cola no recibió una petición nueva de corregir ${item}`,

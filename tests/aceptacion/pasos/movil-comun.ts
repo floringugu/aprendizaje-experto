@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { Before, Given, Then, When } from '@cucumber/cucumber';
-import { arrancarElServicio, materialDelPc, peticionesDeLaNube, publicarElMaterial } from '../soporte/movil-nube.ts';
+import {
+  arrancarElServicio,
+  materialDelPc,
+  peticionesDeLaNube,
+  publicarElMaterial,
+  servidoresEscuchando,
+  volverLaConexion,
+} from '../soporte/movil-nube.ts';
 import { mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 
@@ -10,6 +17,7 @@ import type { Mundo } from '../soporte/mundo.ts';
 
 Before({ tags: '@MOVI' }, function (this: Mundo) {
   this.movil.activo = true;
+  this.movil.servidoresAlEmpezar = servidoresEscuchando();
   this.pantallas.persistente = true;
 });
 
@@ -20,7 +28,7 @@ Given('que la app entró con la cuenta del dueño', function () {
 
 Given('que la app entró con la cuenta del dueño y nunca ha recogido material', function (this: Mundo) {
   this.diagnosticoPrevio = false;
-  this.movil.quitarElMaterial([...this.contenidos.keys()]);
+  this.movil.quitarElMaterial();
 });
 
 Given('que la app acaba de entrar con la cuenta del dueño en un móvil sin progreso', function (this: Mundo) {
@@ -30,7 +38,7 @@ Given('que la app acaba de entrar con la cuenta del dueño en un móvil sin prog
 Given('que el móvil no tiene material', () => {
   const actual = mundo();
   actual.preparar(() => {
-    actual.movil.quitarElMaterial([...actual.contenidos.keys()]);
+    actual.movil.quitarElMaterial();
   });
 });
 
@@ -57,12 +65,8 @@ Given('que el servicio del PC está en marcha', function (this: Mundo) {
   });
 });
 
-Given('que el servicio del PC publicó el material de {texto}', function (this: Mundo, dominio: string) {
-  this.prepararAsincrono(() => publicarElMaterial(this, dominio));
-});
-
 Given(
-  'que el servicio del PC publicó el material de {texto} y después se apagó',
+  'que el servicio del PC publicó el material de {texto}( y después se apagó)',
   function (this: Mundo, dominio: string) {
     this.prepararAsincrono(() => publicarElMaterial(this, dominio));
   },
@@ -98,25 +102,15 @@ Given('que hay conexión con la nube', function (this: Mundo) {
   });
 });
 
-When('vuelve la conexión', async function (this: Mundo) {
-  const app = await this.listoAsincrono();
-  this.movil.clienteDelMovil.conectar();
-  await app.alVolverLaConexion();
-  await this.movil.servicio?.esperarAReposo();
+When('vuelve la conexión', async () => {
+  await volverLaConexion(mundo());
 });
 
 // --- abrir la app ---
-async function abrirLaAppDelMovil(actual: Mundo): Promise<void> {
+When('(la persona )abre la app', async () => {
+  const actual = mundo();
   await actual.listoAsincrono();
   await actual.reabrirElMovil().alAbrirLaApp();
-}
-
-When('abre la app', async function () {
-  await abrirLaAppDelMovil(mundo());
-});
-
-When('la persona abre la app', async function () {
-  await abrirLaAppDelMovil(mundo());
 });
 
 When('se cierra la app y se abre otra vez', async function (this: Mundo) {

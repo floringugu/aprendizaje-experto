@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { DataTable } from '@cucumber/cucumber';
-import { Given, Then, When, defineParameterType } from '@cucumber/cucumber';
+import { Given, Then, When } from '@cucumber/cucumber';
 import type { ItemContenido } from '../../../src/aplicacion/comun/contenido.ts';
 import { ESTADO_HECHA, MOTIVO_PIEZA_YA_NO_ESTA, TIPO_REVISAR } from '../../../src/aplicacion/movil/rutas.ts';
 import { presente } from '../soporte/comprobar.ts';
@@ -13,43 +13,27 @@ import {
   sinPropiedad,
 } from '../soporte/escenario-material.ts';
 import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
+import { aMarca } from '../soporte/marcas-de-revision.ts';
 import { esperaEnLaCola, materialDeLaNube, peticionesDe, peticionesDeRevisar } from '../soporte/movil-nube.ts';
 import {
   abrirRevisionDelMovil,
   piezaDeLaRevisionDelMovil,
   decidirRevisionEnElMovil,
-  encolarBorradorDevueltoAlMovil,
-  estadoRevisar,
+  dejarElBorradorRedactadoEnElMovil,
   itemInicialDelMovil,
   sincronizarYComprobarItemEnElMovil,
 } from '../soporte/movil-revisar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import { leerFuente } from '../soporte/tipos-de-parametro.ts';
+import type { DocumentoYDominio } from '../soporte/tipos-de-parametro.ts';
 
 // Pasos de MOVI-10: revisar en el móvil los borradores que volvieron por la cola, con cada decisión enviada como una
 // petición de tipo `revisar` que el servicio del PC aplica sin la IA.
 
-interface DocumentoEnDominio {
-  readonly documento: string;
-  readonly dominio: string;
-}
-
-defineParameterType({
-  name: 'documento_en_dominio',
-  regexp: /«([^»]+)» al material de «([^»]+)»/,
-  transformer: (documento: string, dominio: string): DocumentoEnDominio => ({ documento, dominio }),
-});
-
-defineParameterType({
-  name: 'documento_para_dominio',
-  regexp: /«([^»]+)» para «([^»]+)»/,
-  transformer: (documento: string, dominio: string): DocumentoEnDominio => ({ documento, dominio }),
-});
-
 // --- Antecedentes de MOVI-10 ---
 Given(
-  'que el PC añadió {documento_en_dominio}, pedido desde el móvil, y su página {int} dice {texto}',
-  ({ documento, dominio }: DocumentoEnDominio, pagina: number, frase: string) => {
+  'que el PC añadió {documento_y_dominio}, pedido desde el móvil, y su página {int} dice {texto}',
+  ({ documento, dominio }: DocumentoYDominio, pagina: number, frase: string) => {
     const actual = mundo();
     assert.equal(documento, APUNTES);
     assert.equal(pagina, PAGINA_CITADA);
@@ -60,22 +44,22 @@ Given(
 );
 
 Given(
-  'que la petición de redactar {documento_para_dominio} devolvió al móvil estos ítems pendientes de {objetivo}:',
-  ({ documento, dominio }: DocumentoEnDominio, objetivo: string, tabla: DataTable) => {
+  'que la petición de redactar {documento_y_dominio} devolvió al móvil estos ítems pendientes de {objetivo}:',
+  ({ documento, dominio }: DocumentoYDominio, objetivo: string, tabla: DataTable) => {
     const actual = mundo();
-    const estado = estadoRevisar(actual);
+    const estado = actual.movil.revisar;
     estado.itemsDelBorrador = tabla.hashes().map((fila) => {
       const id = presente(fila['ítem'], 'la columna «ítem»');
       return itemDePrueba(id, objetivo, leerFuente(fila['fuente'] ?? ''));
     });
-    encolarBorradorDevueltoAlMovil(actual, documento, dominio);
+    dejarElBorradorRedactadoEnElMovil(actual, documento, dominio);
   },
 );
 
 Given(
   'que contenido\\/borradores\\/ficticio.json tiene esos mismos ítems pendientes de {objetivo}',
   (objetivo: string) => {
-    const estado = estadoRevisar(mundo());
+    const estado = mundo().movil.revisar;
     assert.ok(
       estado.itemsDelBorrador.every((item) => item.objetivo === objetivo),
       `los ítems del borrador no son de ${objetivo}`,
@@ -205,7 +189,7 @@ Then(
   'en la revisión del borrador de {texto} en el móvil, {item} ya no tiene la marca {texto}',
   async (dominio: string, item: string, marca: string) => {
     const { marcas } = await piezaDeLaRevisionDelMovil(mundo(), dominio, item);
-    assert.ok(!marcas.includes(marca) && !marcas.includes('cita_no_encontrada'));
+    assert.ok(!marcas.includes(aMarca(marca)), `${item} sigue con la marca «${marca}»`);
   },
 );
 
@@ -246,7 +230,7 @@ Then(
       revision.fichas.find((candidata) => candidata.id === item),
       `${item} en la revisión`,
     );
-    assert.equal(ficha.feedback, estadoRevisar(actual).feedbackInicialDe.get(item));
+    assert.equal(ficha.feedback, actual.movil.revisar.feedbackInicialDe.get(item));
   },
 );
 

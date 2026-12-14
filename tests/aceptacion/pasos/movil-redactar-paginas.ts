@@ -2,15 +2,12 @@ import assert from 'node:assert/strict';
 import { Given, Then } from '@cucumber/cucumber';
 import { presente } from '../soporte/comprobar.ts';
 import { PERSONA_DEL_PC } from '../soporte/escenario-movil.ts';
-import { falloLaIa, peticionesDeRedactar } from '../soporte/movil-nube.ts';
-import { estadoRedactar, pedirBorradorDesdeElMovil } from '../soporte/movil-redactar.ts';
 import { aceptado, mundo } from '../soporte/mundo.ts';
 import type { Mundo } from '../soporte/mundo.ts';
 import { paginasConHuecos } from '../soporte/pdf.ts';
-import type { RangoDePaginas, Trozo } from '../soporte/tipos-de-parametro.ts';
+import type { RangoDePaginas } from '../soporte/tipos-de-parametro.ts';
 
-// Pasos de MOVI-9 sobre lo que queda en el PC y en la app tras pedir el borrador: páginas redactadas, máximo de páginas,
-// reintento sin resubir y páginas sin texto.
+// Pasos de MOVI-9 sobre las páginas: lo redactado en el PC, las páginas sin texto y el aviso de la app.
 
 function redactadoEnElPc(actual: Mundo, dominio: string, documento: string): string | undefined {
   const filas = aceptado(actual.aplicacion(PERSONA_DEL_PC).documentosDeMaterial({ dominio }));
@@ -27,35 +24,6 @@ Then(
   },
 );
 
-Then('la app no pide ningún borrador e indica que el máximo es de {int} páginas por borrador', (maximo: number) => {
-  const pedido = presente(estadoRedactar(mundo()).ultimoPedido, 'la respuesta al pedir el borrador');
-  assert.ok(!pedido.ok, 'la app pidió el borrador');
-  assert.equal(pedido.campo, 'hasta');
-  assert.ok(pedido.motivo.includes(String(maximo)), `el rechazo no menciona el máximo de ${String(maximo)}`);
-});
-
-Given(
-  'que la petición de redactar {trozo} para {texto} tiene un resultado que dice que la IA no pudo hacerla',
-  (trozo: Trozo, dominio: string) => {
-    const actual = mundo();
-    actual.prepararAsincrono(async () => {
-      actual.externos.iaConfigurada = false;
-      await pedirBorradorDesdeElMovil(actual, trozo, dominio);
-      actual.externos.iaConfigurada = true;
-      const peticion = presente((await peticionesDeRedactar(actual, trozo.documento))[0], 'la petición fallida');
-      assert.ok(falloLaIa(peticion), 'la petición inicial no falló en la IA');
-    });
-  },
-);
-
-Given('que el PC añadió {texto} al material de {texto} al hacer esa petición', (documento: string, dominio: string) => {
-  const actual = mundo();
-  actual.preparar(() => {
-    const lista = aceptado(actual.aplicacion(PERSONA_DEL_PC).listarMaterial({ dominio }));
-    assert.ok(lista.includes(documento), `el PC no había añadido «${documento}»`);
-  });
-});
-
 Given(
   'que el material de {texto} del PC no tiene redactada ninguna página de {texto}',
   (dominio: string, documento: string) => {
@@ -69,7 +37,7 @@ Given(
 Given(
   'que las páginas {int} y {int} de {texto} no tienen texto',
   (primera: number, segunda: number, documento: string) => {
-    const pdf = presente(estadoRedactar(mundo()).pdf, `el PDF «${documento}»`);
+    const pdf = presente(mundo().movil.redactar.pdf, `el PDF «${documento}»`);
     assert.equal(pdf.nombre, documento);
     pdf.paginas = paginasConHuecos(pdf.totalPaginas, [primera, segunda]);
   },

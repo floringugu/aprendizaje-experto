@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { ESTADO_HECHA } from '../../../src/aplicacion/movil/rutas.ts';
 import type { PeticionDeLaNube } from '../../../src/aplicacion/movil/rutas.ts';
 import { presente } from './comprobar.ts';
-import { apagarElServicio, arrancarElServicio, peticionesDeCorregir } from './movil-nube.ts';
+import type { CorreccionEnEspera } from './estado-movil.ts';
+import { dejarQueElServicioResuelva, peticionesDeCorregir } from './movil-nube.ts';
 import { intentosEnElMovil } from './movil-practica.ts';
 import type { Mundo } from './mundo.ts';
 import { corregirConNiveles, declararAbierta, responderYDeclarar } from './preguntas-abiertas.ts';
@@ -18,10 +19,6 @@ const NIVELES_POR_DEFECTO = [
   { nivel: 1, descriptor: 'Nivel 1' },
   { nivel: 2, descriptor: 'Nivel 2' },
 ] as const;
-
-export interface CorreccionEnEspera {
-  entregar(criterio: string, niveles: readonly number[]): void;
-}
 
 /** Declara una pregunta abierta con la rúbrica de prueba y deja lista una corrección por defecto en la IA del PC. */
 export function prepararAbiertaDeMovil(actual: Mundo, id: string, objetivo = 'O1'): void {
@@ -73,9 +70,7 @@ export async function resolverCorreccionEnElPc(
   correccion: { readonly criterio: string; readonly niveles: readonly number[] },
 ): Promise<void> {
   corregirConNiveles(actual, correccion.criterio, correccion.niveles);
-  const servicio = await arrancarElServicio(actual);
-  await servicio.esperarAReposo();
-  await apagarElServicio(actual);
+  await dejarQueElServicioResuelva(actual);
 }
 
 /** La única petición de corregir el ítem en la nube, ya hecha y con resultado. */

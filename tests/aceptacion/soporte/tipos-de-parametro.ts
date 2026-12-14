@@ -195,17 +195,15 @@ defineParameterType({
   transformer: (frase: string) => PROPIEDAD_QUE_FALTA[frase] ?? frase,
 });
 
-/** Un trozo de un documento del material: las páginas 21 a 40 de «apuntes.pdf». */
-export interface Trozo {
-  readonly desde: number;
-  readonly hasta: number;
-  readonly documento: string;
-}
-
 /** Un rango de páginas: «de la 21 a la 40». */
 export interface RangoDePaginas {
   readonly desde: number;
   readonly hasta: number;
+}
+
+/** Las páginas de un documento del material que se piden a la IA: las páginas 21 a 40 de «apuntes.pdf» (no un trozo de la nube). */
+export interface PaginasDeUnDocumento extends RangoDePaginas {
+  readonly documento: string;
 }
 
 defineParameterType({
@@ -217,9 +215,21 @@ defineParameterType({
 defineParameterType({
   name: 'trozo',
   regexp: /las páginas (\d+) a (\d+) de «([^»]+)»/,
-  transformer: (desde: string, hasta: string, documento: string): Trozo => ({
+  transformer: (desde: string, hasta: string, documento: string): PaginasDeUnDocumento => ({
     desde: Number(desde),
     hasta: Number(hasta),
     documento,
   }),
+});
+
+/** Un documento del material y el dominio al que se añade o para el que se pide: «apuntes.pdf» al material de «Lógica». */
+export interface DocumentoYDominio {
+  readonly documento: string;
+  readonly dominio: string;
+}
+
+defineParameterType({
+  name: 'documento_y_dominio',
+  regexp: /«([^»]+)» (?:al material de|para) «([^»]+)»/,
+  transformer: (documento: string, dominio: string): DocumentoYDominio => ({ documento, dominio }),
 });
