@@ -2,9 +2,9 @@
 fase: impl
 area: ARNES
 depende: [arnes-relevo-programa]
-toca: [AGENTS.md, .agents/, scripts/arnes/agy/, scripts/arnes/orquestador/, .claude/hooks/, tests/arnes/, .github/CODEOWNERS, CLAUDE.md, docs/plan.md, docs/tickets/arnes-motor-agy.md]
+toca: [AGENTS.md, .agents/, scripts/arnes/agy/, scripts/arnes/orquestador/, scripts/arnes/orquestador.ts, .claude/hooks/, tests/arnes/, .github/CODEOWNERS, knip.json, CLAUDE.md, docs/plan.md, docs/tickets/arnes-motor-agy.md]
 modelo: opus
-estado: abierto
+estado: hecho
 ---
 # Cuando no queda cuenta de Claude, el orquestador lleva los tickets con agy (Antigravity: Gemini y, si se agota, Claude/GPT)
 

@@ -20,3 +20,5 @@
 **/.npmrc @floringugu
 **/package-lock.json @floringugu
 /firebase/ @floringugu
+/AGENTS.md @floringugu
+/.agents/ @floringugu

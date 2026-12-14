@@ -6,6 +6,8 @@ import { estadoDeLosTickets } from '../comun/estado-tickets.ts';
 import type { Situacion } from '../comun/estado-tickets.ts';
 import type { Fase } from '../comun/fases.ts';
 import type { Modelo, Ticket } from '../comun/tickets.ts';
+import { grupoDeAgy, modeloDeAgy, NOMBRE_DEL_GRUPO } from './agy.ts';
+import type { UsoDeAgy } from './agy.ts';
 import { cuentasDisponibles } from './cuentas.ts';
 import type { EstadoDelOrquestador, TicketPropio } from './estado.ts';
 import { elegirLanzamientos, modeloDeLaMarcha } from './seleccion.ts';
@@ -77,15 +79,26 @@ export function propiosEnMarcha(estado: EstadoDelOrquestador): TicketPropio[] {
   return estado.tickets.filter(({ situacion }) => situacion === 'en-marcha');
 }
 
-/** El texto del modo en seco: qué lanzaría, en qué orden, con qué modelo y con qué cuenta. */
+/** El texto del modo en seco: qué lanzaría, en qué orden, con qué modelo y con qué cuenta (o agy si no queda de Claude). */
 export function textoEnSeco(
   plan: Lanzamientos,
   estado: EstadoDelOrquestador,
-  { cuentas, ahora }: { readonly cuentas: readonly string[]; readonly ahora: Date },
+  {
+    cuentas,
+    ahora,
+    usoAgy,
+  }: { readonly cuentas: readonly string[]; readonly ahora: Date; readonly usoAgy?: UsoDeAgy | undefined },
 ): string {
-  const cuenta = cuentasDisponibles(cuentas, estado.cuentas, { ahora })[0] ?? 'ninguna disponible';
+  const cuenta = cuentasDisponibles(cuentas, estado.cuentas, { ahora })[0];
+  const grupo = cuenta === undefined ? grupoDeAgy(usoAgy, ahora) : undefined;
+  const destino = (ticket: Ticket): string => {
+    const nivel = modeloInicial(ticket.modelo);
+    if (cuenta !== undefined) return `${nivel}, esfuerzo high, cuenta ${cuenta}`;
+    if (grupo !== undefined) return `agy (${modeloDeAgy(grupo, nivel)}, grupo ${NOMBRE_DEL_GRUPO[grupo]})`;
+    return `${nivel}, esfuerzo high, cuenta ninguna disponible`;
+  };
   const linea = (ticket: Ticket, i: number): string =>
-    `  ${String(i + 1)}. ${ticket.id} (${ticket.fase}/${ticket.area}): ${modeloInicial(ticket.modelo)}, esfuerzo high, cuenta ${cuenta}`;
+    `  ${String(i + 1)}. ${ticket.id} (${ticket.fase}/${ticket.area}): ${destino(ticket)}`;
   return [
     `Cuentas de los hijos: ${cuentas.length === 0 ? 'ninguna' : cuentas.join(', ')}.`,
     `Lanzaría (${String(plan.lanzar.length)}):`,
@@ -100,7 +113,7 @@ export function textoEnSeco(
   ].join('\n');
 }
 
-function modeloInicial(delTicket: Modelo | undefined): string {
+function modeloInicial(delTicket: Modelo | undefined): Modelo {
   return modeloDeLaMarcha(delTicket, { actual: undefined, sinAvanzar: 0 });
 }
 

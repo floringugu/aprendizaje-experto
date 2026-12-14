@@ -1,0 +1,214 @@
+{
+  "SessionStart": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "hookEventName": "SessionStart",
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  },
+  "PreToolUse-read_file": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "hookEventName": "PreToolUse",
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "stepIdx": 2,
+    "toolCall": {
+      "args": {
+        "Path": "/tmp/agy-medida/repo/a.txt"
+      },
+      "id": "call_13898799375927516817",
+      "name": "read_file"
+    },
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  },
+  "PostToolUse-read_file": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "error": "",
+    "hookEventName": "PostToolUse",
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "result": "Showing lines 1-1 of 1\n1: hola",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "stepIdx": 2,
+    "toolCall": {
+      "args": {
+        "Path": "/tmp/agy-medida/repo/a.txt"
+      },
+      "id": "call_13898799375927516817",
+      "name": "read_file"
+    },
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  },
+  "PreToolUse-write_file": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "hookEventName": "PreToolUse",
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "stepIdx": 3,
+    "toolCall": {
+      "args": {
+        "Content": "adios",
+        "Overwrite": true,
+        "Path": "/tmp/agy-medida/repo/b.txt"
+      },
+      "id": "call_13898799375927516344",
+      "name": "write_file"
+    },
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  },
+  "PostToolUse-write_file": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "error": "",
+    "hookEventName": "PostToolUse",
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "result": "Created file.",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "stepIdx": 3,
+    "toolCall": {
+      "args": {
+        "Content": "adios",
+        "Overwrite": true,
+        "Path": "/tmp/agy-medida/repo/b.txt"
+      },
+      "id": "call_13898799375927516344",
+      "name": "write_file"
+    },
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  },
+  "PostInvocation": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "hookEventName": "PostInvocation",
+    "initialNumSteps": 1,
+    "invocationNum": 0,
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  },
+  "PreToolUse-edit_file": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "hookEventName": "PreToolUse",
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "stepIdx": 5,
+    "toolCall": {
+      "args": {
+        "Path": "/tmp/agy-medida/repo/b.txt",
+        "Replacement": "chao",
+        "Target": "adios"
+      },
+      "id": "call_18011043175365533320",
+      "name": "edit_file"
+    },
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  },
+  "PostToolUse-edit_file": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "error": "",
+    "hookEventName": "PostToolUse",
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "result": "Made 1 replacement in /tmp/agy-medida/repo/b.txt starting at line 1 (+1/-1 lines).",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "stepIdx": 5,
+    "toolCall": {
+      "args": {
+        "Path": "/tmp/agy-medida/repo/b.txt",
+        "Replacement": "chao",
+        "Target": "adios"
+      },
+      "id": "call_18011043175365533320",
+      "name": "edit_file"
+    },
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  },
+  "PreToolUse-run_command": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "hookEventName": "PreToolUse",
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "stepIdx": 6,
+    "toolCall": {
+      "args": {
+        "CommandLine": "ls",
+        "WaitMsBeforeAsync": 5000,
+        "toolSummary": "List directory contents"
+      },
+      "id": "call_18011043175365530305",
+      "name": "run_command"
+    },
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  },
+  "PostToolUse-run_command": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "error": "",
+    "hookEventName": "PostToolUse",
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "result": "Command exited with code 0.\n\nCommand output:\na.txt  b.txt\r\n",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "stepIdx": 6,
+    "toolCall": {
+      "args": {
+        "CommandLine": "ls",
+        "WaitMsBeforeAsync": 5000,
+        "toolSummary": "List directory contents"
+      },
+      "id": "call_18011043175365530305",
+      "name": "run_command"
+    },
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  },
+  "Stop": {
+    "artifactDirectoryPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "continuationActive": false,
+    "conversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "cwd": "/tmp/agy-medida/repo",
+    "error": "",
+    "executionNum": 0,
+    "fullyIdle": true,
+    "hookEventName": "Stop",
+    "lastUserInput": "Lee a.txt, crea b.txt con el texto \"adios\", cambia \"adios\" por \"chao\" en b.txt y ejecuta el comando: ls",
+    "modelName": "gemini-4-neon-low",
+    "rootConversationId": "0f7e16a6-5080-4949-bf9f-5b271093f7b9",
+    "terminationReason": "NO_TOOL_CALL",
+    "transcriptPath": "/home/florin/.gemini/antigravity-cli/brain/0f7e16a6-5080-4949-bf9f-5b271093f7b9/.system_generated/logs/transcript_full.jsonl",
+    "workspacePaths": ["/tmp/agy-medida/repo"]
+  }
+}
