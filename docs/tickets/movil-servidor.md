@@ -33,6 +33,10 @@ Entrevista del orquestador con `/grill-tickets`, tras la revisión de `movil-pas
 1. **Espera a `movil-contrato-deuda`**, que deja el contrato de `src/aplicacion/movil/` sin las fugas ni los tipos repetidos de D-MOVI-5, 6, 7 y 15, para que el servicio se escriba sobre el contrato limpio.
 2. **Paga D-MOVI-12**, como propone su fila de `docs/deuda-diseno.md`: completa el comentario de `PeticionDeLaNube` y de `ResultadoDePedirBorrador` en `src/aplicacion/movil/redactar.ts` (cómo vuelven los rechazos de MATE-2.21, y los campos de la huella SHA-256 y del número de trozos de una petición de redactar), y D-MOVI-12 sale de la tabla.
 
+## Decisiones del dueño (14-12-2026)
+
+1. **El uid real llega con `movil-practica`; hasta entonces, `dueno-de-prueba`.** El uid en Firebase Authentication solo existe cuando el dueño entra una vez con Google desde la app, y eso llega con `movil-practica` (la app aún no tiene login y el paso 3, Google en Authentication, sigue sin activar). Hasta entonces, `firebase/firestore.rules` y `UID_DEL_DUENO` de `src/aplicacion/movil/rutas.ts` siguen con `dueno-de-prueba`.
+
 ## Pasos del dueño
 
 Respuesta del dueño del 11-12-2026 a la duda «¿Qué pasos hace el dueño en la consola de Firebase…?» de `docs/tickets/specs-movil.md`. El carril se los enseña antes de empezar, con los comandos en un bloque `sh`, y espera a que los haga:
@@ -44,15 +48,16 @@ Respuesta del dueño del 11-12-2026 a la duda «¿Qué pasos hace el dueño en l
 5. Generar la clave de la cuenta de servicio y guardarla en `~/.config/aprendizaje-experto/firebase-servicio.json` con `chmod 600`.
 6. Desplegar las reglas con `npx firebase-tools deploy --only firestore:rules`, con el bloque `sh` del carril.
 
-## Bloqueos del carril (13-12-2026)
+## Bloqueos del carril
 
-- **Falta la lista en rojo de MOVI.** `config/en-rojo/` no tiene ningún `MOVI-*`, y la fase impl solo puede borrar ficheros de allí: en cuanto un escenario pase, `make check` falla con «no falla» y el hook del push niega el PR. El ticket `movil-en-rojo` (PR #361) crea los 75 ficheros. Hasta que esté fusionado, este carril no puede abrir su PR.
-- **MOVI-1 espera a `arnes-emulador-firestore`.** Sus escenarios abren el emulador de Firestore, que pide Java y el `.jar` en la CI y en `make check`; ese ticket sigue abierto. Los escenarios de MOVI-1 se quedan en `config/en-rojo/` hasta entonces, y el carril escribe `firebase/firestore.rules` igualmente.
-- **Los «Pasos del dueño» no están hechos:** no existe `~/.config/aprendizaje-experto/firebase-servicio.json` ni `movil/google-services.json`. Sin ellos no se puede cumplir «el servicio arranca en el PC del dueño contra su proyecto de Firebase».
+- **Pasos del dueño en Firebase (actualizado el 14-12-2026):** ya están creados el proyecto `Periciapp` (id `periciapp-72c99`) y Firestore `(default)` en edición Standard y en `eur3`, con las reglas cerradas a todo (una lectura sin cuenta da `403`); la clave de la cuenta de servicio está en `~/.config/aprendizaje-experto/firebase-servicio.json`, ya probada (token ok y Firestore `200`); y la app Android `com.periciapp.app` está registrada, con su `google-services.json` en `~/.config/aprendizaje-experto/google-services.json` (ninguno de los dos ficheros se commitea ni se imprime). El paso 3 (activar Google en Authentication y obtener el uid real tras entrar con Google desde la app) llega con `movil-practica`; el paso 6 (desplegar `firebase/firestore.rules`) lo hace el orquestador cuando el PR #366 llegue a `main`.
+- **Falta la lista en rojo de MOVI (`movil-en-rojo`).** `config/en-rojo/` aún no tiene los ficheros `MOVI-*`, y la fase impl solo puede borrar ficheros de allí: sacar de `config/en-rojo/` los escenarios del ticket espera a que `movil-en-rojo` llegue a `main` (y los escenarios que también pasan por la app esperan además a `movil-practica`).
+- **MOVI-1 espera a `arnes-emulador-firestore`.** Sus escenarios abren el emulador de Firestore, que pide Java y el `.jar` en la CI y en `make check`; ese ticket sigue abierto. Los escenarios de MOVI-1 quedan abiertos en «Hecho cuando» hasta entonces, aunque `firebase/firestore.rules` ya está escrito.
+- **Arrancar el servicio contra `periciapp-72c99`** (y corregir una pregunta abierta pedida desde la consola de Firebase) queda abierto en «Hecho cuando» hasta que estén desplegadas las reglas tras llegar el PR #366 a `main`.
 
 ## Dudas
 
-**¿Cuál es el uid de tu cuenta de Google en Firebase Authentication?** Respuesta: pendiente.
+**¿Cuál es el uid de tu cuenta de Google en Firebase Authentication?** Respuesta (dueño, 14-12-2026): el uid real lo da el dueño tras su primera entrada con Google, que llega con movil-practica; hasta entonces, dueno-de-prueba.
 
 - **Hallazgo.** Las reglas de `firebase/firestore.rules` y el servicio (que escribe bajo `usuarios/{uid}`) necesitan el uid real del dueño. Hoy `UID_DEL_DUENO` de `src/aplicacion/movil/rutas.ts` vale `dueno-de-prueba`.
 - **Propuesta (recomendada).** Tras el paso 3 de «Pasos del dueño», el dueño copia su uid de la consola de Firebase (Authentication → Usuarios, tras entrar una vez con Google) y lo da aquí; el carril lo escribe en `rutas.ts` y en las reglas.

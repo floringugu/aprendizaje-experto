@@ -130,8 +130,24 @@ describe('hacerRevisar aplica la decisión', () => {
     for (const desenlace of [desconocida, sinPieza]) {
       expect(desenlace.estado).toBe('error');
       expect(desenlace.resultado['motivo']).toBe('decision');
+      expect(desenlace.resultado['texto']).toBe(
+        'La decisión no es una de las que se pueden aplicar: aprobar, descartar, corregir o deshacer una pieza.',
+      );
     }
     expect(itemsAprobados(prueba)).toEqual([]);
+  });
+
+  it('si el dominio es inválido para una ruta, devuelve el rechazo sin llamar a publicarElMaterial', async () => {
+    const prueba = contextoDePrueba({ ficheros: ficherosConBorrador() });
+
+    const desenlace = await hacerRevisar(
+      prueba.contexto,
+      peticionDe('p1', 'revisar', { dominio: '../malo', decision: 'aprobar', item: 'I7' }),
+    );
+
+    expect(desenlace.estado).toBe('error');
+    expect(desenlace.resultado['motivo']).toBe('dominio');
+    expect(prueba.publicaciones()).toBe(0);
   });
 });
 
@@ -199,7 +215,15 @@ describe('hacerRevisar aplica una sola vez', () => {
 
   it.each([
     ['no se puede leer', '{"estado": "hec'],
+    ['está truncado', '{rota'],
     ['tiene otra forma', '{"estado": "rara", "resultado": 3}'],
+    ['es null', 'null'],
+    ['es texto', '"texto"'],
+    ['falta resultado', JSON.stringify({ estado: 'hecha' })],
+    ['falta estado', JSON.stringify({ resultado: {} })],
+    ['estado no terminal', JSON.stringify({ estado: 'pendiente', resultado: {} })],
+    ['resultado no es objeto', JSON.stringify({ estado: 'hecha', resultado: 'no-objeto' })],
+    ['resultado es null', JSON.stringify({ estado: 'hecha', resultado: null })],
   ])('@MOVI-10.13 un fichero guardado que %s se ignora y la decisión se aplica', async (_caso, texto) => {
     const memoria = ficherosConBorrador();
     memoria.ficheros.escribir(DESENLACE_DE_P1, new TextEncoder().encode(texto));
@@ -209,5 +233,27 @@ describe('hacerRevisar aplica una sola vez', () => {
 
     expect(desenlace.estado).toBe('hecha');
     expect(itemsAprobados(prueba)).toEqual(['I7']);
+  });
+
+  it('@MOVI-10.13 relanza errores de lectura que no son SyntaxError al consultar el desenlace guardado', async () => {
+    const memoria = ficherosConBorrador();
+    const { contexto } = contextoDePrueba({ ficheros: memoria });
+    const contextoRoto = {
+      ...contexto,
+      dependencias: {
+        ...contexto.dependencias,
+        ficheros: {
+          ...contexto.dependencias.ficheros,
+          leer: (ruta: string) => {
+            if (ruta === DESENLACE_DE_P1) {
+              throw new Error('permiso denegado');
+            }
+            return memoria.ficheros.leer(ruta);
+          },
+        },
+      },
+    };
+
+    await expect(hacerRevisar(contextoRoto, aprobar('I7'))).rejects.toThrow('permiso denegado');
   });
 });

@@ -1,7 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { ContenidoDominio } from '../../../../src/aplicacion/comun/contenido.ts';
-import type { IaDeExamenes, ParametrosJson, PeticionDeCorreccion } from '../../../../src/aplicacion/comun/puertos.ts';
-import { apuntarDominio } from '../../../../src/aplicacion/mate/indice-de-dominios.ts';
 import {
   ESTADO_CON_ERROR,
   ESTADO_EN_CURSO,
@@ -22,43 +19,10 @@ import {
 } from '../../../../src/aplicacion/movil/rutas.ts';
 import { crearServicioDelPc } from '../../../../src/aplicacion/movil/servicio.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
-import { codificar, objetivo, problema } from '../comun/revision-fabricas.ts';
-import { RESPUESTA_DE_LA_ABIERTA } from '../recu/preguntas-abiertas-ayudantes.ts';
 import { contextoDePrueba, nubeEnMemoria } from './contexto-de-prueba.ts';
+import { DOMINIO, PARAMETROS, entornoConAbiertas, guardarAbiertas, iaDeCorreccion } from './servicio-ayudantes.ts';
 
-const DOMINIO = 'ficticio';
 const TEXTO = new TextEncoder();
-const PARAMETROS: ParametrosJson = {
-  correcciones_por_pregunta_abierta: { valor: 1 },
-  diferencia_maxima_nota_dudosa: { valor: 1 },
-};
-
-function guardarAbiertas(memoria: ReturnType<typeof ficherosEnMemoria>, ids: readonly string[]): ContenidoDominio {
-  const contenido = {
-    dominio: DOMINIO,
-    objetivos: [objetivo('O1')],
-    categorias: [],
-    items: ids.map((id) => ({ ...problema(id), enunciado: `Pregunta ${id}`, respuesta: RESPUESTA_DE_LA_ABIERTA })),
-    tareas: [],
-  };
-  apuntarDominio(memoria.ficheros, DOMINIO);
-  memoria.ficheros.escribir(`contenido/${DOMINIO}.json`, codificar(contenido));
-  return JSON.parse(JSON.stringify(contenido)) as ContenidoDominio;
-}
-
-function iaDeCorreccion(registro: string[]): IaDeExamenes {
-  const sinUso = (): never => {
-    throw new Error('Este test no usa este método');
-  };
-  return {
-    reconocerExamenes: sinUso,
-    escribirExamen: sinUso,
-    corregirRespuesta: (entrada: PeticionDeCorreccion) => {
-      registro.push(entrada.pregunta);
-      return Promise.resolve({ criterios: [{ criterio: 'Argumento', nivel: 2, justificacion: 'Correcto' }] });
-    },
-  };
-}
 
 const camposCorregir = (item: string) => ({
   dominio: DOMINIO,
@@ -67,18 +31,6 @@ const camposCorregir = (item: string) => ({
   confianza: 3,
   respondida: '2026-12-13',
 });
-
-function entornoConAbiertas(ids: readonly string[]) {
-  const memoria = ficherosEnMemoria();
-  const contenido = guardarAbiertas(memoria, ids);
-  const orden: string[] = [];
-  const { contexto } = contextoDePrueba({
-    ficheros: memoria,
-    ia: iaDeCorreccion(orden),
-    parametros: () => PARAMETROS,
-  });
-  return { memoria, contenido, orden, contexto };
-}
 
 describe('crearServicioDelPc', () => {
   it('publica el material al arrancar y atiende las peticiones pendientes de más antigua a más nueva', async () => {

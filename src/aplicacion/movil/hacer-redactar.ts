@@ -287,9 +287,12 @@ function paginasCitadas(borrador: BorradorDominio, textos: TextosDelMaterial): r
   const paginas: PaginaCitada[] = [];
   for (const { pieza } of pendientesDelBorrador(borrador)) {
     const { fuente } = pieza;
+    if (fuente === undefined) {
+      continue;
+    }
     // El JSON de la pareja no se confunde con otra («a/b» + «c» frente a «a» + «b/c»).
-    const clave = JSON.stringify([fuente?.documento, fuente?.lugar]);
-    if (fuente === undefined || vistas.has(clave)) {
+    const clave = JSON.stringify([fuente.documento, fuente.lugar]);
+    if (vistas.has(clave)) {
       continue;
     }
     const texto = contextoDeLaCita(fuente, textos);

@@ -9,7 +9,6 @@ import { publicarElMaterial } from './publicar-material.ts';
 import {
   ESTADO_CON_ERROR,
   ESTADO_EN_CURSO,
-  ESTADO_HECHA,
   ESTADO_PENDIENTE,
   MOTIVO_LA_IA_NO_PUDO,
   MOTIVO_TIPO_DESCONOCIDO,
@@ -68,7 +67,7 @@ interface EstadoDelServicio {
 
 /** Convierte un documento de la colección de peticiones en una `PeticionDeLaNube`, o `undefined` si no tiene la forma esperada. */
 function comoPeticion(documento: DocumentoDeLaNube): PeticionDeLaNube | undefined {
-  const { tipo, estado, creada, campos, resultado } = documento.campos;
+  const { tipo, estado, creada, campos } = documento.campos;
   if (
     typeof tipo !== 'string' ||
     typeof estado !== 'string' ||
@@ -85,18 +84,12 @@ function comoPeticion(documento: DocumentoDeLaNube): PeticionDeLaNube | undefine
     estado: estado as PeticionDeLaNube['estado'],
     creada,
     campos: campos as Readonly<Record<string, unknown>>,
-    ...(typeof resultado === 'object' && resultado !== null
-      ? { resultado: resultado as Readonly<Record<string, unknown>> }
-      : {}),
   };
 }
 
 /** Si la petición sigue esperando turno: `pendiente` siempre, y `en_curso` solo en el primer pase tras arrancar (MOVI-2.5). */
 function esAtendible(peticion: PeticionDeLaNube, incluirEnCurso: boolean): boolean {
-  if (peticion.estado === ESTADO_HECHA || peticion.estado === ESTADO_CON_ERROR) {
-    return false;
-  }
-  return peticion.estado === ESTADO_PENDIENTE || incluirEnCurso;
+  return peticion.estado === ESTADO_PENDIENTE || (incluirEnCurso && peticion.estado === ESTADO_EN_CURSO);
 }
 
 /** Encadena una tarea al final de la cadena en serie del servicio: cada petición se hace una tras otra. */
