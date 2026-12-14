@@ -1,9 +1,9 @@
 // El contexto de los hacedores del servicio del PC (MOVI-2) para los tests: ficheros en memoria, la revisión de MATE de verdad y
 // la nube sin uso. No es un fichero de tests: vitest solo recoge los *.test.ts, así que aquí no se ejecuta nada.
-import type { IaDeExamenes, ParametrosJson } from '../../../../src/aplicacion/comun/puertos.ts';
+import type { IaDeExamenes, ParametrosJson, RedactorIa } from '../../../../src/aplicacion/comun/puertos.ts';
 import { crearRevisionDelMaterial } from '../../../../src/aplicacion/mate/revision-del-material.ts';
 import type { ContextoDelServicio } from '../../../../src/aplicacion/movil/hacedores.ts';
-import type { Nube } from '../../../../src/aplicacion/movil/nube.ts';
+import type { DocumentoDeLaNube, Nube } from '../../../../src/aplicacion/movil/nube.ts';
 import type { PeticionDeLaNube } from '../../../../src/aplicacion/movil/rutas.ts';
 import { dependenciasDePrueba } from '../comun/dependencias-de-prueba.ts';
 import { ficherosEnMemoria } from '../comun/ficheros-en-memoria.ts';
@@ -23,6 +23,40 @@ const NUBE_SIN_USO: Nube = {
   oir: sinUso,
 };
 
+/** Una nube en memoria: los documentos por su ruta, y cada lote que se escribió. Un lote sin campos borra el documento. */
+export function nubeEnMemoria(inicial: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {}) {
+  const documentos = new Map<string, Readonly<Record<string, unknown>>>(Object.entries(inicial));
+  const lotes: (readonly { readonly ruta: string }[])[] = [];
+  const nube: Nube = {
+    conectada: () => true,
+    leer: (ruta) => {
+      const campos = documentos.get(ruta);
+      return Promise.resolve(campos === undefined ? undefined : { ruta, campos });
+    },
+    // Los documentos directos de la colección: la ruta empieza por `coleccion/` y no tiene más barras.
+    listar: (coleccion) =>
+      Promise.resolve(
+        [...documentos]
+          .filter(([ruta]) => ruta.startsWith(`${coleccion}/`) && !ruta.slice(coleccion.length + 1).includes('/'))
+          .map(([ruta, campos]): DocumentoDeLaNube => ({ ruta, campos })),
+      ),
+    escribir: (cambios) => {
+      lotes.push(cambios.map(({ ruta }) => ({ ruta })));
+      for (const { ruta, campos } of cambios) {
+        if (campos === undefined) {
+          documentos.delete(ruta);
+        } else {
+          documentos.set(ruta, { ...campos });
+        }
+      }
+      return Promise.resolve('confirmado');
+    },
+    reclamar: () => Promise.resolve(false),
+    oir: () => () => undefined,
+  };
+  return { nube, documentos, lotes };
+}
+
 export interface ContextoDePrueba {
   readonly contexto: ContextoDelServicio;
   readonly contenidos: ReadonlyMap<string, Uint8Array>;
@@ -39,6 +73,10 @@ export function contextoDePrueba(
   opciones: {
     readonly ficheros?: ReturnType<typeof ficherosEnMemoria>;
     readonly ia?: IaDeExamenes;
+    /** La nube del contexto; sin ella, una que falla si alguien la usa. */
+    readonly nube?: Nube;
+    /** La IA que redacta borradores (`leerIa`); sin ella, no hay IA configurada. */
+    readonly redactor?: RedactorIa;
     readonly parametros?: () => ParametrosJson;
   } = {},
 ): ContextoDePrueba {
@@ -46,8 +84,8 @@ export function contextoDePrueba(
   const base = dependenciasDePrueba(ficheros, opciones.parametros ?? (() => ({})));
   let publicadas = 0;
   const contexto: ContextoDelServicio = {
-    dependencias: { ...base, leerIaDeExamenes: () => opciones.ia },
-    nube: NUBE_SIN_USO,
+    dependencias: { ...base, leerIaDeExamenes: () => opciones.ia, leerIa: () => opciones.redactor },
+    nube: opciones.nube ?? NUBE_SIN_USO,
     revision: crearRevisionDelMaterial(externosDe(ficheros)),
     publicarElMaterial: () => {
       publicadas += 1;
