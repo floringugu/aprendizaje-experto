@@ -23,23 +23,37 @@ const NUBE_SIN_USO: Nube = {
   oir: sinUso,
 };
 
-/** Una nube en memoria: los documentos por su ruta, y cada lote que se escribió. Un lote sin campos borra el documento. */
+interface OyenteDePrueba {
+  readonly coleccion: string;
+  readonly avisar: (documentos: readonly DocumentoDeLaNube[]) => void;
+}
+
+/** Una nube en memoria: documentos por ruta, lotes escritos, `reclamar` y `oir`. Un lote sin campos borra el documento. */
 export function nubeEnMemoria(inicial: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {}) {
   const documentos = new Map<string, Readonly<Record<string, unknown>>>(Object.entries(inicial));
   const lotes: (readonly { readonly ruta: string }[])[] = [];
+  const oyentes: OyenteDePrueba[] = [];
+  let permitirReclamar = true;
+
+  // Los documentos directos de la colección: la ruta empieza por `coleccion/` y no tiene más barras.
+  const deColeccion = (coleccion: string): readonly DocumentoDeLaNube[] =>
+    [...documentos]
+      .filter(([ruta]) => ruta.startsWith(`${coleccion}/`) && !ruta.slice(coleccion.length + 1).includes('/'))
+      .map(([ruta, campos]): DocumentoDeLaNube => ({ ruta, campos }));
+
+  const avisar = (): void => {
+    for (const oyente of [...oyentes]) {
+      oyente.avisar(deColeccion(oyente.coleccion));
+    }
+  };
+
   const nube: Nube = {
     conectada: () => true,
     leer: (ruta) => {
       const campos = documentos.get(ruta);
       return Promise.resolve(campos === undefined ? undefined : { ruta, campos });
     },
-    // Los documentos directos de la colección: la ruta empieza por `coleccion/` y no tiene más barras.
-    listar: (coleccion) =>
-      Promise.resolve(
-        [...documentos]
-          .filter(([ruta]) => ruta.startsWith(`${coleccion}/`) && !ruta.slice(coleccion.length + 1).includes('/'))
-          .map(([ruta, campos]): DocumentoDeLaNube => ({ ruta, campos })),
-      ),
+    listar: (coleccion) => Promise.resolve(deColeccion(coleccion)),
     escribir: (cambios) => {
       lotes.push(cambios.map(({ ruta }) => ({ ruta })));
       for (const { ruta, campos } of cambios) {
@@ -49,12 +63,43 @@ export function nubeEnMemoria(inicial: Readonly<Record<string, Readonly<Record<s
           documentos.set(ruta, { ...campos });
         }
       }
+      avisar();
       return Promise.resolve('confirmado');
     },
-    reclamar: () => Promise.resolve(false),
-    oir: () => () => undefined,
+    reclamar: (ruta, { de, a }) => {
+      const actual = documentos.get(ruta);
+      if (!permitirReclamar || actual?.['estado'] !== de) {
+        return Promise.resolve(false);
+      }
+      documentos.set(ruta, { ...actual, estado: a });
+      avisar();
+      return Promise.resolve(true);
+    },
+    oir: (coleccion, oyente) => {
+      const registro: OyenteDePrueba = { coleccion, avisar: oyente };
+      oyentes.push(registro);
+      oyente(deColeccion(coleccion));
+      return () => {
+        const indice = oyentes.indexOf(registro);
+        if (indice >= 0) {
+          oyentes.splice(indice, 1);
+        }
+      };
+    },
   };
-  return { nube, documentos, lotes };
+  return {
+    nube,
+    documentos,
+    lotes,
+    oyentes,
+    poner: (ruta: string, campos: Readonly<Record<string, unknown>>) => {
+      documentos.set(ruta, { ...campos });
+      avisar();
+    },
+    denegarReclamos: () => {
+      permitirReclamar = false;
+    },
+  };
 }
 
 export interface ContextoDePrueba {
