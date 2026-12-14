@@ -211,7 +211,17 @@ export async function volverLaConexion(actual: Mundo): Promise<void> {
   await actual.movil.servicio?.esperarAReposo();
 }
 
-/** Espera a que el servicio del PC (si lo hay) quede en reposo y, con conexión, la app recoge lo que dejó en la cola. */
+/** El servicio del PC arranca un momento, resuelve lo que hay en la cola hasta quedar en reposo y se apaga. */
+export async function dejarQueElServicioResuelva(actual: Mundo): Promise<void> {
+  const servicio = await arrancarElServicio(actual);
+  await servicio.esperarAReposo();
+  await apagarElServicio(actual);
+}
+
+/**
+ * Espera a que el servicio del PC (si lo hay) quede en reposo y, con conexión, la app recoge lo que dejó en la cola.
+ * Sin servicio, o con el móvil sin conexión, no recoge nada: lo que pide ese caso lo comprueba el paso que llama.
+ */
 export async function esperarAlServicioYRecoger(actual: Mundo, app: Aplicacion): Promise<void> {
   await actual.movil.servicio?.esperarAReposo();
   if (actual.movil.servicio !== undefined && actual.movil.clienteDelMovil.conectada()) {
