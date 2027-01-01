@@ -89,7 +89,7 @@ describe('argumentosDeLaSesion', () => {
   it('la petición lleva las decisiones del dueño como dudas del ticket y las tres pautas de ahorro de cuota', () => {
     expect(PETICION).toContain('duda en tu ticket');
     expect(PETICION).toContain('no preguntes');
-    expect(PETICION).toContain('sin activar la fusión automática');
+    expect(PETICION).toContain('sin activar la fusión automática del PR del carril');
     expect(PETICION).not.toContain('DECISIÓN PENDIENTE');
     expect(PETICION).toContain('prettier, tsc, eslint, knip');
     expect(PETICION).toContain('fichero:línea');

@@ -215,7 +215,7 @@ describe('la reanudación del hijo tras responder', () => {
     responder(carpeta, 'uno', 'la primera');
     const lineas = fraseDeLaRespuesta(respondidasDe(carpeta, 'uno'), AHORA).split('\n');
     expect(lineas.at(-1)).toBe(
-      'Sigue con el ticket hasta abrir su PR, sin activar la fusión automática: la activa el orquestador.',
+      'Sigue con el ticket hasta abrir su PR, sin activar la fusión automática del PR del carril: la activa el orquestador.',
     );
   });
 

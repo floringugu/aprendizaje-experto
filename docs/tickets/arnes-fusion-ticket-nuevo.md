@@ -3,7 +3,7 @@ fase: impl
 area: ARNES
 depende: []
 toca: [CLAUDE.md, docs/plan.md, scripts/arnes/orquestador/reglas-de-parada.ts, tests/arnes/marcha.test.ts, tests/arnes/reglas-de-parada.test.ts, tests/arnes/responder.test.ts, docs/tickets/arnes-fusion-ticket-nuevo.md]
-estado: abierto
+estado: hecho
 ---
 # ARNES: en una sesión del orquestador, el PR de un ticket nuevo activa su fusión automática
 

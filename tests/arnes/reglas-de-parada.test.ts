@@ -77,7 +77,7 @@ describe('queHacer: una fila de la tabla de reglas de parada, un test', () => {
     const rojo = pr({ ci: 'rojo', rojas: ['check', 'rutas'] });
     const frase =
       'La CI del PR #42 está en rojo (check, rutas). Mira el fallo con gh pr checks 42, arréglalo, commitea y ' +
-      'sube la rama, y termina sin activar la fusión automática: la activa el orquestador.';
+      'sube la rama, y termina sin activar la fusión automática del PR del carril: la activa el orquestador.';
     expect(queHacer(observacion({ parada: 'sin-cambios', pr: rojo }))).toEqual({ tipo: 'reanudar', frase });
     const penultima = observacion({ pr: rojo, reanudaciones: MAXIMO_DE_REANUDACIONES - 1 });
     expect(queHacer(penultima)).toEqual({ tipo: 'reanudar', frase });
@@ -135,7 +135,7 @@ describe('queHacer: una fila de la tabla de reglas de parada, un test', () => {
       'Al PR #42 le falta esto para que el orquestador active su fusión automática:',
       '- llama a revisor-codigo: el PR toca src/, tests/.',
       '- haz las capturas.',
-      'Hazlo, commitea y sube la rama, y termina sin activar la fusión automática: la activa el orquestador.',
+      'Hazlo, commitea y sube la rama, y termina sin activar la fusión automática del PR del carril: la activa el orquestador.',
     ].join('\n');
     expect(queHacer(observacion({ parada: 'sin-cambios', pr: pr({}), faltas }))).toEqual({ tipo: 'revisar', frase });
     const penultima = observacion({ pr: pr({}), faltas, revisiones: MAXIMO_DE_REVISIONES - 1 });
