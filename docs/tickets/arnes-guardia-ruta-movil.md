@@ -2,8 +2,8 @@
 fase: impl
 area: ARNES
 depende: []
-toca: [scripts/arnes/comun/dependencias-npm.ts, tests/arnes/guardia.test.ts, docs/tickets/arnes-guardia-ruta-movil.md]
-estado: abierto
+toca: [scripts/arnes/comun/dependencias-npm.ts, tests/arnes/guardia-dependencias.test.ts, docs/tickets/arnes-guardia-ruta-movil.md]
+estado: hecho
 ---
 # ARNES: la guardia de dependencias deja instalar en `movil/` con `cd` a su ruta absoluta
 

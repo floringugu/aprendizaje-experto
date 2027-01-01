@@ -45,6 +45,36 @@ describe('motivoBloqueoBash: las dependencias de movil/', () => {
   });
 
   it.each([
+    `cd ${pasos}/movil && npm ci`,
+    `cd ${pasos}/movil/ && npm ci`,
+    `cd "${pasos}/movil" && npm ci`,
+    `cd '${pasos}/movil/' && npm ci 2>&1 | tail -3`,
+    `cd ${pasos}/movil && npm install left-pad`,
+  ])('deja instalar tras un cd a la ruta absoluta de movil/ del checkout: %s', (comando) => {
+    expect(motivoBloqueoBash(comando, contexto)).toBeUndefined();
+  });
+
+  it.each([
+    `cd ${sinMovil}/movil && npm ci`,
+    `cd ${pasos}/movil/../ && npm ci`,
+    `cd ${pasos}/movil/.. && npm ci`,
+    `cd ${pasos} && npm ci`,
+    `cd ${pasos}/movil2 && npm ci`,
+    `cd ${path.join(padre, 'principal')}/movil && npm ci`,
+    `cd "${pasos}/movil && npm ci`,
+    `cd ${pasos}/movil && (npm ci)`,
+    `cd ${pasos}/movil && cd .. && npm ci`,
+  ])('niega un cd a otra ruta absoluta o con subshell: %s', (comando) => {
+    expect(motivoBloqueoBash(comando, contexto)).toMatch(SE_NIEGA);
+  });
+
+  it('dice qué órdenes pasan, también con --prefix y con la ruta absoluta', () => {
+    const motivo = motivoBloqueoBash('npm install left-pad', contexto);
+    expect(motivo).toMatch(/npm ci --prefix movil/);
+    expect(motivo).toMatch(/ruta absoluta de movil\//);
+  });
+
+  it.each([
     'npm install left-pad',
     'npm ci',
     'npm install left-pad --prefix movil2',
